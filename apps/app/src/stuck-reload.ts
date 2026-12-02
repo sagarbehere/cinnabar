@@ -8,10 +8,10 @@
 import {
   STUCK_WAIT_MS,
   stuckChecked,
-  stuckDetail,
+  logLines,
   stuckReloads,
   stuckWaiting,
-  type LogDetail,
+  type LogLine,
   type StuckOutcome,
 } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -38,7 +38,7 @@ export interface StuckReloadDeps {
   /** Each showing with how long it was hidden and its one probe of the database (`showing-probe.ts`). */
   onShowing: (listener: (showing: ProbedShowing) => void) => void;
   /** Writes the always-on line (ADR 233 decision 3). */
-  log: (detail: LogDetail) => Promise<void>;
+  log: (line: LogLine) => Promise<void>;
   reload: () => void;
   /** A probe that failed: its own line says so (ADR 243 decision 3: never a second), the console the rest. */
   probeFailed: (error: unknown) => void;
@@ -96,7 +96,7 @@ const waitingNow = (d: StuckReloadDeps, s: Showing): number =>
 
 /** One checked showing: the line for how it went, and the reload when the database is stuck and nothing waits. */
 async function check(d: StuckReloadDeps, s: Showing): Promise<void> {
-  const write = (o: StuckOutcome) => d.log(stuckDetail(s.hiddenMs, o));
+  const write = (o: StuckOutcome) => d.log(logLines.stuck(s.hiddenMs, o));
   const first = await Promise.race([
     s.answer,
     s.hiddenAgain,
@@ -153,7 +153,7 @@ export function deviceStuckReload(
     lastInput: o.lastInput,
     life: o.life,
     onShowing: o.onShowing,
-    log: (detail) => log.log('stuck', detail),
+    log: (line) => log.log(line),
     reload: o.reload,
     probeFailed: (e) => consoleOnly('the stuck check’s probe', e),
     logFailed: reportLogFailure,

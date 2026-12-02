@@ -1,3 +1,4 @@
+import { logLines } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import { memoryWakes } from '../dev-wakes';
 import { createTestStore, inboxWith } from './testing';
@@ -77,7 +78,7 @@ describe('the screens in the list’s place (ADR 112)', () => {
     expect(before).toBeGreaterThan(0); // the memory log's wake, read before the page showed
     await store.run('detail.close');
     now += 60_000;
-    await wakes.log('planned'); // a line written while Help was closed
+    await wakes.log(logLines.planned()); // a line written while Help was closed
     await store.run('help.open'); // on the page last shown
     expect([store.state.helpPage, store.diagnostics.value!.lines.length]).toEqual(['diagnostics', before + 1]);
   });

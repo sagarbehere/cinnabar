@@ -10,51 +10,12 @@ import type { NativeOs } from './native-os';
 import { logDetail, type LogDetail } from './log-detail';
 import { parsedJson } from './json';
 import { problemWords } from './sync-status';
-import { heldWords } from './repeat-hold';
+import { HELD_STEPS, heldWords } from './repeat-hold';
 import { plural } from './plural';
 import { isMorning, PLANNED_DAYS, type ReminderPlan } from './reminders';
 
-/**
- * The steps of a wake: the shell's (`asked`, `refused`, `woken`, `done`, `expired`, `ended`, `failed`, `unreached`) or the page's (the rest).
- * The shell writes its own as literals; `tests/integration/wake-log-shell.test.ts` holds them to this list (R-493).
- */
-export const WAKE_STEPS = [
-  'asked',
-  'refused',
-  'woken',
-  'heard',
-  'sync',
-  'synced',
-  'unsynced',
-  'local',
-  'planned',
-  'done',
-  'expired',
-  'ended',
-  'failed',
-  'unreached',
-  'busy',
-  'plan',
-  'shown',
-  'trace',
-  'started',
-  'joined',
-  'paused',
-  'unanswered',
-  'stuck',
-  'guarded',
-  'error',
-  'repaired',
-  'connection',
-  'startTimes',
-  'account',
-  'update',
-  'click',
-  'reloaded',
-  'permission',
-  'terminated',
-] as const;
-export type WakeStep = (typeof WAKE_STEPS)[number];
+export { WAKE_STEPS, type WakeStep } from './wake-steps';
+import type { WakeStep } from './wake-steps';
 
 export interface WakeEntry {
   /** Milliseconds since the epoch. */
@@ -337,8 +298,8 @@ function heardWords(entry: WakeEntry, wokenAt: number | null): string {
   return `The app took the wake after ${seconds(entry.at - wokenAt)}; ${how}`;
 }
 
-/** ADR 243 decision 2: the steps whose lines can repeat, so may end with a count held back (`heldDetail`). */
-const HELD_STEPS: ReadonlySet<WakeStep> = new Set<WakeStep>(['error', 'repaired', 'connection']);
+/** ADR 243 decision 2: the steps whose lines can repeat (`HELD_STEPS`, the held writer's), so may end with a count held back. */
+const HELD: ReadonlySet<WakeStep> = new Set<WakeStep>(HELD_STEPS);
 
 /** A line that can repeat, in words, with what was held back of it after (`heldWords`). */
 function withHeld(step: WakeStep, detail: string, timeOf: (at: number) => string): string {
@@ -360,7 +321,7 @@ export function wakeLines(entries: readonly WakeEntry[], timeOf: (at: number) =>
         ? heardWords(entry, near)
         : entry.step === 'plan' && entry.detail !== undefined
           ? planWords(entry.detail, timeOf)
-          : HELD_STEPS.has(entry.step)
+          : HELD.has(entry.step)
             ? withHeld(entry.step, entry.detail ?? '', timeOf)
             : STEPS[entry.step](entry.detail ?? '');
     return `${timeOf(entry.at)} · ${words}`;

@@ -4,6 +4,7 @@
 import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import type { CommandId } from './commands/args';
 import { logDetail, type CodeWords, type LogDetail } from './log-detail';
+import { heldLine, type HeldLine } from './repeat-hold';
 import { pluralForm } from './plural';
 import type { UpdateOutcome } from './updates';
 import type { ClickKind, NotifyPermission } from './reminders';
@@ -18,10 +19,8 @@ import { seconds, secondsText, syncAtBudget, syncFailedWords } from './wake-log'
  * code's own words (a command's id, a job's name, a step), and the failure's type and code (`failureKind`); keyed for
  * the repeat rule by both (decision 2).
  */
-export const errorLine = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): HeldLine => ({
-  key: `error ${where} ${kind}`,
-  detail: logDetail(`${where} (${kind})`),
-});
+export const errorLine = <N extends string>(where: CodeWords<N> | CommandId, kind: FailureKind): HeldLine =>
+  heldLine('error', `error ${where} ${kind}`, logDetail(`${where} (${kind})`));
 
 /** Each repair's kind as its line names it ([UI-113]): a new kind has words, or this doesn't compile. */
 const REPAIR_WORDS: Record<RepairKind, string> = {
@@ -40,21 +39,12 @@ const REPAIR_WORDS: Record<RepairKind, string> = {
  * the passes ran out. None for a report of nothing repaired.
  */
 export function repairLines(report: MaintenanceReport): HeldLine[] {
-  const lines = REPAIR_KINDS.filter((k) => report[k].length > 0).map((k) => ({
-    key: `repaired ${k}`,
-    detail: logDetail(`Repaired: ${REPAIR_WORDS[k]} ×${report[k].length}`),
-  }));
+  const lines = REPAIR_KINDS.filter((k) => report[k].length > 0).map((k) =>
+    heldLine('repaired', `repaired ${k}`, logDetail(`Repaired: ${REPAIR_WORDS[k]} ×${report[k].length}`)),
+  );
   if (report.unsettledAfter === undefined) return lines;
-  return [
-    ...lines,
-    { key: 'unsettled', detail: logDetail(`Repairs didn’t settle after ${report.unsettledAfter} passes`) },
-  ];
-}
-
-/** A line that can repeat (an error, a repair, sync's), and the key the repeat rule holds it by. */
-export interface HeldLine {
-  key: string;
-  detail: LogDetail;
+  const unsettled = logDetail(`Repairs didn’t settle after ${report.unsettledAfter} passes`);
+  return [...lines, heldLine('repaired', 'unsettled', unsettled)];
 }
 
 /** What sync's lines remember: the connection lost, or sync failed in these words, since when; null while all is well. */
@@ -81,18 +71,19 @@ export function connectionStep(o: { drop: SyncDrop; shown: SyncShown; status: Sy
   if (o.shown.tone === 'off' || o.shown.tone === 'paused') return { drop: null, line: null };
   if (status.state === 'lost' && o.shown.tone === 'attention') {
     if (drop?.kind === 'lost') return { drop, line: null };
-    const line = { key: 'sync lost', detail: logDetail('Sync: the connection was lost') };
+    const line = heldLine('connection', 'sync lost', logDetail('Sync: the connection was lost'));
     return { drop: { kind: 'lost', since: status.since }, line };
   }
   if (status.state === 'failed') {
     const words = syncFailedWords(status);
     if (drop?.kind === 'failed' && drop.words === words) return { drop, line: null };
-    const line = { key: `sync failed ${words}`, detail: logDetail(`Sync failed: ${words}`) };
+    const line = heldLine('connection', `sync failed ${words}`, logDetail(`Sync failed: ${words}`));
     return { drop: { kind: 'failed', words, since: drop?.since ?? o.now }, line };
   }
   if (status.state === 'synced' && drop) {
     const after = lengthWords(Math.max(0, o.now - drop.since));
-    return { drop: null, line: { key: 'sync again', detail: logDetail(`Sync: up to date again after ${after}`) } };
+    const line = heldLine('connection', 'sync again', logDetail(`Sync: up to date again after ${after}`));
+    return { drop: null, line };
   }
   return { drop, line: null };
 }
@@ -107,14 +98,15 @@ export const START_SYNC_BUDGET_MS = 30_000;
  */
 export function startSyncLine(o: { shown: SyncShown; status: SyncStatus; ms: number }): {
   done: boolean;
-  line: LogDetail | null;
+  line: HeldLine | null;
 } {
   if (o.shown.tone === 'off' || o.shown.tone === 'paused') return { done: true, line: null };
+  const start = (words: string) => heldLine('connection', 'sync start', logDetail(words));
   if (o.status.state === 'synced')
-    return { done: true, line: logDetail(`Sync: up to date ${seconds(o.ms)} after the start`) };
+    return { done: true, line: start(`Sync: up to date ${seconds(o.ms)} after the start`) };
   if (o.ms < START_SYNC_BUDGET_MS) return { done: false, line: null };
   const budget = secondsText(START_SYNC_BUDGET_MS / 1000);
-  return { done: true, line: logDetail(`Sync: not up to date ${budget} after the start: ${syncAtBudget(o.status)}`) };
+  return { done: true, line: start(`Sync: not up to date ${budget} after the start: ${syncAtBudget(o.status)}`) };
 }
 
 /** [UI-113] ADR 243 decision 6: the start's times, from the page's load (`performance.now()`), and when it was drawn. */

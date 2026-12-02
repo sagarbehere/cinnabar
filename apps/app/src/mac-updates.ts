@@ -6,9 +6,9 @@ import { APP_VERSION } from '@cinnabar/core/app-info';
 import {
   macDownloadPage,
   macLatestAddress,
-  updateCheckDetail,
+  logLines,
   updateOutcome,
-  type LogDetail,
+  type LogLine,
   type NewVersion,
   type UpdateOutcome,
 } from '@cinnabar/core';
@@ -31,7 +31,7 @@ export interface MacUpdateDeps {
   /** A failed ask, to the console: its line is the check's (`noted`, ADR 243 decision 3). */
   log: (what: 'asking for the latest release failed', error: unknown) => void;
   /** [UI-113] ADR 243 decision 7: the check's line, where a log is kept: its first answer, then each change. */
-  noted: ((detail: LogDetail) => void) | null;
+  noted: ((line: LogLine) => void) | null;
 }
 
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {
@@ -43,10 +43,10 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
   let asking = false;
   let lastNoted: string | null = null;
   const note = (o: UpdateOutcome) => {
-    const detail = updateCheckDetail(o);
-    if (detail === lastNoted) return;
-    lastNoted = detail;
-    d.noted?.(detail);
+    const line = logLines.update(o);
+    if (line.detail === lastNoted) return;
+    lastNoted = line.detail ?? null;
+    d.noted?.(line);
   };
   const ask = () => {
     if (asking) return;

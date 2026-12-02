@@ -492,6 +492,11 @@ const CASES = {
     caught: '    hiddenAt = now();',
     passed: '  return { hiddenAfter: (at) => changes.find((c) => c.at > at)?.at ?? null };',
   },
+  'log-fake-by-hand': {
+    file: 'apps/app/src/state/reminders.test.ts',
+    caught: '    logTogether: async (lines: { step: string; detail: string }[]) => {',
+    passed: "    ...memoryLog({ onLine: ({ step, detail }) => void logged.push(`${step} ${detail ?? ''}`) }),",
+  },
   'hide-listener': {
     file: 'apps/app/src/follow-showings.ts',
     caught: '  life.onHidden(() => {',

@@ -1,7 +1,6 @@
 // Start-up (ADR 159 decision 4): the queue's first job opens the account, then the store follows this device and the
 // minute, and brings back what was typed when the app was last hidden.
-import { accountDetail, accountSize, followDeviceLabel, seedNewAccount, startTimesDetail } from '@cinnabar/core';
-import { reportLogFailure } from './errors';
+import { accountSize, followDeviceLabel, logLines, seedNewAccount } from '@cinnabar/core';
 import { taskShown } from '@cinnabar/ui/logic';
 import type { ChangeTracker } from './changes';
 import type { Runner, SectionDeps } from './runner';
@@ -83,8 +82,7 @@ function logStartTimes(
 ): void {
   const readyMs = o.startTimes.sinceLoad();
   const times = { readyMs, storageMs: o.startTimes.storageMs, firstLoadMs: readyMs - began };
-  const write = (drawnMs: number | null) =>
-    void log.log('startTimes', startTimesDetail({ ...times, drawnMs })).catch(reportLogFailure);
+  const write = (drawnMs: number | null) => log.note(logLines.startTimes({ ...times, drawnMs }));
   const shown = () => o.life.shownThroughout(o.life.loaded); // a page loaded hidden (a wake's) wasn't shown at its load
   if (!shown()) return write(null);
   o.afterPaint(() => write(shown() ? o.startTimes.sinceLoad() : null)); // a hidden page paints when shown
@@ -93,7 +91,7 @@ function logStartTimes(
 /** [UI-113] ADR 243 decision 13: the account's size, counted in a job of its own after the start. */
 async function logAccount(core: SectionDeps['core'], log: NonNullable<AppOptions['log']>): Promise<void> {
   const size = await accountSize(core); // a failure to count is the job's error
-  await log.log('account', accountDetail(size)).catch(reportLogFailure);
+  log.note(logLines.account(size));
 }
 
 /** ADR 159 decision 4: the start: its job first in the queue, then what follows this device and the day; its error is App.vue's to show ([UI-73]). */

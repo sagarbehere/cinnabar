@@ -1,11 +1,11 @@
 // [UI-113] The page shown again on this device: the one place the showing's probe, the trace (ADR 224), the stuck check
 // (ADR 233) and the Mac's short showings (ADR 243 decision 5) are wired together, so each showing sends one probe
 // whoever reads it.
-import { shortShowingWritten, stuckChecked, stuckDetail } from '@cinnabar/core';
+import { logLines, shortShowingWritten, stuckChecked } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { evoluEventsSince, isDetailedTiming } from '@cinnabar/storage/evolu/web';
 import { timerNow } from '@cinnabar/ui/logic';
-import { consoleOnly, reportLogFailure } from './errors';
+import { consoleOnly } from './errors';
 import type { Host } from './host';
 import type { PageLife } from './page-life';
 import { deviceResumeProbe } from './resume-probe';
@@ -57,7 +57,7 @@ export interface ShortShowingDeps {
  */
 export function shortShowings(
   onShowing: (listener: (showing: ProbedShowing) => void) => void,
-  log: Pick<DiagnosticLog, 'log'>,
+  log: Pick<DiagnosticLog, 'note'>,
   d: ShortShowingDeps,
 ): void {
   onShowing((showing) => {
@@ -68,7 +68,7 @@ export function shortShowings(
       if (showing.hiddenAgainAt() !== null || !shortShowingWritten(hiddenMs, o)) return; // hidden again: its time holds a sleep
       const outcome = 'failed' in o ? { failed: failureKind(o.failed) } : o;
       const events = d.detailed() ? d.eventsSince(probe.sentAt).map((e) => e.name) : undefined;
-      void log.log('stuck', stuckDetail(hiddenMs, outcome, events)).catch(reportLogFailure);
+      log.note(logLines.stuck(hiddenMs, outcome, events));
     };
     probe.answer.then(
       () => write({ answeredMs: d.now() - showing.shownAt }),

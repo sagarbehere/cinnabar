@@ -5,6 +5,7 @@
 // makers' few string inputs are the code's own words: a job's name and what it waited on are typed `CodeWords` where
 // the app names them (the runner's `JobName`, the measure's `timed`), so a title can't be passed; Evolu's events are
 // its own names.
+import type { WakeStep } from './wake-steps';
 
 /** Whether text's type has a free `string` in it anywhere: `string`, `Edit ${string}`, `${string} edited`. */
 type HasStringHole<S extends string> = string extends S
@@ -29,3 +30,15 @@ export type LogDetail = string & { readonly [LOG_DETAIL]: true };
 
 /** The one way a line-maker brands what it made. */
 export const logDetail = (words: string): LogDetail => words as LogDetail;
+
+declare const LOG_LINE: unique symbol;
+
+/**
+ * [UI-113] A whole diagnostic line: its step and its detail, paired by core (`logLines`, the held lines), so a detail is
+ * never written under another step's name; the shell keeps the two as it always has.
+ */
+export type LogLine = { readonly step: WakeStep; readonly detail?: LogDetail } & { readonly [LOG_LINE]: true };
+
+/** The one way core pairs a step with its detail. */
+export const logLine = (step: WakeStep, detail?: LogDetail): LogLine =>
+  (detail === undefined ? { step } : { step, detail }) as LogLine;

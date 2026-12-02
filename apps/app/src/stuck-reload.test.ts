@@ -40,8 +40,8 @@ function pageOn(o: { shown?: boolean; waiting?: number; duringLog?: () => void }
     lastInput: () => lastInput,
     life,
     onShowing: probedShowings(life, ping, () => now),
-    log: async (detail) => {
-      lines.push(detail);
+    log: async (line) => {
+      lines.push(line.detail ?? '');
       o.duringLog?.();
     },
     reload: () => void reloads.push(now),

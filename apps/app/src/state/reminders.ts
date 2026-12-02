@@ -3,6 +3,8 @@
 // and a change from sync all refresh). In a browser there is no notifier ([UI-107]), and nothing here runs.
 import type { ShowProblem } from '../errors';
 import {
+  logLines,
+  type LogLine,
   builtinViewId,
   clickOutcome,
   MORNING_SUMMARY,
@@ -14,9 +16,7 @@ import {
   reminderChanges,
   upcomingReminders,
   writeLocal,
-  type ReminderPlan,
   type Schema,
-  type ClickKind,
   type NotifyPermission,
 } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
@@ -47,12 +47,11 @@ export interface RemindersDeps extends Pick<SectionDeps, 'core' | 'post'> {
   toast: (message: string) => void;
   /** [UI-73] An error outside any job, toasted at once (R-470). */
   showProblem: ShowProblem;
-  /** [UI-113] ADR 223's amendment: a plan that changed what the OS holds, for the diagnostic log (iOS only). */
-  planned?: (plan: ReminderPlan) => void;
-  /** [UI-113] ADR 243 decision 8: what a click did, for the diagnostic log, once it is done; where a log is kept. */
-  clickDone?: (kind: ClickKind) => void;
-  /** [UI-113] ADR 243 decision 10: the permission as read, when it changed this page; where a log is kept. */
-  permissionRead?: (permission: NotifyPermission) => void;
+  /**
+   * [UI-113] Where a log is kept (iOS, the Mac): each plan that changed what the OS holds (ADR 223's amendment), what a
+   * notification's click did once done (ADR 243 decision 8), the permission as read when it changed (decision 10).
+   */
+  note?: (line: LogLine) => void;
 }
 
 /** Inside a job: nothing planned, and every reminder the OS holds for this app withdrawn ([UI-106]). */
@@ -85,9 +84,9 @@ async function switchesOf(local: RemindersDeps['localState']): Promise<[boolean,
 
 /** [UI-113] ADR 243 decision 10: the one setter of the permission as read, its line written when it changed this page. */
 const permissionSetter =
-  (d: Pick<RemindersDeps, 'state' | 'permissionRead'>) =>
+  (d: Pick<RemindersDeps, 'state' | 'note'>) =>
   (p: NotifyPermission): void => {
-    if (p !== d.state.notify.permission) d.permissionRead?.(p);
+    if (p !== d.state.notify.permission) d.note?.(logLines.permission(p));
     d.state.notify.permission = p;
   };
 
@@ -114,7 +113,7 @@ export function createReminders(d: RemindersDeps) {
     const changes = reminderChanges(await notifier.held(), planned, await notifier.next());
     if (changes.cancel.length) await notifier.cancel(changes.cancel);
     if (changes.schedule.length) await notifier.schedule(changes.schedule, changes.next);
-    if (changes.cancel.length || changes.schedule.length) d.planned?.(planned);
+    if (changes.cancel.length || changes.schedule.length) d.note?.(logLines.plan(planned));
     state.notify.full = planned.full;
   }
 
@@ -204,10 +203,10 @@ function clickListener(d: RemindersDeps): () => void {
     d.post(async () => {
       const opens = readClick(data);
       const s = d.schema.value;
-      if (!opens || !s) return d.clickDone?.(opens ? 'not-ready' : 'unread');
+      if (!opens || !s) return d.note?.(logLines.click(opens ? 'not-ready' : 'unread'));
       const outcome = await clickOutcome(d.core, s, opens);
       if (outcome.say) d.toast(outcome.say);
-      if (!outcome.today && !outcome.select) return d.clickDone?.(outcome.kind);
+      if (!outcome.today && !outcome.select) return d.note?.(logLines.click(outcome.kind));
       const { today, edit, select } = outcome;
       const todayId = builtinViewId(d.core, 'today');
       await d.openFromOutside(async () => {
@@ -216,7 +215,7 @@ function clickListener(d: RemindersDeps): () => void {
         if (select) await d.openTask(select);
         else if (opens.kind === 'today') d.jumpList(null); // ADR 239 decision 3: the summary, about Today's tasks: Today at its top; Today's notice as before
       }, 'outside'); // [UI-110] "as choosing it in quick find does" (D153)
-      d.clickDone?.(outcome.kind); // [UI-113] once opened: a failure is the job's error line instead
+      d.note?.(logLines.click(outcome.kind)); // [UI-113] once opened: a failure is the job's error line instead
     }, 'Open what the reminder names');
   /**
    * [UI-110] Listens for clicks, called once, by the start, after its job and the restore of kept text are queued (review F1

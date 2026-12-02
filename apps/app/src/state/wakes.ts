@@ -2,16 +2,8 @@
 // account up to date (at most `WAKE_SYNC_BUDGET_MS`), plans the reminders in a job, and tells iOS it is done, writing each
 // step to the wake log; and the log as Help → Diagnostics shows and copies it ([UI-116]).
 import {
-  busyDetail,
-  clickDetail,
-  type ClickKind,
-  type NotifyPermission,
-  permissionDetail,
-  failedDetail,
-  secondsDetail,
-  unsyncedDetail,
   connectionFor,
-  planDetail,
+  logLines,
   DETAILED_TIMING,
   diagnosticLines,
   diagnosticsHeader,
@@ -21,17 +13,13 @@ import {
   stageLines,
   syncAtBudget,
   TRACE_JOB_MS,
-  syncStepDetail,
   wakeOverAt,
   wakeSynced,
   WAKE_SYNC_BUDGET_MS,
   WAKE_WORDS,
   wakeSummaryLines,
   type DeviceFacts,
-  type ReminderPlan,
   type SyncSetup,
-  guardedDetail,
-  latePaintDetail,
 } from '@cinnabar/core';
 import type { CollectedTrace, LocalState, SyncStatus } from '@cinnabar/storage/adapter';
 import { CLICK_GUARD_CAP_MS, timerNow, WAKE_ALIVE_MS, type Timers } from '@cinnabar/ui/logic';
@@ -126,8 +114,8 @@ function waitForSync(
 
 /** [UI-113] The wait's line: the seconds sync took, what it was doing when the budget ran out, or that nothing syncs. */
 function logWait(shell: WakeShell, wait: Exclude<SyncWait, { step: 'over' }>): Promise<void> {
-  if (wait.step === 'synced') return shell.log('synced', secondsDetail(wait.ms));
-  return wait.step === 'unsynced' ? shell.log('unsynced', unsyncedDetail(wait.doing)) : shell.log('local');
+  if (wait.step === 'synced') return shell.log(logLines.synced(wait.ms));
+  return shell.log(wait.step === 'unsynced' ? logLines.unsynced(wait.doing) : logLines.local());
 }
 
 /** The wake the page runs now, which iOS's expiry or the shell's end at 27 s ends (`background-wake-ended`); null between wakes. */
@@ -153,10 +141,10 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
   alive();
   try {
     // The page's age: beside the shell's `woken`, it shows whether iOS had to start the app for this wake.
-    await shell.log('heard', secondsDetail(shell.upMs()));
+    await shell.log(logLines.heard(shell.upMs()));
     const wait = await waitForSync(d, since, {
       // [UI-113] written as it happens, so what sync did before iOS ended the wake is in the log
-      progress: (status, ms) => void shell.log('sync', syncStepDetail(status, ms)).catch(reportLogFailure),
+      progress: (status, ms) => shell.note(logLines.syncStep(status, ms)),
       wake,
     });
     // iOS or the shell ended it (the line is the shell's): nothing in its name now, the next start plans; `done` ends a task
@@ -166,14 +154,14 @@ async function handleWake(d: WakesDeps, shell: WakeShell, running: Running, take
     if (wake.over) return; // ended as the line was written: no plan in its name
     await d.enqueueOrThrow(d.plan, 'Plan reminders as iOS woke the app');
     if (wake.over) return; // ended during the plan: no line after the shell's
-    await shell.log('planned');
+    await shell.log(logLines.planned());
     await done(true);
   } catch (error) {
     // [UI-113] ADR 243 decision 3: the wake's own line, which the owner reads, never two; a wake already ended has none
     if (wake.over) reportError('a background wake', error);
     else {
       consoleOnly('a background wake', error);
-      await shell.log('failed', failedDetail(failureKind(error))).catch(reportLogFailure);
+      await shell.log(logLines.failed(failureKind(error))).catch(reportLogFailure);
     }
     await done(false);
   } finally {
@@ -306,12 +294,12 @@ export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): 
     const start = end - job.ms;
     const on = detailed(); // ADR 232 decision 5: Evolu's events and the stages only with *Detailed timing*
     const events = on ? eventsSince(start).map((e) => e.name) : []; // ADR 224 decision 1: what Evolu did during it
-    await shell.log('busy', busyDetail({ ...job, events })); // at once, whatever the collection does
+    await shell.log(logLines.busy({ ...job, events })); // at once, whatever the collection does
     if (!collect || !on) return;
     const c = await collect(); // then its stages together, never split by another write, naming their job
     const since = { job: job.name };
     const lines = stageLines(c.between(start, end), { origin: start, end, since, missing: c.missing });
-    await shell.logTogether(lines.map((detail) => ({ step: 'trace' as const, detail })));
+    await shell.logTogether(logLines.trace(lines));
   };
   return {
     ended: (job) => {
@@ -327,30 +315,9 @@ export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): 
 export function guardNoter(shell: DiagnosticLog | null): (note: GuardNote) => void {
   if (!shell) return () => undefined;
   return (n) =>
-    void shell
-      .log(
-        'guarded',
-        n.kind === 'caught'
-          ? guardedDetail(n)
-          : latePaintDetail({ afterMs: n.afterMs, capMs: CLICK_GUARD_CAP_MS, cause: n.cause }),
-      )
-      .catch(reportLogFailure);
-}
-
-/** [UI-113] ADR 223's amendment: where a log is kept (iOS, the Mac), each plan that changed what the OS holds, written to it. */
-export function planNoter(shell: DiagnosticLog | null): ((plan: ReminderPlan) => void) | undefined {
-  if (!shell) return undefined;
-  return (plan) => void shell.log('plan', planDetail(plan)).catch(reportLogFailure);
-}
-
-/** [UI-113] ADR 243 decision 10: where a log is kept, the notification permission as read when it changed. */
-export function permissionNoter(shell: DiagnosticLog | null): ((p: NotifyPermission) => void) | undefined {
-  if (!shell) return undefined;
-  return (p) => void shell.log('permission', permissionDetail(p)).catch(reportLogFailure);
-}
-
-/** [UI-113] ADR 243 decision 8: where a log is kept, what each notification's click did, written to it. */
-export function clickNoter(shell: DiagnosticLog | null): ((kind: ClickKind) => void) | undefined {
-  if (!shell) return undefined;
-  return (kind) => void shell.log('click', clickDetail(kind)).catch(reportLogFailure);
+    shell.note(
+      n.kind === 'caught'
+        ? logLines.guarded(n)
+        : logLines.latePaint({ afterMs: n.afterMs, capMs: CLICK_GUARD_CAP_MS, cause: n.cause }),
+    );
 }

@@ -12,7 +12,7 @@ import {
   setRelay,
   setSyncPaused,
   SYNC_REMOVED,
-  syncActionDetail,
+  logLines,
   type SyncAction,
   type TimeFormat,
 } from '@cinnabar/core';
@@ -26,7 +26,6 @@ import { createSyncStatus } from './sync-status';
 import { copyNow } from './copy-now';
 import type { HeldLog } from '../held-log';
 import type { DiagnosticLog } from '../tauri-wakes';
-import { reportLogFailure } from '../errors';
 
 /** What `copyNow` needs of sync's deps. */
 const copier = (d: SyncDeps) => ({ post: d.post, copy: d.account.copy, toast: d.toast });
@@ -78,7 +77,7 @@ export interface SyncDeps extends Pick<SectionDeps, 'core' | 'post' | 'run' | 'r
 
 /** [UI-113] ADR 243 decision 4: what the person did to sync, written by the command that did it, each time (no repeat rule). */
 function noted(d: Pick<SyncDeps, 'log'>, action: SyncAction): void {
-  if (d.log) d.log.log('connection', syncActionDetail(action)).catch(reportLogFailure);
+  d.log?.note(logLines.syncAction(action));
 }
 
 export function createSync(d: SyncDeps) {

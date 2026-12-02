@@ -1,4 +1,5 @@
-import { CoreError, type LogDetail, type WakeStep } from '@cinnabar/core';
+import { CoreError } from '@cinnabar/core';
+import { memoryLog } from './dev-wakes';
 import type { StorageFault } from '@cinnabar/storage/adapter';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -64,7 +65,9 @@ describe('where errors are shown (ADR 052)', () => {
     const raw = new Error('SQLITE_ERROR: no such column: x');
     expect(problemText(raw, 'view.save', 'Save view')).toBe('Couldn’t finish “Save view”.');
     expect(t.console).toEqual([['view.save', raw]]);
-    expect(t.lines).toEqual([{ step: 'error', detail: 'view.save (Error)' }]); // [UI-113] never the message
+    expect(t.lines.map(({ step, detail }) => ({ step, detail }))).toEqual([
+      { step: 'error', detail: 'view.save (Error)' },
+    ]); // [UI-113] never the message
   });
 
   it('[UI-73] [UI-113] the store’s reporter: the line by the command’s id or the job’s name, the text by its title', () => {
@@ -94,7 +97,7 @@ describe('where errors are shown (ADR 052)', () => {
   it('[UI-113] an error whose line can’t be written is reported to the console once, never again as an error', async () => {
     const consoleLines: unknown[][] = [];
     vi.spyOn(console, 'error').mockImplementation((...parts: unknown[]) => void consoleLines.push(parts));
-    errorsTo(heldLog({ log: () => Promise.reject(new Error('disk full')) }, () => 0, reportLogFailure));
+    errorsTo(heldLog(memoryLog({ fails: () => true }), () => 0, reportLogFailure));
     reportError('the start', new Error('x'));
     await Promise.resolve();
     await Promise.resolve();
@@ -122,9 +125,9 @@ describe('where errors are shown (ADR 052)', () => {
 /** A held writer over a log in memory, errors written to it, and the console's writes caught; `at` sets the clock. */
 function logged() {
   let now = 0;
-  const lines: { step: WakeStep; detail?: LogDetail | undefined }[] = [];
+  const log = memoryLog();
   const console_: unknown[][] = [];
   vi.spyOn(console, 'error').mockImplementation((...parts: unknown[]) => void console_.push(parts));
-  errorsTo(heldLog({ log: async (step, detail) => void lines.push({ step, detail }) }, () => now, reportLogFailure));
-  return { lines, console: console_, at: (ms: number) => void (now = ms) };
+  errorsTo(heldLog(log, () => now, reportLogFailure));
+  return { lines: log.written, console: console_, at: (ms: number) => void (now = ms) };
 }

@@ -67,7 +67,7 @@ function traceOn(
               answer: () => resolve('Low Power Mode off, thermal state nominal, protected data available'),
             }),
       ),
-    log: async (lines) => void logged.push(...lines),
+    log: async (lines) => void logged.push(...lines.map(({ step, detail }) => ({ step, detail: detail ?? '' }))),
     failed: (e) => void reported.push(e),
     lined: (e) => void lined.push(e),
     logFailed: (e) => void reported.push(e),

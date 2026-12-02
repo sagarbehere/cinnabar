@@ -75,14 +75,14 @@ function syncLines(
     if (started) return;
     const { done, line } = startSyncLine({ shown: shown(), status: d.state.sync.status, ms: d.sinceLoad() });
     started = done;
-    if (line) held.write('sync start', { step: 'connection', detail: line });
+    if (line) held.write(line);
   };
   windowTimers.set(atStart, Math.max(0, START_SYNC_BUDGET_MS - d.sinceLoad()));
   d.onShown(atStart);
   return () => {
     const step = connectionStep({ drop, shown: shown(), status: d.state.sync.status, now: timerNow() });
     drop = step.drop;
-    if (step.line) held.write(step.line.key, { step: 'connection', detail: step.line.detail });
+    if (step.line) held.write(step.line);
     atStart();
   };
 }

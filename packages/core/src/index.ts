@@ -150,7 +150,6 @@ export { readLocal, updateLocal, writeLocal, type LocalValue } from './local-val
 export {
   clickData,
   clickOutcome,
-  type ClickKind,
   NOTIFY,
   NOTIFY_WORDS,
   notifyState,
@@ -165,7 +164,6 @@ export {
   type NotifyPermission,
   type NotifyState,
   type Reminder,
-  type ReminderPlan,
   type Scheduled,
 } from './reminders';
 export { MORNING_SUMMARY, morningSummaryOn } from './morning-summary';
@@ -294,14 +292,11 @@ export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from
 export type { NativeOs } from './native-os';
 export { stageLines, TRACE_FAST_MS, TRACE_HOPS, traceLines, type TraceHop, type TraceSample } from './trace-lines';
 export {
-  busyDetail,
   DETAILED_TIMING,
   diagnosticsHeader,
   readDeviceFacts,
   type DeviceFacts,
-  planDetail,
   readWakeLog,
-  shownDetail,
   SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
   TRACE_JOB_MS,
@@ -309,42 +304,31 @@ export {
   WAKE_SYNC_BUDGET_MS,
   wakeOverAt,
   wakeSynced,
-  syncStepDetail,
-  secondsDetail,
-  unsyncedDetail,
-  failedDetail,
   startedDetail,
   WAKE_WORDS,
   type WakeEntry,
   type WakeStep,
 } from './wake-log';
-export { guardedDetail, latePaintDetail, type GuardCause, type GuardInput } from './guard-lines'; // [UI-113] [CMD-33] ADR 242's amendment
+export type { GuardCause, GuardInput } from './guard-lines'; // [UI-113] [CMD-33] ADR 242's amendment
 export {
-  accountDetail,
-  clickDetail,
   connectionStep,
-  permissionDetail,
   errorLine,
   repairLines,
   START_SYNC_BUDGET_MS,
   startSyncLine,
-  startTimesDetail,
-  syncActionDetail,
   type SyncAction,
   type SyncDrop,
   readReloadMark,
-  reloadedDetail,
   reloadMark,
   type ReloadReason,
-  updateCheckDetail,
 } from './session-lines'; // [UI-113] ADR 243
-export { heldDetail, repeatHold, type Flushed } from './repeat-hold'; // [UI-113] ADR 243 decision 2
-export type { CodeWords, LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core
+export { repeatHold, withHeldCount, type Flushed, type HeldLine } from './repeat-hold'; // [UI-113] ADR 243 decision 2
+export { logLines } from './log-lines'; // [UI-113] every line the page writes, its step paired with its detail in core
+export type { CodeWords, LogDetail, LogLine } from './log-detail'; // [UI-113] ADR 232 decision 7: their makers stay in core
 export {
   STUCK_WAIT_MS,
   shortShowingWritten,
   stuckChecked,
-  stuckDetail,
   stuckReloads,
   stuckWaiting,
   type StuckOutcome,

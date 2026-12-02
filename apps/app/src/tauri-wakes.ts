@@ -2,7 +2,15 @@
 // for one, running one iOS gave (ADR 231: the shell calls the page's wake function as its own script), saying it is done;
 // only where the host offers them, the iOS app. And the diagnostic log (`src-tauri/src/diagnostic_log.rs`), kept on iOS
 // and, ADR 242's amendment decision 5, on the Mac.
-import { readDeviceFacts, startedDetail, type DeviceFacts, type LogDetail, type WakeStep } from '@cinnabar/core';
+import {
+  readDeviceFacts,
+  startedDetail,
+  type DeviceFacts,
+  type LogDetail,
+  type LogLine,
+  type WakeStep,
+} from '@cinnabar/core';
+import { reportLogFailure } from './errors';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { setDetailedTiming } from '@cinnabar/storage/evolu/web';
@@ -22,10 +30,12 @@ export const PAGE_WAKE = 'cinnabarWake';
 
 /** [UI-113] What the page asks of the shell about the diagnostic log: kept on iOS and the Mac. */
 export interface DiagnosticLog {
-  /** [UI-113] ADR 232 decision 7: a line's detail is core's (`LogDetail`), never free text. */
-  log: (step: WakeStep, detail?: LogDetail) => Promise<void>;
+  /** [UI-113] ADR 232 decision 7: a whole line, core's (`logLines`, a held line's count), its step and detail paired there. */
+  log: (line: LogLine) => Promise<void>;
+  /** [UI-113] A line written with nothing waiting on it: a failed write goes to the console (`reportLogFailure`). */
+  note: (line: LogLine) => void;
   /** [UI-113] ADR 224's amendment: lines written one after another, none of another write between them (a slow job's with its stages). */
-  logTogether: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
+  logTogether: (lines: readonly LogLine[]) => Promise<void>;
   /**
    * [UI-113] ADR 232 decision 2: the start's line, "Cinnabar build N started", written once a page, first in the log's
    * order, so what the start writes comes after it; resolves with this build's number, the system and the model (null
@@ -84,7 +94,8 @@ const inOrder = (lines: readonly { step: WakeStep; detail?: LogDetail | undefine
 
 const tauriLog = (): DiagnosticLog => ({
   detailed: setDetailedTiming,
-  log: (step, detail) => inOrder([{ step, detail }]),
+  log: (line) => inOrder([line]),
+  note: (line) => void inOrder([line]).catch(reportLogFailure),
   logTogether: inOrder,
   started: () =>
     (startLine ??= inChain(async () => {

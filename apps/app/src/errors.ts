@@ -34,8 +34,7 @@ export const errorsTo = (log: HeldLog | null): void => void (held = log);
  */
 export function reportError<N extends string>(where: JobName<N>, error: unknown): void {
   logRaw(where, error);
-  const { key, detail } = errorLine<N>(where, failureKind(error));
-  held?.write(key, { step: 'error', detail });
+  held?.write(errorLine<N>(where, failureKind(error)));
 }
 
 /** A reporter of errors, for a module given one (`reportError` itself, a test's spy). */

@@ -1,6 +1,6 @@
 // [UI-113] ADR 243 decision 5: on the Mac (a log, no trace), a showing after a hide the stuck check doesn't measure.
-import type { LogDetail, WakeStep } from '@cinnabar/core';
 import { describe, expect, it, vi } from 'vitest';
+import { memoryLog } from './dev-wakes';
 import { shortShowings } from './follow-showings';
 import type { ProbedShowing } from './showing-probe';
 
@@ -10,16 +10,16 @@ async function shownAfter(
   o: { answerMs?: number; fails?: boolean; hiddenAgain?: boolean; detailed?: boolean } = {},
 ) {
   let now = 1_000;
-  const lines: { step: WakeStep; detail: LogDetail | undefined }[] = [];
+  const log = memoryLog();
   let hiddenAgainAt: number | null = null; // the showing's, as page-life tells it
   let listener: ((s: ProbedShowing) => void) | null = null;
   let settle: (v: number) => void = () => undefined;
   let refuse: (e: unknown) => void = () => undefined;
-  shortShowings(
-    (l) => void (listener = l),
-    { log: async (step, detail) => void lines.push({ step, detail }) },
-    { now: () => now, eventsSince: () => [{ name: 'transportOpen' }], detailed: () => o.detailed ?? false },
-  );
+  shortShowings((l) => void (listener = l), log, {
+    now: () => now,
+    eventsSince: () => [{ name: 'transportOpen' }],
+    detailed: () => o.detailed ?? false,
+  });
   const answer = new Promise<number>((resolve, reject) => ((settle = resolve), (refuse = reject)));
   listener!({
     hiddenMs,
@@ -33,7 +33,7 @@ async function shownAfter(
   if (o.fails) refuse(new TypeError('gone'));
   else settle(now);
   for (let i = 0; i < 5; i++) await Promise.resolve();
-  return lines.map((l) => l.detail);
+  return log.written.map((l) => l.detail);
 }
 
 describe('the Mac’s short showings (ADR 243 decision 5)', () => {

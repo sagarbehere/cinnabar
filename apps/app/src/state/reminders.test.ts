@@ -1,4 +1,5 @@
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import { memoryLog } from '../dev-wakes';
 import {
   notifyWords,
   builtinViewId,
@@ -31,13 +32,8 @@ const loggingShell = (logged: string[]): WakeShell =>
     take: async () => null,
     ask: async () => undefined,
     alive: async () => undefined,
-    detailed: () => undefined,
-    log: async (step: string, detail?: string) => void logged.push(`${step} ${detail ?? ''}`),
-    logTogether: async (lines: { step: string; detail: string }[]) => {
-      for (const { step, detail } of lines) logged.push(`${step} ${detail}`);
-    },
+    ...memoryLog({ onLine: ({ step, detail }) => void logged.push(`${step} ${detail ?? ''}`) }),
     started: async () => null,
-    read: async () => '',
     onWake: async () => undefined,
     onEnded: async () => undefined,
   }) as unknown as WakeShell;

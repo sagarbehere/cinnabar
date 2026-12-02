@@ -97,9 +97,8 @@ describe('a release’s version bump, set aside by the full run and the deploys 
 
   it('a version file’s version lines as written, and how many it holds: a key in another form reads short of its count', () => {
     const yml = '        CFBundleShortVersionString: 0.10.0\n        CFBundleVersion: "0.10.0"\n';
-    const path = 'apps/app/src-tauri/gen/apple/project.yml';
-    expect([versionsIn(path, yml), versionLineCount(path)]).toEqual([['0.10.0', '0.10.0'], 2]);
-    expect(versionsIn(path, yml.replace('"0.10.0"', '0.10.0'))).toEqual(['0.10.0']); // CFBundleVersion unquoted: missed
+    expect([versionsIn(YML, yml), versionLineCount(YML)]).toEqual([['0.10.0', '0.10.0'], 2]);
+    expect(versionsIn(YML, yml.replace('"0.10.0"', '0.10.0'))).toEqual(['0.10.0']); // CFBundleVersion unquoted: missed
     expect([versionsIn('README.md', yml), versionLineCount('README.md')]).toEqual([[], 0]);
   });
 });

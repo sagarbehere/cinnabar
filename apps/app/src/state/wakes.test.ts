@@ -1,10 +1,11 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { WAKE_SYNC_BUDGET_MS, WAKE_WORDS, type WakeStep } from '@cinnabar/core';
+import { WAKE_SYNC_BUDGET_MS, WAKE_WORDS } from '@cinnabar/core';
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
 import type { TakenWake, WakeShell } from '../tauri-wakes';
 import type { AppState } from './app-state';
+import { memoryLog } from '../dev-wakes';
 import { measureFor, NO_MEASURE } from '../job-measure';
 import { createWakes, diagnosticsReader, slowJobLogger } from './wakes';
 import { MARKED, markedLines } from './testing';
@@ -56,13 +57,14 @@ function setUp(
       task = null;
       done.push(success);
     },
-    log: async (step: WakeStep, detail?: string) => {
-      logged.push(detail === undefined ? step : `${step} ${detail}`);
-      if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
-    },
-    logTogether: async (lines) => {
-      for (const l of lines) logged.push(`${l.step} ${l.detail}`);
-    },
+    ...lines(
+      memoryLog({
+        onLine: ({ step, detail }) => {
+          logged.push(detail === undefined ? step : `${step} ${detail}`);
+          if (step === 'heard' && o.endsAtHeard) iosEnds(); // iOS's expiry while the page writes its first line
+        },
+      }),
+    ),
     read: async () => kept,
     clear: async () => void (kept = ''),
     upMs: () => 4210,
@@ -142,6 +144,9 @@ function setUp(
     keep: (text: string) => void (kept = text),
   };
 }
+
+/** A log's writes alone: this shell keeps its own start, reading and clearing. */
+const lines = ({ log, note, logTogether }: ReturnType<typeof memoryLog>) => ({ log, note, logTogether });
 
 describe('a background wake (ADR 208)', () => {
   it('[UI-108] [UI-113] waits for a sync completed after the wake began, then plans in a job, tells iOS, and logs each step', async () => {

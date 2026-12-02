@@ -1,4 +1,4 @@
-import { testDetail } from '@cinnabar/core/testing';
+import { testLine } from '@cinnabar/core/testing';
 // [UI-113] The diagnostic log written in order: a group of lines is never split by another write (ADR 224's amendment).
 import { describe, expect, it, vi } from 'vitest';
 
@@ -39,16 +39,9 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     const one = deviceWakes({ wakes: true, log: true })!;
     const other = deviceWakes({ wakes: true, log: true })!; // the page's one shell, asked again
     expect(other).toBe(one);
-    const a = one.logTogether([
-      { step: 'busy', detail: testDetail('A') },
-      { step: 'trace', detail: testDetail('A1') },
-      { step: 'trace', detail: testDetail('A2') },
-    ]);
-    const b = other.logTogether([
-      { step: 'shown', detail: testDetail('B') },
-      { step: 'trace', detail: testDetail('B1') },
-    ]);
-    const c = one.log('asked');
+    const a = one.logTogether([testLine('busy', 'A'), testLine('trace', 'A1'), testLine('trace', 'A2')]);
+    const b = other.logTogether([testLine('shown', 'B'), testLine('trace', 'B1')]);
+    const c = one.log(testLine('asked'));
     await drain();
     await Promise.all([a, b, c]);
     expect(written).toEqual(['busy A', 'trace A1', 'trace A2', 'shown B', 'trace B1', 'asked null']);
@@ -60,11 +53,8 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     expect(deviceLog({ log: false })).toBeNull(); // a browser
     const log = deviceLog({ log: true })!;
     const wakes = deviceWakes({ wakes: true, log: true })!;
-    const a = log.logTogether([
-      { step: 'busy', detail: testDetail('A') },
-      { step: 'trace', detail: testDetail('A1') },
-    ]);
-    const b = wakes.log('asked');
+    const a = log.logTogether([testLine('busy', 'A'), testLine('trace', 'A1')]);
+    const b = wakes.log(testLine('asked'));
     await drain();
     await Promise.all([a, b]);
     expect(written).toEqual(['busy A', 'trace A1', 'asked null']);
@@ -73,11 +63,8 @@ describe('[UI-113] the diagnostic log’s writes', () => {
   it('[UI-113] ADR 232 decision 2: a refused group fails its own caller, none of it written; the writes after it still go', async () => {
     written.length = 0;
     const shell = deviceWakes({ wakes: true, log: true })!;
-    const failing = shell.logTogether([
-      { step: 'trace', detail: testDetail('fail') },
-      { step: 'trace', detail: testDetail('after the failure') },
-    ]);
-    const next = shell.log('asked');
+    const failing = shell.logTogether([testLine('trace', 'fail'), testLine('trace', 'after the failure')]);
+    const next = shell.log(testLine('asked'));
     await drain();
     await expect(failing).rejects.toThrow('refused');
     await next;
@@ -88,7 +75,7 @@ describe('[UI-113] the diagnostic log’s writes', () => {
     written.length = 0;
     const early = deviceWakes({ wakes: true, log: true })!; // App.vue's, before the storage opens
     const facts = early.started();
-    const slow = early.logTogether([{ step: 'busy', detail: testDetail('Open the account') }]); // the start's own line, later
+    const slow = early.logTogether([testLine('busy', 'Open the account')]); // the start's own line, later
     const again = deviceWakes({ wakes: true, log: true })!.started(); // the store's, at its start
     await drain();
     await Promise.all([facts, slow, again]);

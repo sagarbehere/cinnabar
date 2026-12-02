@@ -43,7 +43,7 @@ function mac(o: { offered?: boolean; website?: string | null } = {}) {
         }),
       open: async (url) => void opened.push(url),
       log: (...parts) => void logs.push(parts),
-      noted: (detail) => void noted.push(detail),
+      noted: (line) => void noted.push(line.detail ?? ''), // the update check's line, its step core's
     },
   );
   const reports: NewVersion[] = [];

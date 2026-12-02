@@ -112,10 +112,10 @@ describe('sync, the start and the account in the diagnostic log (ADR 243 decisio
     const at2 = startSyncLine({ shown: shownOf(syncing, 0), status: syncing, ms: 2_000 });
     expect(at2).toEqual({ done: false, line: null });
     const synced: SyncStatus = { state: 'synced', upToDateSince: 0 };
-    expect(startSyncLine({ shown: shownOf(synced, 0), status: synced, ms: 2_300 }).line).toBe(
+    expect(startSyncLine({ shown: shownOf(synced, 0), status: synced, ms: 2_300 }).line?.detail).toBe(
       'Sync: up to date 2.3 s after the start',
     );
-    expect(startSyncLine({ shown: shownOf(syncing, 0), status: syncing, ms: START_SYNC_BUDGET_MS }).line).toBe(
+    expect(startSyncLine({ shown: shownOf(syncing, 0), status: syncing, ms: START_SYNC_BUDGET_MS }).line?.detail).toBe(
       'Sync: not up to date 30 s after the start: still syncing',
     );
     expect(startSyncLine({ shown: shownOf(syncing, 0, { paused: true }), status: syncing, ms: 40_000 })).toEqual({

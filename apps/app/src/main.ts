@@ -11,7 +11,7 @@ import { heldLog } from './held-log';
 import { deviceLog, deviceWakes } from './tauri-wakes';
 import { devWakes } from './dev-wakes';
 import { devClock } from './dev';
-import { instantMs, reloadedDetail } from '@cinnabar/core';
+import { instantMs, logLines } from '@cinnabar/core';
 import { createPageLife } from './page-life';
 import { timerNow, windowTimers } from '@cinnabar/ui/logic';
 import { reloadPage, takeReloadMark } from './reload';
@@ -44,7 +44,7 @@ const wakes = deviceWakes(host) ?? devWakes(now);
 const log = wakes ?? deviceLog(host);
 log?.started().catch(reportLogFailure);
 const reloaded = takeReloadMark(); // [UI-113] ADR 243 decision 9: why the app reloaded itself, read once, after the start line
-if (log && reloaded) log.log('reloaded', reloadedDetail(reloaded)).catch(reportLogFailure);
+if (log && reloaded) log.note(logLines.reloaded(reloaded));
 /** [UI-113] ADR 243 decision 2: the one writer of the lines that can repeat; a count still held is written at each hide. */
 const held = log ? heldLog(log, now, reportLogFailure) : null;
 if (held) life.onHidden(held.flush);
@@ -68,6 +68,6 @@ const updates =
     latest: (address) => invoke<string>('latest_version', { address }),
     open: linkOpener(host, window),
     log: consoleOnly, // its line is the check's own (`noted`)
-    noted: log ? (detail) => void log.log('update', detail).catch(reportLogFailure) : null, // [UI-113] ADR 243 decision 7
+    noted: log?.note ?? null, // [UI-113] ADR 243 decision 7: the check's line
   });
 createApp(App, { host, updates, life, clock, wakes, log, held }).mount('#app');

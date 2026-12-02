@@ -8,7 +8,8 @@ import { openTestEvolu } from '@cinnabar/storage/testing';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
-import { logDetail, type LogDetail } from './log-detail';
+import { logDetail, logLine, type LogLine } from './log-detail';
+import type { WakeStep } from './wake-log';
 import { createContext } from './wiring';
 import {
   findPropertyByKey,
@@ -615,8 +616,9 @@ export async function sidebarView(
   return id;
 }
 
-/** [UI-113] A diagnostic line's detail as a test writes it to a shell; product code takes only core's line-makers' (ADR 232 decision 7). */
-export const testDetail = (words: string): LogDetail => logDetail(words);
+/** A test's whole line of the log, for tests of how the log's writes are ordered and kept, not of any line's words. */
+export const testLine = (step: WakeStep, words?: string): LogLine =>
+  logLine(step, words === undefined ? undefined : logDetail(words));
 
 /**
  * [UI-81] Versions against the one installed (`latest`, `mine`, whether `latest` is newer): the app's check

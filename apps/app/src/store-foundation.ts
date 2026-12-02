@@ -102,7 +102,7 @@ export async function storeFoundation(o: AppOptions, measure: JobMeasure) {
   const showRepairs = (r: MaintenanceReport) => {
     const text = repairToast(r);
     if (text) toasts.show(text);
-    for (const { key, detail } of repairLines(r)) o.held?.write(key, { step: 'repaired', detail }); // [UI-113] ADR 243 decision 12
+    for (const line of repairLines(r)) o.held?.write(line); // [UI-113] ADR 243 decision 12
   }; // [TREE-09] ADR 086: the repairing device says so
   // [UI-73] What a failed command or list load says (ADR 052); never silent.
   const problems = problemReporter({ titleOf, show: (text) => toasts.show(text) });

@@ -2,7 +2,23 @@
 // it is written; the same again (by its key) is held back for a minute, then, while it keeps coming, ten minutes, then
 // an hour, and back to a minute after an hour without it. Judged by the clock each time one comes or the page is hidden,
 // never by a timer, which iOS can freeze with the page. And how a held count is kept in a line, and worded.
-import { logDetail, type LogDetail } from './log-detail';
+import { logDetail, logLine, type LogDetail, type LogLine } from './log-detail';
+import type { WakeStep } from './wake-steps';
+
+/**
+ * [UI-113] ADR 243 decision 2: the steps whose lines can repeat, so may end with a count held back (`heldDetail`): the
+ * log's reader looks for a count on these alone, and the held writer takes only their lines (`HeldLine`), so the two
+ * can't drift.
+ */
+export const HELD_STEPS = ['error', 'repaired', 'connection'] as const satisfies readonly WakeStep[];
+export type HeldStep = (typeof HELD_STEPS)[number];
+
+/** A line that can repeat (an error, a repair, sync's), made by core, and the key the repeat rule holds it by. */
+export type HeldLine = LogLine & { readonly step: HeldStep; readonly detail: LogDetail; readonly key: string };
+
+/** The one way core makes a held line. */
+export const heldLine = (step: HeldStep, key: string, detail: LogDetail): HeldLine =>
+  Object.assign(logLine(step, detail), { key }) as HeldLine;
 
 /** The holds, in order: a minute, ten minutes, an hour; the last repeats while the line keeps coming. */
 export const HOLD_STEPS_MS = [60_000, 600_000, 3_600_000] as const;
@@ -95,6 +111,10 @@ const ALONE = 'times';
  */
 export const heldDetail = (line: LogDetail, held: Held, alone: boolean): LogDetail =>
   logDetail([line, alone ? ALONE : AFTER, held.count, held.since].join(HELD_SEPARATOR));
+
+/** A held line written with its count held back (`heldDetail`), under its own step. */
+export const withHeldCount = (line: HeldLine, held: Held, alone: boolean): LogLine =>
+  logLine(line.step, heldDetail(line.detail, held, alone));
 
 /**
  * A detail's line and its held count's words, apart: "; 12 more since 10:41" after a line written again, ": held back 12

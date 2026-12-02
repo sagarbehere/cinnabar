@@ -6,8 +6,7 @@
 import {
   SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
-  secondsDetail,
-  shownDetail,
+  logLines,
   stageLines,
   stuckChecked,
   TRACE_FAST_MS,
@@ -15,8 +14,7 @@ import {
   traceLines,
   type TraceHop,
   type TraceSample,
-  type LogDetail,
-  type WakeStep,
+  type LogLine,
 } from '@cinnabar/core';
 import type { CollectedTrace } from '@cinnabar/storage/adapter';
 import { collectTrace, evoluEventsSince, isDetailedTiming, removeTraceDirectories } from '@cinnabar/storage/evolu/web';
@@ -64,7 +62,7 @@ export interface ResumeTraceDeps {
   /** The device's state in words, from the shell. */
   device: () => Promise<string>;
   /** Writes lines one after another, none of another write between them. */
-  log: (lines: readonly { step: WakeStep; detail: LogDetail }[]) => Promise<void>;
+  log: (lines: readonly LogLine[]) => Promise<void>;
   /** A probe or the device's state that failed (an error, ADR 243 decision 3). */
   failed: (error: unknown) => void;
   /** The showing's probe that failed where the stuck check writes its own line for it: the console alone. */
@@ -173,12 +171,12 @@ async function writeTrace(
   if (!t.detailed) {
     const slow = s.samples.database.some((x) => x.ms >= SHOWN_ALWAYS_MS);
     const cut = s.samples.database.find((x) => x.cut && x.ms >= SHOWN_ALWAYS_MS);
-    if (slow && first) await d.log([{ step: 'shown', detail: shownDetail({ ...first, evolu: false }) }]);
-    else if (cut) await d.log([{ step: 'unanswered', detail: secondsDetail(cut.ms) }]); // stuck, then the phone locked
+    if (slow && first) await d.log([logLines.shown({ ...first, evolu: false })]);
+    else if (cut) await d.log([logLines.unanswered(cut.ms)]); // stuck, then the phone locked
     return;
   }
   if (!TRACE_HOPS.some((hop) => s.samples[hop].some((x) => x.ms >= SHOWN_PROBE_MS))) return;
-  const shown = first ? [{ step: 'shown' as const, detail: shownDetail({ ...first, evolu: true }) }] : [];
+  const shown = first ? [logLines.shown({ ...first, evolu: true })] : [];
   const relative = (list: readonly { at: number; name: string }[]) =>
     list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
   const lines = traceLines({
@@ -202,7 +200,7 @@ async function writeTrace(
       missing: c.missing,
     }),
   );
-  await d.log([...shown, ...lines.map((detail) => ({ step: 'trace' as const, detail }))]);
+  await d.log([...shown, ...logLines.trace(lines)]);
 }
 
 /** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */

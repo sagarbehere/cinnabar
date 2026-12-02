@@ -4,10 +4,9 @@
 import { PAINT_WAIT_MS, PICTURE_WAIT_MS, type Timers } from './timing';
 
 /**
- * Resolves once what the page shows now has been painted and iOS has taken its picture of it: `PICTURE_WAIT_MS` after
- * the second animation frame (the first's callbacks run before its paint; iOS's picture comes later still: the owner's
- * iPhone, 2026-10-31), however long a frame takes (the list under the views screen redrawn at 10,000 tasks: review F2 of
- * 73107e2). A hidden page paints nothing: at once then, and within `PAINT_WAIT_MS` for one hidden while it waits, so
+ * Resolves once what the page shows now has been painted (`afterPaint`) and iOS has taken its picture of it,
+ * `PICTURE_WAIT_MS` later (iOS's picture comes after the paint: the owner's iPhone, 2026-10-31), however long a frame
+ * takes (the list under the views screen redrawn at 10,000 tasks). A hidden page paints nothing: at once then, and within `PAINT_WAIT_MS` for one hidden while it waits, so
  * the queue never stalls.
  */
 export function windowPainted(

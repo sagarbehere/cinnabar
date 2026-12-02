@@ -1,6 +1,6 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
 // native shell and the platform, each read once by its owner. `signatures.ts` lists these with its own.
-import { TESTS_TS } from '../lib/paths';
+import { TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
@@ -164,5 +164,16 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['scripts/lib/temp-dir.ts', ...CHECKER],
     includeTests: true,
     owner: 'isRunning in scripts/lib/temp-dir.ts',
+  },
+  // A test's diagnostic log is the one in memory (`memoryLog`: its lines as written, a failing write, a hook as each
+  // lands): a fake of the whole log by hand is the sign, `logTogether` being a whole log's alone. Blind spot: a test
+  // that needs no `logTogether` and fakes the rest by hand.
+  {
+    id: 'log-fake-by-hand',
+    pattern: /\blogTogether:\s*(?:async\s*)?\(/,
+    scope: [...TEST_FILES],
+    allowed: [...CHECKER],
+    includeTests: true,
+    owner: 'memoryLog in apps/app/src/dev-wakes.ts',
   },
 ];
