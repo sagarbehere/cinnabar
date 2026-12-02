@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from '../../scripts/lib/paths';
-import { VERSION_COPIES, versionsIn } from '../../scripts/lib/version-bump';
+import { VERSION_COPIES, versionLineCount, versionsIn } from '../../scripts/lib/version-bump';
 import {
   APP_CSP,
   iosReleaseConfig,
@@ -110,7 +110,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(tauriConfig().version).toBe(APP_VERSION);
     for (const path of VERSION_COPIES) {
       const versions = versionsIn(path, readFileSync(join(REPO_ROOT, path), 'utf8'));
-      expect(versions.length, path).toBeGreaterThan(0);
+      expect(versions.length, path).toBe(versionLineCount(path)); // a key written in another form is missed, not skipped
       expect(new Set(versions), path).toEqual(new Set([APP_VERSION]));
     }
   });

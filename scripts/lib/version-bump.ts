@@ -25,17 +25,30 @@ const tomlSection = (lines: readonly string[], i: number): string | undefined =>
 
 const PLIST_KEYS = ['\t<key>CFBundleShortVersionString</key>', '\t<key>CFBundleVersion</key>'];
 
-const VERSION_LINES: Readonly<Record<string, VersionLine>> = {
-  'packages/core/src/app-info.ts': (l, i) => matched(/^export const APP_VERSION = '([^']+)';$/, l[i]),
-  'apps/app/src-tauri/tauri.conf.json': (l, i) => matched(/^ {2}"version": "([^"]+)",$/, l[i]),
-  'apps/app/src-tauri/Cargo.toml': (l, i) =>
-    tomlSection(l, i) === '[package]' ? matched(/^version = "([^"]+)"$/, l[i]) : null,
-  'apps/app/src-tauri/Cargo.lock': (l, i) =>
-    l[i - 1] === 'name = "cinnabar"' ? matched(/^version = "([^"]+)"$/, l[i]) : null,
-  'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist': (l, i) =>
-    PLIST_KEYS.includes(l[i - 1] ?? '') ? matched(/^\t<string>([^<]+)<\/string>$/, l[i]) : null,
-  'apps/app/src-tauri/gen/apple/project.yml': (l, i) =>
-    matched(/^ +CFBundleShortVersionString: (\S+)$/, l[i]) ?? matched(/^ +CFBundleVersion: "([^"]+)"$/, l[i]),
+/** Each version file's own version line, and how many it holds: a key written in another form is then missed, not skipped. */
+const VERSION_LINES: Readonly<Record<string, { own: VersionLine; count: number }>> = {
+  'packages/core/src/app-info.ts': {
+    own: (l, i) => matched(/^export const APP_VERSION = '([^']+)';$/, l[i]),
+    count: 1,
+  },
+  'apps/app/src-tauri/tauri.conf.json': { own: (l, i) => matched(/^ {2}"version": "([^"]+)",$/, l[i]), count: 1 },
+  'apps/app/src-tauri/Cargo.toml': {
+    own: (l, i) => (tomlSection(l, i) === '[package]' ? matched(/^version = "([^"]+)"$/, l[i]) : null),
+    count: 1,
+  },
+  'apps/app/src-tauri/Cargo.lock': {
+    own: (l, i) => (l[i - 1] === 'name = "cinnabar"' ? matched(/^version = "([^"]+)"$/, l[i]) : null),
+    count: 1,
+  },
+  'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist': {
+    own: (l, i) => (PLIST_KEYS.includes(l[i - 1] ?? '') ? matched(/^\t<string>([^<]+)<\/string>$/, l[i]) : null),
+    count: PLIST_KEYS.length,
+  },
+  'apps/app/src-tauri/gen/apple/project.yml': {
+    own: (l, i) =>
+      matched(/^ +CFBundleShortVersionString: (\S+)$/, l[i]) ?? matched(/^ +CFBundleVersion: "([^"]+)"$/, l[i]),
+    count: 2,
+  },
 };
 
 /** Its copies, which the builds read: the version is written in each as it is in `VERSION_SOURCE`. */
@@ -45,10 +58,13 @@ const VERSION_FILES: readonly string[] = Object.keys(VERSION_LINES);
 
 /** The versions a version file's text holds on its own version lines (`VERSION_LINES`), in order; none for another file. */
 export function versionsIn(path: string, text: string): string[] {
-  const own = VERSION_LINES[path];
+  const own = VERSION_LINES[path]?.own;
   const lines = text.split('\n');
   return own ? lines.flatMap((_, i) => own(lines, i) ?? []) : [];
 }
+
+/** How many version lines a version file holds in the form `VERSION_LINES` reads (0: not a version file). */
+export const versionLineCount = (path: string): number => VERSION_LINES[path]?.count ?? 0;
 
 /** The version `app-info.ts`'s text sets, or null when it sets none in the form written there. */
 export const readAppVersion = (appInfo: string): string | null => versionsIn(VERSION_SOURCE, appInfo)[0] ?? null;
@@ -61,7 +77,7 @@ export type FileAt = (rev: string, path: string) => string | null;
  * (`VERSION_LINES`) holding `v.old` before and `v.next` after, the rest of it the same; nothing added or removed.
  */
 function onlyVersionMoved(path: string, was: string, is: string, v: { old: string; next: string }): boolean {
-  const own = VERSION_LINES[path];
+  const own = VERSION_LINES[path]?.own;
   const a = was.split('\n');
   const b = is.split('\n');
   if (!own || a.length !== b.length) return false;
