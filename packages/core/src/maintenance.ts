@@ -32,7 +32,7 @@ const REPAIRS = {
   instants: repairInstants,
 } satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
 
-/** A kind of repair, as the report and the diagnostic log's line name it (`repairDetail`, [UI-113]). */
+/** A kind of repair, as the report and the diagnostic log's line name it (`repairLines`, [UI-113]). */
 export type RepairKind = keyof typeof REPAIRS;
 
 /**

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { changedPaths, fileAt, gitLines } from './git';
 import { REPO_ROOT } from './paths';
-import { readAppVersion, VERSION_COPIES, VERSION_SOURCE, withoutVersionBump, type FileAt } from './version-bump';
+import {
+  readAppVersion,
+  VERSION_COPIES,
+  VERSION_SOURCE,
+  versionLineCount,
+  versionsIn,
+  withoutVersionBump,
+  type FileAt,
+} from './version-bump';
 
 const [CONF, TOML, LOCK, PLIST, YML] = [
   'apps/app/src-tauri/tauri.conf.json',
@@ -85,5 +93,13 @@ describe('a release’s version bump, set aside by the full run and the deploys 
       .map((l) => l.replace(/^HEAD:/, ''))
       .filter((p) => !/\.test\.ts$|\/testing\.ts$|\.spec\.ts$/.test(p));
     expect(writers.sort()).toEqual([VERSION_SOURCE, ...VERSION_COPIES].sort());
+  });
+
+  it('a version file’s version lines as written, and how many it holds: a key in another form reads short of its count', () => {
+    const yml = '        CFBundleShortVersionString: 0.10.0\n        CFBundleVersion: "0.10.0"\n';
+    const path = 'apps/app/src-tauri/gen/apple/project.yml';
+    expect([versionsIn(path, yml), versionLineCount(path)]).toEqual([['0.10.0', '0.10.0'], 2]);
+    expect(versionsIn(path, yml.replace('"0.10.0"', '0.10.0'))).toEqual(['0.10.0']); // CFBundleVersion unquoted: missed
+    expect([versionsIn('README.md', yml), versionLineCount('README.md')]).toEqual([[], 0]);
   });
 });

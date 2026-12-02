@@ -9,6 +9,7 @@ import {
   macDownloadPage,
   macLatestAddress,
   UPDATE_READY,
+  updateOutcome,
   updateText,
   type UpdateState,
 } from './updates';
@@ -29,6 +30,12 @@ const reload: UpdateState = { banner: 'waiting', next: { kind: 'reload' } };
 const download: UpdateState = { banner: 'waiting', next: { kind: 'download', version: '0.9.1' } };
 
 describe('a new version that waits', () => {
+  it('[UI-81] [UI-113] the update check’s answer: a version newer than this one as parsed, the latest, or not a version', () => {
+    expect(updateOutcome(' 99.0.0\n', '0.9.0')).toEqual({ kind: 'newer', version: '99.0.0' });
+    expect(updateOutcome('0.9.0', '0.9.0')).toEqual({ kind: 'latest' });
+    expect(updateOutcome('<html>zqx</html>', '0.9.0')).toEqual({ kind: 'unreadable' });
+  });
+
   it('[UI-81] the banner names the app and says nothing saved is lost, for a reload and for the Mac’s download', () => {
     expect(UPDATE_READY).toBe(
       `A new version of ${APP_DISPLAY_NAME} is ready. Reload when it suits you; nothing you’ve saved is lost.`,

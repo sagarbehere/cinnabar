@@ -63,7 +63,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Steps:** the unit; the runbook; the test.
 - **Spec/ADR:** ADR 219 (built), its *As built*.
 - **Guard:** the version-equality test; `docs:check`'s path rule for the runbook section.
-- **Status:** open; its path changed by the owner (2026-11-27, ADR 219's amendment): first the direct, signed `.dmg` with an update notice (for good), then the Mac App Store or the self-updater in the owner's order (B-224). The version's one owner (`app-info.ts`) is built (2026-11-26)
+- **Status:** half done; its path changed by the owner (2026-11-27, ADR 219's amendment): the direct, signed `.dmg` with an update notice is out (0.9.0, then 0.10.0 at 7cedb6f); the Mac App Store or the self-updater, in the owner's order, is B-224. The version's one owner (`app-info.ts`) is built (2026-11-26)
 
 #### R-552 ★ For strangers: no root `README.md`, and the app itself points nowhere at its source or licence
 - **Reviewers:** S-3
@@ -382,7 +382,7 @@ Ranked by severity, ★ first within each; each finding's category from the prom
 - **Migration:** one unit on `wake-log.ts`; `apps/app/src/state/wakes.ts:263` passes the host's OS.
 - **Spec/ADR:** [UI-113]'s example words gain "the OS" where they say iOS for the header; no ADR.
 - **Guard:** reviewer item in `docs/reviews/commit-review.md` ("a word for the OS in core goes through `NativeOs`"), or the existing `desktop-app-wording` signature extended to core's `'iOS '` literals outside the wake steps.
-- **Status:** deferred to B-106 (only the iOS shell writes these lines; the words take `NativeOs` when the Mac gets them)
+- **Status:** fixed (6591bb7, ab226a3: the Mac keeps the log and the header names its system from the shell's `os`, `systemWords`; `WAKE_WORDS.line` is shown only where the wakes are, and the lines of iOS's own API keep "iOS")
 
 #### R-581 Two renderings of a duration in one log
 - **Reviewers:** C-3

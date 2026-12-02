@@ -25,7 +25,7 @@ function phoneStack<const S extends readonly string[]>(screens: S) {
   return { under, below: (s: S[number]): S[number] | undefined => screens[under(s) - 1] };
 }
 
-/** [UI-87] Settings' screens on the phone (D74): its sections, one section, a list's item over it (R-279). */
+/** [UI-87] Settings' screens on the phone: its sections, one section, a list's item over it. */
 const SETTINGS_PHONE = phoneStack(['sections', 'section', 'panel'] as const);
 /** [UI-87] Which of Settings' screens is on top on the phone. */
 export type SettingsPhoneScreen = Parameters<typeof SETTINGS_PHONE.under>[0];

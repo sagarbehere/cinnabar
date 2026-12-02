@@ -97,7 +97,7 @@ export function problemText<N extends string>(error: unknown, where: JobName<N>,
 
 /** What a failed command or job says, by its command's id or the job's name ("Show the list"). */
 export type ProblemOf = <N extends string>(error: unknown, id: JobName<N>) => string;
-/** Shows what work that failed outside a job says (the editor's preview, a key's or a drop's follow-up, R-121). */
+/** Shows what work that failed outside a job says (the editor's preview, a key's or a drop's follow-up). */
 export type ShowProblem = <N extends string>(error: unknown, id: JobName<N>) => void;
 
 /** The store's text for a failed command or job: the line by its id or name, the text by its title as shown. */

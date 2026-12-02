@@ -20,8 +20,8 @@ import {
   reloadedDetail,
   reloadMark,
   updateCheckDetail,
-  updateOutcome,
 } from './session-lines';
+import { updateOutcome } from './updates';
 import { LOST_GRACE_MS, syncShown } from './sync-status';
 import { TERMINATED_AGAIN, wakeLines } from './wake-log';
 
@@ -153,10 +153,7 @@ describe('reloads, the update check and the page’s process (ADR 243 decisions 
   });
 
   it('[UI-81] [UI-113] the update check’s answer: a version as parsed, the latest, or not a version; never its text', () => {
-    expect(updateOutcome(' 99.0.0\n', '0.9.0')).toEqual({ kind: 'newer', version: '99.0.0' });
-    expect(updateOutcome('0.9.0', '0.9.0')).toEqual({ kind: 'latest' });
-    expect(updateOutcome('<html>zqx</html>', '0.9.0')).toEqual({ kind: 'unreadable' });
-    expect(updateCheckDetail({ kind: 'unreadable' })).not.toContain('zqx');
+    expect(updateCheckDetail(updateOutcome('<html>zqx</html>', '0.9.0'))).not.toContain('zqx'); // the outcome's own test: updates.test.ts
   });
 
   it('[UI-113] the shell’s line as WebKit ends the page’s process: reloading, or not again within a minute', () => {

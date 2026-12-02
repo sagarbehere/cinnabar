@@ -174,7 +174,9 @@ export {
   macDownloadPage,
   macLatestAddress,
   updateText,
+  updateOutcome,
   type NewVersion,
+  type UpdateOutcome,
   type UpdateState,
 } from './updates';
 export { askToKeepOnOpen, KEEP_TITLE, keepWords, takeAskToKeep, type KeepState, type KeepWords } from './keeping';
@@ -335,8 +337,6 @@ export {
   reloadMark,
   type ReloadReason,
   updateCheckDetail,
-  updateOutcome,
-  type UpdateOutcome,
 } from './session-lines'; // [UI-113] ADR 243
 export { heldDetail, repeatHold, type Flushed } from './repeat-hold'; // [UI-113] ADR 243 decision 2
 export type { CodeWords, LogDetail } from './log-detail'; // [UI-113] ADR 232 decision 7: its maker stays in core

@@ -65,7 +65,7 @@ pub fn note_at(app: &tauri::AppHandle, at: u64, step: &str, detail: Option<&str>
     }
 }
 
-/// [UI-113] ADR 243 decision 11 (D192): the page's process isn't reloaded again within this long of the last such reload.
+/// [UI-113] ADR 243 decision 11: the page's process isn't reloaded again within this long of the last such reload.
 const RELOAD_AGAIN_MS: u64 = 60_000;
 
 /// When the shell last reloaded a page whose process the system ended.

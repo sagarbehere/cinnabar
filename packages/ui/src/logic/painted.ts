@@ -22,13 +22,11 @@ export function windowPainted(
       let wait: unknown;
       const check = () => (shown() ? (wait = timers.set(check, PAINT_WAIT_MS)) : done());
       wait = timers.set(check, PAINT_WAIT_MS);
-      win.requestAnimationFrame(() =>
-        win.requestAnimationFrame(() => {
-          timers.clear(wait);
-          if (!shown()) return done(); // hidden meanwhile: no picture to wait for
-          timers.set(done, PICTURE_WAIT_MS);
-        }),
-      );
+      afterPaint(win)(() => {
+        timers.clear(wait);
+        if (!shown()) return done(); // hidden meanwhile: no picture to wait for
+        timers.set(done, PICTURE_WAIT_MS);
+      });
     });
 }
 

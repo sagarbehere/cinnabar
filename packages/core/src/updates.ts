@@ -2,6 +2,7 @@
 // the Mac app's release, out and waiting for a download (ADR 219 amendment 2). Its banner's words, whether it shows,
 // and how a newer version is told. The service worker's side is the web platform's (`apps/app/src/service-worker.ts`);
 // the Mac's check is the shell's (`apps/app/src/mac-updates.ts`).
+import type { FailureKind } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME } from './app-info';
 
 /** What the new version asks of the person: a browser's reload, or the Mac app's download of a newer release. */
@@ -40,6 +41,20 @@ export function isNewerVersion(latest: string, mine: string): boolean {
     if (d !== 0) return d > 0;
   }
   return false;
+}
+
+/** [UI-81] [UI-113] ADR 243 decision 7: what the Mac's update check came to. */
+export type UpdateOutcome =
+  | { kind: 'newer'; version: string }
+  | { kind: 'latest' }
+  | { kind: 'unreadable' }
+  | { kind: 'failed'; failure: FailureKind };
+
+/** The update check's answer as an outcome: a version newer than `mine` (as parsed: three numbers), the latest, or not a version. */
+export function updateOutcome(answer: string, mine: string): UpdateOutcome {
+  const version = answer.trim();
+  if (!isVersion(version)) return { kind: 'unreadable' };
+  return isNewerVersion(version, mine) ? { kind: 'newer', version } : { kind: 'latest' };
 }
 
 /** ADR 219 amendment 2, point 4: a page of the project's website by its path, the one way its addresses are made. */

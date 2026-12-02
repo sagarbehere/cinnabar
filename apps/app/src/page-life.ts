@@ -69,7 +69,7 @@ export function createPageLife({ doc, win, locks, newId, now }: PageEvents): Pag
   const id = newId();
   locks
     .request(`${WINDOW_LOCK}${id}`, () => new Promise<never>(() => undefined)) // held until the page goes
-    .catch((error: unknown) => reportError('holding this window’s lock', error)); // then a later start may take its text (D84)
+    .catch((error: unknown) => reportError('holding this window’s lock', error)); // then a later start may take its text
   const shown: ((showing: Showing) => void)[] = [];
   const hidden: (() => void)[] = [];
   let hiddenAt: number | null = null;

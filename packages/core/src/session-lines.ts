@@ -5,7 +5,7 @@ import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import type { CommandId } from './commands/args';
 import { logDetail, type CodeWords, type LogDetail } from './log-detail';
 import { pluralForm } from './plural';
-import { isNewerVersion, isVersion } from './updates';
+import type { UpdateOutcome } from './updates';
 import type { ClickKind, NotifyPermission } from './reminders';
 import { isRecord } from '@cinnabar/filter';
 import { parsedJson } from './json';
@@ -152,20 +152,6 @@ export type SyncAction = keyof typeof SYNC_ACTIONS;
 
 /** [UI-113] The person's turning sync on, pausing, resuming or stopping it, from the command that does it. */
 export const syncActionDetail = (action: SyncAction): LogDetail => logDetail(SYNC_ACTIONS[action]);
-
-/** [UI-81] [UI-113] ADR 243 decision 7: what the Mac's update check came to. */
-export type UpdateOutcome =
-  | { kind: 'newer'; version: string }
-  | { kind: 'latest' }
-  | { kind: 'unreadable' }
-  | { kind: 'failed'; failure: FailureKind };
-
-/** The update check's answer as an outcome: a version newer than `mine` (as parsed: three numbers), the latest, or not a version. */
-export function updateOutcome(answer: string, mine: string): UpdateOutcome {
-  const version = answer.trim();
-  if (!isVersion(version)) return { kind: 'unreadable' };
-  return isNewerVersion(version, mine) ? { kind: 'newer', version } : { kind: 'latest' };
-}
 
 /**
  * [UI-113] ADR 243 decision 7: "Looked for a new version: 0.10.0 is out", "…: this is the latest", "…: the answer

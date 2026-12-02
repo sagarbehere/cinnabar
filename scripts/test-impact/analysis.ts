@@ -244,7 +244,7 @@ const PASSED_LOOKBACK = 20;
 /**
  * [ADR 042, ADR 048 (Q23)] What the full run of `sha` runs, decided by its newest ancestor (of the last
  * `PASSED_LOOKBACK` passed runs): nothing when that is `sha` itself or only docs changed since; the unit
- * tests and the docs checks when docs/spec is among them; else everything (R-90: out of verify-commit.ts). A release's
+ * tests and the docs checks when docs/spec is among them; else everything (kept out of verify-commit.ts). A release's
  * version bump since it counts as no change (`withoutVersionBump`, the owner, 2026-12-01): the deploys and the full
  * run alike, as they share this rule.
  */
