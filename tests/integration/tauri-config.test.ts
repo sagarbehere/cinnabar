@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from '../../scripts/lib/paths';
+import { VERSION_COPIES, versionsIn } from '../../scripts/lib/version-bump';
 import {
   APP_CSP,
   iosReleaseConfig,
@@ -105,12 +106,16 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     expect(JSON.stringify([tauriConfig(), tauriMacosConfig(), tauriIosConfig()])).not.toMatch(/developmentTeam/); // decision 6: only from the environment
   });
 
-  it('[UI-117] ADR 235 decision 1: one version, app-info’s, in the configs and in Cargo.toml', () => {
+  it('[UI-117] ADR 235 decision 1: one version, app-info’s, on every copy’s own version line that a release moves', () => {
     expect(tauriConfig().version).toBe(APP_VERSION);
-    expect(/^version = "([^"]+)"/m.exec(tauri('Cargo.toml'))?.[1]).toBe(APP_VERSION);
+    for (const path of VERSION_COPIES) {
+      const versions = versionsIn(path, readFileSync(join(REPO_ROOT, path), 'utf8'));
+      expect(versions.length, path).toBeGreaterThan(0);
+      expect(new Set(versions), path).toEqual(new Set([APP_VERSION]));
+    }
   });
 
-  it('ADR 207 decision 8 (review F2 of 972bae2): the committed Xcode project holds the configs’ bundle id, version and oldest iOS; a change to them reruns `tauri ios init`', () => {
+  it('ADR 207 decision 8 (review F2 of 972bae2): the committed Xcode project holds the configs’ bundle id and oldest iOS (its version: the [UI-117] test); a change to them reruns `tauri ios init`', () => {
     const apple = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple', path), 'utf8');
     const values = (text: string, key: string) =>
       [...text.matchAll(new RegExp(`\\b${key}\\s*[:=]\\s*"?([^";\\s]+)`, 'g'))].map((m) => m[1]);
@@ -123,9 +128,6 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
         ...values(pbx, 'PRODUCT_BUNDLE_IDENTIFIER'),
       ]),
     ).toEqual(new Set([BUNDLE_ID]));
-    expect(new Set([...values(yml, 'CFBundleShortVersionString'), ...values(yml, 'CFBundleVersion')])).toEqual(
-      new Set([tauriConfig().version]),
-    );
     const pods = [...apple('Podfile').matchAll(/^platform :ios, '([^']+)'/gm)].map((m) => m[1]); // the pods' own floor
     expect(pods).toHaveLength(1);
     expect(new Set([...values(yml, 'iOS'), ...values(pbx, 'IPHONEOS_DEPLOYMENT_TARGET'), ...pods])).toEqual(

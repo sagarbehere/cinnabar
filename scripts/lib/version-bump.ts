@@ -43,10 +43,15 @@ export const VERSION_COPIES: readonly string[] = Object.keys(VERSION_LINES).filt
 
 const VERSION_FILES: readonly string[] = Object.keys(VERSION_LINES);
 
-/** The version `app-info.ts`'s text sets, or null when it sets none in the form written there. */
-export function readAppVersion(appInfo: string): string | null {
-  return /^export const APP_VERSION = '([^'\n]+)';$/m.exec(appInfo)?.[1] ?? null;
+/** The versions a version file's text holds on its own version lines (`VERSION_LINES`), in order; none for another file. */
+export function versionsIn(path: string, text: string): string[] {
+  const own = VERSION_LINES[path];
+  const lines = text.split('\n');
+  return own ? lines.flatMap((_, i) => own(lines, i) ?? []) : [];
 }
+
+/** The version `app-info.ts`'s text sets, or null when it sets none in the form written there. */
+export const readAppVersion = (appInfo: string): string | null => versionsIn(VERSION_SOURCE, appInfo)[0] ?? null;
 
 /** A file's text at a commit, or null where it doesn't exist there. */
 export type FileAt = (rev: string, path: string) => string | null;
