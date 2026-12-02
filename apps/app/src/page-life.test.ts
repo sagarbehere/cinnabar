@@ -1,37 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createPageLife } from './page-life';
-
-/** A page whose visibility the test sets, with its listeners. */
-function fakePage(loaded: DocumentVisibilityState = 'visible') {
-  const listeners = new Map<string, (() => void)[]>();
-  const on = (type: string, listener: () => void) =>
-    void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
-  const doc = { visibilityState: loaded, addEventListener: on };
-  const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
-  const held: string[] = [];
-  const locks = {
-    request: (name: string, job?: () => unknown) => (
-      held.push(name),
-      job && name.endsWith(':kept-typing') ? Promise.resolve(job()) : new Promise<never>(() => undefined)
-    ),
-    query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }),
-  };
-  let ids = 0;
-  let clock = 1_000;
-  return {
-    advance: (ms: number) => void (clock += ms),
-    life: createPageLife({
-      doc: doc as unknown as Document,
-      win: { addEventListener: on } as unknown as Window,
-      locks: locks as unknown as LockManager,
-      newId: () => `w${++ids}`,
-      now: () => clock,
-    }),
-    held,
-    show: (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange')),
-    fire,
-  };
-}
+import type { Showing } from './page-life';
+import { fakePage } from './state/testing';
 
 describe('the page’s lifecycle (ADR 175)', () => {
   it('[UI-90] hidden when its visibility goes to hidden, or on pagehide, once a hide; shown when visible again, with how long it was hidden', () => {
@@ -54,6 +23,40 @@ describe('the page’s lifecycle (ADR 175)', () => {
     page.show('visible');
     page.fire('pagehide'); // a page closed while shown: its one word
     expect(heard.slice(3)).toEqual(['shown after 0', 'hidden']);
+  });
+
+  it('[UI-113] each showing knows when the page was hidden again; a hide’s later words don’t move it', async () => {
+    const page = fakePage();
+    const showings: Showing[] = [];
+    page.life.onShown((s) => void showings.push(s));
+    page.show('hidden');
+    page.show('visible');
+    const [first] = showings as [Showing];
+    expect(first.hiddenAgainAt()).toBeNull(); // still shown
+    page.advance(2_000);
+    page.show('hidden'); // at 3,000 by the page's clock
+    page.advance(500);
+    page.fire('pagehide'); // the same hide
+    expect([first.hiddenAgainAt(), await first.hiddenAgain]).toEqual([3_000, 3_000]);
+    page.show('visible');
+    expect(showings[1]!.hiddenAgainAt()).toBeNull(); // the next showing's own
+  });
+
+  it('[UI-113] a mark asks whether the page was shown from it on: a hide since, or a page loaded hidden, says no', () => {
+    const shown = fakePage();
+    const atLoad = shown.life.loaded;
+    const now = shown.life.mark();
+    expect([shown.life.shownThroughout(atLoad), shown.life.shownThroughout(now)]).toEqual([true, true]);
+    shown.show('hidden');
+    const whileHidden = shown.life.mark();
+    shown.show('visible');
+    expect([shown.life.shownThroughout(atLoad), shown.life.shownThroughout(whileHidden)]).toEqual([false, false]);
+    expect(shown.life.shownThroughout(shown.life.mark())).toBe(true); // shown again: a new moment
+
+    const wake = fakePage('hidden'); // iOS's launch for a background wake
+    const loaded = wake.life.loaded;
+    wake.show('visible'); // the person opens the app, maybe hours later: no hide told, yet it wasn't shown
+    expect(wake.life.shownThroughout(loaded)).toBe(false);
   });
 
   it('[UI-90] a page loaded hidden (a launch for a wake) is shown the first time with no hide behind it', () => {

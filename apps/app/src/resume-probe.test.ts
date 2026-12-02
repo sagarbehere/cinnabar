@@ -55,11 +55,7 @@ function traceOn(
       },
       missing: [],
     }),
-    life: {
-      hiddenAfter: (at) =>
-        o.hiddenAgainAt !== undefined && now >= o.hiddenAgainAt && o.hiddenAgainAt > at ? o.hiddenAgainAt : null,
-      since: () => [{ at: 1_000_000 - 5, name: 'visible' }],
-    },
+    life: { since: () => [{ at: 1_000_000 - 5, name: 'visible' }] },
     detailed: () => o.detailed ?? true, // the whole trace, as before ADR 232; off tested on its own
     wait: (ms) => new Promise<void>((resolve) => void due.push({ at: now + ms, answer: () => resolve() })),
     device: () =>
@@ -93,6 +89,8 @@ function traceOn(
   /** Shown again: the showing's one probe, sent through the database's hop as storage's ping would be. */
   const shown = () =>
     trace({
+      // the showing's hide after it, as page-life tells it: from the moment the test hides it
+      hiddenAgainAt: () => (o.hiddenAgainAt !== undefined && now >= o.hiddenAgainAt ? o.hiddenAgainAt : null),
       shownAt: now,
       hiddenMs: o.hiddenMs === undefined ? 180_000 : o.hiddenMs,
       probe: () => ({

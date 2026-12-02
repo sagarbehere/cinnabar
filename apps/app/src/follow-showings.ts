@@ -35,7 +35,7 @@ export function followShowings(
   const trace = deviceResumeProbe(opened, o.wakes, o.life);
   if (trace) onShowing(trace);
   else if (o.log)
-    shortShowings(onShowing, o.log, o.life, {
+    shortShowings(onShowing, o.log, {
       now: timerNow,
       eventsSince: evoluEventsSince,
       detailed: isDetailedTiming,
@@ -58,20 +58,14 @@ export interface ShortShowingDeps {
 export function shortShowings(
   onShowing: (listener: (showing: ProbedShowing) => void) => void,
   log: Pick<DiagnosticLog, 'log'>,
-  life: Pick<PageLife, 'onHidden'>,
   d: ShortShowingDeps,
 ): void {
-  let hides = 0;
-  life.onHidden(() => {
-    hides += 1;
-  });
   onShowing((showing) => {
     const { hiddenMs } = showing;
     if (hiddenMs === null || stuckChecked(hiddenMs)) return; // a start's first showing, or one the stuck check measures
-    const hidesThen = hides;
     const probe = showing.probe();
     const write = (o: { answeredMs: number } | { failed: unknown }) => {
-      if (hides !== hidesThen || !shortShowingWritten(hiddenMs, o)) return;
+      if (showing.hiddenAgainAt() !== null || !shortShowingWritten(hiddenMs, o)) return; // hidden again: its time holds a sleep
       const outcome = 'failed' in o ? { failed: failureKind(o.failed) } : o;
       const events = d.detailed() ? d.eventsSince(probe.sentAt).map((e) => e.name) : undefined;
       void log.log('stuck', stuckDetail(hiddenMs, outcome, events)).catch(reportLogFailure);

@@ -11,9 +11,12 @@ import { startTextSize, startTheme } from '@cinnabar/ui/logic';
 import { browserKeeping, type BrowserFacts } from '../keep-data';
 import { createAppStore, type AppStore } from '../store';
 import type { AppOptions } from '../store-options';
+import { createPageLife } from '../page-life';
 import type { HistoryHost } from './phone-history';
 import { selectedKey } from './property-settings';
 
+/** A page shown from its load on, with no hide: a test's page, unless a test of the hide passes its own life. */
+const SHOWN = { shown: true, hides: 0 } as const;
 export interface TestStore {
   store: AppStore;
   /** A core over the store's storage, signing as the store does, for the test's own writes and reads (`readTask`, `core.task`). */
@@ -228,7 +231,7 @@ export async function createTestStore(
     log: null,
     held,
     startTimes: { sinceLoad: () => 0, storageMs: 0, onShown: () => undefined }, // a test of the start's times passes its own
-    hiddenTotalMs: () => 0, // a test's page is never hidden; a test of the hide passes its own
+    life: { hiddenTotalMs: () => 0, loaded: SHOWN, mark: () => SHOWN, shownThroughout: (m) => m.shown }, // never hidden; a test of the hide passes its own
     version: 'test build',
     updates: null,
     newAccount: true,
@@ -365,4 +368,36 @@ export function fakeClocks(toFake: ('setTimeout' | 'clearTimeout' | 'Date' | 'pe
   const real = performance.now();
   vi.useFakeTimers({ toFake });
   vi.advanceTimersByTime(Math.ceil(real)); // nothing is scheduled on the fake timers yet: this only moves the clocks
+}
+
+/** A page whose visibility the test sets, with its listeners. */
+export function fakePage(loaded: DocumentVisibilityState = 'visible') {
+  const listeners = new Map<string, (() => void)[]>();
+  const on = (type: string, listener: () => void) =>
+    void (listeners.get(type) ?? listeners.set(type, []).get(type)!).push(listener);
+  const doc = { visibilityState: loaded, addEventListener: on };
+  const fire = (type: string) => listeners.get(type)?.forEach((l) => l());
+  const held: string[] = [];
+  const locks = {
+    request: (name: string, job?: () => unknown) => (
+      held.push(name),
+      job && name.endsWith(':kept-typing') ? Promise.resolve(job()) : new Promise<never>(() => undefined)
+    ),
+    query: async () => ({ held: [...held, 'evolu-leaderlock-x'].map((name) => ({ name })) }),
+  };
+  let ids = 0;
+  let clock = 1_000;
+  return {
+    advance: (ms: number) => void (clock += ms),
+    life: createPageLife({
+      doc: doc as unknown as Document,
+      win: { addEventListener: on } as unknown as Window,
+      locks: locks as unknown as LockManager,
+      newId: () => `w${++ids}`,
+      now: () => clock,
+    }),
+    held,
+    show: (state: DocumentVisibilityState) => ((doc.visibilityState = state), fire('visibilitychange')),
+    fire,
+  };
 }

@@ -11,19 +11,24 @@ async function shownAfter(
 ) {
   let now = 1_000;
   const lines: { step: WakeStep; detail: LogDetail | undefined }[] = [];
-  const hides: (() => void)[] = [];
+  let hiddenAgainAt: number | null = null; // the showing's, as page-life tells it
   let listener: ((s: ProbedShowing) => void) | null = null;
   let settle: (v: number) => void = () => undefined;
   let refuse: (e: unknown) => void = () => undefined;
   shortShowings(
     (l) => void (listener = l),
     { log: async (step, detail) => void lines.push({ step, detail }) },
-    { onHidden: (l) => void hides.push(l) },
     { now: () => now, eventsSince: () => [{ name: 'transportOpen' }], detailed: () => o.detailed ?? false },
   );
   const answer = new Promise<number>((resolve, reject) => ((settle = resolve), (refuse = reject)));
-  listener!({ hiddenMs, shownAt: 1_000, probe: () => ({ sentAt: 1_000, answer }) });
-  if (o.hiddenAgain) hides.forEach((h) => h());
+  listener!({
+    hiddenMs,
+    shownAt: 1_000,
+    probe: () => ({ sentAt: 1_000, answer }),
+    hiddenAgainAt: () => hiddenAgainAt,
+    hiddenAgain: new Promise<number>(() => undefined),
+  });
+  if (o.hiddenAgain) hiddenAgainAt = now;
   now += o.answerMs ?? 0;
   if (o.fails) refuse(new TypeError('gone'));
   else settle(now);

@@ -8,6 +8,7 @@ import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import type { DeviceValue, ThemePreference } from '@cinnabar/ui/logic';
 import type { Arrangement, Pointer } from './arrangement';
 import type { Saved } from './download';
+import type { PageLife } from './page-life';
 import type { DataKeeping } from './keep-data';
 import type { Notifier } from './notifier';
 import type { JobListener } from './job-measure';
@@ -24,8 +25,12 @@ export interface AppOptions {
   storage: StorageAdapter;
   localState: LocalState;
   clock: Clock;
-  /** All the time the page has been hidden (`page-life.ts`): the job measure's hidden time, and the click guard's late paint; 0 in tests. */
-  hiddenTotalMs: () => number;
+  /**
+   * The page's life (`page-life.ts`): all the time it has been hidden, the job measure's (ADR 223); whether it was shown
+   * from a moment on, the start's line ("started hidden" for a page loaded hidden, as for a wake) and the click guard's
+   * late paint. In tests, shown from the load on.
+   */
+  life: Pick<PageLife, 'hiddenTotalMs' | 'loaded' | 'mark' | 'shownThroughout'>;
   device: string;
   platform: KeyPlatform;
   /** The device's theme preference ([UI-02], [UI-22]), applied on the root (`startTheme`). */

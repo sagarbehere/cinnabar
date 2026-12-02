@@ -65,28 +65,20 @@ interface Showing {
  */
 export function stuckReload(d: StuckReloadDeps): void {
   let markAtHide = 0;
-  let hidden: ((at: number) => void) | null = null;
   d.life.onHidden(() => {
     // ADR 233's amendment: the mark once every listener of this hide has run (they run in one go), so the hide's own
     // jobs (what was typed, kept) count, whatever order they were registered in; what comes after doesn't
     queueMicrotask(() => (markAtHide = d.guards.queuedSoFar()));
-    hidden?.(d.now());
   });
-  d.onShowing(({ shownAt, hiddenMs, probe }) => {
+  d.onShowing((showing) => {
+    const { shownAt, hiddenMs, probe } = showing;
     if (!stuckChecked(hiddenMs)) return;
-    let resolveHide: (at: number) => void = () => undefined;
-    const hiddenAgain = new Promise<Settled>((resolve) => (resolveHide = (at) => resolve({ hidden: at - shownAt })));
-    const mine = (at: number) => resolveHide(at);
-    hidden = mine;
+    const hiddenAgain = showing.hiddenAgain.then((at): Settled => ({ hidden: at - shownAt }));
     const answer = probe().answer.then(
       (): Settled => ({ answered: d.now() - shownAt }),
       (failed: unknown): Settled => ({ failed }),
     );
-    check(d, { shownAt, hiddenMs, mark: markAtHide, answer, hiddenAgain })
-      .catch(d.logFailed)
-      .finally(() => {
-        if (hidden === mine) hidden = null; // never a later showing's
-      });
+    check(d, { shownAt, hiddenMs, mark: markAtHide, answer, hiddenAgain }).catch(d.logFailed);
   });
 }
 

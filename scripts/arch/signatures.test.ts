@@ -492,6 +492,11 @@ const CASES = {
     caught: '    hiddenAt = now();',
     passed: '  return { hiddenAfter: (at) => changes.find((c) => c.at > at)?.at ?? null };',
   },
+  'hide-listener': {
+    file: 'apps/app/src/follow-showings.ts',
+    caught: '  life.onHidden(() => {',
+    passed: '      if (showing.hiddenAgainAt() !== null) return;',
+  },
   'e2e-screen-open': {
     file: 'tests/e2e/trash.spec.ts',
     caught: 'await page.keyboard.press(`${mod}+7`); // All tasks',

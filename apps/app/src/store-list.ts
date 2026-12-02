@@ -30,7 +30,7 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     guard: {
       watches: o.clickGuardWatches,
       noted: guardNoter(o.log),
-      hiddenMs: o.hiddenTotalMs,
+      life: o.life,
     }, // [CMD-33] ADR 242's amendment, decision 4
   });
   const tagNames = computed(() => state.tags.map((u) => u.tag));

@@ -46,7 +46,7 @@ export function startStore(o: AppOptions, b: StoreSections) {
 
 /** ADR 159 decision 4: the queue's first job; ADR 181: it shows the list, and the counts, then the repairs, are the jobs after it. */
 function startJob(
-  o: Pick<AppOptions, 'newAccount' | 'storage' | 'startTimes' | 'hiddenTotalMs' | 'afterPaint'>,
+  o: Pick<AppOptions, 'newAccount' | 'storage' | 'startTimes' | 'life' | 'afterPaint'>,
   d: Pick<SectionDeps, 'core' | 'post'> & {
     /** [UI-113] Where the start's and the account's lines go (ADR 243 decisions 6, 13), where a log is kept. */
     log: AppOptions['log'];
@@ -77,7 +77,7 @@ function startJob(
  * and when the page was drawn after it, if it was shown throughout (else "started hidden": a launch for a wake).
  */
 function logStartTimes(
-  o: Pick<AppOptions, 'startTimes' | 'hiddenTotalMs' | 'afterPaint'>,
+  o: Pick<AppOptions, 'startTimes' | 'life' | 'afterPaint'>,
   log: NonNullable<AppOptions['log']>,
   began: number,
 ): void {
@@ -85,8 +85,9 @@ function logStartTimes(
   const times = { readyMs, storageMs: o.startTimes.storageMs, firstLoadMs: readyMs - began };
   const write = (drawnMs: number | null) =>
     void log.log('startTimes', startTimesDetail({ ...times, drawnMs })).catch(reportLogFailure);
-  if (o.hiddenTotalMs() > 0) return write(null);
-  o.afterPaint(() => write(o.hiddenTotalMs() > 0 ? null : o.startTimes.sinceLoad())); // a hidden page paints when shown
+  const shown = () => o.life.shownThroughout(o.life.loaded); // a page loaded hidden (a wake's) wasn't shown at its load
+  if (!shown()) return write(null);
+  o.afterPaint(() => write(shown() ? o.startTimes.sinceLoad() : null)); // a hidden page paints when shown
 }
 
 /** [UI-113] ADR 243 decision 13: the account's size, counted in a job of its own after the start. */
@@ -108,7 +109,7 @@ async function startUp(
     | 'exposeQueue'
     | 'windows'
     | 'startTimes'
-    | 'hiddenTotalMs'
+    | 'life'
     | 'afterPaint'
   >,
   d: Parameters<typeof startJob>[1] & {

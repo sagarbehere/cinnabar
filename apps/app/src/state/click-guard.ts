@@ -1,6 +1,7 @@
 // [CMD-33] ADR 242: the click guard: a click on a task aimed at the open list's rows before a move the person didn't
 // cause is ignored. The list loader tells it of each move (`loading.ts`); the checkbox and a row's click ask it.
 import type { GuardCause, GuardInput } from '@cinnabar/core';
+import type { PageLife } from '../page-life';
 import { CLICK_GUARD_CAP_MS, CLICK_GUARD_KEEP_MS, CLICK_GUARD_MS, inputNow } from '@cinnabar/ui/logic';
 
 /**
@@ -38,8 +39,8 @@ export function clickGuard(d: {
   afterPaint: (then: () => void) => void;
   watches: boolean;
   noted: (note: GuardNote) => void;
-  /** How long the page has been hidden in all: a move whose paint came after a hide was late for the hide, not slow. */
-  hiddenMs: () => number;
+  /** The page's life (`page-life.ts`): a move painted after a hide, or in a page loaded hidden, was late for the sleep, not slow. */
+  life: Pick<PageLife, 'mark' | 'shownThroughout'>;
 }) {
   /** The causes of the unasked jobs running, innermost last: a move among them is the innermost's. */
   const causes: GuardCause[] = [];
@@ -65,11 +66,11 @@ export function clickGuard(d: {
       const now = inputNow();
       const w: Window = { movedAt: now, paintedAt: Infinity, cause };
       windows = [...windows.filter((o) => o.movedAt > now - CLICK_GUARD_KEEP_MS), w];
-      const hidden = d.hiddenMs();
+      const mark = d.life.mark();
       d.afterPaint(() => {
         w.paintedAt = inputNow();
         const afterMs = w.paintedAt - w.movedAt;
-        const shownThroughout = d.hiddenMs() === hidden; // a hidden page paints nothing until it is shown again
+        const shownThroughout = d.life.shownThroughout(mark); // a hidden page paints nothing until it is shown again
         if (d.watches && shownThroughout && afterMs > CLICK_GUARD_CAP_MS) d.noted({ kind: 'late', afterMs, cause });
       });
     },

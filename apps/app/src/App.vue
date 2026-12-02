@@ -297,7 +297,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     localState: opened.localState,
     newAccount: opened.created,
     clock: props.clock, // [DATA-03] the one source of now and today (`main.ts`)
-    hiddenTotalMs: props.life.hiddenTotalMs, // ADR 223: a job's hidden time, from the one owner of the hide
+    life: props.life, // the one owner of the hide: a job's hidden time (ADR 223), the start's line and the guard's late paint
     device,
     platform,
     theme,

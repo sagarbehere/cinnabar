@@ -5,7 +5,8 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryWakes } from '../dev-wakes';
 import { errorsTo } from '../errors';
-import { createTestStore, testAccount } from './testing';
+import type { AppOptions } from '../store-options';
+import { createTestStore, fakePage, testAccount } from './testing';
 
 const RELAY = 'wss://sync.example.com';
 
@@ -16,7 +17,7 @@ afterEach(() => {
 
 /** A store over a log in memory; `relay` and `paused` as the account was opened; `sinceLoad` the page's age. */
 async function logged(
-  o: { relay?: string | null; paused?: boolean; sinceLoad?: () => number; hiddenTotalMs?: () => number } = {},
+  o: { relay?: string | null; paused?: boolean; sinceLoad?: () => number; life?: AppOptions['life'] } = {},
 ) {
   const wakes = memoryWakes(() => Date.now());
   const showings: (() => void)[] = [];
@@ -31,7 +32,7 @@ async function logged(
       storageMs: 400,
       onShown: (listener) => void showings.push(listener),
     },
-    ...(o.hiddenTotalMs ? { hiddenTotalMs: o.hiddenTotalMs } : {}),
+    ...(o.life ? { life: o.life } : {}),
   });
   await t.store.idle();
   const lines = async (step: WakeEntry['step']) =>
@@ -117,7 +118,11 @@ describe('sync, the start and the account in the diagnostic log (ADR 243)', () =
       'Start: ready 1.0 s after the page loaded (the storage 0.4 s, the first load 0.0 s); drawn at 1.0 s',
     ]);
     expect(await t.lines('account')).toEqual([expect.stringMatching(/^Account: \d+ tasks? \(0 done\), \d+ views?$/)]);
-    const hidden = await logged({ hiddenTotalMs: () => 5_000 });
-    expect(await hidden.lines('startTimes')).toEqual([expect.stringMatching(/; started hidden$/)]);
+    const wake = await logged({ life: fakePage('hidden').life }); // iOS's launch for a background wake: loaded hidden
+    expect(await wake.lines('startTimes')).toEqual([expect.stringMatching(/; started hidden$/)]);
+    const switched = fakePage(); // loaded shown, switched away before the start ended
+    switched.show('hidden');
+    const away = await logged({ life: switched.life });
+    expect(await away.lines('startTimes')).toEqual([expect.stringMatching(/; started hidden$/)]);
   });
 });

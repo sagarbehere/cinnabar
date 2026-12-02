@@ -48,15 +48,32 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['apps/app/src/reload.ts'],
     owner: 'reloadPage, afterWrites in apps/app/src/reload.ts',
   },
-  // The page's life tells a hide once, each showing its length (a showing's `hiddenMs`) and the whole hidden time so far
-  // (`hiddenTotalMs`): a listener that keeps its own time of the hide, or works a length out from one, is a second owner
-  // of it. Blind spot: a time kept or subtracted under another name.
+  // The page's life tells a hide once, each showing its length (a showing's `hiddenMs`) and when it ended
+  // (`hiddenAgainAt`), whether the page was shown from a moment on (`mark`, `shownThroughout`) and the whole hidden time
+  // so far (`hiddenTotalMs`, the job measure's: a page loaded hidden counts from its first hide, so it can't say "shown"):
+  // a listener that keeps its own time of the hide, works a length out from one, or reads the hidden time to judge a
+  // showing is a second owner of it. Blind spot: a time kept or subtracted under another name.
   {
     id: 'hide-time-copy',
-    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*[nN]ow\(\)|-\s*[\w.]*\bhiddenAt\b/,
+    pattern: /\bhiddenAt\s*(?:\?\?=|=)\s*[\w.]*[nN]ow\(\)|-\s*[\w.]*\bhiddenAt\b|\bhiddenTotalMs\(\)/,
     scope: PRODUCT,
-    allowed: ['apps/app/src/page-life.ts'],
-    owner: 'createPageLife in apps/app/src/page-life.ts: a showing’s hiddenMs, hiddenTotalMs()',
+    allowed: ['apps/app/src/page-life.ts', 'apps/app/src/job-measure.ts'],
+    owner: 'createPageLife in apps/app/src/page-life.ts: a showing’s hiddenMs and hiddenAgainAt, mark/shownThroughout',
+  },
+  // Who acts on a hide itself (drafts kept, the log flushed, a wake asked for, the trace's list, the stuck check's mark,
+  // the update check stopped); a listener that only counts hides to judge a showing asks the showing instead.
+  {
+    id: 'hide-listener',
+    pattern: /\.onHidden\(/,
+    scope: PRODUCT,
+    allowed: [
+      'apps/app/src/App.vue',
+      'apps/app/src/main.ts',
+      'apps/app/src/resume-probe.ts',
+      'apps/app/src/stuck-reload.ts',
+      'packages/ui/src/logic/timing.ts',
+    ],
+    owner: 'a showing’s hiddenAgainAt/hiddenAgain, or mark/shownThroughout, in apps/app/src/page-life.ts',
   },
   // ADR 207 decision 2: a native shell is not one OS; what it offers comes from its own answer, through the host
   // description. `isTauri` (or Tauri's own `isTauri()`) is Evolu's SharedWorker workaround's (ADR 014), and the host's question.

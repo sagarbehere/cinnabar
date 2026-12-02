@@ -650,6 +650,31 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/page-life.ts', text, sig).hits).toEqual([]);
   });
 
+  it('hide-time-copy: the hidden time read to judge a showing, outside the job measure; passed on as a value, or a definition, passes', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'hide-time-copy');
+    const text = [
+      '  if (o.hiddenTotalMs() > 0) return write(null);',
+      '      const hidden = d.hiddenTotalMs();',
+      '    hiddenTotalMs: props.life.hiddenTotalMs, // a job’s hidden time',
+      '    hiddenTotalMs: () => hiddenBeforeMs + thisHideMs(),',
+    ].join('\n');
+    expect(scanFile('apps/app/src/store-start.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/job-measure.ts', text, sig).hits).toEqual([]);
+  });
+
+  it('hide-listener: a listener of the hide outside those that act on it; a showing’s own answer passes', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'hide-listener');
+    const text = [
+      '  life.onHidden(() => {',
+      '  d.life.onHidden(() => (hides += 1));',
+      '  props.life.onHidden(s.pageHidden);',
+      '      if (showing.hiddenAgainAt() !== null) return;',
+      '  onHidden: (listener) => void hidden.push(listener),',
+    ].join('\n');
+    expect(scanFile('apps/app/src/follow-showings.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/stuck-reload.ts', text, sig).hits).toEqual([]);
+  });
+
   it('tree-walk: a recursive walk written by hand, but not one built by walkDown, walkUp or tasks_v, nor a one-level join (R-09)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'tree-walk');
     const text = [

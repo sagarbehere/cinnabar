@@ -33,15 +33,13 @@ import {
 } from '@cinnabar/ui/logic';
 import { consoleOnly, reportError, reportLogFailure } from './errors';
 import type { PageLife as AppPageLife } from './page-life';
-import type { Probe, ProbedShowing } from './showing-probe';
+import type { ProbedShowing } from './showing-probe';
 import type { WakeShell } from './tauri-wakes';
 import type { EvoluTrace } from './state/wakes';
 import type { Host } from './host';
 
-/** The page's life as the trace reads it: what changed (shown, hidden, focus, network), and when it was hidden after an instant. */
+/** The page's life as the trace lists it: what changed (shown, hidden, focus, network), and when; its hides are the showing's to tell. */
 interface PageLife {
-  /** When the page was first hidden after `at`, by `now`; null if it hasn't been. */
-  hiddenAfter: (at: number) => number | null;
   since: (at: number) => readonly { at: number; name: string }[];
 }
 
@@ -91,17 +89,14 @@ function settled(
 
 type FirstDatabase = { answeredMs: number; ranMs: number; pausedMs: number; events: string[] };
 
+/** The showing a trace samples: its probe, the hide before it and after it, and how long the page's timers paused. */
+type SampledShowing = Pick<ProbedShowing, 'shownAt' | 'hiddenMs' | 'probe' | 'hiddenAgainAt'> & {
+  pausedMs: () => number;
+};
+
 /** Each of `hops` sent again once answered, its samples kept from `shownAt`; the database's first as the `shown` line's. */
-function sampler(
-  d: ResumeTraceDeps,
-  hops: readonly TraceHop[],
-  {
-    shownAt,
-    hiddenMs,
-    pausedMs,
-    probe,
-  }: { shownAt: number; hiddenMs: number | null; pausedMs: () => number; probe: () => Probe },
-) {
+function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], showing: SampledShowing) {
+  const { shownAt, hiddenMs, pausedMs, probe, hiddenAgainAt } = showing;
   // ADR 243 decision 3: the showing's probe, failed after a hide the stuck check measures, has that check's line: no second
   const failed = (e: unknown, shared: boolean) => (shared && stuckChecked(hiddenMs) ? d.lined(e) : d.failed(e));
   const samples = Object.fromEntries(TRACE_HOPS.map((hop) => [hop, []])) as unknown as Record<TraceHop, TraceSample[]>;
@@ -117,7 +112,7 @@ function sampler(
     (given?.answer ?? d.hops[hop]()).then(
       (had) => {
         if (closed) return; // counted as never answered already
-        if (d.life.hiddenAfter(shownAt) !== null) return; // answered after a hide: its time holds the page's sleep
+        if (hiddenAgainAt() !== null) return; // answered after a hide: its time holds the page's sleep
         const ms = d.now() - sent;
         const ran = had === undefined ? undefined : Math.max(0, had - sent);
         waiting.delete(hop);
@@ -213,7 +208,7 @@ async function writeTrace(
 /** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */
 export function resumeTrace(
   d: ResumeTraceDeps,
-): (showing: Pick<ProbedShowing, 'shownAt' | 'probe' | 'hiddenMs'>) => void {
+): (showing: Pick<ProbedShowing, 'shownAt' | 'probe' | 'hiddenMs' | 'hiddenAgainAt'>) => void {
   let running = false;
   return (showing) => {
     if (running) return;
@@ -228,7 +223,7 @@ export function resumeTrace(
     const detailed = d.detailed(); // as the page is shown: the whole trace, or the database's probe alone
     const hops = detailed ? TRACE_HOPS : (['database'] as const);
     let [lastTick, lastSample, pausedMs] = [shownAt, shownAt, 0];
-    const s = sampler(d, hops, { shownAt, hiddenMs, pausedMs: () => pausedMs, probe: showing.probe });
+    const s = sampler(d, hops, { ...showing, pausedMs: () => pausedMs });
     s.sendAll(); // the first at once: the moment shown is the one that matters
     const stop = d.every(PAUSE_TICK_MS, () => {
       const at = d.now();
@@ -239,7 +234,7 @@ export function resumeTrace(
         s.sendAll();
       }
       // hidden again, the trace ends there: what came after is the page asleep, not a stall
-      const hiddenAgain = d.life.hiddenAfter(shownAt);
+      const hiddenAgain = showing.hiddenAgainAt();
       const done = !detailed && s.first() !== null; // the probe alone: its first answer is all it waits for
       if (
         hiddenAgain === null &&
@@ -272,7 +267,6 @@ function pageLife(win: Window, life: Pick<AppPageLife, 'onShown' | 'onHidden'>, 
   life.onShown(() => note('shown'));
   for (const name of ['focus', 'blur', 'online', 'offline'] as const) win.addEventListener(name, () => note(name));
   return {
-    hiddenAfter: (at) => changes.find((c) => c.name === 'hidden' && c.at > at)?.at ?? null,
     since: (at) => changes.filter((c) => c.at >= at),
   };
 }

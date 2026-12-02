@@ -36,13 +36,16 @@ describe('the update’s reload, after this window’s writes ([UI-81])', () => 
   });
 });
 
+/** A page loaded hidden, shown for the first time: no hide behind it, none after it yet. */
+const firstShowing = { hiddenMs: null, hiddenAgainAt: () => null, hiddenAgain: new Promise<number>(() => undefined) };
+
 describe('a start that failed ([UI-73])', () => {
   /** A page shown or hidden, its store made or not, its showings told by `showAgain`; says what the failed start did. */
   function failedStart(shown: boolean, storeMade = false) {
     const listeners: (() => void)[] = [];
     const did: string[] = [];
     afterFailedStart(
-      { life: { shown: () => shown, onShown: (l) => void listeners.push(() => l({ hiddenMs: null })) }, storeMade },
+      { life: { shown: () => shown, onShown: (l) => void listeners.push(() => l(firstShowing)) }, storeMade },
       () => void did.push('message'),
       (why) => void did.push(`reload: ${why}`),
     );

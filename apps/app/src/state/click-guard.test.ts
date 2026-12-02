@@ -5,12 +5,12 @@ import { writtenElsewhere } from '@cinnabar/core/testing';
 import { readWakeLog } from '@cinnabar/core';
 import { memoryWakes } from '../dev-wakes';
 import { clickGuard, type GuardNote } from './click-guard';
-import { fakeClocks, inboxWith } from './testing';
+import { fakeClocks, fakePage, inboxWith } from './testing';
 
 afterEach(() => void vi.useRealTimers());
 
 /** The guard on (not only watching), noting nothing. */
-const ON = { watches: false, noted: () => undefined, hiddenMs: () => 0 };
+const ON = { watches: false, noted: () => undefined, life: fakePage().life };
 
 describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] after a completed task’s 2 seconds, a click on a row lower down is ignored; a moment later it selects', async () => {
@@ -196,8 +196,6 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
 });
 
 describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', () => {
-  let hidden = 0; // how long the page has been hidden in all
-  afterEach(() => void (hidden = 0));
   it('[CMD-33] [UI-113] a click it would ignore goes through, and the diagnostic log says which input, when, and what moved the rows', async () => {
     const log = memoryWakes(() => Date.now()); // a log without wakes, as the Mac's
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack'], {
@@ -228,7 +226,7 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
       afterPaint: (then) => then(),
       watches: true,
       noted: (n) => void notes.push(n),
-      hiddenMs: () => hidden,
+      life: fakePage().life,
     });
     for (const cause of ['countdown', 'elsewhere', 'clock'] as const) {
       await guard.unasked(cause, async () => guard.moved());
@@ -246,19 +244,20 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
     );
   });
 
-  /** A watching guard whose paints a test runs (`paint`), and what it noted. */
-  function watching() {
+  /** A watching guard on a page loaded as `loaded`, whose paints a test runs (`paint`), and what it noted. */
+  function watching(loaded: DocumentVisibilityState = 'visible') {
     fakeClocks(['performance']);
+    const page = fakePage(loaded);
     const notes: GuardNote[] = [];
     const paints: (() => void)[] = [];
     const guard = clickGuard({
       afterPaint: (then) => void paints.push(then),
       watches: true,
       noted: (n) => void notes.push(n),
-      hiddenMs: () => hidden,
+      life: page.life,
     });
     const moved = () => guard.unasked('elsewhere', async () => guard.moved());
-    return { notes, moved, paint: () => paints.shift()!() };
+    return { notes, moved, paint: () => paints.shift()!(), page };
   }
 
   it('[CMD-33] [UI-113] a move whose rows were painted after the cap is noted, with how long the paint took', async () => {
@@ -273,11 +272,21 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
   });
 
   it('[CMD-33] [UI-113] a move made while the page is hidden, painted when it is shown again, is no late paint', async () => {
-    const { notes, moved, paint } = watching();
+    const { notes, moved, paint, page } = watching();
+    page.show('hidden');
     await moved(); // a sync change in a background wake
-    hidden += 3_600_000; // an hour hidden
-    vi.advanceTimersByTime(3_600_000);
+    vi.advanceTimersByTime(3_600_000); // an hour hidden
+    page.show('visible');
     paint(); // shown again
+    expect(notes).toEqual([]);
+  });
+
+  it('[CMD-33] [UI-113] a move made in a page loaded hidden (iOS’s launch for a wake), painted at its first showing, is no late paint', async () => {
+    const { notes, moved, paint, page } = watching('hidden');
+    await moved(); // another device's change, synced in the wake
+    vi.advanceTimersByTime(3_600_000); // until the person first opens the app
+    page.show('visible');
+    paint();
     expect(notes).toEqual([]);
   });
 });

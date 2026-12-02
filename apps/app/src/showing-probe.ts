@@ -4,7 +4,7 @@
 import type { PageLife, Showing } from './page-life';
 
 /** One probe of the database: when it was sent, by `now`, and its answer (the database worker's own time for it). */
-export interface Probe {
+interface Probe {
   sentAt: number;
   answer: Promise<number>;
 }
