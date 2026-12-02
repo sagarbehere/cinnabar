@@ -7,11 +7,9 @@ import {
   SHOWN_ALWAYS_MS,
   SHOWN_PROBE_MS,
   logLines,
-  stageLines,
   stuckChecked,
   TRACE_FAST_MS,
   TRACE_HOPS,
-  traceLines,
   type TraceHop,
   type TraceSample,
   type LogLine,
@@ -150,7 +148,7 @@ function sampler(d: ResumeTraceDeps, hops: readonly TraceHop[], showing: Sampled
 }
 
 /**
- * The trace written, when any hop took `SHOWN_PROBE_MS` or more: the `shown` line, then `traceLines`' lines. ADR 232
+ * The trace written, when any hop took `SHOWN_PROBE_MS` or more: the `shown` line, then its trace's lines. ADR 232
  * decision 4: with *Detailed timing* off, the `shown` line alone, when the database took `SHOWN_ALWAYS_MS` or more.
  */
 async function writeTrace(
@@ -179,7 +177,7 @@ async function writeTrace(
   const shown = first ? [logLines.shown({ ...first, evolu: true })] : [];
   const relative = (list: readonly { at: number; name: string }[]) =>
     list.filter((e) => e.at <= t.end).map((e) => ({ at: e.at - t.shownAt, name: e.name }));
-  const lines = traceLines({
+  const lines = logLines.trace({
     hiddenMs: t.hiddenMs,
     tracedMs: t.end - t.shownAt,
     driftMs: t.driftMs,
@@ -193,14 +191,14 @@ async function writeTrace(
   const c = await d.collect();
   const since = t.hiddenMs === null ? 'shown' : 'hidden';
   lines.push(
-    ...stageLines(c.between(t.shownAt - (t.hiddenMs ?? 0), t.end), {
+    ...logLines.stages(c.between(t.shownAt - (t.hiddenMs ?? 0), t.end), {
       origin: t.shownAt,
       end: t.end,
       since,
       missing: c.missing,
     }),
   );
-  await d.log([...shown, ...logLines.trace(lines)]);
+  await d.log([...shown, ...lines]);
 }
 
 /** What the page shown again runs: one trace sampling at a time (a second showing while one samples adds nothing). */

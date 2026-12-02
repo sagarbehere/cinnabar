@@ -651,6 +651,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/page-life.ts', text, sig).hits).toEqual([]);
   });
 
+  it('log-detail-brand: a whole line made outside core (its maker named, a cast to it), as a detail is; a line of core’s passes', () => {
+    const sig = SIGNATURES.filter((x) => x.id === 'log-detail-brand');
+    const text = [
+      "    shell.log(logLine('failed', d));",
+      "    held.write(heldLine('error', 'k', d));",
+      "    shell.log({ step: 'trace', detail } as LogLine);",
+      '    held.write(<HeldLine>x);',
+      '    shell.note(logLines.failed(failureKind(error)));',
+      '    held.write(errorLine(where, kind));',
+    ].join('\n');
+    expect(scanFile('apps/app/src/state/wakes.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/log-lines.ts', text, sig).hits).toEqual([]);
+  });
+
   it('hide-time-copy: the hidden time read to judge a showing, outside the job measure; passed on as a value, or a definition, passes', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'hide-time-copy');
     const text = [

@@ -10,7 +10,6 @@ import {
   readLocal,
   writeLocal,
   readWakeLog,
-  stageLines,
   syncAtBudget,
   TRACE_JOB_MS,
   wakeOverAt,
@@ -298,8 +297,7 @@ export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): 
     if (!collect || !on) return;
     const c = await collect(); // then its stages together, never split by another write, naming their job
     const since = { job: job.name };
-    const lines = stageLines(c.between(start, end), { origin: start, end, since, missing: c.missing });
-    await shell.logTogether(logLines.trace(lines));
+    await shell.logTogether(logLines.stages(c.between(start, end), { origin: start, end, since, missing: c.missing }));
   };
   return {
     ended: (job) => {

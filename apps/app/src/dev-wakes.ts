@@ -2,14 +2,7 @@
 // the iOS shell keeps one in a file (`src-tauri/src/background.rs`), so Help → Diagnostics ([UI-116]) shows in a browser.
 // The log starts with a build's start and one background wake that ran through; iOS never wakes this page, so nothing
 // else in it is a wake.
-import {
-  startedDetail,
-  type DeviceFacts,
-  type LogDetail,
-  type LogLine,
-  type WakeEntry,
-  type WakeStep,
-} from '@cinnabar/core';
+import { logLines, type DeviceFacts, type LogLine, type WakeEntry } from '@cinnabar/core';
 import { reportLogFailure } from './errors';
 import type { DiagnosticLog, WakeShell } from './tauri-wakes';
 
@@ -38,24 +31,22 @@ export function memoryLog(o: { now?: () => number; fails?: () => boolean; onLine
   const written: LogLine[] = [];
   let entries: WakeEntry[] = [];
   let started: Promise<DeviceFacts> | null = null;
-  const add = (lines: readonly { step: WakeStep; detail?: LogDetail | undefined }[]) => {
-    if (o.fails?.()) return Promise.reject(new Error('disk full'));
-    for (const { step, detail } of lines) entries.push({ at: now(), step, ...(detail ? { detail } : {}) });
-    return Promise.resolve();
-  };
+  /** One write: refused whole when it fails (asked once), else each line kept, then heard. */
   const write = (lines: readonly LogLine[]) => {
-    const done = add(lines);
+    if (o.fails?.()) return Promise.reject(new Error('disk full'));
     for (const line of lines) {
-      if (!o.fails?.()) written.push(line);
+      const { step, detail } = line;
+      entries.push({ at: now(), step, ...(detail ? { detail } : {}) });
+      written.push(line);
       o.onLine?.(line);
     }
-    return done;
+    return Promise.resolve();
   };
   const log: DiagnosticLog = {
     log: (line) => write([line]),
     note: (line) => void write([line]).catch(reportLogFailure),
     logTogether: write,
-    started: () => (started ??= add([{ step: 'started', detail: startedDetail(FACTS) }]).then(() => FACTS)),
+    started: () => (started ??= write([logLines.started(FACTS)]).then(() => FACTS)),
     detailed: () => undefined,
     read: () => Promise.resolve(entries.map((e) => JSON.stringify(e)).join('\n')),
     clear: () => {

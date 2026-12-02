@@ -4,7 +4,7 @@
 // and, ADR 242's amendment decision 5, on the Mac.
 import {
   readDeviceFacts,
-  startedDetail,
+  logLines,
   type DeviceFacts,
   type LogDetail,
   type LogLine,
@@ -100,7 +100,7 @@ const tauriLog = (): DiagnosticLog => ({
   started: () =>
     (startLine ??= inChain(async () => {
       const facts = readDeviceFacts(await invoke<unknown>('device_facts'));
-      await write([{ step: 'started', detail: startedDetail(facts) }]);
+      await write([logLines.started(facts)]);
       return facts;
     })),
   read: () => invoke<string>('read_wake_log'),

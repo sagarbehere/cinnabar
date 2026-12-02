@@ -290,7 +290,7 @@ export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-f
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
-export { stageLines, TRACE_FAST_MS, TRACE_HOPS, traceLines, type TraceHop, type TraceSample } from './trace-lines';
+export { TRACE_FAST_MS, TRACE_HOPS, type TraceHop, type TraceSample } from './trace-lines';
 export {
   DETAILED_TIMING,
   diagnosticsHeader,
@@ -304,7 +304,6 @@ export {
   WAKE_SYNC_BUDGET_MS,
   wakeOverAt,
   wakeSynced,
-  startedDetail,
   WAKE_WORDS,
   type WakeEntry,
   type WakeStep,

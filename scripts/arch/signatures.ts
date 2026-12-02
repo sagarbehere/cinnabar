@@ -806,13 +806,14 @@ export const SIGNATURES: Signature[] = [
       "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save)",
   },
   {
-    // ADR 232 decision 7: a diagnostic line's detail is a `LogDetail`, made only by core's line-makers through
-    // `logDetail`, and a failure's part of one a `FailureKind`, made only by `failureKind`. Every form that makes one:
-    // the maker named at all (outside its module), a cast (`as LogDetail`, `<FailureKind>x`), a call's type argument.
-    // Blind spot: a cast through `never` or `any`, which no brand survives.
+    // ADR 232 decision 7: a diagnostic line's detail is a `LogDetail`, and a whole line (its step and detail) a `LogLine`
+    // or a held `HeldLine`, made only by core's line-makers through `logDetail`, `logLine` and `heldLine`; a failure's
+    // part of one a `FailureKind`, made only by `failureKind`. Every form that makes one: the maker named at all
+    // (outside its module), a cast (`as LogLine`, `<FailureKind>x`), a call's type argument. Blind spot: a cast through
+    // `never` or `any`, which no brand survives.
     id: 'log-detail-brand',
     pattern:
-      /\blogDetail\b|\bas\s+(?:LogDetail|FailureKind)\b|(?<![\w$])<\s*(?:LogDetail|FailureKind)\s*>|<\s*(?:LogDetail|FailureKind)\b[^>]*>+\s*\(/,
+      /\b(?:logDetail|logLine|heldLine)\b|\bas\s+(?:LogDetail|LogLine|HeldLine|FailureKind)\b|(?<![\w$])<\s*(?:LogDetail|LogLine|HeldLine|FailureKind)\s*>|<\s*(?:LogDetail|LogLine|HeldLine|FailureKind)\b[^>]*>+\s*\(/,
     scope: PRODUCT,
     allowed: [
       'packages/core/src/log-detail.ts',
@@ -822,10 +823,11 @@ export const SIGNATURES: Signature[] = [
       'packages/core/src/guard-lines.ts',
       'packages/core/src/session-lines.ts',
       'packages/core/src/repeat-hold.ts',
+      'packages/core/src/log-lines.ts',
       'packages/storage/src/failure-words.ts',
     ],
     owner:
-      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, stuck-database.ts, guard-lines.ts, session-lines.ts, repeat-hold.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
+      "core's line-makers (packages/core/src/wake-log.ts, trace-lines.ts, stuck-database.ts, guard-lines.ts, session-lines.ts, repeat-hold.ts, log-lines.ts, through log-detail.ts); a failure's kind, failureKind in packages/storage/src/failure-words.ts",
   },
   {
     // ADR 127 (R-77): a screen takes the list's place, and the list comes back, only through screens.ts. Blind spot: a

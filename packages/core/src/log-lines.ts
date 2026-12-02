@@ -3,6 +3,7 @@
 // under another step's name. The lines that can repeat are the held writer's (`HeldLine`, `repeat-hold.ts`).
 import { guardedDetail, latePaintDetail } from './guard-lines';
 import { logLine, type LogDetail, type LogLine } from './log-detail';
+import { stageLines, traceLines, type ResumeTrace } from './trace-lines';
 import {
   accountDetail,
   clickDetail,
@@ -20,7 +21,9 @@ import {
   secondsDetail,
   shownDetail,
   syncStepDetail,
+  startedDetail,
   unsyncedDetail,
+  type DeviceFacts,
   type WakeStep,
 } from './wake-log';
 
@@ -56,8 +59,12 @@ export const logLines = {
   failed: on('failed', failedDetail),
   /** ADR 223: a slow job. */
   busy: on('busy', busyDetail),
-  /** ADR 224: a trace's lines (`traceLines`, `stageLines`), written together. */
-  trace: (details: readonly LogDetail[]): LogLine[] => details.map((d) => logLine('trace', d)),
+  /** ADR 224: a showing's trace, its lines written together. */
+  trace: (t: ResumeTrace): LogLine[] => traceLines(t).map((d) => logLine('trace', d)),
+  /** ADR 224's amendment: every stage of a span (a slow job's, a showing's), written with it. */
+  stages: (...a: Parameters<typeof stageLines>): LogLine[] => stageLines(...a).map((d) => logLine('trace', d)),
+  /** ADR 232 decision 2: the start's line, "Cinnabar build N started", with this device's facts. */
+  started: (facts: DeviceFacts | null): LogLine => logLine('started', startedDetail(facts)),
   /** ADR 223's amendment: a plan that changed what the OS holds. */
   plan: on('plan', planDetail),
   /** ADR 243 decision 10: the notification permission as read when it changed. */

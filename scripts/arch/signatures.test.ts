@@ -632,8 +632,8 @@ const CASES = {
   },
   'log-detail-brand': {
     file: 'apps/app/src/state/wakes.ts',
-    caught: "await shell.log('failed', String(error) as LogDetail);",
-    passed: "await shell.log('failed', failedDetail(failureKind(error)));",
+    caught: "await shell.log({ step: 'failed', detail: failedWords } as LogLine);",
+    passed: 'await shell.log(logLines.failed(failureKind(error)));',
   },
   'screen-assignment': {
     file: 'apps/app/src/state/settings.ts',

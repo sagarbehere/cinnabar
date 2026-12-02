@@ -19,6 +19,7 @@ export function heldLog(
   now: () => number,
   failed: (e: unknown) => void,
 ): HeldLog {
+  // arch-exception(log-detail-brand): the type argument names what the hold keeps (core's own held lines); no line is made here
   const hold = repeatHold<HeldLine>();
   const flushOne = (f: Flushed<HeldLine>): void => {
     log.log(withHeldCount(f.line, f.held, true)).catch((e: unknown) => {
