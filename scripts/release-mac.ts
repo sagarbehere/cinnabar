@@ -5,6 +5,7 @@
  *   they were built from. Then do the data check (docs/runbooks.md, "Mac releases") and record it.
  * npm run release:mac -- --publish   publishes those files as the GitHub release v<version>: refused without the data
  *   check's record for the version, or if code changed since the build.
+ * The release's notes are the version's section of docs/CHANGELOG.md: both refuse a version without one.
  * Both refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD) and a version not
  * newer than the latest release's. Needs APPLE_SIGNING_IDENTITY (a "Developer ID Application: …" identity) and the App
  * Store Connect API key TestFlight uses (APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, its .p8 in
@@ -15,7 +16,6 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { APP_VERSION } from '../packages/core/src/app-info';
-import { projectLinks } from './lib/build-info';
 import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
 import { pathWithCargo } from './lib/format-rust';
 import { ghRead, ghRun, releaseState } from './lib/gh';
@@ -23,6 +23,7 @@ import { changedPaths, git, isAncestor } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import {
   BUILT_FROM_NAME,
+  CHANGELOG_PATH,
   DMG_DIR,
   DMG_NAME,
   LATEST_NAME,
@@ -45,6 +46,7 @@ import {
   releaseUploadArgs,
   theDmg,
   verifyArgs,
+  versionChanges,
   versionProblem,
 } from './lib/release-mac';
 import { macReleaseConfig } from './lib/tauri-config';
@@ -57,6 +59,8 @@ const run = (command: string, args: string[], env?: NodeJS.ProcessEnv) =>
 
 fail(deployProblem(deployState(), 'the Mac app'));
 fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()))));
+const changes = versionChanges(readFileSync(join(REPO_ROOT, CHANGELOG_PATH), 'utf8'), APP_VERSION);
+if ('problem' in changes) throw new Error(changes.problem); // before the build too, so a release isn't stopped at its end
 
 const dmg = join(RELEASE_DIR, DMG_NAME);
 const latest = join(RELEASE_DIR, LATEST_NAME);
@@ -82,7 +86,7 @@ if (process.argv.includes('--publish')) {
       releaseCreateArgs({
         version: APP_VERSION,
         files: [dmg, latest],
-        notes: releaseNotes(projectLinks().website),
+        notes: releaseNotes(changes.section),
         commit: builtFrom ?? head,
       }),
     );

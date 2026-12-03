@@ -58,7 +58,7 @@ export function updateOutcome(answer: string, mine: string): UpdateOutcome {
 }
 
 /** ADR 219 amendment 2, point 4: a page of the project's website by its path, the one way its addresses are made. */
-export const websitePage = (website: string, path: `/${string}`): string => `${website.replace(/\/+$/, '')}${path}`;
+const websitePage = (website: string, path: `/${string}`): string => `${website.replace(/\/+$/, '')}${path}`;
 
 /** The latest release's file on the website; the shell asks no other address (`latest_address_allowed` in its lib.rs). */
 export const MAC_LATEST_PATH = '/mac/latest.json';

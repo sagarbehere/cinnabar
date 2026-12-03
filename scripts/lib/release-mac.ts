@@ -7,7 +7,7 @@
  */
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { isNewerVersion, isVersion, websitePage } from '../../packages/core/src/updates';
+import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
 import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
@@ -243,8 +243,40 @@ export function publishProblem(o: {
   return null;
 }
 
-/** The release's notes: where its changes are told, for the person who opens the release. */
-export function releaseNotes(website: string | null): string {
+/** Where each version's changes are told, for people (`## [<version>] - <date>` sections). */
+export const CHANGELOG_PATH = 'docs/CHANGELOG.md';
+/** The longest notes GitHub takes for a release, in characters. */
+export const RELEASE_NOTES_LIMIT = 125_000;
+
+/**
+ * A version's section of the changelog, without its heading, or why there is none: what the release tells of the
+ * version (the website's privacy policy points to the releases for what a version changed), so an empty one is refused,
+ * and one longer than GitHub takes (with room for the install line), before the build rather than at its end.
+ */
+export function versionChanges(changelog: string, version: string): { section: string } | { problem: string } {
+  const lines = changelog.split('\n');
+  const start = lines.findIndex((l) => l.startsWith(`## [${version}]`));
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('## '));
+  const section =
+    start < 0
+      ? ''
+      : lines
+          .slice(start + 1, end < 0 ? undefined : end)
+          .join('\n')
+          .trim();
+  return section === ''
+    ? {
+        problem: `${CHANGELOG_PATH} has no changes for ${version} (a \`## [${version}] - <date>\` section): the release's notes are that section.`,
+      }
+    : section.length > RELEASE_NOTES_LIMIT - 1000
+      ? {
+          problem: `${CHANGELOG_PATH}'s section for ${version} is ${section.length} characters, more than a release's notes can hold: shorten it.`,
+        }
+      : { section };
+}
+
+/** The release's notes: the version's changelog section, then how to install. */
+export function releaseNotes(section: string): string {
   const install = `Open ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS ${tauriMacosConfig().bundle.macOS.minimumSystemVersion.replace(/\.0$/, '')} or later.`;
-  return website ? `What's new: ${websitePage(website, '/docs/whats-new')}\n\n${install}` : install;
+  return `${section}\n\n## Install\n\n${install}`;
 }

@@ -21,6 +21,8 @@ import {
   releaseUploadArgs,
   theDmg,
   verifyArgs,
+  RELEASE_NOTES_LIMIT,
+  versionChanges,
   versionProblem,
 } from './release-mac';
 
@@ -222,10 +224,58 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
     ).toContain('Code changed since the build (apps/app/src/main.ts)');
   });
 
-  it('the notes point to What’s new and say how to install', () => {
-    expect(releaseNotes('https://example.org/')).toBe(
-      "What's new: https://example.org/docs/whats-new\n\nOpen Cinnabar.dmg and drag Cinnabar into Applications. Apple Silicon Macs, macOS 13 or later.",
+  it('the notes are the version’s changelog section, then how to install', () => {
+    expect(releaseNotes('### Fixed\n- A fix.')).toBe(
+      '### Fixed\n- A fix.\n\n## Install\n\nOpen Cinnabar.dmg and drag Cinnabar into Applications. Apple Silicon Macs, macOS 13 or later.',
     );
-    expect(releaseNotes(null)).not.toContain("What's new");
+  });
+
+  describe('a version’s changes, from the changelog', () => {
+    const changelog = [
+      '# Changelog',
+      '',
+      '## [Unreleased]',
+      '',
+      '## [0.10.10] - 2026-12-09',
+      '',
+      '- Ten.',
+      '',
+      '## [0.10.1] - 2026-12-03',
+      '',
+      '### Changed',
+      '- One.',
+      '',
+      '### Fixed',
+      '- Two.',
+      '',
+      '## [0.10.0] - 2026-12-01',
+      '',
+      '- Last.',
+      '',
+    ].join('\n');
+
+    it('takes its section whole, its subheadings included, up to the next version', () => {
+      expect(versionChanges(changelog, '0.10.1')).toEqual({ section: '### Changed\n- One.\n\n### Fixed\n- Two.' });
+    });
+
+    it('takes the last section up to the file’s end, and never a version that only starts the same', () => {
+      expect(versionChanges(changelog, '0.10.0')).toEqual({ section: '- Last.' });
+      expect(versionChanges(changelog, '0.10.10')).toEqual({ section: '- Ten.' });
+    });
+
+    it('refuses a version with no section, or an empty one', () => {
+      expect(versionChanges(changelog, '0.11.0')).toEqual({
+        problem:
+          "docs/CHANGELOG.md has no changes for 0.11.0 (a `## [0.11.0] - <date>` section): the release's notes are that section.",
+      });
+      expect(versionChanges(changelog.replace('- Ten.', ''), '0.10.10')).toHaveProperty('problem');
+    });
+
+    it('refuses a section longer than a release’s notes can hold', () => {
+      const long = changelog.replace('- Ten.', `- ${'x'.repeat(RELEASE_NOTES_LIMIT)}`);
+      expect(versionChanges(long, '0.10.10')).toEqual({
+        problem: `docs/CHANGELOG.md's section for 0.10.10 is ${RELEASE_NOTES_LIMIT + 2} characters, more than a release's notes can hold: shorten it.`,
+      });
+    });
   });
 });
