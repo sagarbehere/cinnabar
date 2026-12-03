@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "cinnabar"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "block2",
  "core-foundation 0.10.1",

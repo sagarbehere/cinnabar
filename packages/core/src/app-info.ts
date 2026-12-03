@@ -10,7 +10,7 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
  * commit (where the first release and 1.0.0 stand: ADR 219 amendment 2): a minor step for a release with new features,
  * a patch step for one of fixes alone.
  */
-export const APP_VERSION = '0.10.0';
+export const APP_VERSION = '0.10.1';
 
 // Permanent identifiers, renamed once before sync started (ADR 029). Never rename them again.
 export const BUNDLE_ID = 'com.codemastery.cinnabar';
