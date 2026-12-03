@@ -166,7 +166,7 @@ export const latestJson = (version: string): string => `${JSON.stringify({ versi
 
 /**
  * The GitHub release, made as a draft with both files and published only once they are up (decision 9), so "the latest
- * release" never points at missing files. Its notes point to What's new on the website.
+ * release" never points at missing files. Its notes are the version's changelog section (`releaseNotes`).
  */
 export const releaseCreateArgs = (o: {
   version: string;
@@ -251,7 +251,7 @@ export const RELEASE_NOTES_LIMIT = 125_000;
 /**
  * A version's section of the changelog, without its heading, or why there is none: what the release tells of the
  * version (the website's privacy policy points to the releases for what a version changed), so an empty one is refused,
- * and one longer than GitHub takes (with room for the install line), before the build rather than at its end.
+ * and one whose notes would be longer than GitHub takes, before the build rather than at its end.
  */
 export function versionChanges(changelog: string, version: string): { section: string } | { problem: string } {
   const lines = changelog.split('\n');
@@ -268,9 +268,9 @@ export function versionChanges(changelog: string, version: string): { section: s
     ? {
         problem: `${CHANGELOG_PATH} has no changes for ${version} (a \`## [${version}] - <date>\` section): the release's notes are that section.`,
       }
-    : section.length > RELEASE_NOTES_LIMIT - 1000
+    : releaseNotes(section).length > RELEASE_NOTES_LIMIT
       ? {
-          problem: `${CHANGELOG_PATH}'s section for ${version} is ${section.length} characters, more than a release's notes can hold: shorten it.`,
+          problem: `${CHANGELOG_PATH}'s section for ${version} makes notes of ${releaseNotes(section).length} characters, more than GitHub's ${RELEASE_NOTES_LIMIT}: shorten it.`,
         }
       : { section };
 }

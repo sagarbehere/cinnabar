@@ -271,10 +271,13 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
       expect(versionChanges(changelog.replace('- Ten.', ''), '0.10.10')).toHaveProperty('problem');
     });
 
-    it('refuses a section longer than a release’s notes can hold', () => {
-      const long = changelog.replace('- Ten.', `- ${'x'.repeat(RELEASE_NOTES_LIMIT)}`);
-      expect(versionChanges(long, '0.10.10')).toEqual({
-        problem: `docs/CHANGELOG.md's section for 0.10.10 is ${RELEASE_NOTES_LIMIT + 2} characters, more than a release's notes can hold: shorten it.`,
+    it('takes a section whose notes are as long as GitHub takes, and refuses one character more', () => {
+      const room = RELEASE_NOTES_LIMIT - releaseNotes('- ').length;
+      const at = changelog.replace('- Ten.', `- ${'x'.repeat(room)}`);
+      expect(releaseNotes(`- ${'x'.repeat(room)}`)).toHaveLength(RELEASE_NOTES_LIMIT);
+      expect(versionChanges(at, '0.10.10')).toEqual({ section: `- ${'x'.repeat(room)}` });
+      expect(versionChanges(at.replace('- x', '- xx'), '0.10.10')).toEqual({
+        problem: `docs/CHANGELOG.md's section for 0.10.10 makes notes of ${RELEASE_NOTES_LIMIT + 1} characters, more than GitHub's ${RELEASE_NOTES_LIMIT}: shorten it.`,
       });
     });
   });
