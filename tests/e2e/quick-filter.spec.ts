@@ -50,7 +50,7 @@ test.describe('quick filter', () => {
     await expect(viewSubtitle(page)).toHaveText(new RegExp(` · 0 of ${total} shown$`));
   });
 
-  test('[UI-59] [UI-86] plain words search titles; a half-typed filter keeps the last one and says why, under the bar and on hover', async ({
+  test('[UI-59] [UI-86] plain words search titles; a half-typed filter keeps the last one and says why, on its line under the bar', async ({
     app: page,
   }) => {
     await page.getByRole('button', { name: 'Quick filter' }).click(); // the header's button
@@ -59,11 +59,11 @@ test.describe('quick filter', () => {
     await expect(row(page, 'Send invoice')).toBeVisible();
     await expect(row(page, electrician)).toHaveCount(0);
     await field(page).fill('invoice &');
-    await expect(bar(page)).toContainText('Not a filter yet');
-    await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', /^Expected /); // hovering says why
+    const note = page.getByText(/^Not a filter yet: /);
+    await expect(note).toHaveText(/^Not a filter yet: Expected /); // why, written under the bar, where a touch reaches it
     await field(page).fill('colour = red');
-    await expect(bar(page).getByText('Not a filter yet')).toHaveAttribute('title', 'Unknown field "colour".');
-    await expect(page.getByText('Unknown field "colour".', { exact: true })).toBeVisible(); // written under the bar, where a touch reaches it
+    await expect(note).toHaveText('Not a filter yet: Unknown field "colour".');
+    await expect(note).toHaveAttribute('title', 'Not a filter yet: Unknown field "colour".'); // whole on hover, where it's cut
     await expect(row(page, 'Send invoice')).toBeVisible(); // still the last filter that parsed
     await expect(row(page, electrician)).toHaveCount(0);
   });

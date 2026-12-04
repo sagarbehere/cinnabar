@@ -219,3 +219,33 @@ for (const end of ['Home', 'End'] as const)
     }
     expect(tops[1], '"23 tasks · 1 in Someday" against "2 tasks"').toBe(tops[0]);
   });
+
+// ADR 249's amendment: what the quick filter says about the text has a line of its own, and its words one line, so
+// typing a filter, words or a half-typed filter never moves the list.
+for (const phone of [false, true])
+  test(`${phone ? '@phone ' : ''}[UI-59] [UI-86] typing in the quick filter never moves the list`, async ({
+    app: page,
+  }) => {
+    if (!phone) await openView(page, 'All tasks');
+    else {
+      await viewsBack(page).tap();
+      await openView(page, 'All tasks', 'tap');
+    }
+    await expect(screenTitle(page)).toHaveText('All tasks');
+    await palette(page, 'Quick filter');
+    const field = page.getByRole('search', { name: 'Quick filter' }).getByRole('textbox', { name: 'Quick filter' });
+    // where the list's scroller starts: the rows inside it change with the filter
+    const top = () =>
+      page.getByRole('tree').evaluate((tree) => Math.round(tree.parentElement!.getBoundingClientRect().top));
+    await field.fill('');
+    const empty = await top();
+    for (const [text, says] of [
+      ['invoice', /^Titles containing/],
+      ['invoice & colour = red', /^Not a filter yet: /],
+      ['#admin', /^\s*$/],
+    ] as const) {
+      await field.fill(text);
+      await expect(page.getByRole('search', { name: 'Quick filter' }).locator('.note')).toHaveText(says);
+      expect(await top(), text).toBe(empty);
+    }
+  });

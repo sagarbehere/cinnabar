@@ -2,7 +2,7 @@
 
 - Status: **accepted (by owner, 2026-12-04, in conversation)**: the general rule (the owner: "It feels like poor design if change in the size of the header leads to broken/misplaced clicks ... Reserving space feels like a hack"); open point A, 52em; open point B, the phone's date and count on two lines, always
 - Date: 2026-12-04
-- Amends: [UI-04] (when the pill and the header's buttons move under the title), [UI-63] (the Trash's header, drawn by the same component)
+- Amends: [UI-04] (when the pill and the header's buttons move under the title), [UI-63] (the Trash's header, drawn by the same component); its amendment, [UI-59] and [UI-86] (the quick filter's bar)
 - Relates to: ADR 248 (its longer count made the fault common), ADR 242 (the click guard, for moves the person didn't cause)
 
 ## Context
@@ -58,4 +58,16 @@ Spec first, in the same commit: [UI-04] (the two arrangements, the threshold, te
 
 - As planned, with two changes found while building and one in its review: on the title's line the actions are the header's own flex items (`display: contents`), the pill shrinking first and the buttons never (a box around them either couldn't shrink below the pill's whole text, so the subtitle was cut first, the review's F1, or, given `min-width: 0`, let a long name push "⋯" past the header's end: the long-name test caught that); and the wrapper sets its font size to `--text-body` rather than inheriting it (a story's page doesn't scale its body, so 52em there was 16px's).
 - Measured in the dev build, Chromium and WebKit alike: the actions beside the title from a 885px list and under it at 883px; at 24px, under at 1228px and beside at 1268px; the first row unmoved through none → two → one selected in each case, and under a finger with ⇧↓.
-- The sweep: the quick filter's bar on a narrow list wraps its second line by its text as the person types (B-242, to ask the owner); the selection bar is fixed at the screen's bottom (it covers rows, never moves them); a view's notice ([VIEW-17]) holds one text while shown.
+- The sweep: the quick filter's bar on a narrow list wraps its second line by its text as the person types (B-242, asked and settled the same day: the amendment below); the selection bar is fixed at the screen's bottom (it covers rows, never moves them); a view's notice ([VIEW-17]) holds one text while shown.
+
+## Amendment: the quick filter's bar (2026-12-04)
+
+- Status: **accepted (by owner, 2026-12-04, in conversation)**: "Yes, the bar should follow the same rule"; the reason line, "A line kept for it"
+- Context: the sweep found the bar ([UI-59]) laid out by its text as the header was: in a list under 560px (the phone) its words after the field (the note, *Syntax*, the count, *Save as view*, ×) wrapped onto as many lines as they needed, and the reason a text isn't a filter yet was written on lines of its own under the bar, both changing as the person types. The owner: the bar follows the same rule (and the sweep's finding should have been asked about at once, not logged).
+
+Decisions:
+1. **The rule holds for the bar:** its height and arrangement change only with the list's width; nothing typed changes them.
+2. **What the bar says about the text gets a line of its own, always:** under the bar, while it is open, one line holds "Titles containing “…”" or "Not a filter yet: <why>" ([UI-86]: where a touch reaches it), blank when there's nothing to say; one line, cut with "…", whole in its tooltip. The note leaves the bar's row, so the row's words are the same whatever is typed but for *Syntax*, shown while the text isn't a filter.
+3. **Under 560px:** the field keeps the first line beside its icon; *Syntax*, the count, *Save as view* and × are one line under it, never wrapping (the count cut with "…" first if they don't fit, at the largest text size).
+4. **The words once, in core:** `quickFilterNote` says the whole: "Not a filter yet: Unknown field "colour"." (the parser's message after it).
+5. **A guard:** the first row's top doesn't move as text is typed that is a filter, words, and not a filter yet, on the phone and the desktop.

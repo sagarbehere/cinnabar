@@ -53,7 +53,10 @@ describe('the quick filter’s note', () => {
   it('[UI-59] says when words search titles, and when text isn’t a filter yet; nothing for a filter', async () => {
     const s = await loadSchema((await testCore()).ctx);
     expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
-    expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toBe('Not a filter yet');
+    expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toMatch(/^Not a filter yet: \S/); // the parser's message after it
+    expect(quickFilterNote(readQuickFilter('colour = red', s.filter))).toBe(
+      'Not a filter yet: Unknown field "colour".',
+    );
     expect(quickFilterNote(readQuickFilter('#work', s.filter))).toBeNull();
     expect(quickFilterNote(readQuickFilter('', s.filter))).toBeNull();
   });

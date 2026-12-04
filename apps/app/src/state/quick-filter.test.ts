@@ -40,7 +40,7 @@ describe('the quick filter (ADR 112)', () => {
     expect(store.state.quick).toMatchObject({
       text: '#travel &',
       applied: { value: 'travel' },
-      note: 'Not a filter yet',
+      note: expect.stringMatching(/^Not a filter yet: /), // why, after it ([UI-86])
       why: expect.any(String),
     });
     expect(titles()).toEqual(['Plan trip']);

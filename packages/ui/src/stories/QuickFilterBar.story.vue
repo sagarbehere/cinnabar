@@ -28,8 +28,19 @@ import ThemePair from './ThemePair.vue';
         ><QuickFilterBar
           text="invoice &amp;"
           count="2 of 11 shown"
-          note="Not a filter yet"
-          why="Expected a filter after &amp;"
+          note="Not a filter yet: Expected a filter after &amp;."
+          why="Expected a filter after &amp;."
+          :can-save="true"
+          :focus-key="0"
+      /></ThemePair>
+    </Variant>
+    <Variant title="the phone, not a filter yet: its words on one line, the reason on its own (ADR 249's amendment)">
+      <ThemePair width="390px"
+        ><QuickFilterBar
+          text="colour = red"
+          count="2 of 11 shown"
+          note='Not a filter yet: Unknown field "colour". Fields are listed in Filter syntax.'
+          why='Unknown field "colour".'
           :can-save="true"
           :focus-key="0"
       /></ThemePair>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on.
+// [UI-59] The quick filter (ADR 030): a tinted bar between the header and the list while it's on, and under it a line of
+// its own for what it says about the text, kept while it's open (blank when there's nothing to say), so nothing typed
+// moves the list (ADR 249's amendment). Under 560px its words go on one line under the field, never wrapping.
 import { useCommand, useKeyHint } from '../logic/key-hints';
 import { QUICK_FILTER_KEYS } from '@cinnabar/core';
 import { bindKeys, useFieldKeys } from '../logic/keymap';
@@ -11,9 +13,9 @@ const props = defineProps<{
   text: string;
   /** "3 of 9 shown" ([UI-59], ADR 248), or the view's count while nothing is typed. */
   count: string;
-  /** How the text was read ("Titles containing …", "Not a filter yet"), if worth saying. */
+  /** How the text was read ("Titles containing …", "Not a filter yet: <why>", [UI-86]), if worth saying: the line under the bar. */
   note?: string | null | undefined;
-  /** Why the text isn't a filter yet: written under the bar, where a touch reaches it, and shown when hovering the note ([UI-86]). */
+  /** Why the text isn't a filter yet: while there is a reason, *Syntax* is offered. */
   why?: string | null | undefined;
   /** Something to save: the text is (or was) a filter. */
   canSave: boolean;
@@ -42,8 +44,8 @@ const hint = useKeyHint(); // [UI-61]
 </script>
 
 <template>
-  <div class="quick">
-    <div class="bar" role="search" aria-label="Quick filter">
+  <div class="quick" role="search" aria-label="Quick filter">
+    <div class="bar">
       <Icon name="list-filter" size="s" class="icon" />
       <input
         ref="field"
@@ -55,24 +57,31 @@ const hint = useKeyHint(); // [UI-61]
         autocomplete="off"
         @input="emit('input', ($event.target as HTMLInputElement).value)"
       />
-      <span v-if="note" class="note" :class="{ why }" :title="why ?? undefined">{{ note }}</span>
-      <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
-      <span class="count">{{ count }}</span>
-      <CommandButton v-slot="{ label }" command="view.saveQuickFilter" class="text-button save" :disabled="!canSave">{{
-        label
-      }}</CommandButton>
-      <!-- Not a CommandButton: Esc closing the bar is its own scope's key (QUICK_FILTER_KEYS), not a command's -->
-      <button
-        type="button"
-        class="close bare-button press-box"
-        aria-label="Close quick filter"
-        :title="hint('Close', QUICK_FILTER_KEYS.close)"
-        @click="emit('close')"
-      >
-        <Icon name="close" size="s" />
-      </button>
+      <!-- its words: in the bar's row when wide (`display: contents`), one line of their own under the field when narrow -->
+      <span class="words">
+        <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
+        <span class="count" :title="count">{{ count }}</span>
+        <CommandButton
+          v-slot="{ label }"
+          command="view.saveQuickFilter"
+          class="text-button save"
+          :disabled="!canSave"
+          >{{ label }}</CommandButton
+        >
+        <!-- Not a CommandButton: Esc closing the bar is its own scope's key (QUICK_FILTER_KEYS), not a command's -->
+        <button
+          type="button"
+          class="close bare-button press-box"
+          aria-label="Close quick filter"
+          :title="hint('Close', QUICK_FILTER_KEYS.close)"
+          @click="emit('close')"
+        >
+          <Icon name="close" size="s" />
+        </button>
+      </span>
     </div>
-    <p v-if="note && why" class="why-text">{{ why }}</p>
+    <!-- a no-break space keeps the line's height while it says nothing -->
+    <p class="note" :title="note ?? undefined">{{ note || '\u00a0' }}</p>
   </div>
 </template>
 
@@ -94,10 +103,18 @@ const hint = useKeyHint(); // [UI-61]
   font-size: var(--text-ui);
 }
 
-.why-text {
+.note {
   margin: calc(-1 * var(--space-1)) calc(var(--margin-screen) - var(--row-pad)) var(--space-2);
+  padding-left: var(--space-3); /* under the field's icon */
   font-size: var(--text-note);
+  line-height: var(--leading-text);
+  height: calc(
+    var(--leading-text) * var(--text-note)
+  ); /* one line, set: a glyph from a fallback font (“ ”) never makes it taller */
   color: var(--mute);
+  white-space: nowrap;
+  overflow-x: clip;
+  text-overflow: ellipsis;
 }
 
 .icon {
@@ -122,25 +139,14 @@ const hint = useKeyHint(); // [UI-61]
   color: var(--mute);
 }
 
-.note,
 .count {
-  flex: none;
+  flex: 0 1 auto; /* the first to give way, under 560px at a large text size */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--text-count);
   color: var(--mute);
   white-space: nowrap;
-}
-
-.note.why {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: help;
-}
-
-.note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 1;
-  min-width: 0;
 }
 
 .save {
@@ -159,9 +165,13 @@ const hint = useKeyHint(); // [UI-61]
   padding: var(--space-1);
 }
 
-/* B-97: too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the
-   field was squeezed to a few letters): the field takes the first line beside its icon, and what it reports (the note,
-   Syntax, the count, Save as view, the ×) the lines below. */
+.words {
+  display: contents;
+}
+
+/* Too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the field was
+   squeezed to a few letters): the field takes the first line beside its icon, and its words (Syntax, the count, Save as
+   view, the ×) one line under it, never wrapping (ADR 249's amendment): the count gives way first. */
 @container quick (width < 560px) {
   .bar {
     flex-wrap: wrap;
@@ -175,8 +185,17 @@ const hint = useKeyHint(); // [UI-61]
     height: var(--quick-bar-h);
   }
 
-  .why-text {
+  .note {
     margin-inline: var(--row-pad);
+  }
+
+  .words {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    height: max(var(--quick-bar-h), var(--press-min)); /* set, not grown by Syntax's press under a finger ([UI-32]) */
   }
 
   .close {

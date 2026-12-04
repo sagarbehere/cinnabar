@@ -21,7 +21,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 **In order:**
 1. **The flaky `repeat.spec.ts:14` (WebKit, 6× under load; last 2026-12-04):** *Skip this one* chosen in the palette and Enter, then no toast in 25 s. Find its trigger before a fix (rerun under load with a trace).
 2. **A scoped review is due** (6 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
-3. **The owner:** sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248); B-242 (the quick filter's bar wrapping by its text on a narrow list): the same rule as the header's, or not.
+3. **The owner:** sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
 4. **The App Store: in Apple's review** (build 2532, 0.10.1, manual release; resubmitted 2026-12-04 with the recording and notes Apple asked for). On approval: the website's `APP_STORE_URL` and What's new, its deploy, the owner releases, then the announcement. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 5. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
 6. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
@@ -31,7 +31,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Waiting on the owner
 
-- ADR 247 (proposed): whether and when. B-242: whether the quick filter's bar follows ADR 249's rule.
+- ADR 247 (proposed): whether and when.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - At the Mac or on a device, when they happen: a page whose process WebKit ends coming back by itself (ADR 243); a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator.
 
