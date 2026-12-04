@@ -391,6 +391,8 @@ export {
   countChoice,
   filterCount,
   selectedCountText,
+  HEADER_SEPARATOR,
+  headerLineText,
   shownCountText,
   storedCount,
   type ViewCount,

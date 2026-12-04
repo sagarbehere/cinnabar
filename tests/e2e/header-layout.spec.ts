@@ -1,8 +1,45 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { palette } from './support/entry';
 import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
-import { screenTitle } from './support/landmarks';
+import { editViewByMenu, screenTitle, viewEditor, viewsBack } from './support/landmarks';
+import { openView } from './support/screens';
+
+/** [UI-04] ADR 249: the list's width, in px at the default text size, from which the actions sit on the title's line (`--header-beside-w`, 52em of 17px). */
+const BESIDE = 52 * 17;
+
+/** Sizes the window so the list's column is `width` wide, measured, not summed: the sidebar and a pane are what they are. */
+async function listWidth(page: Page, width: number) {
+  const main = page.locator('main.main');
+  for (let i = 0; i < 3; i++) {
+    const now = await main.evaluate((el) => el.getBoundingClientRect().width);
+    if (Math.abs(now - width) < 0.5) return;
+    const vp = page.viewportSize()!;
+    await page.setViewportSize({ width: Math.round(vp.width + width - now), height: vp.height });
+  }
+  await expect.poll(() => main.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(width);
+}
+
+/** Where the list starts and how the header is laid out: the first row's top, the header's height, the actions beside the title or under it. */
+async function layout(page: Page) {
+  return page.evaluate(() => {
+    const header = document.querySelector('header.header')!;
+    const titles = header.querySelector('.titles')!.getBoundingClientRect();
+    const actions = header.querySelector('.actions')!.getBoundingClientRect();
+    return {
+      firstRow: Math.round(document.querySelector('[role=tree] .row')!.getBoundingClientRect().top),
+      height: Math.round(header.getBoundingClientRect().height),
+      beside: actions.top < titles.bottom - 1,
+    };
+  });
+}
+
+async function textSize(page: Page, end: 'Home' | 'End') {
+  await palette(page, 'Text size');
+  await page.keyboard.press(end);
+  await page.keyboard.press('Enter');
+}
 
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */
 async function expectTidyHeader(page: Page, name: string) {
@@ -28,9 +65,7 @@ async function expectTidyHeader(page: Page, name: string) {
 }
 
 test.describe('view header', () => {
-  test('[UI-04] in a narrow window the filter pill wraps under the title instead of overlapping it', async ({
-    app: page,
-  }) => {
+  test('[UI-04] in a narrow window the filter pill is under the title, never overlapping it', async ({ app: page }) => {
     await page.setViewportSize({ width: 1100, height: 720 });
     await row(page, 'Call electrician about the inverter').dblclick(); // the detail pane narrows the list to 444px, the sidebar kept ([UI-05])
     await expect(taskPane(page)).toBeVisible();
@@ -49,4 +84,123 @@ test.describe('view header', () => {
       await expectTidyHeader(page, name);
     }
   });
+
+  // ADR 249: each case inside the old fault's band, where "· 2 selected" used to move the actions between the lines:
+  // Today needed 918px with it and fitted without it; All tasks, on its own line beside a narrow column's actions.
+  for (const [view, width, pane] of [
+    ['Today', BESIDE + 20, false],
+    ['Today', BESIDE + 20, true],
+    ['All tasks', 780, false],
+    ['All tasks', 780, true],
+  ] as const)
+    test(`[UI-04] [UI-49] the list doesn't move as the selection changes: ${view}, a list ${width}px wide, the pane ${pane ? 'open' : 'closed'}`, async ({
+      app: page,
+    }) => {
+      await page.setViewportSize({ width: 1800, height: 800 });
+      await openView(page, view);
+      const rows = page.locator('[role=tree] .row');
+      if (pane) {
+        await rows.nth(0).dblclick();
+        await expect(taskPane(page)).toBeVisible();
+      } else await rows.nth(0).click();
+      await listWidth(page, width);
+      const one = await layout(page);
+      expect(one.beside, 'the actions on the title’s line from 52em').toBe(width >= BESIDE);
+      await rows.nth(1).click({ modifiers: ['Shift'] });
+      await expect(page.getByRole('button', { name: '2 selected' })).toBeVisible();
+      expect(await layout(page), 'two selected').toEqual(one);
+      await rows.nth(0).click();
+      await expect(page.getByRole('button', { name: '2 selected' })).toHaveCount(0);
+      expect(await layout(page), 'one selected again').toEqual(one);
+    });
+
+  test('[UI-04] [UI-59] the quick filter doesn’t change the header', async ({ app: page }) => {
+    await page.setViewportSize({ width: 1800, height: 800 });
+    await listWidth(page, BESIDE + 20);
+    const { height } = await layout(page);
+    await page.keyboard.press('F');
+    await expect(page.getByRole('textbox', { name: /quick filter/i })).toBeFocused();
+    expect((await layout(page)).height).toBe(height);
+    await page.keyboard.press('Escape');
+    expect((await layout(page)).height).toBe(height);
+  });
+
+  test('[UI-04] [UI-94] the width grows with the text: at 24px a list 1200px wide holds the actions under the title', async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 1800, height: 800 });
+    await listWidth(page, 1200);
+    expect((await layout(page)).beside).toBe(true);
+    await textSize(page, 'End');
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
+    expect((await layout(page)).beside, '1200px is under 52em of 24px').toBe(false);
+    await listWidth(page, 52 * 24 + 20);
+    expect((await layout(page)).beside).toBe(true);
+  });
+
+  test('[UI-04] a long name and a long filter just above 52em: the pill gives way, the buttons stay whole', async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 1800, height: 800 });
+    await openView(page, 'Today'); // its filter is long: its pill at its widest
+    await editViewByMenu(page);
+    const editor = viewEditor(page);
+    await editor
+      .getByRole('textbox', { name: 'View name' })
+      .fill('Everything due before the quarter closes, at home and at work');
+    await editor.getByRole('button', { name: 'Save view' }).click();
+    await expect(editor).toHaveCount(0);
+    await listWidth(page, BESIDE + 1);
+    expect((await layout(page)).beside).toBe(true);
+    await expectTidyHeader(page, 'a long name');
+    const header = page.locator('header.header');
+    const box = (await header.boundingBox())!;
+    for (const name of ['Quick filter', 'View actions']) {
+      const b = (await header.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(b.x + b.width, `${name} inside the header`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    }
+    await expect(screenTitle(page)).toHaveAttribute('title', /^Everything due before/);
+  });
 });
+
+// [UI-32] An iPad: the desktop's arrangement under a finger, where "N selected" could have grown its line to a finger's height.
+test.describe('view header under a finger', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+
+  test('[UI-04] [UI-49] [UI-85] two selected with ⇧↓, and the selection mode’s Done, leave the list where it was', async ({
+    app: page,
+  }) => {
+    await page.locator('[role=tree]').focus();
+    await page.keyboard.press('ArrowDown');
+    const one = await layout(page);
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect(page.getByRole('button', { name: '2 selected' })).toBeVisible();
+    expect(await layout(page)).toEqual(one);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'View actions' }).click();
+    await page
+      .getByRole('menu', { name: 'View actions' })
+      .getByRole('menuitem', { name: /^Select$/ })
+      .click();
+    await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+    expect((await layout(page)).height).toBe(one.height);
+  });
+});
+
+// [UI-24] ADR 249: the phone's date and count on two lines always, so a count's width never moves the list.
+for (const end of ['Home', 'End'] as const)
+  test(`@phone [UI-24] the list starts at one height whatever the count's width, at the ${end === 'Home' ? 'smallest' : 'largest'} text size`, async ({
+    app: page,
+  }) => {
+    if (end === 'End') await textSize(page, end);
+    const top = async () => (await page.locator('[role=tree] .row').first().boundingBox())!.y;
+    const tops: number[] = [];
+    for (const view of ['Inbox', 'All tasks']) {
+      await viewsBack(page).tap();
+      await openView(page, view, 'tap');
+      await expect(screenTitle(page)).toHaveText(view);
+      await expect(page.locator('.phone-line .line')).toHaveCount(2);
+      tops.push(await top());
+    }
+    expect(tops[1], '"23 tasks · 1 in Someday" against "2 tasks"').toBe(tops[0]);
+  });

@@ -8,6 +8,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - A view's heading now counts the tasks you've parked in Someday apart from the rest: "Friday, 4 December · 1 task · 8 in Someday". A project can keep its backlog in view, under a parent marked Someday, without the backlog swelling its count. While the quick filter narrows a view, the heading and the filter's bar say "3 of 9 shown".
 - The sidebar's count is now a choice in each view's settings (*Edit view…* → *Count in sidebar*): *Off*, *Excluding Someday* or *Including Someday*. Views that showed a count without your choosing it (Inbox, Today and the views you make) now count without Someday. A view whose count you switched on yourself keeps counting everything. To count Someday tasks again in a view, choose *Including Someday*.
 
+### Fixed
+- Selecting a second task no longer makes a view's heading jump. Before, when the list was narrow, for example with a task's details open, "2 selected" could push the filter and the view's buttons onto a line of their own and move the whole list down, so a double-click could open the task below the one you meant. The heading now sets out its parts by the list's width alone: on the title's line in a wide list, on their own line under it in a narrow one, whatever the heading says. Text too long for its line ends with "…" and shows whole when you hover over it. On the iPhone the date and the count now sit on two lines of their own, so a count changing never moves the list under your finger. In the Trash, a narrow window or the iPhone puts *Empty trash* on its own line under the title.
+
 ## [0.10.1] - 2026-12-03
 
 ### Changed

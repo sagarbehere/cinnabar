@@ -18,6 +18,7 @@ import {
   jumpRangeText,
   needsRepairText,
   sidebarOrder,
+  HEADER_SEPARATOR,
   shownCountText,
   viewCountParts,
   viewNeedsRepair,
@@ -167,7 +168,7 @@ export function createChrome(d: ChromeDeps) {
         : viewCountParts(total);
   });
   /** [UI-59] The same count on one line: the quick filter's bar. */
-  const countText = computed(() => countParts.value.join(' · '));
+  const countText = computed(() => countParts.value.join(HEADER_SEPARATOR));
 
   /**
    * [UI-96] ADR 187: which control offers *New task* in this view: the header's with a mouse, the floating + on the phone or

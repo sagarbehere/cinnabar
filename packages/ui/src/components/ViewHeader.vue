@@ -2,8 +2,9 @@
 // [UI-04] View title in the display serif as the Large Title ([UI-118]), a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 // [UI-24] On the phone, a bar and a line under it (ADR 193): "‹", the view's icon and name, the sync status beside "⋯"
 // ([UI-76], B-110: the sidebar's footer, where it is on the desktop, is under the list there), whose menu holds the quick
-// filter and view options (D79); under the name, the date and count, or a view's need of repair; no filter pill.
-import type { BareCommandId, SyncShown } from '@cinnabar/core';
+// filter and view options (D79); under the name, the date and the count on two lines (ADR 249), or a view's need of
+// repair; no filter pill.
+import { headerLineText, type BareCommandId, type SyncShown } from '@cinnabar/core';
 import type { MenuItem } from '../logic/menu';
 import BarBack from './BarBack.vue';
 import BarMore from './BarMore.vue';
@@ -92,11 +93,18 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       </span>
       <p class="phone-line" :class="{ problem }">
         <template v-if="problem">{{ problem }}</template>
-        <ViewSubtitle v-else :date="date" :count="count" :selected="selected" :selecting="selecting" />
+        <ViewSubtitle v-else :date="date" :count="count" :selected="selected" :selecting="selecting" lines />
       </p>
     </div>
-    <ScreenHeader v-else :title="title" :icon="icon" :tone="tone" :filled="filled">
-      <!-- [UI-96] ADR 187: beside the title, so the actions' width, and where they wrap, stay as they were -->
+    <ScreenHeader
+      v-else
+      :title="title"
+      :subtitle-text="headerLineText(date, count ?? [], selected, selecting)"
+      :icon="icon"
+      :tone="tone"
+      :filled="filled"
+    >
+      <!-- [UI-96] ADR 187: beside the title, in the title's row -->
       <template #beside-title>
         <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"
           ><Icon name="plus" size="s" />{{ label }}</CommandButton
@@ -105,7 +113,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       <template #subtitle>
         <ViewSubtitle :date="date" :count="count" :selected="selected" :selecting="selecting" />
       </template>
-      <!-- When the list is narrow, these wrap onto their own line under the title ([UI-04]). -->
+      <!-- [UI-04] ADR 249: on the title's line in a wide list, on their own line under it in a narrow one -->
       <template #actions>
         <FilterPill :summary="filterSummary" :grouping="grouping" />
         <CommandButton
@@ -171,8 +179,9 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   grid-area: line;
   margin: 0;
   padding: 0 var(--space-4) var(--space-2) 0;
+  min-width: 0; /* its lines are cut, never widening the grid's columns (ADR 249) */
   font-size: var(--text-subtitle);
-  color: var(--mute); /* it wraps, never cutting the count short at a large text size */
+  color: var(--mute);
 }
 
 .phone-line.problem {

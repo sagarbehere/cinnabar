@@ -1,41 +1,60 @@
 <script setup lang="ts">
-// [UI-04] [UI-63] A screen's header in the list's place (ADR 132): its glyph and title in the display serif,
-// a subtitle under them, and the screen's actions at the end, wrapping under the title when narrow. The
-// view's header and the Trash draw it. `beside-title`: a control beside the title ([UI-96] New task); its width counts
-// with the title's, never with the subtitle's, which changes with the selection.
+// [UI-04] [UI-63] A screen's header in the list's place (ADR 132): its glyph and title in the display serif, a subtitle
+// under them, and the screen's actions. ADR 249: laid out by the list's width alone, never by its text, so nothing a
+// click, a key or a change of data does moves the list under the pointer: from `--header-beside-w` the actions sit on
+// the title's line, the pill giving way first; under it, always on a line of their own. The title and the subtitle are
+// one line each, cut with "…", the whole text in their tooltips. The view's header and the Trash draw it.
+// `beside-title`: a control beside the title ([UI-96] New task).
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 
-defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled?: boolean | undefined }>();
+defineProps<{
+  title: string;
+  /** [UI-04] The subtitle's whole text: its tooltip, where the line is cut (ADR 249). */
+  subtitleText: string;
+  icon: IconName;
+  tone?: ViewTone | undefined;
+  filled?: boolean | undefined;
+}>();
 </script>
 
 <template>
-  <header class="header">
-    <div class="titles">
-      <div class="title-row">
-        <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
-          ><Icon :name="icon" size="xl" :filled="filled" :stroke="1.5"
-        /></span>
-        <h1 class="title screen-title">{{ title }}</h1>
-        <slot name="beside-title" />
+  <div class="screen-header">
+    <header class="header">
+      <div class="titles">
+        <div class="title-row">
+          <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
+            ><Icon :name="icon" size="xl" :filled="filled" :stroke="1.5"
+          /></span>
+          <h1 class="title screen-title" :title="title">{{ title }}</h1>
+          <slot name="beside-title" />
+        </div>
+        <div class="subtitle" :title="subtitleText"><slot name="subtitle" /></div>
       </div>
-      <div class="subtitle"><slot name="subtitle" /></div>
-    </div>
-    <div class="actions"><slot name="actions" /></div>
-  </header>
+      <div class="actions"><slot name="actions" /></div>
+    </header>
+  </div>
 </template>
 
 <style scoped>
+/* ADR 249: the container whose width chooses the arrangement: the list column's, as it has no padding. Its font size is
+   the body text's, set here rather than inherited, so `em` in its query grows with the text size ([UI-94]) wherever it
+   is drawn */
+.screen-header {
+  container: screen-header / inline-size;
+  font-size: var(--text-body);
+}
+
 .header {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-10) var(--margin-screen) var(--space-2);
 }
 
 .titles {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -45,6 +64,16 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.title,
+.subtitle {
+  min-width: 0;
+  white-space: nowrap;
+  /* cut across only: the serif's tall letters, a focus ring and a press area above and below stay whole */
+  overflow-x: clip;
+  text-overflow: ellipsis;
 }
 
 .title {
@@ -54,24 +83,51 @@ defineProps<{ title: string; icon: IconName; tone?: ViewTone | undefined; filled
 .subtitle {
   /* under the title's words: the glyph, as icons scale, and the title row's gap */
   padding-left: calc(var(--icon-xl) * var(--icon-scale) + var(--space-3));
-  white-space: nowrap;
   font-size: var(--text-subtitle);
   color: var(--mute);
 }
 
+/* On the title's line the actions give way before the titles: the pill shrinks (its own ellipsis), the buttons never. */
 .actions {
+  flex: 0 1000 auto;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-width: 0;
-  margin-left: auto;
+  margin-left: auto; /* its least width is its buttons': the pill alone gives way */
+}
+
+.actions > :slotted(*) {
+  flex-shrink: 0;
 }
 
 .actions > :slotted(:first-child) {
+  flex-shrink: 1;
   min-width: 0;
+}
+
+.actions:empty {
+  display: none; /* the empty Trash's: no line of its own (ADR 249: no row is left to click) */
 }
 
 .glyph {
   display: flex;
+}
+
+/* `--header-beside-w` ([UI-04], ADR 249): under it, the actions on a line of their own, at the end */
+@container screen-header (width < 52em) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .titles {
+    flex: none;
+  }
+
+  .actions {
+    flex: none;
+    align-self: flex-end;
+    max-width: 100%;
+  }
 }
 </style>

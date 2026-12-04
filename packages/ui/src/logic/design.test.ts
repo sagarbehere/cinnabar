@@ -287,6 +287,15 @@ describe('design tokens', () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  it('[UI-04] [UI-94] the header holds its actions beside its title from one width, in the text’s own size (ADR 249)', () => {
+    // A container query can't read a CSS variable, so ScreenHeader writes the width; it must be the token's, in `em`
+    // (the wrapper's inherited body text, which grows with the text size), never `px` or `rem`.
+    const header = readCode(new URL('../components/ScreenHeader.vue', import.meta.url));
+    const widths = [...header.matchAll(/@container screen-header \(width < ([^)]+)\)/g)].map((m) => m[1]);
+    expect(tokens.light['header-beside-w']).toBe('52em');
+    expect(widths).toEqual([tokens.light['header-beside-w']]);
+  });
+
   it('[UI-88] what is shown is one reading: the sheet, the iPad’s dialog and `.shown-area` read its two tokens, and only the token adds the two tops (R-303)', () => {
     const app = readCode(new URL('../styles/app.css', import.meta.url));
     expect(tokens.light['shown-top-edge']).toBe('calc(var(--shown-top) + var(--safe-top))');

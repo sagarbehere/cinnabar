@@ -77,7 +77,7 @@ watch(
 
 <template>
   <section class="trash" aria-label="Trash">
-    <ScreenHeader title="Trash" icon="trash">
+    <ScreenHeader title="Trash" :subtitle-text="trashCountText(rows.length)" icon="trash">
       <template #subtitle>{{ trashCountText(rows.length) }}</template>
       <template #actions
         ><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{

@@ -7,6 +7,7 @@ import { exportData } from './export';
 import { importData } from './operations/import';
 import {
   filterCount,
+  headerLineText,
   selectedCountText,
   shownCountText,
   viewCountParts,
@@ -139,5 +140,17 @@ describe('the header’s count', () => {
 
   it('[UI-49] the header’s count of the tasks selected: "3 selected"', () => {
     expect(selectedCountText(3)).toBe('3 selected');
+  });
+
+  it('[UI-04] [UI-49] the header’s date line as one text, its tooltip: "N selected" from two, none in the selection mode', () => {
+    const count = ['23 tasks', '1 in Someday'];
+    expect(headerLineText('Sunday, 27 September', count)).toBe('Sunday, 27 September · 23 tasks · 1 in Someday');
+    expect(headerLineText('Sunday, 27 September', count, 1)).toBe('Sunday, 27 September · 23 tasks · 1 in Someday');
+    expect(headerLineText('Sunday, 27 September', count, 2)).toBe(
+      'Sunday, 27 September · 23 tasks · 1 in Someday · 2 selected',
+    );
+    expect(headerLineText('Sunday, 27 September', count, 2, true)).toBe(
+      'Sunday, 27 September · 23 tasks · 1 in Someday',
+    );
   });
 });
