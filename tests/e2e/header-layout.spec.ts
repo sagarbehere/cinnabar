@@ -26,11 +26,14 @@ async function layout(page: Page) {
   return page.evaluate(() => {
     const header = document.querySelector('header.header')!;
     const titles = header.querySelector('.titles')!.getBoundingClientRect();
-    const actions = header.querySelector('.actions')!.getBoundingClientRect();
+    // `.actions` is `display: contents` on the title's line: its last child, "⋯" or *Done*, stands for where it is
+    const actions = header.querySelector('.actions > :last-child')!.getBoundingClientRect();
+    const subtitle = header.querySelector('.subtitle')!;
     return {
       firstRow: Math.round(document.querySelector('[role=tree] .row')!.getBoundingClientRect().top),
       height: Math.round(header.getBoundingClientRect().height),
       beside: actions.top < titles.bottom - 1,
+      subtitleWhole: subtitle.scrollWidth <= subtitle.clientWidth + 1,
     };
   });
 }
@@ -44,13 +47,22 @@ async function textSize(page: Page, end: 'Home' | 'End') {
 /** The header's title block and its pill/options never overlap, and nothing leaves the header. */
 async function expectTidyHeader(page: Page, name: string) {
   const header = page.locator('header.header');
-  const [titles, subtitle, actions, box] = await Promise.all([
+  // the actions from the pill's start to the last button's end: on the title's line `.actions` draws no box of its own
+  const [titles, subtitle, first, last, box] = await Promise.all([
     header.locator('.titles').boundingBox(),
     header.locator('.subtitle').boundingBox(),
-    header.locator('.actions').boundingBox(),
+    header.locator('.actions > :first-child').boundingBox(),
+    header.locator('.actions > :last-child').boundingBox(),
     header.boundingBox(),
   ]);
-  if (!titles || !subtitle || !actions || !box) throw new Error('header parts missing');
+  if (!titles || !subtitle || !first || !last || !box) throw new Error('header parts missing');
+  const top = Math.min(first.y, last.y);
+  const actions = {
+    x: first.x,
+    y: top,
+    width: last.x + last.width - first.x,
+    height: Math.max(first.y + first.height, last.y + last.height) - top,
+  };
   const fontSize = await header.locator('.subtitle').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(subtitle.height, `${name}: the subtitle stays on one line`).toBeLessThan(fontSize * 2); // two lines are at least twice its size, at any text size ([UI-94])
   const overlap =
@@ -106,6 +118,7 @@ test.describe('view header', () => {
       await listWidth(page, width);
       const one = await layout(page);
       expect(one.beside, 'the actions on the title’s line from 52em').toBe(width >= BESIDE);
+      expect(one.subtitleWhole, 'the subtitle whole: the pill gives way first').toBe(true);
       await rows.nth(1).click({ modifiers: ['Shift'] });
       await expect(page.getByRole('button', { name: '2 selected' })).toBeVisible();
       expect(await layout(page), 'two selected').toEqual(one);
@@ -155,6 +168,8 @@ test.describe('view header', () => {
     await expectTidyHeader(page, 'a long name');
     const header = page.locator('header.header');
     const box = (await header.boundingBox())!;
+    const pill = (await header.locator('.actions > :first-child').boundingBox())!;
+    expect(pill.width, 'the pill gave way before the title').toBeLessThan(100);
     for (const name of ['Quick filter', 'View actions']) {
       const b = (await header.getByRole('button', { name, exact: true }).boundingBox())!;
       expect(b.x + b.width, `${name} inside the header`).toBeLessThanOrEqual(box.x + box.width + 0.5);

@@ -289,7 +289,7 @@ describe('design tokens', () => {
 
   it('[UI-04] [UI-94] the header holds its actions beside its title from one width, in the text’s own size (ADR 249)', () => {
     // A container query can't read a CSS variable, so ScreenHeader writes the width; it must be the token's, in `em`
-    // (the wrapper's inherited body text, which grows with the text size), never `px` or `rem`.
+    // (the wrapper's own font size, `--text-body`, which grows with the text size), never `px` or `rem`.
     const header = readCode(new URL('../components/ScreenHeader.vue', import.meta.url));
     const widths = [...header.matchAll(/@container screen-header \(width < ([^)]+)\)/g)].map((m) => m[1]);
     expect(tokens.light['header-beside-w']).toBe('52em');

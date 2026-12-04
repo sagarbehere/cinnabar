@@ -87,13 +87,10 @@ defineProps<{
   color: var(--mute);
 }
 
-/* On the title's line the actions give way before the titles: the pill shrinks (its own ellipsis), the buttons never. */
+/* On the title's line the actions are the header's own items, so the pill gives way before the titles (its own
+   ellipsis), down to nothing, and the buttons never: a box around them couldn't shrink below the pill's whole text. */
 .actions {
-  flex: 0 1000 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto; /* its least width is its buttons': the pill alone gives way */
+  display: contents;
 }
 
 .actions > :slotted(*) {
@@ -101,8 +98,9 @@ defineProps<{
 }
 
 .actions > :slotted(:first-child) {
-  flex-shrink: 1;
+  flex: 0 1000 auto;
   min-width: 0;
+  margin-left: auto;
 }
 
 .actions:empty {
@@ -125,7 +123,9 @@ defineProps<{
   }
 
   .actions {
-    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     align-self: flex-end;
     max-width: 100%;
   }
