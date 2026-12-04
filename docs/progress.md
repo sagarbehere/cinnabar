@@ -18,7 +18,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 **Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-244, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
 
 **In order:**
-1. **The flaky `repeat.spec.ts:14` (WebKit, 6× under load; last 2026-12-04):** *Skip this one* chosen in the palette and Enter, then no toast in 25 s. Find its trigger before a fix (rerun under load with a trace).
+1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed, an Enter acting only behind characters typed for the field open at its turn ([CMD-28]); it goes out with the next deploy, after a full run.
 2. **The teardown fault (B-237), seen twice:** its source unknown (analysis in B-237); the owner decides whether the full run records what Vitest hears at teardown.
 3. **A scoped review is due** (8 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
 4. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
