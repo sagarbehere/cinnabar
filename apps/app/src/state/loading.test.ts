@@ -144,13 +144,16 @@ describe('loading what the list shows (ADR 112)', () => {
       icon: 'layers',
       actions: ['view.groupBy'],
     });
-    expect(store.state.counts[view.id]).toBeUndefined(); // still needs repair everywhere else ([PROP-18])
+    // ADR 248 decision 4: its list still shows, so its header counts it; the sidebar shows no count, as it needs repair ([PROP-18])
+    expect([store.state.counts[view.id], store.countText.value]).toEqual([{ rest: 4, someday: 0 }, '4 tasks']);
+    const entries = [...store.sidebar.value.builtin, ...store.sidebar.value.groups.flatMap((g) => g.views)];
+    expect(entries.find((v) => v.id === view.id)?.count).toBeUndefined();
     expect(store.testing.view.value?.group_by).toEqual(view.group_by); // §4 rule 4: nothing written for it
 
     await store.run('view.groupBy', { group_by: null }); // the person's choice repairs it
     expect(store.testing.view.value?.group_by).toBeNull();
     expect(store.viewNotice.value).toBeNull();
-    expect(store.state.counts[view.id]).toBe(4);
+    expect(store.state.counts[view.id]).toEqual({ rest: 4, someday: 0 });
     expect(faults).toEqual([]);
   });
 

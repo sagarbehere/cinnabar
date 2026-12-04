@@ -70,8 +70,8 @@ export interface Seed {
   sort: ViewSort;
   group_by: GroupBy;
   drop_rules: DropRule[];
-  /** [VIEW-21] The sidebar shows its count unless the view chooses otherwise: Inbox and Today. */
-  counted?: true;
+  /** [VIEW-21] ADR 248 decision 7: what the sidebar counts unless the view chooses otherwise; none: no count. */
+  count?: CountChoice;
   /** [VIEW-08] ADR 245: how it is drawn, when not as a tree (`NEW_VIEW`'s): the Logbook, flat. */
   hierarchy_mode?: 'flat';
 }
@@ -91,13 +91,13 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     sort: INBOX_SORT,
     group_by: null,
     drop_rules: [],
-    counted: true,
+    count: 'excluding',
   },
   {
     key: 'today',
     name: 'Today',
     icon: 'star',
-    counted: true,
+    count: 'excluding',
     filter: 'open & (do <= today | due <= today | deadline <= today)',
     sort: { kind: 'manual', times: 'asc' },
     group_by: { by: 'root' }, // [VIEW-20] times first
@@ -156,15 +156,10 @@ export const builtinSeedOf = (ctx: CoreContext, id: string): Seed | undefined =>
   BUILTIN_VIEWS.find((s) => builtinViewId(ctx, s.key) === id);
 
 /**
- * [VIEW-21] Whether the sidebar shows a view's count when it has chosen nothing: a built-in view by its seed (Inbox and
- * Today), one a later version added not; every view a person makes, one not made yet (`undefined`) too.
+ * [VIEW-21] ADR 248: what the sidebar's badge counts for a view: nothing, its tasks but those in Someday, or all it
+ * matches (one number either way; the header shows both, [UI-04]).
  */
-export const countsByDefault = (ctx: CoreContext, view: Pick<View, 'id' | 'is_builtin'> | undefined): boolean =>
-  view?.is_builtin ? builtinSeedOf(ctx, view.id)?.counted === true : true; // none: a view not made yet, a person's
-
-/** [VIEW-21] Whether the sidebar shows a view's count: its own choice (`layout_opts.count`; a value that isn't true or false is none), else `byDefault`. */
-export const showsCount = (layoutOpts: Readonly<Record<string, unknown>>, byDefault: boolean): boolean =>
-  typeof layoutOpts.count === 'boolean' ? layoutOpts.count : byDefault;
+export type CountChoice = 'off' | 'excluding' | 'including';
 
 /** A filter written in core's code (a built-in view's, "Pin as view"'s `open`), which names no property and must read. */
 export function fixedFilter(text: string): Filter {

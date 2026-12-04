@@ -1,4 +1,4 @@
-import { builtinViewId } from '@cinnabar/core';
+import { builtinViewId, type CountChoice } from '@cinnabar/core';
 import { propertyIdOf } from '@cinnabar/core/testing';
 import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
       tone: 'acc',
       filled: undefined,
       date: 'Sunday, 27 September',
-      count: '2 tasks',
+      count: ['2 tasks'],
     });
     await store.run('view.jump.2');
     expect(store.header.value).toMatchObject({
@@ -35,7 +35,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
       tone: 'star',
       filled: true,
       date: 'Sunday, 27 September',
-      count: '0 tasks',
+      count: ['0 tasks'],
     });
   });
 
@@ -70,20 +70,28 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(builtin(store, 'Upcoming')).toMatchObject({ tone: 'red', count: undefined, keys: '⌘3' });
   });
 
-  it("[VIEW-21] a view's *Show count in sidebar*, saved in the editor, puts its count in the sidebar or takes it out", async () => {
+  it("[VIEW-21] ADR 248: a view's *Count in sidebar*, saved in the editor: none, its tasks without Someday, or all it matches", async () => {
     const { store, core } = await pinnedTrip();
     await core.task({ title: 'Learn the cello', someday: true });
     await store.idle();
-    expect(builtin(store, 'Someday')).toMatchObject({ count: undefined });
-    await store.testing.openViewEditor(builtinViewId(core.ctx, 'someday'));
-    store.editorSession.value!.setShowsCount(true);
-    await store.saveView();
-    await store.idle();
+    const all = builtinViewId(core.ctx, 'all');
+    const allCount = () => store.sidebar.value.builtin.find((v) => v.id === all)?.count;
+    expect([builtin(store, 'Someday')?.count, allCount()]).toEqual([undefined, undefined]); // off by default
+    const choose = async (id: string, c: CountChoice) => {
+      await store.testing.openViewEditor(id);
+      store.editorSession.value!.setCountChoice(c);
+      await store.saveView();
+      await store.idle();
+    };
+    await choose(builtinViewId(core.ctx, 'someday'), 'including');
     expect(builtin(store, 'Someday')).toMatchObject({ count: 1 });
-    await store.testing.openViewEditor(builtinViewId(core.ctx, 'inbox'));
-    store.editorSession.value!.setShowsCount(false);
-    await store.saveView();
-    await store.idle();
+    const { rest, someday } = store.state.counts[all]!;
+    expect(someday).toBe(1);
+    await choose(all, 'excluding');
+    expect(allCount()).toBe(rest);
+    await choose(all, 'including');
+    expect(allCount()).toBe(rest + someday);
+    await choose(builtinViewId(core.ctx, 'inbox'), 'off');
     expect(builtin(store, 'Inbox')).toMatchObject({ count: undefined });
   });
 

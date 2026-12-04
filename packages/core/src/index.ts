@@ -371,7 +371,7 @@ export { newTaskPlace, type NewTaskPlace } from './new-task-in-view';
 export { groupDropOf, groupValueAfter, type EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
-export { countsByDefault, savesRules, showsCount, viewAsStored, viewToOpen } from './views';
+export { type CountChoice, savesRules, viewAsStored, viewToOpen } from './views';
 export { ordersByHand, sortingOf, type SortField, sortsSubtasks, timesFirst, type ViewSort } from './sorting';
 export { branchNoticeText, branchStatusText, viewBranch } from './view-branch';
 export { type BuiltinChip } from './builtin-chips';
@@ -385,7 +385,19 @@ export {
   ruleFields,
   ruleProblem,
 } from './drop-rules';
-export { selectedCountText, taskCountText, viewCounts } from './view-counts';
+export {
+  badgeNumber,
+  countByDefault,
+  countChoice,
+  filterCount,
+  selectedCountText,
+  shownCountText,
+  storedCount,
+  type ViewCount,
+  viewCountParts,
+  viewCountText,
+  viewCounts,
+} from './view-counts';
 export {
   commandGroup,
   jumpNumber,

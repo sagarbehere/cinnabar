@@ -21,6 +21,7 @@ const menu: MenuItem[] = [
           tone="star"
           :filled="true"
           date="Sunday, 27 September"
+          :count="['1 task', '8 in Someday']"
           filter-summary="do ≤ today · open · by project"
           :menu="menu"
       /></ThemePair>

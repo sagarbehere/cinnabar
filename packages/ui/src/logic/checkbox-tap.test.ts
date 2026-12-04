@@ -28,7 +28,7 @@ describe('a checkbox shows what the app holds (the owner’s iPad, 2026-11-18)',
           return [...text.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map((m) => ({ file: f, tag: m[0] }));
         }),
     );
-    expect(boxes.length).toBeGreaterThan(8); // the forms are found
+    expect(boxes.length).toBeGreaterThanOrEqual(8); // the forms are found (eight since the sidebar count became a choice, ADR 248)
     expect(
       boxes
         .filter((b) => !/@change="[^"]*takeCheckboxTap\(/.test(b.tag))

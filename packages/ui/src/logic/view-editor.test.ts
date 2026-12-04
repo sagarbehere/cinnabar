@@ -18,7 +18,7 @@ import { EDITOR_CONTEXT } from '../testing';
 
 const ctx = EDITOR_CONTEXT; // R-338
 /** [VIEW-21] A view whose count the sidebar shows unless chosen otherwise: what core says of a person's view. */
-const ON = { countByDefault: true };
+const ON = { countByDefault: 'excluding' as const };
 
 const draft: ViewDraft = {
   name: 'Work',
@@ -294,19 +294,28 @@ describe('the draft and what Save stores (R-68)', () => {
     expect(draftAsView(draftOf(stored, EDITOR_CONTEXT), stored)).toEqual(stored);
   });
 
-  it("[VIEW-21] shows the view's default until chosen; choosing writes `layout_opts.count` alone, and only when it changed", () => {
+  it("[VIEW-21] ADR 248: shows the view's default until chosen; choosing writes `layout_opts.count` alone, in the form core reads back, and only when it changed", () => {
     const e = createViewEditor(draftOf(stored, EDITOR_CONTEXT), () => EDITOR_CONTEXT, 'builder', {
-      countByDefault: false,
+      countByDefault: 'off',
     });
-    expect(e.showsCount.value).toBe(false);
-    e.setShowsCount(true);
-    expect([e.showsCount.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([
-      true,
+    expect(e.countChoice.value).toBe('off');
+    e.setCountChoice('including');
+    expect([e.countChoice.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([
+      'including',
       { layout_opts: { ...stored.layout_opts, count: true } },
     ]);
+    e.setCountChoice('excluding');
+    expect(changedFields(e.opened, e.validDraft.value!)).toEqual({
+      layout_opts: { ...stored.layout_opts, count: 'excluding' },
+    });
+    e.setCountChoice('off');
+    expect([e.countChoice.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([
+      'off',
+      { layout_opts: { ...stored.layout_opts, count: false } },
+    ]);
     expect(
-      createViewEditor(draftOf(undefined, { properties: [] }), () => EDITOR_CONTEXT, 'builder', ON).showsCount.value,
-    ).toBe(true); // the default given, core's (`countsByDefault`)
+      createViewEditor(draftOf(undefined, { properties: [] }), () => EDITOR_CONTEXT, 'builder', ON).countChoice.value,
+    ).toBe('excluding'); // the default given, core's (`countByDefault`)
   });
 
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
@@ -409,8 +418,15 @@ describe('[UI-21] the preview’s count', () => {
       context,
       meta: '',
     });
-    expect(previewMore({ count: 14, rows: [row('a', true), row('b', false), row('c', false)] })).toBe(12);
-    expect(previewMore({ count: 3, rows: [{ kind: 'heading', key: 'h:P1', title: 'P1' }, row('b', false)] })).toBe(2); // a heading is no task
-    expect(previewMore({ count: 2, rows: [row('b', false), row('c', false)] })).toBe(0);
+    expect(
+      previewMore({ count: { rest: 10, someday: 4 }, rows: [row('a', true), row('b', false), row('c', false)] }),
+    ).toBe(12);
+    expect(
+      previewMore({
+        count: { rest: 3, someday: 0 },
+        rows: [{ kind: 'heading', key: 'h:P1', title: 'P1' }, row('b', false)],
+      }),
+    ).toBe(2); // a heading is no task
+    expect(previewMore({ count: { rest: 2, someday: 0 }, rows: [row('b', false), row('c', false)] })).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import { sortingOf } from './sorting';
 import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
+import { badgeNumber, countByDefault, countChoice, storedCount } from './view-counts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
@@ -25,9 +26,7 @@ import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from './into-v
 import { newTaskPlace } from './new-task-in-view';
 import {
   BUILTIN_VIEWS,
-  countsByDefault,
   seedNewAccount,
-  showsCount,
   getView,
   loadViews,
   listNeedsRepair,
@@ -783,43 +782,63 @@ describe('[UI-96] where New task is offered', () => {
   });
 });
 
-describe("[VIEW-21] whether the sidebar shows a view's count", () => {
-  it("[VIEW-21] with no choice: Inbox and Today yes, the other built-ins no, a view a person made yes; a choice wins; one that isn't true or false is none; Reset clears it", async () => {
+describe('[VIEW-21] what the sidebar counts for a view (ADR 248)', () => {
+  it("[VIEW-21] with no choice: Inbox and Today without Someday, the other built-ins none, a person's view without Someday; a later version's built-in none; Reset clears a choice", async () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
     const byKey = Object.fromEntries(
       await Promise.all(
         BUILTIN_VIEWS.map(
-          async (b) => [b.key, countsByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const,
+          async (b) => [b.key, countByDefault(t.ctx, (await getView(t.ctx, builtinViewId(t.ctx, b.key)))!)] as const,
         ),
       ),
     );
     expect(byKey).toEqual({
-      inbox: true,
-      today: true,
-      upcoming: false,
-      anytime: false,
-      someday: false,
-      logbook: false,
-      all: false,
+      inbox: 'excluding',
+      today: 'excluding',
+      upcoming: 'off',
+      anytime: 'off',
+      someday: 'off',
+      logbook: 'off',
+      all: 'off',
     });
-    expect([countsByDefault(t.ctx, { id: 'v1', is_builtin: false }), countsByDefault(t.ctx, undefined)]).toEqual([
-      true,
-      true,
+    expect([countByDefault(t.ctx, { id: 'v1', is_builtin: false }), countByDefault(t.ctx, undefined)]).toEqual([
+      'excluding',
+      'excluding',
     ]); // a person's view, and one not made yet
-    expect(countsByDefault(t.ctx, { id: 'a-later-version-s', is_builtin: true })).toBe(false);
-    expect([
-      showsCount({}, false),
-      showsCount({ count: true }, false),
-      showsCount({ count: false }, true),
-      showsCount({ count: 'yes' }, true),
-      showsCount({ count: 1 }, false),
-    ]).toEqual([false, true, false, true, false]);
+    expect(countByDefault(t.ctx, { id: 'a-later-version-s', is_builtin: true })).toBe('off');
     const someday = builtinViewId(t.ctx, 'someday');
-    await runOp(t, updateView, { id: someday, view: asChanged({ layout_opts: { count: true } }) });
-    expect(showsCount((await getView(t.ctx, someday))!.layout_opts, false)).toBe(true);
+    await runOp(t, updateView, { id: someday, view: asChanged({ layout_opts: { count: storedCount('including') } }) });
+    expect(countChoice((await getView(t.ctx, someday))!.layout_opts, 'off')).toBe('including');
     await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: someday }));
     expect((await getView(t.ctx, someday))!.layout_opts).toEqual({});
+  });
+
+  it('[VIEW-21] ADR 248 decision 8: false is none, true all it matches (what "on" counted before, in any view, a copy too), \'excluding\' without Someday; anything else no choice', () => {
+    expect([
+      countChoice({ count: false }, 'excluding'),
+      countChoice({ count: true }, 'excluding'),
+      countChoice({ count: true }, 'off'),
+      countChoice({ count: 'excluding' }, 'off'),
+      countChoice({}, 'excluding'),
+      countChoice({ count: 'including' }, 'off'), // never written: no choice
+      countChoice({ count: 'yes' }, 'excluding'),
+      countChoice({ count: 1 }, 'off'),
+      countChoice({ count: null }, 'excluding'),
+    ]).toEqual(['off', 'including', 'including', 'excluding', 'excluding', 'off', 'excluding', 'off', 'excluding']);
+    const choices = ['off', 'excluding', 'including'] as const;
+    expect(choices.map(storedCount)).toEqual([false, 'excluding', true]);
+    expect(choices.map((c) => countChoice({ count: storedCount(c) }, 'off'))).toEqual(choices); // each reads back
+  });
+
+  it('[VIEW-21] ADR 248 decision 6: the badge shows one number: none when off or uncounted, the rest, or all', () => {
+    const count = { rest: 1, someday: 8 };
+    expect([
+      badgeNumber('off', count),
+      badgeNumber('excluding', count),
+      badgeNumber('including', count),
+      badgeNumber('excluding', undefined),
+    ]).toEqual([undefined, 1, 9, undefined]);
   });
 });
 

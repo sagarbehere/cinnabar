@@ -28,6 +28,7 @@ import type {
   SidebarMove,
   SidebarSpot,
   CodeSentence,
+  ViewCount,
 } from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
@@ -209,7 +210,7 @@ export function createAppState(o: AppStateStart) {
   return reactive({
     views: [] as View[],
     groups: [] as { id: string; name: string; order_key: string }[],
-    counts: {} as Record<string, number>,
+    counts: {} as Record<string, ViewCount>,
     viewId: '',
     /**
      * B-87: this and the other lists of a view's or every task (`pickerTasks`, `pickerViews`, `trash.items`) are raw
@@ -327,7 +328,7 @@ export function createAppState(o: AppStateStart) {
       /** The draft and its state, made per opening (ADR 099); the store reads it, never copies it. */
       viewId: string | null;
       session: Raw<ViewEditorSession>;
-      preview: { count: number; rows: PreviewRow[] } | null;
+      preview: { count: ViewCount; rows: PreviewRow[] } | null;
       check: RuleCheck | null;
       error: string | null;
       key: number;

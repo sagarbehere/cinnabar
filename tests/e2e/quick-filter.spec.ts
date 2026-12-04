@@ -22,25 +22,24 @@ const electrician = 'Call electrician about the inverter';
 
 test.describe('quick filter', () => {
   test('[UI-59] F opens it; a filter narrows the list and the count; Esc clears it', async ({ app: page }) => {
-    await expect(viewSubtitle(page)).toContainText('11 tasks');
+    await expect(viewSubtitle(page)).toHaveText(/ · 11 tasks$/);
     await page.keyboard.press('f');
     await expect(field(page)).toBeFocused();
     await expect(field(page)).toHaveAttribute('placeholder', /^Any filter \(.*, …\) or words from a title$/); // not just a few kinds
     await page.keyboard.type('#calls');
     await expect(row(page, electrician)).toBeVisible();
     await expect(row(page, 'Send invoice')).toHaveCount(0);
-    await expect(viewSubtitle(page)).toContainText('1 of 11 tasks');
-    await expect(bar(page)).toContainText('1 of 11 tasks');
+    await expect(viewSubtitle(page)).toHaveText(/ · 1 of 11 shown$/); // [UI-59] ADR 248: the list on screen against all it matches
+    await expect(bar(page)).toContainText('1 of 11 shown');
     await expect(sidebar(page).getByRole('button', { name: /^Today/ })).toContainText('11'); // the sidebar's count stays
     await page.keyboard.press('Escape');
     await expect(bar(page)).toHaveCount(0);
     await expect(page.getByRole('tree')).toBeFocused(); // [CMD-32] the list takes the keys back (R-266)
     await expect(row(page, 'Send invoice')).toBeVisible();
-    await expect(viewSubtitle(page)).toContainText('11 tasks');
-    await expect(viewSubtitle(page)).not.toContainText(' of ');
+    await expect(viewSubtitle(page)).toHaveText(/ · 11 tasks$/);
   });
 
-  test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M tasks” (R-12)', async ({
+  test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M shown” (R-12)', async ({
     app: page,
   }) => {
     await openViewByKey(page, 3);
@@ -48,7 +47,7 @@ test.describe('quick filter', () => {
     const total = (await viewSubtitle(page).textContent())?.match(/(\d+) tasks?$/)?.[1];
     expect(Number(total)).toBeGreaterThan(0);
     await filterBy(page, 'zzzz');
-    await expect(viewSubtitle(page)).toHaveText(new RegExp(` · 0 of ${total} tasks?$`));
+    await expect(viewSubtitle(page)).toHaveText(new RegExp(` · 0 of ${total} shown$`));
   });
 
   test('[UI-59] [UI-86] plain words search titles; a half-typed filter keeps the last one and says why, under the bar and on hover', async ({

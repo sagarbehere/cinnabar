@@ -69,7 +69,7 @@ const bad: RuleCheck = {
 };
 // ADR 099: each variant binds to its own session, as each opening does (made once, not per render).
 const session = (d: ViewDraft, tab?: 'text', stored?: ViewDraft) =>
-  createViewEditor(d, () => compile, tab, { ...(stored ? { stored } : {}), countByDefault: true }); // a person's view, as core would say
+  createViewEditor(d, () => compile, tab, { ...(stored ? { stored } : {}), countByDefault: 'excluding' }); // a person's view, as core would say
 const editing = session(draft);
 // A new view: the default chips; nothing stored yet, so its rules are a change Save would write, and the blocking rule
 // keeps Save disabled (D99), as the app opens one (`editor.ts`: stored as `draftOf` of no view).
@@ -95,7 +95,7 @@ const tags = ['calls', 'home', 'work'];
           :session="editing"
           :ctx="compile"
           :compile="compile"
-          :preview="{ count: 14, rows }"
+          :preview="{ count: { rest: 10, someday: 4 }, rows }"
           :check="ok"
           :chip-options="chipOptions"
           :tags="tags"
@@ -109,7 +109,7 @@ const tags = ['calls', 'home', 'work'];
           :session="creating"
           :ctx="compile"
           :compile="compile"
-          :preview="{ count: 4, rows }"
+          :preview="{ count: { rest: 4, someday: 0 }, rows }"
           :check="bad"
           :chip-options="chipOptions"
           :tags="tags"
@@ -123,7 +123,7 @@ const tags = ['calls', 'home', 'work'];
           :session="onText"
           :ctx="compile"
           :compile="compile"
-          :preview="{ count: 14, rows }"
+          :preview="{ count: { rest: 10, someday: 4 }, rows }"
           :check="ok"
           :chip-options="chipOptions"
           :tags="tags"
@@ -138,7 +138,7 @@ const tags = ['calls', 'home', 'work'];
           :session="leaving"
           :ctx="compile"
           :compile="compile"
-          :preview="{ count: 14, rows }"
+          :preview="{ count: { rest: 10, someday: 4 }, rows }"
           :check="ok"
           :chip-options="chipOptions"
           :tags="tags"

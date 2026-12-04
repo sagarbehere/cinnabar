@@ -5,7 +5,7 @@
 // the app computes the preview and the rule check.
 import { useKeyHint } from '../logic/key-hints';
 import { bindKeys, useKeymap } from '../logic/keymap';
-import { discardChangesQuestion, taskCountText, VIEW_EDITOR_KEYS } from '@cinnabar/core';
+import { discardChangesQuestion, viewCountText, VIEW_EDITOR_KEYS, type ViewCount } from '@cinnabar/core';
 import { formatFilter, type CompileContext, type SchemaContext } from '@cinnabar/filter';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { filterSql } from '../logic/editor';
@@ -30,7 +30,7 @@ const props = defineProps<{
   session: ViewEditorSession;
   ctx: SchemaContext;
   compile: CompileContext;
-  preview: { count: number; rows: readonly PreviewRow[] } | null;
+  preview: { count: ViewCount; rows: readonly PreviewRow[] } | null;
   check: RuleCheck | null;
   /** [UI-97] Existing tags, which a value box for tags offers as they are typed. */
   tags: readonly string[];
@@ -249,7 +249,7 @@ const hint = useKeyHint(); // [UI-61]
         <section class="preview" aria-label="Live preview">
           <div class="preview-head">
             <span class="label section-label">Live preview</span
-            ><span class="mute">{{ preview ? taskCountText(preview.count) : '…' }}</span>
+            ><span class="mute">{{ preview ? viewCountText(preview.count) : '…' }}</span>
           </div>
           <template v-if="preview">
             <template v-for="r in preview.rows" :key="r.key">

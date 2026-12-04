@@ -7,14 +7,14 @@ import ThemePair from './ThemePair.vue';
   <Story title="QuickFilterBar" group="list">
     <Variant title="a filter">
       <ThemePair width="760px"
-        ><QuickFilterBar text="#calls" count="1 of 11 tasks" :can-save="true" :focus-key="0"
+        ><QuickFilterBar text="#calls" count="1 of 11 shown" :can-save="true" :focus-key="0"
       /></ThemePair>
     </Variant>
     <Variant title="words in the title">
       <ThemePair width="760px"
         ><QuickFilterBar
           text="invoice"
-          count="2 of 11 tasks"
+          count="2 of 11 shown"
           note="Titles containing “invoice”"
           :can-save="true"
           :focus-key="0"
@@ -27,7 +27,7 @@ import ThemePair from './ThemePair.vue';
       <ThemePair width="760px"
         ><QuickFilterBar
           text="invoice &amp;"
-          count="2 of 11 tasks"
+          count="2 of 11 shown"
           note="Not a filter yet"
           why="Expected a filter after &amp;"
           :can-save="true"

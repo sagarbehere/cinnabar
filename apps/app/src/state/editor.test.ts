@@ -15,7 +15,7 @@ describe('the view editor (ADR 112)', () => {
     expect(store.state.detailOpen).toBe(false);
     expect(store.state.screen).toBe('editor');
     expect(store.editorSession.value?.state.draft.name).toBe('Inbox');
-    await expect.poll(() => store.state.editor?.preview?.count).toBe(2);
+    await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 2, someday: 0 });
     expect(store.state.editor?.preview?.rows.map((r) => r.title).sort()).toEqual(['Book train', 'Plan trip']);
     expect(store.state.editor?.check?.problems).toEqual([]);
     expect(faults).toEqual([]);
@@ -41,7 +41,7 @@ describe('the view editor (ADR 112)', () => {
     await store.idle();
     await store.run('view.edit');
     const lines = () => store.state.editor?.preview?.rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : r.title));
-    await expect.poll(() => store.state.editor?.preview?.count).toBe(3);
+    await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 3, someday: 0 });
     store.editorSession.value!.setGroup('property:priority');
     await expect.poll(lines).toEqual(['# P1', 'Pack', '# P2', 'Plan trip', '# No value', 'Book train']);
     store.editorSession.value!.setGroup('');
@@ -51,10 +51,10 @@ describe('the view editor (ADR 112)', () => {
   it('[UI-21] [SYNC-03] a task added elsewhere while the editor is open reaches its preview', async () => {
     const { store, core } = await inboxWith(['Plan trip']);
     await store.run('view.edit');
-    await expect.poll(() => store.state.editor?.preview?.count).toBe(1);
+    await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 1, someday: 0 });
     await core.task({ title: 'Book train', inbox: true });
     await store.idle(); // the refresh the write posted
-    await expect.poll(() => store.state.editor?.preview?.count).toBe(2);
+    await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 2, someday: 0 });
   });
 
   it('[UI-73] a preview that fails says so in a toast and shows no rows', async () => {

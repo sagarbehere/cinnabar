@@ -46,14 +46,14 @@ describe('the minute (ADR 200 decision 13)', () => {
       late.name,
       store.listRows.value.some((r) => r.kind === 'task' && r.id === id),
       store.state.counts[late.id],
-    ]).toEqual(['Late', false, 0]);
+    ]).toEqual(['Late', false, { rest: 0, someday: 0 }]);
 
     await minute(`${FIXTURE_TODAY}T09:30:30.000Z`); // 09:30: due now, not before it
     expect(store.listRows.value.some((r) => r.kind === 'task' && r.id === id)).toBe(false);
     await minute(`${FIXTURE_TODAY}T09:31:00.000Z`);
     expect([store.listRows.value.some((r) => r.kind === 'task' && r.id === id), store.state.counts[late.id]]).toEqual([
       true,
-      1,
+      { rest: 1, someday: 0 },
     ]);
     expect(faults).toEqual([]);
   });

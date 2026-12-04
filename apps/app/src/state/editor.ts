@@ -4,7 +4,8 @@ import type { ShowProblem } from '../errors';
 import {
   canonicalJson,
   chipChoices,
-  countsByDefault,
+  countByDefault,
+  filterCount,
   displayOutline,
   dropRuleSamples,
   listGroupingOf,
@@ -93,7 +94,7 @@ async function previewOf(d: EditorDeps, s: Schema, draft: ViewDraft): Promise<No
   );
   const chipProps = viewChips(draft, s.properties, s.builtinChips);
   return {
-    count: outline.count,
+    count: await filterCount(core, s, draft.filter), // [UI-21] ADR 248: counted as the header counts, split by Someday
     rows: shown.map((line): PreviewRow => {
       if (isHeading(line)) return { kind: 'heading', key: line.key, title: line.title };
       const { item } = line;
@@ -248,7 +249,7 @@ function editorOpening(d: EditorDeps, preview: ReturnType<typeof editorPreview>)
         o.draft ?? draftOf(v, s.filter),
         () => d.schema.value?.filter ?? s.filter,
         v && viewNeedsRepair(s, v) ? 'text' : o.tab,
-        { stored: draftOf(v, s.filter), countByDefault: countsByDefault(d.core, v) },
+        { stored: draftOf(v, s.filter), countByDefault: countByDefault(d.core, v) },
       ),
     ); // a view that needs repair opens on its text (ADR 098); [VIEW-21] its count's default
     state.editor = {

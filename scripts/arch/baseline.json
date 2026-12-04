@@ -440,7 +440,7 @@
     "packages/ui/src/components/ValueBox.vue": 1,
     "packages/ui/src/components/ViewHeader.vue": 7,
     "packages/ui/src/components/ViewLayout.vue": 1,
-    "packages/ui/src/components/ViewSubtitle.vue": 6,
+    "packages/ui/src/components/ViewSubtitle.vue": 2,
     "packages/ui/src/components/WindowMessage.vue": 1,
     "packages/ui/src/logic/builder.test.ts": 5,
     "packages/ui/src/logic/builder.ts": 1,

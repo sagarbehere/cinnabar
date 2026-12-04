@@ -5,9 +5,18 @@ import { inTx } from './tx';
 import { deleteTaskTx } from './trash';
 import { exportData } from './export';
 import { importData } from './operations/import';
-import { selectedCountText, taskCountText, viewCounts } from './view-counts';
-import { seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
+import {
+  filterCount,
+  selectedCountText,
+  shownCountText,
+  viewCountParts,
+  viewCountText,
+  viewCounts,
+} from './view-counts';
+import { inheritedKey, setSettingTx } from './settings';
+import { fixedFilter, seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
 import { builtinViewId } from './ids';
+import { parseFilter } from '@cinnabar/filter';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -21,8 +30,43 @@ describe('view counts', () => {
     await t.task({ title: 'Also captured', inbox: true });
     await t.task({ title: 'Done', status: 'done' });
     const counts = await viewCounts(t.ctx, await t.schema(), await loadViews(t.ctx));
-    expect(counts[builtinViewId(t.ctx, 'inbox')]).toBe(2);
-    expect(counts[builtinViewId(t.ctx, 'all')]).toBe(3);
+    expect(counts[builtinViewId(t.ctx, 'inbox')]).toEqual({ rest: 2, someday: 0 });
+    expect(counts[builtinViewId(t.ctx, 'all')]).toEqual({ rest: 3, someday: 0 });
+  });
+
+  it('[UI-04] ADR 248: an open task in Someday, own or inherited, counts apart; a done one under a Someday parent counts with the rest', async () => {
+    const backlog = await t.task({ title: 'Backlog', someday: true });
+    await t.task({ title: 'An idea', parentId: backlog });
+    await t.task({ title: 'Another', parentId: backlog });
+    await t.task({ title: 'Built after all', parentId: backlog, status: 'done' });
+    await t.task({ title: 'Real work' });
+    const counts = await viewCounts(t.ctx, await t.schema(), await loadViews(t.ctx));
+    expect(counts[builtinViewId(t.ctx, 'all')]).toEqual({ rest: 2, someday: 3 }); // Backlog and its two open subtasks
+    expect(counts[builtinViewId(t.ctx, 'someday')]).toEqual({ rest: 0, someday: 3 });
+    expect(counts[builtinViewId(t.ctx, 'logbook')]).toEqual({ rest: 1, someday: 0 });
+  });
+
+  it('[UI-04] [DATA-31] ADR 248: with Someday not inherited, a subtask of a Someday parent counts with the rest', async () => {
+    await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, inheritedKey('someday'), false));
+    const backlog = await t.task({ title: 'Backlog', someday: true });
+    await t.task({ title: 'An idea', parentId: backlog });
+    const counts = await viewCounts(t.ctx, await t.schema(), await loadViews(t.ctx));
+    expect(counts[builtinViewId(t.ctx, 'all')]).toEqual({ rest: 1, someday: 1 });
+  });
+
+  it('[UI-04] [UI-21] ADR 248: filters with parameters are counted against their own values, beside the split’s', async () => {
+    await t.task({ title: 'Work', tags: ['work'] });
+    await t.task({ title: 'Parked work', tags: ['work'], someday: true });
+    await t.task({ title: 'Home', tags: ['home'] });
+    const schema = await t.schema();
+    const parse = (text: string) => {
+      const r = parseFilter(text, schema.filter);
+      if (!r.ok) throw new Error(text);
+      return r.filter;
+    };
+    expect(await filterCount(t.ctx, schema, parse('#work'))).toEqual({ rest: 1, someday: 1 });
+    expect(await filterCount(t.ctx, schema, parse('#home'))).toEqual({ rest: 1, someday: 0 });
+    expect(await filterCount(t.ctx, schema, fixedFilter('open'))).toEqual({ rest: 2, someday: 1 });
   });
 
   it('[PROP-18] a view that needs repair has no count, and the others still have theirs', async () => {
@@ -30,7 +74,7 @@ describe('view counts', () => {
     const inbox = await getView(t.ctx, builtinViewId(t.ctx, 'inbox'));
     const broken = { ...inbox, id: 'broken', filter: { field: 'gone', op: 'eq' as const, value: 'x' } };
     const counts = await viewCounts(t.ctx, await t.schema(), [inbox, broken]);
-    expect(counts).toEqual({ [inbox.id]: 1 });
+    expect(counts).toEqual({ [inbox.id]: { rest: 1, someday: 0 } });
   });
 
   it('[PROP-18] [FILT-18] a stored view whose SQL SQLite would refuse needs repair and runs no query; the others keep their counts (ADR 094)', async () => {
@@ -39,7 +83,7 @@ describe('view counts', () => {
     const broken = { ...inbox, id: 'broken', filter: { sql: 'title = 1 +' } }; // as sync or an older import could store it
     const schema = await t.schema();
     expect(viewNeedsRepair(schema, broken)).toBe(true);
-    expect(await viewCounts(t.ctx, schema, [inbox, broken])).toEqual({ [inbox.id]: 1 });
+    expect(await viewCounts(t.ctx, schema, [inbox, broken])).toEqual({ [inbox.id]: { rest: 1, someday: 0 } });
   });
 
   it('counts nothing when given no views', async () => {
@@ -79,12 +123,18 @@ describe('the palette’s tasks', () => {
 });
 
 describe('the header’s count', () => {
-  it('[UI-04] [UI-59] how many tasks the view matches, and how many of them the quick filter leaves', () => {
-    expect(taskCountText(12)).toBe('12 tasks');
-    expect(taskCountText(1)).toBe('1 task');
-    expect(taskCountText(0)).toBe('0 tasks');
-    expect(taskCountText(3, 11)).toBe('3 of 11 tasks');
-    expect(taskCountText(1, 1)).toBe('1 of 1 task');
+  it('[UI-04] ADR 248: the tasks and those in Someday, a part that is zero left out, "0 tasks" with both', () => {
+    expect(viewCountParts({ rest: 1, someday: 8 })).toEqual(['1 task', '8 in Someday']);
+    expect(viewCountParts({ rest: 12, someday: 0 })).toEqual(['12 tasks']);
+    expect(viewCountParts({ rest: 0, someday: 8 })).toEqual(['8 in Someday']);
+    expect(viewCountParts({ rest: 0, someday: 1 })).toEqual(['1 in Someday']);
+    expect(viewCountParts({ rest: 0, someday: 0 })).toEqual(['0 tasks']);
+    expect(viewCountText({ rest: 1, someday: 8 })).toBe('1 task · 8 in Someday');
+  });
+
+  it('[UI-59] ADR 248: while the quick filter narrows the view, the list on screen against all the view matches', () => {
+    expect(shownCountText(3, { rest: 1, someday: 8 })).toBe('3 of 9 shown');
+    expect(shownCountText(0, { rest: 12, someday: 0 })).toBe('0 of 12 shown');
   });
 
   it('[UI-49] the header’s count of the tasks selected: "3 selected"', () => {

@@ -34,7 +34,7 @@ describe('the quick filter (ADR 112)', () => {
       note: null,
       why: null,
     });
-    expect(store.countText.value).toBe('1 of 2 tasks');
+    expect(store.countText.value).toBe('1 of 2 shown');
 
     await store.quick.type('#travel &');
     expect(store.state.quick).toMatchObject({

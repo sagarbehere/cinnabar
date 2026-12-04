@@ -26,12 +26,12 @@ const options = [
   { key: 'energy', name: 'Energy', byDefault: false },
   { key: 'client', name: 'Client', byDefault: false },
 ];
-const onDefault = createViewEditor(draft, () => ctx, 'builder', { countByDefault: true });
+const onDefault = createViewEditor(draft, () => ctx, 'builder', { countByDefault: 'excluding' });
 const chosen = createViewEditor(
   { ...draft, chips: 'chosen', chip_props: ['energy', 'priority', 'client'] },
   () => ctx,
   'builder',
-  { countByDefault: true },
+  { countByDefault: 'excluding' },
 );
 </script>
 

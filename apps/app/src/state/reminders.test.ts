@@ -456,7 +456,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     expect([t.store.state.toast?.message, calls]).toEqual(['Couldn’t finish “Plan reminders”.', 1]);
     await t.core.task({ title: 'Still listed', do_date: FIXTURE_TODAY });
     await t.store.idle();
-    expect(t.store.state.counts[builtinViewId(t.core.ctx, 'today')]).toBe(1); // the refresh went on
+    expect(t.store.state.counts[builtinViewId(t.core.ctx, 'today')]).toEqual({ rest: 1, someday: 0 }); // the refresh went on
     await t.store.run('settings.notifyOff'); // off: its withdrawal fails (the plugin is gone)
     await t.store.idle();
     await t.core.task({ title: 'Another', do_date: FIXTURE_TODAY }); // the run's one try while off (`withdrawOnce`)

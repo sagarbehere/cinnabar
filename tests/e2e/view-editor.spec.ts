@@ -4,7 +4,7 @@ import { syncedChange } from './support/device';
 import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
-import { ruleCheck, screenTitle, sidebar, viewEditor, editViewByMenu } from './support/landmarks';
+import { ruleCheck, screenTitle, sidebar, viewEditor, editViewByMenu, viewSubtitle } from './support/landmarks';
 import { openView } from './support/screens';
 
 test.describe('view editor', () => {
@@ -43,23 +43,30 @@ test.describe('view editor', () => {
     await expect(views.getByRole('button', { name: /^Upcoming/ })).toBeVisible();
   });
 
-  test('[VIEW-21] the editor\'s "Show count in sidebar" puts a built-in view\'s count in the sidebar on Save', async ({
+  test('[VIEW-21] [UI-04] ADR 248: the header counts the tasks in Someday apart; the editor\'s "Count in sidebar" counts without them or with them', async ({
     app: page,
   }) => {
     const views = sidebar(page);
     const editor = viewEditor(page);
-    const upcoming = views.getByRole('button', { name: /^Upcoming/ });
-    await upcoming.click();
-    await expect(upcoming.locator('.count')).toHaveCount(0); // off for Upcoming by default
-    await editViewByMenu(page);
-    const show = editor.getByRole('checkbox', { name: 'Show count in sidebar' });
-    await expect(show).not.toBeChecked();
-    await show.focus();
-    await page.keyboard.press('Space');
-    await expect(show).toBeChecked();
-    await page.keyboard.press(`${mod}+Enter`);
-    await expect(editor).toHaveCount(0);
-    await expect(upcoming.locator('.count')).toHaveText(/^\d+$/);
+    const all = views.getByRole('button', { name: /^All tasks/ });
+    await all.click();
+    await expect(all.locator('.count')).toHaveCount(0); // off for All tasks by default
+    await expect(viewSubtitle(page)).toHaveText(/ · \d+ tasks · 1 in Someday$/); // the fixture's one Someday task
+    const rest = Number((await viewSubtitle(page).textContent())?.match(/ · (\d+) tasks · /)?.[1]);
+    const choose = async (label: string) => {
+      await editViewByMenu(page);
+      const count = editor.getByRole('combobox', { name: 'Count in sidebar' });
+      await count.focus();
+      await count.selectOption({ label });
+      await page.keyboard.press(`${mod}+Enter`);
+      await expect(editor).toHaveCount(0);
+    };
+    await choose('Excluding Someday');
+    await expect(all.locator('.count')).toHaveText(String(rest));
+    await choose('Including Someday');
+    await expect(all.locator('.count')).toHaveText(String(rest + 1));
+    await choose('Off');
+    await expect(all.locator('.count')).toHaveCount(0);
   });
 
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({

@@ -4,11 +4,11 @@
 import { selectedCountText } from '@cinnabar/core';
 import CommandButton from './CommandButton.vue';
 
-// [UI-24] Where the phone's line wraps, the count ("11 tasks") stays on one line: a span of its own that doesn't wrap
-// (review F1, F3 of f06a92a); the date and count come as two fields, never split from one text (review F3 of fc8407d).
+// [UI-24] Where the phone's line wraps, each part of the count ("11 tasks", "8 in Someday", ADR 248) stays on one line:
+// a span of its own that doesn't wrap; the date and the parts come as fields, never split from one text.
 defineProps<{
   date: string;
-  count?: string | undefined;
+  count?: readonly string[] | undefined;
   selected?: number | undefined;
   selecting?: boolean | undefined;
 }>();
@@ -16,8 +16,8 @@ defineProps<{
 
 <template>
   {{ date
-  }}<template v-if="count">
-    · <span class="count">{{ count }}</span></template
+  }}<template v-for="part in count ?? []" :key="part">
+    · <span class="count">{{ part }}</span></template
   ><template v-if="(selected ?? 0) > 1 && !selecting">
     ·
     <CommandButton command="detail.open" label="Open details" class="text-button selected">{{

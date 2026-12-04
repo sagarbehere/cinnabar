@@ -2,6 +2,7 @@
 // [UI-21] The view editor's Layout section (R-158, split from ViewEditor.vue): how the list is shown, grouped,
 // sorted and nested. It edits the editor's session, as ChipChooser does.
 import { takeCheckboxTap } from '../logic/checkbox-tap';
+import type { CountChoice } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { groupOption, groupOptions, groupOrderChoices, sortableFields } from '../logic/editor';
@@ -11,7 +12,7 @@ import Icon from './Icon.vue';
 const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext }>();
 const e = props.session;
 const s = e.state;
-const { sortFields, sortsSubtasks, timesFirst, showsCount } = e;
+const { sortFields, sortsSubtasks, timesFirst, countChoice } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const GROUPS = computed(() => groupOptions(props.ctx));
@@ -129,18 +130,20 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <option value="flat">Flat list</option>
       </select>
     </label>
-    <!-- [VIEW-21] in the controls' column, its words saying where -->
-    <div class="field">
-      <span aria-hidden="true" />
-      <label class="subtasks">
-        <input
-          type="checkbox"
-          :checked="showsCount"
-          @change="e.setShowsCount(takeCheckboxTap($event.target as HTMLInputElement, showsCount))"
-        />
-        Show count in sidebar
-      </label>
-    </div>
+    <!-- [VIEW-21] ADR 248: what the sidebar counts, each counting choice naming Someday -->
+    <label class="field">
+      <span>Count in sidebar</span>
+      <select
+        :value="countChoice"
+        class="form-control"
+        aria-label="Count in sidebar"
+        @change="e.setCountChoice(selected($event) as CountChoice)"
+      >
+        <option value="off">Off</option>
+        <option value="excluding">Excluding Someday</option>
+        <option value="including">Including Someday</option>
+      </select>
+    </label>
   </section>
 </template>
 

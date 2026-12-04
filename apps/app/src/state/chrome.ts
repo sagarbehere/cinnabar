@@ -4,9 +4,10 @@ import {
   branchNoticeText,
   goneGroupingText,
   listNeedsRepair,
-  countsByDefault,
+  badgeNumber,
+  countByDefault,
+  countChoice,
   offeredOf,
-  showsCount,
   offersNewTask,
   touchFirst,
   branchStatusText,
@@ -17,7 +18,9 @@ import {
   jumpRangeText,
   needsRepairText,
   sidebarOrder,
-  taskCountText,
+  shownCountText,
+  viewCountParts,
+  viewNeedsRepair,
   viewBranch,
   viewProblems,
   type CommandId,
@@ -55,9 +58,11 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
     const s = d.schema.value;
     const repairNote = (v: View) => (s ? viewProblems(s, v)[0] : undefined); // [PROP-12] why it needs repair, if it does
     const { builtin, sections } = d.sidebarViews.value; // [CMD-45] [VIEW-16] pinned views, built-ins included
-    /** [VIEW-21] Its count, when the view shows it in the sidebar (its own choice, else core's default for it). */
+    /** [VIEW-21] ADR 248: its one number in the sidebar, as its choice says (its own, else core's default for it); none for a view that needs repair ([PROP-18]). */
     const countOf = (v: View) =>
-      showsCount(v.layout_opts, countsByDefault(d.core, v)) ? state.counts[v.id] : undefined;
+      s && viewNeedsRepair(s, v)
+        ? undefined
+        : badgeNumber(countChoice(v.layout_opts, countByDefault(d.core, v)), state.counts[v.id]);
     const builtinEntry = (v: View) => {
       const style = BUILTIN_STYLE[builtinKey(v.id) ?? ''];
       return {
@@ -149,15 +154,20 @@ export function createChrome(d: ChromeDeps) {
     return gone ? { message: gone, icon, actions: offeredOf(d.viewCommands(), ['view.groupBy']) } : null;
   }
 
-  /** [UI-04] "12 tasks", the sidebar's count, or "3 of 12 tasks" while the quick filter narrows the view ([UI-59]). */
-  const countText = computed(() => {
-    const total = state.counts[state.viewId]; // none for a view that needs repair: its list's count (empty, but for a grouping gone alone), no "of" ([PROP-18])
+  /**
+   * [UI-04] ADR 248: the view's count in parts the line joins ("1 task", "8 in Someday"), or "3 of 9 shown" while the
+   * quick filter narrows it ([UI-59]). A view whose list can't be read has no count: its list's, which is empty ([PROP-18]).
+   */
+  const countParts = computed((): string[] => {
+    const total = state.counts[state.viewId];
     return total === undefined
-      ? taskCountText(state.count)
+      ? viewCountParts({ rest: state.count, someday: 0 })
       : state.quick?.applied
-        ? taskCountText(state.count, total)
-        : taskCountText(total);
+        ? [shownCountText(state.count, total)]
+        : viewCountParts(total);
   });
+  /** [UI-59] The same count on one line: the quick filter's bar. */
+  const countText = computed(() => countParts.value.join(' · '));
 
   /**
    * [UI-96] ADR 187: which control offers *New task* in this view: the header's with a mouse, the floating + on the phone or
@@ -177,7 +187,7 @@ export function createChrome(d: ChromeDeps) {
     if (!v || !s) return null;
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
     // [UI-04] The date, then how many tasks the view matches (as in the sidebar): two fields, which the line joins with " · ".
-    const [date, count] = [formatHeaderDate(state.today), countText.value];
+    const [date, count] = [formatHeaderDate(state.today), countParts.value];
     const problem = viewProblems(s, v)[0];
     // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)
     return {

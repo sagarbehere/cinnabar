@@ -7,7 +7,10 @@ import {
   groupingOf,
   NEW_VIEW,
   sameJson,
-  showsCount,
+  countChoice,
+  storedCount,
+  type CountChoice,
+  type ViewCount,
   ruleActions,
   ruleFields,
   sortingOf,
@@ -177,8 +180,11 @@ export type PreviewRow =
       meta: string;
     };
 /** [UI-21] How many matching tasks the preview counts but doesn't list (a dimmed context row isn't a match, [UI-43]). */
-export const previewMore = (preview: { count: number; rows: readonly PreviewRow[] }): number =>
-  Math.max(0, preview.count - preview.rows.filter((r) => r.kind === 'task' && !r.context).length);
+export const previewMore = (preview: { count: ViewCount; rows: readonly PreviewRow[] }): number =>
+  Math.max(
+    0,
+    preview.count.rest + preview.count.someday - preview.rows.filter((r) => r.kind === 'task' && !r.context).length,
+  );
 
 /** [DROP-08] The drop rules' check (core's `viewRuleCheck`), its inferred changes as the editor shows them. */
 export type RuleCheck = Omit<ViewRuleCheck, 'inferred'> & { inferred: readonly RuleRow[] | null };
@@ -249,8 +255,8 @@ function filterEdits(s: EditorState, ctx: Ctx) {
   };
 }
 
-/** [UI-21] Name, layout, sort and chips; `countByDefault`: whether this view shows its sidebar count with no choice of its own ([VIEW-21]). */
-function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
+/** [UI-21] Name, layout, sort and chips; `countByDefault`: what the sidebar counts for this view with no choice of its own ([VIEW-21], ADR 248). */
+function displayEdits(s: EditorState, ctx: Ctx, countByDefault: CountChoice) {
   const sortFields = (): SortField[] => (s.draft.sort.kind === 'fields' ? s.draft.sort.fields : []);
   /** [VIEW-11] "Sort subtasks too" (on unless turned off), kept across edits to the sort fields. */
   const sortsSubtasks = () => sortSortsSubtasks(s.draft.sort);
@@ -265,9 +271,10 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: boolean) {
     setIcon: (icon: string) => void (s.draft.icon = icon), // [UI-21] ADR 228
     setPinned: (pinned: boolean) => void (s.draft.pinned = pinned),
     setHierarchy: (mode: 'context' | 'flat') => void (s.draft.hierarchy_mode = mode),
-    /** [VIEW-21] *Show count in sidebar*: the view's choice, else its default (core's `showsCount`). */
-    showsCount: computed(() => showsCount(s.draft.layout_opts, countByDefault)),
-    setShowsCount: (on: boolean) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: on }),
+    /** [VIEW-21] ADR 248: *Count in sidebar*: the view's choice, else its default (core's `countChoice`). */
+    countChoice: computed(() => countChoice(s.draft.layout_opts, countByDefault)),
+    /** [VIEW-21] ADR 248 decision 8: written in the one form core reads back (`storedCount`). */
+    setCountChoice: (c: CountChoice) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: storedCount(c) }),
     setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option, ctx())), // a new field: its order's defaults
     /** [VIEW-18] ADR 212's amendment, point 10: the groups' direction, or where "No value" goes (`GroupOrder`). */
     setGroupOrder(order: GroupOrder) {
@@ -341,13 +348,13 @@ function ruleEdits(s: EditorState, ctx: Ctx) {
 /**
  * One opening of the editor on `initial`; `ctx` is read at each use, so a refreshed schema applies. `o.stored`:
  * the stored view's draft, when the editor opens on a view with a draft of its own; Save compares with it (ADR 126);
- * `o.countByDefault`: core's `countsByDefault` for the view (asked of core, a new view's too: the ui holds no default).
+ * `o.countByDefault`: core's `countByDefault` for the view (asked of core, a new view's too: the ui holds no default).
  */
 export function createViewEditor(
   initial: ViewDraft,
   ctx: Ctx,
   tab: EditorTab = 'builder',
-  o: { stored?: ViewDraft; countByDefault: boolean },
+  o: { stored?: ViewDraft; countByDefault: CountChoice },
 ) {
   const { stored = initial, countByDefault } = o;
   const s = openState(initial, ctx, tab);

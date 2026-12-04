@@ -25,9 +25,9 @@ withDefaults(
     filterSummary: string;
     /** [UI-04] ADR 212's amendment, point 11: the grouping's words, a button in the pill (none: ungrouped, or the summary says it all). */
     grouping?: string | undefined;
-    /** [UI-04] The date line: the date, and how many tasks the view matches (a story may leave the count out). */
+    /** [UI-04] The date line: the date, and how many tasks the view matches, in parts (ADR 248: "1 task", "8 in Someday"; a story may leave the count out). */
     date: string;
-    count?: string | undefined;
+    count?: readonly string[] | undefined;
     /** [UI-24] ADR 193: why the view needs repair, when it does: the phone's date line says it, having no pill. */
     problem?: string | undefined;
     /** [UI-49] How many tasks are selected (shown from two up, as a button that opens the pane). */

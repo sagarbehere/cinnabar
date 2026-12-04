@@ -1,6 +1,6 @@
 # 248. Counts without Someday: the heading shows both numbers, each view's badge chooses
 
-- Status: **proposed** (the owner, 2026-12-04: "Yes", to writing it up; the same day: the badge shows one number, the choices name Someday, the web app gets it at once as an exception to ADR 240 decision 4; then, after the design review, "1 task · 8 in Someday", "3 of 9 shown", and a stored `true` meaning *Including Someday*. Built after the owner accepts it)
+- Status: **accepted (by owner, 2026-12-04, in conversation)**: "I accept ADR 248 as it stands", after its design review; earlier the same day: the badge shows one number, the choices name Someday, the web app gets it at once as an exception to ADR 240 decision 4, "1 task · 8 in Someday", "3 of 9 shown", and a stored `true` meaning *Including Someday*
 - Date: 2026-12-04
 - Amends: [VIEW-21] (the sidebar's count, its choice and its defaults), [UI-04] (the header's count), [UI-59] (the quick filter's line)
 - Relates to: ADR 240 decision 4 (a stored form older apps can't read), [DATA-30] and [DATA-31] (Someday is inherited, unless its inheritance is turned off), [PROP-18] (a view that needs repair)
@@ -15,7 +15,7 @@ Weighed in the conversation: a rule that no count includes Someday tasks was pro
 
 A design review of this ADR and its plan (2026-12-04, before any code) found no blocker; its findings are folded in below: done tasks under a Someday parent, the meaning of a stored `true`, the words, a view needing repair, the editor's preview count, the editor's contract, and the tests.
 
-## Decision (proposed)
+## Decision
 
 1. **Two numbers, named.** A view's count is split in two: the matched tasks that are **open and in Someday** (own or inherited, [DATA-30]; not when Someday's inheritance is turned off and the task's own is unset, [DATA-31]), which is what the Someday view lists; and **the rest**. A done task is in the rest, so the Logbook and All tasks never call finished work "in Someday". Each counts every task the view matches, as the count does now. Core decides both.
 2. **The heading shows both:** "Friday, 4 December · 1 task · 8 in Someday". A part that is zero is left out ("· 8 in Someday" alone in a view of Someday tasks; "· 12 tasks" alone, as today, in a view without them); with both zero, "· 0 tasks", as today. No setting: it is what the view holds. On the phone the two parts are each kept whole, so the line breaks between them, never inside one.
