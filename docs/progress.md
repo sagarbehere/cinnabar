@@ -16,7 +16,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-243, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-244, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
 
 **In order:**
 1. **The flaky `repeat.spec.ts:14` (WebKit, 6× under load; last 2026-12-04):** *Skip this one* chosen in the palette and Enter, then no toast in 25 s. Find its trigger before a fix (rerun under load with a trace).
