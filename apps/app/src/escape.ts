@@ -32,8 +32,8 @@ const FIELD_KEYS_AHEAD = ['Enter', 'Shift+Enter', 'Backspace', 'Delete', 'ArrowU
 export type FieldKeyAhead = (typeof FIELD_KEYS_AHEAD)[number];
 const isFieldKeyAhead = (keys: string): keys is FieldKeyAhead => (FIELD_KEYS_AHEAD as readonly string[]).includes(keys);
 
-/** The keys that choose in a field: dropped behind a key the burst dropped (D101). */
-const CHOOSING: readonly FieldKeyAhead[] = ['Enter', 'Shift+Enter'];
+/** The keys that choose in a field: dropped behind a key the burst dropped (D101), and a later one needs characters of its own. */
+export const CHOOSING: readonly FieldKeyAhead[] = ['Enter', 'Shift+Enter'];
 
 /**
  * A key typed for a field, at its turn: a character goes in; one of FIELD_KEYS_AHEAD acts there when `acts`, but an

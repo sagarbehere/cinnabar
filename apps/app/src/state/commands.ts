@@ -35,7 +35,7 @@ import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
-import { keyTurn, type FieldKeyAhead } from '../escape';
+import { CHOOSING, keyTurn, type FieldKeyAhead } from '../escape';
 import { heldStepOf } from './held';
 import { typingOverlay } from './overlays';
 import { shownScreen } from './phone-stack';
@@ -390,9 +390,13 @@ function keyRunning(
         return undefined;
       }
       if (turn !== 'run') {
+        // a character is typed for the field open now; an Enter that acted there chose or saved, closing it or emptying it,
+        // so a later Enter needs characters of its own
         if ('type' in turn) typedHere = true;
+        else if (CHOOSING.includes(turn.press)) typedHere = false;
         return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       }
+      [burstDropped, typedHere] = [false, false]; // a shortcut runs: whatever it opens starts afresh
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(
         keys,

@@ -139,6 +139,15 @@ describe('the command runner (ADR 112)', () => {
     typed.length = 0;
     await Promise.all([store.runKey('J', 'j'), store.runKey('Mod+K'), enter()]); // a shortcut's letter ran on the list
     expect(typed).toEqual([]);
+    await store.runKey('Escape');
+    typed.length = 0;
+    // a picker's Enter chose, closing it; the palette opened after it has nothing typed for it
+    await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), store.runKey('Mod+K'), enter()]);
+    expect(typed).toEqual(['w', '[Enter]']);
+    await store.runKey('Escape');
+    typed.length = 0;
+    await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), enter()]); // what the first Enter opened: unseen
+    expect(typed).toEqual(['w', '[Enter]']);
   });
 
   it('[CMD-28] B-192: ⌘K, a word and Esc pressed while a job runs, then ⌘Z pressed in the palette once it opened: the Esc closes it and ⌘Z undoes', async () => {
