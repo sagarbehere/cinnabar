@@ -4,7 +4,8 @@
 // ([UI-76], B-110: the sidebar's footer, where it is on the desktop, is under the list there), whose menu holds the quick
 // filter and view options (D79); under the name, the date and the count on two lines (ADR 249), or a view's need of
 // repair; no filter pill.
-import { headerLineText, type BareCommandId, type SyncShown } from '@cinnabar/core';
+import { headerLine, headerLineText, type BareCommandId, type SyncShown } from '@cinnabar/core';
+import { computed } from 'vue';
 import type { MenuItem } from '../logic/menu';
 import BarBack from './BarBack.vue';
 import BarMore from './BarMore.vue';
@@ -17,7 +18,7 @@ import SyncStatus from './SyncStatus.vue';
 import ViewSubtitle from './ViewSubtitle.vue';
 
 // `menuOpen` defaults to undefined, not false (Vue's reading of an omitted boolean): left out, the menu keeps its own state (B-69)
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string;
     icon: IconName;
@@ -64,6 +65,8 @@ withDefaults(
     sync: undefined,
   },
 );
+/** [UI-04] [UI-49] The date line, decided once: what the subtitle draws and what its tooltip says. */
+const line = computed(() => headerLine(props.date, props.count ?? [], props.selected, props.selecting));
 const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }>();
 // [UI-61] Each button runs the command its tooltip names (ADR 101); "⋯" is the view's menu (ADR 188).
 </script>
@@ -93,17 +96,10 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       </span>
       <p class="phone-line" :class="{ problem }">
         <template v-if="problem">{{ problem }}</template>
-        <ViewSubtitle v-else :date="date" :count="count" :selected="selected" :selecting="selecting" lines />
+        <ViewSubtitle v-else :line="line" lines />
       </p>
     </div>
-    <ScreenHeader
-      v-else
-      :title="title"
-      :subtitle-text="headerLineText(date, count ?? [], selected, selecting)"
-      :icon="icon"
-      :tone="tone"
-      :filled="filled"
-    >
+    <ScreenHeader v-else :title="title" :subtitle="headerLineText(line)" :icon="icon" :tone="tone" :filled="filled">
       <!-- [UI-96] ADR 187: beside the title, in the title's row -->
       <template #beside-title>
         <CommandButton v-if="newTask" v-slot="{ label }" command="task.new" class="new-task bare-button press-box"
@@ -111,7 +107,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
         >
       </template>
       <template #subtitle>
-        <ViewSubtitle :date="date" :count="count" :selected="selected" :selecting="selecting" />
+        <ViewSubtitle :line="line" />
       </template>
       <!-- [UI-04] ADR 249: on the title's line in a wide list, on their own line under it in a narrow one -->
       <template #actions>

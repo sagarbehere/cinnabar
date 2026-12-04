@@ -4,14 +4,15 @@
 // click, a key or a change of data does moves the list under the pointer: from `--header-beside-w` the actions sit on
 // the title's line, the pill giving way first; under it, always on a line of their own. The title and the subtitle are
 // one line each, cut with "…", the whole text in their tooltips. The view's header and the Trash draw it.
-// `beside-title`: a control beside the title ([UI-96] New task).
+// `beside-title`: a control beside the title ([UI-96] New task). `subtitle`, the slot: the subtitle's text drawn with
+// controls in it (a view's "N selected"), as the `subtitle` prop says it.
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 
 defineProps<{
   title: string;
-  /** [UI-04] The subtitle's whole text: its tooltip, where the line is cut (ADR 249). */
-  subtitleText: string;
+  /** [UI-04] The subtitle's whole text: drawn, unless the `subtitle` slot draws it richer, and its tooltip where the line is cut (ADR 249). */
+  subtitle: string;
   icon: IconName;
   tone?: ViewTone | undefined;
   filled?: boolean | undefined;
@@ -29,7 +30,9 @@ defineProps<{
           <h1 class="title screen-title" :title="title">{{ title }}</h1>
           <slot name="beside-title" />
         </div>
-        <div class="subtitle" :title="subtitleText"><slot name="subtitle" /></div>
+        <div class="subtitle" :title="subtitle">
+          <slot name="subtitle">{{ subtitle }}</slot>
+        </div>
       </div>
       <div class="actions"><slot name="actions" /></div>
     </header>

@@ -113,19 +113,28 @@ export async function viewCounts(
   return Object.fromEntries(counts.map(([v, c]) => [v.id, c]));
 }
 
-/** [UI-49] How many tasks are selected, on the header's date line: "3 selected". */
-export const selectedCountText = (selected: number): string => `${selected} selected`;
-
 /** [UI-04] What joins the header's date line's parts: the date, the count's parts, "N selected". */
 export const HEADER_SEPARATOR = ' · ';
 
-/**
- * [UI-04] [UI-49] The header's date line as one text, its tooltip where the line is cut (ADR 249): the date, the count's
- * parts, and from two tasks selected, "N selected" (none in the selection mode, whose bar says it, [UI-85]).
- */
-export function headerLineText(date: string, count: readonly string[], selected = 0, selecting = false): string {
-  return [date, ...count, ...(selected > 1 && !selecting ? [selectedCountText(selected)] : [])].join(HEADER_SEPARATOR);
+/** [UI-04] [UI-49] The header's date line in its parts: the date, the count's parts, and "N selected" when it shows. */
+export interface HeaderLine {
+  readonly date: string;
+  readonly count: readonly string[];
+  /** [UI-49] "3 selected": a button that opens the pane, where the line draws it. */
+  readonly selected?: string;
 }
+
+/**
+ * [UI-04] [UI-49] The header's date line: the date, the count's parts, and from two tasks selected, "N selected" (none in
+ * the selection mode, whose bar says it, [UI-85]).
+ */
+export function headerLine(date: string, count: readonly string[], selected = 0, selecting = false): HeaderLine {
+  return selected > 1 && !selecting ? { date, count, selected: `${selected} selected` } : { date, count };
+}
+
+/** [UI-04] The header's date line as one text, its tooltip where the line is cut (ADR 249). */
+export const headerLineText = (l: HeaderLine): string =>
+  [l.date, ...l.count, ...(l.selected === undefined ? [] : [l.selected])].join(HEADER_SEPARATOR);
 
 /**
  * [UI-04] ADR 248 decision 2: the header's count, in parts the line joins with " · " and never breaks inside: "1 task",

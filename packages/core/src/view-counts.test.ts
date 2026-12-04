@@ -7,8 +7,8 @@ import { exportData } from './export';
 import { importData } from './operations/import';
 import {
   filterCount,
+  headerLine,
   headerLineText,
-  selectedCountText,
   shownCountText,
   viewCountParts,
   viewCountText,
@@ -138,19 +138,15 @@ describe('the header’s count', () => {
     expect(shownCountText(0, { rest: 12, someday: 0 })).toBe('0 of 12 shown');
   });
 
-  it('[UI-49] the header’s count of the tasks selected: "3 selected"', () => {
-    expect(selectedCountText(3)).toBe('3 selected');
-  });
-
-  it('[UI-04] [UI-49] the header’s date line as one text, its tooltip: "N selected" from two, none in the selection mode', () => {
-    const count = ['23 tasks', '1 in Someday'];
-    expect(headerLineText('Sunday, 27 September', count)).toBe('Sunday, 27 September · 23 tasks · 1 in Someday');
-    expect(headerLineText('Sunday, 27 September', count, 1)).toBe('Sunday, 27 September · 23 tasks · 1 in Someday');
-    expect(headerLineText('Sunday, 27 September', count, 2)).toBe(
-      'Sunday, 27 September · 23 tasks · 1 in Someday · 2 selected',
-    );
-    expect(headerLineText('Sunday, 27 September', count, 2, true)).toBe(
-      'Sunday, 27 September · 23 tasks · 1 in Someday',
+  it('[UI-04] [UI-49] the header’s date line: "N selected" from two tasks selected, none in the selection mode; as one text, its tooltip', () => {
+    const [date, count] = ['Sunday, 27 September', ['23 tasks', '1 in Someday']];
+    expect(headerLine(date, count)).toEqual({ date, count });
+    expect(headerLine(date, count, 1)).toEqual({ date, count });
+    expect(headerLine(date, count, 2)).toEqual({ date, count, selected: '2 selected' });
+    expect(headerLine(date, count, 2, true)).toEqual({ date, count });
+    expect(headerLineText(headerLine(date, count))).toBe('Sunday, 27 September · 23 tasks · 1 in Someday');
+    expect(headerLineText(headerLine(date, count, 3))).toBe(
+      'Sunday, 27 September · 23 tasks · 1 in Someday · 3 selected',
     );
   });
 });
