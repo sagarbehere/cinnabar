@@ -80,6 +80,9 @@ export interface Seed {
 const INBOX_SORT: ViewSort = { kind: 'fields', fields: [{ field: 'created_at', dir: 'desc' }], subtasks: false };
 const byDoDate: ViewSort = { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] };
 
+/** [VIEW-01] What the Someday view lists: its seed's filter, and the split every count makes (ADR 248 decision 1). */
+export const SOMEDAY_FILTER = 'open & someday';
+
 export const BUILTIN_VIEWS: readonly Seed[] = [
   // ADR 019, ADR 020: Inbox, Anytime and Someday are plain filters on inherited fields; Today
   // includes what's due or has a deadline today.
@@ -125,7 +128,7 @@ export const BUILTIN_VIEWS: readonly Seed[] = [
     key: 'someday',
     name: 'Someday',
     icon: 'archive',
-    filter: 'open & someday',
+    filter: SOMEDAY_FILTER,
     sort: { kind: 'manual' },
     group_by: { by: 'root' },
     drop_rules: [{ field: 'do_date', action: 'clear' }],

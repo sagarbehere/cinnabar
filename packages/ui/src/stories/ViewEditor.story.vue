@@ -2,6 +2,7 @@
 import ViewEditor from '../components/ViewEditor.vue';
 import { createViewEditor, type PreviewRow, type RuleCheck, type ViewDraft } from '../logic/view-editor';
 import ThemePair from './ThemePair.vue';
+import { largestText } from './text-size';
 import { EDITOR_CONTEXT } from '../testing';
 
 const compile = EDITOR_CONTEXT;
@@ -84,10 +85,10 @@ const chipOptions = [
   { key: 'energy', name: 'Energy', byDefault: false },
 ];
 const tags = ['calls', 'home', 'work'];
-/** [UI-94] The largest text size, as Settings → General sets it (`--title-size`), in the light theme. */
-const largestText = () => {
+/** [UI-94] The largest text size, in the light theme. */
+const largestLight = () => {
   setTheme('light');
-  document.documentElement.style.setProperty('--title-size', '24');
+  largestText();
 };
 </script>
 
@@ -152,7 +153,7 @@ const largestText = () => {
       </div>
     </Variant>
     <!-- [UI-94] ADR 248: the Display section's labels at the largest text size: a two-word label wraps in its column -->
-    <Variant title="at the largest text size (24px)" :setup-app="largestText">
+    <Variant title="at the largest text size (24px)" :setup-app="largestLight">
       <div style="width: min(1400px, 100%); height: 2400px">
         <ViewEditor
           mode="edit"

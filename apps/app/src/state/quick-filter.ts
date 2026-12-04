@@ -34,7 +34,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
     focusRequests++; // [CMD-28] never restarts, so a close and a reopen count too
     state.quick = state.quick
       ? { ...state.quick, focus: state.quick.focus + 1 }
-      : { text: '', applied: null, note: null, why: null, focus: 1 };
+      : { text: '', applied: null, note: null, focus: 1 };
   }
 
   const quick = {
@@ -53,7 +53,7 @@ export function createQuickFilter(d: QuickFilterDeps) {
         const r = readQuickFilter(text, s.filter);
         const applied = r.kind === 'empty' ? null : r.kind === 'incomplete' ? q.applied : r.filter;
         const changed = !sameJson(applied, q.applied);
-        state.quick = { ...q, applied, note: quickFilterNote(r), why: r.kind === 'incomplete' ? r.error : null };
+        state.quick = { ...q, applied, note: quickFilterNote(r) };
         if (changed) await d.loadOutline();
       }, 'Show the list');
     },
@@ -81,7 +81,6 @@ export function createQuickFilter(d: QuickFilterDeps) {
       text: formatFilter(applied, s.filter),
       applied,
       note: null,
-      why: null,
       focus: state.quick?.focus ?? 0,
     }; // `#work`
     await d.loadOutline();

@@ -4,7 +4,8 @@
 // click, a key or a change of data does moves the list under the pointer: from `--header-beside-w` the actions sit on
 // the title's line, the pill giving way first; under it, always on a line of their own. The title and the subtitle are
 // one line each, cut with "…", the whole text in their tooltips. The view's header and the Trash draw it.
-// `beside-title`: a control beside the title ([UI-96] New task). `subtitle`, the slot: the subtitle's text drawn with
+// `beside-title`: a control beside the title ([UI-96] New task). `actions`: the screen's buttons; one marked `.gives-way`
+// shrinks first. `subtitle`, the slot: the subtitle's text drawn with
 // controls in it (a view's "N selected"), as the `subtitle` prop says it.
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
@@ -27,10 +28,10 @@ defineProps<{
           <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
             ><Icon :name="icon" size="xl" :filled="filled" :stroke="1.5"
           /></span>
-          <h1 class="title screen-title" :title="title">{{ title }}</h1>
+          <h1 class="title screen-title cut-line" :title="title">{{ title }}</h1>
           <slot name="beside-title" />
         </div>
-        <div class="subtitle" :title="subtitle">
+        <div class="subtitle cut-line" :title="subtitle">
           <slot name="subtitle">{{ subtitle }}</slot>
         </div>
       </div>
@@ -70,15 +71,6 @@ defineProps<{
   min-width: 0;
 }
 
-.title,
-.subtitle {
-  min-width: 0;
-  white-space: nowrap;
-  /* cut across only: the serif's tall letters, a focus ring and a press area above and below stay whole */
-  overflow-x: clip;
-  text-overflow: ellipsis;
-}
-
 .title {
   margin: 0;
 }
@@ -90,8 +82,9 @@ defineProps<{
   color: var(--mute);
 }
 
-/* On the title's line the actions are the header's own items, so the pill gives way before the titles (its own
-   ellipsis), down to nothing, and the buttons never: a box around them couldn't shrink below the pill's whole text. */
+/* On the title's line the actions are the header's own items, so the one a caller marks `.gives-way` (a view's pill)
+   gives way before the titles (its own ellipsis), down to nothing, and the buttons never: a box around them couldn't
+   shrink below the pill's whole text. The first sits at the end of the line, whichever it is. */
 .actions {
   display: contents;
 }
@@ -101,9 +94,12 @@ defineProps<{
 }
 
 .actions > :slotted(:first-child) {
+  margin-left: auto;
+}
+
+.actions > :slotted(.gives-way) {
   flex: 0 1000 auto;
   min-width: 0;
-  margin-left: auto;
 }
 
 .actions:empty {

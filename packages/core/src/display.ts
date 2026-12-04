@@ -103,7 +103,10 @@ function byFields(sort: LayoutOptions['sort']): (a: Sortable, b: Sortable) => nu
 
 export interface Outline {
   items: OutlineItem[];
-  /** Number of matching tasks, not counting lingering ones (the view's count, [UI-04]). */
+  /**
+   * The list as shown: its matching tasks, not counting lingering ones. The quick filter's "N of M shown" reads it
+   * ([UI-59]), and the header's count falls back to it for a view whose count can't be read; the view's count is `viewCounts`'.
+   */
   count: number;
   /** [UI-10] For each task, how many open tasks below it (at any level) the view matches. */
   shownBelow?: Record<string, number>;

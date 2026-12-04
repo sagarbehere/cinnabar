@@ -546,6 +546,16 @@ button.button-danger {
   z-index: var(--layer-popover);
 }
 
+/* One line, cut with "…" where it runs out (ADR 249): a screen's title and subtitle, the phone's date line, the quick
+   filter's note. Cut across only (`overflow-x: clip`), so the display serif's tall letters, a focus ring and a press area
+   above and below stay whole; `min-width: 0` lets a flex item shrink to be cut. */
+.cut-line {
+  min-width: 0;
+  white-space: nowrap;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
 /* A screen's title (ADR 111): the list's view header, Help, Settings and the Trash; each screen sets its
    own margins. [UI-04]: the display serif as the Large Title ([UI-118]). */
 .screen-title {

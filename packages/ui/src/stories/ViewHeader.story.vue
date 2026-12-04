@@ -2,6 +2,7 @@
 import ViewHeader from '../components/ViewHeader.vue';
 import ThemePair from './ThemePair.vue';
 import type { MenuItem } from '../logic/menu';
+import { largestText } from './text-size';
 
 /** [UI-04] ADR 188: the view's "⋯" menu, as the store builds it. */
 const menu: MenuItem[] = [
@@ -9,8 +10,6 @@ const menu: MenuItem[] = [
   { id: 'view.collapseAll', label: 'Collapse all', separator: true },
   { id: 'view.expandAll', label: 'Expand all' },
 ];
-/** [UI-94] The largest text size, as Settings → General sets it (`--title-size`). */
-const largestText = () => document.documentElement.style.setProperty('--title-size', '24');
 </script>
 
 <template>

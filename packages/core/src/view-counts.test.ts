@@ -6,6 +6,7 @@ import { deleteTaskTx } from './trash';
 import { exportData } from './export';
 import { importData } from './operations/import';
 import {
+  countTotal,
   filterCount,
   headerLine,
   headerLineText,
@@ -15,7 +16,15 @@ import {
   viewCounts,
 } from './view-counts';
 import { inheritedKey, setSettingTx } from './settings';
-import { fixedFilter, seedNewAccount, getView, loadViews, viewNeedsRepair } from './views';
+import {
+  builtinSeedOf,
+  fixedFilter,
+  seedNewAccount,
+  getView,
+  loadViews,
+  SOMEDAY_FILTER,
+  viewNeedsRepair,
+} from './views';
 import { builtinViewId } from './ids';
 import { parseFilter } from '@cinnabar/filter';
 
@@ -85,6 +94,11 @@ describe('view counts', () => {
     const schema = await t.schema();
     expect(viewNeedsRepair(schema, broken)).toBe(true);
     expect(await viewCounts(t.ctx, schema, [inbox, broken])).toEqual({ [inbox.id]: { rest: 1, someday: 0 } });
+  });
+
+  it('[UI-04] ADR 248 decision 1: the split every count makes is what the Someday view lists; a total is both halves', () => {
+    expect(builtinSeedOf(t.ctx, builtinViewId(t.ctx, 'someday'))?.filter).toBe(SOMEDAY_FILTER);
+    expect(countTotal({ rest: 2, someday: 3 })).toBe(5);
   });
 
   it('counts nothing when given no views', async () => {

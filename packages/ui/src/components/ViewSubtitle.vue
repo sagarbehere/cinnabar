@@ -12,8 +12,8 @@ defineProps<{
 </script>
 
 <template>
-  <span :class="{ line: lines }">{{ line.date }}</span
-  ><span :class="{ line: lines }"
+  <span :class="{ 'line cut-line': lines }">{{ line.date }}</span
+  ><span :class="{ 'line cut-line': lines }"
     ><template v-for="(part, i) in line.count" :key="part"
       ><template v-if="i > 0 || !lines">{{ HEADER_SEPARATOR }}</template
       >{{ part }}</template
@@ -29,10 +29,6 @@ defineProps<{
 <style scoped>
 .line {
   display: block;
-  min-width: 0;
-  white-space: nowrap;
-  overflow-x: clip;
-  text-overflow: ellipsis;
 }
 
 /* [UI-49] ADR 249: a text line's height under a finger too, so its appearing never makes the line taller; its press

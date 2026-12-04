@@ -29,6 +29,7 @@ import type {
   SidebarSpot,
   CodeSentence,
   ViewCount,
+  QuickFilterNote,
 } from '@cinnabar/core';
 import type { DateField, Filter, PropId, SettingsField, Status } from '@cinnabar/filter';
 import type {
@@ -235,8 +236,8 @@ export function createAppState(o: AppStateStart) {
     quick: null as null | {
       text: string;
       applied: Filter | null;
-      note: string | null;
-      why: string | null;
+      /** What the bar says under it, and whether it offers *Syntax*: core's `quickFilterNote`. */
+      note: QuickFilterNote | null;
       focus: number;
     },
     rows: new Map<string, DecodedTask>(),

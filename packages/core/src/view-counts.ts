@@ -5,7 +5,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { plural } from './plural';
 import { withTasksView, type Schema } from './query';
-import { builtinSeedOf, fixedFilter, listNeedsRepair, type CountChoice, type View } from './views';
+import { builtinSeedOf, fixedFilter, listNeedsRepair, SOMEDAY_FILTER, type CountChoice, type View } from './views';
 
 /**
  * [UI-04] ADR 248 decision 1: a filter's matches, split in two: `someday`, those open and in Someday (own or inherited,
@@ -42,16 +42,15 @@ export const countChoice = (layoutOpts: Readonly<Record<string, unknown>>, byDef
 export const storedCount = (choice: CountChoice): boolean | 'excluding' =>
   choice === 'off' ? false : choice === 'including' ? true : 'excluding';
 
+/** [UI-04] ADR 248: all a count's tasks, those in Someday and the rest. */
+export const countTotal = (c: ViewCount): number => c.rest + c.someday;
+
 /** [VIEW-21] ADR 248 decision 6: the badge's one number for a choice and a view's count; none when off or uncounted. */
 export const badgeNumber = (choice: CountChoice, count: ViewCount | undefined): number | undefined =>
-  count === undefined || choice === 'off'
-    ? undefined
-    : choice === 'excluding'
-      ? count.rest
-      : count.rest + count.someday;
+  count === undefined || choice === 'off' ? undefined : choice === 'excluding' ? count.rest : countTotal(count);
 
 /** [UI-04] ADR 248: what the Someday view lists, the one split every count uses. */
-const IN_SOMEDAY: Filter = fixedFilter('open & someday');
+const IN_SOMEDAY: Filter = fixedFilter(SOMEDAY_FILTER);
 
 /** The two rows of a count's query: the tasks in Someday and the rest (a row is missing when it would hold no task). */
 interface CountRows {
@@ -152,4 +151,4 @@ export function viewCountParts(c: ViewCount): string[] {
 export const viewCountText = (c: ViewCount): string => viewCountParts(c).join(HEADER_SEPARATOR);
 
 /** [UI-59] ADR 248 decision 3: while the quick filter narrows the view, the list on screen against all it matches: "3 of 9 shown". */
-export const shownCountText = (shown: number, of: ViewCount): string => `${shown} of ${of.rest + of.someday} shown`;
+export const shownCountText = (shown: number, of: ViewCount): string => `${shown} of ${countTotal(of)} shown`;

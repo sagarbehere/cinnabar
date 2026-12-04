@@ -18,7 +18,7 @@ describe('the quick filter (ADR 112)', () => {
   it('[UI-59] F opens it with the cursor in its field; F again puts the cursor back, keeping the text', async () => {
     const { store } = await allTasks();
     await store.run('view.quickFilter');
-    expect(store.state.quick).toEqual({ text: '', applied: null, note: null, why: null, focus: 1 });
+    expect(store.state.quick).toEqual({ text: '', applied: null, note: null, focus: 1 });
     await store.quick.type('#travel');
     await store.run('view.quickFilter');
     expect(store.state.quick).toMatchObject({ text: '#travel', focus: 2 });
@@ -32,7 +32,6 @@ describe('the quick filter (ADR 112)', () => {
     expect(store.state.quick).toMatchObject({
       applied: { field: 'tags', op: 'contains', value: 'travel' },
       note: null,
-      why: null,
     });
     expect(store.countText.value).toBe('1 of 2 shown');
 
@@ -40,13 +39,12 @@ describe('the quick filter (ADR 112)', () => {
     expect(store.state.quick).toMatchObject({
       text: '#travel &',
       applied: { value: 'travel' },
-      note: expect.stringMatching(/^Not a filter yet: /), // why, after it ([UI-86])
-      why: expect.any(String),
+      note: { text: expect.stringMatching(/^Not a filter yet: /), offersSyntax: true }, // why, after it ([UI-86])
     });
     expect(titles()).toEqual(['Plan trip']);
 
     await store.quick.type('call');
-    expect(store.state.quick?.note).toBe('Titles containing “call”');
+    expect(store.state.quick?.note).toEqual({ text: 'Titles containing “call”', offersSyntax: false });
     expect(titles()).toEqual(['Call mum']);
 
     await store.quick.type('');

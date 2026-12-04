@@ -115,7 +115,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     }
   });
 
-  it('ADR 207 decision 8 (review F2 of 972bae2): the committed Xcode project holds the configs’ bundle id and oldest iOS (its version: the [UI-117] test); a change to them reruns `tauri ios init`', () => {
+  it('ADR 207 decision 8: the committed Xcode project holds the configs’ bundle id and oldest iOS (its version: the [UI-117] test); a change to them reruns `tauri ios init`', () => {
     const apple = (path: string) => readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/gen/apple', path), 'utf8');
     const values = (text: string, key: string) =>
       [...text.matchAll(new RegExp(`\\b${key}\\s*[:=]\\s*"?([^";\\s]+)`, 'g'))].map((m) => m[1]);

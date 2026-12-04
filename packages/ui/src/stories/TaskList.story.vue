@@ -4,6 +4,7 @@ import { DEFAULT_WORKDAYS, type OutlineItem } from '@cinnabar/core';
 import TaskList from '../components/TaskList.vue';
 import { buildRows, type ListRow, type RowData } from '../logic/rows';
 import ThemePair from './ThemePair.vue';
+import { largestText } from './text-size';
 import { chips, phoneChips } from './sample';
 
 const quick = {
@@ -17,7 +18,7 @@ const quick = {
 /** [UI-94] ADR 184 decision 7: the phone's arrangement at the largest text size. */
 const phoneAt24 = () => {
   document.documentElement.setAttribute('data-arrangement', 'phone');
-  document.documentElement.style.setProperty('--title-size', '24');
+  largestText();
 };
 
 const item = (id: string, depth: number, extra: Partial<OutlineItem> = {}): OutlineItem => ({

@@ -187,7 +187,7 @@ export function createChrome(d: ChromeDeps) {
     const s = d.schema.value;
     if (!v || !s) return null;
     const style = v.is_builtin ? BUILTIN_STYLE[builtinKey(v.id) ?? ''] : undefined;
-    // [UI-04] The date, then how many tasks the view matches (as in the sidebar): two fields, which the line joins with " · ".
+    // [UI-04] The date, then the count in parts (`countParts`: `viewCountParts` of the view's `ViewCount`, ADR 248), joined with " · ".
     const [date, count] = [formatHeaderDate(state.today), countParts.value];
     const problem = viewProblems(s, v)[0];
     // [UI-24] ADR 193: the phone, which shows no pill, says a view needs repair in the date line's place (`problem`)

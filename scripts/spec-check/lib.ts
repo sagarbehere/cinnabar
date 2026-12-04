@@ -218,7 +218,7 @@ export function checkDiff(changed: string[], message: string, strict: boolean): 
   return report;
 }
 
-/** Which change spec:check judges, from its arguments (R-165: out of its entry point). */
+/** Which change spec:check judges, from its arguments: a rule, so here, not in the entry point, which only wires. */
 export type DiffMode =
   | { kind: 'none' }
   /** The commit-msg hook (ADR 046, Q21): the staged change, strictly against the message git wrote. */

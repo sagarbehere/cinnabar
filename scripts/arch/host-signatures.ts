@@ -1,7 +1,7 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
-// native shell and the platform, each read once by its owner. `signatures.ts` lists these with its own.
+// native shell, the platform and the text size on the page's root, each read or set once by its owner. `signatures.ts` lists these with its own.
 import { TEST_FILES, TESTS_TS } from '../lib/paths';
-import { CHECKER, PRODUCT, type Signature } from './scopes';
+import { CHECKER, EVERYTHING, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
   {
@@ -175,5 +175,14 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: [...CHECKER],
     includeTests: true,
     owner: 'memoryLog in apps/app/src/dev-wakes.ts',
+  },
+  {
+    // [UI-94] the text size set on the root by hand, in the app, a story or a test, rather than as Settings sets it
+    id: 'title-size-by-hand',
+    pattern: /\.setProperty\(\s*['"`]--title-size['"`]/,
+    scope: EVERYTHING,
+    allowed: ['packages/ui/src/logic/text-size.ts', ...CHECKER],
+    includeTests: true,
+    owner: "browserTextSizeHost(document).setTextSize in packages/ui/src/logic/text-size.ts (stories: './text-size')",
   },
 ];

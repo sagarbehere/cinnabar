@@ -5,9 +5,20 @@ import { mod } from './support/keys';
 import { row, taskPane } from './support/rows';
 import { editViewByMenu, screenTitle, viewEditor, viewsBack } from './support/landmarks';
 import { openView } from './support/screens';
+import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
 
-/** [UI-04] ADR 249: the list's width, in px at the default text size, from which the actions sit on the title's line (`--header-beside-w`, 52em of 17px). */
-const BESIDE = 52 * 17;
+/**
+ * [UI-04] ADR 249: the list's width in px from which the actions sit on the title's line, at the text size now: the token
+ * `--header-beside-w`, in `em` of the header's wrapper, times that wrapper's font size, both read from the page.
+ */
+async function besideWidth(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const token = getComputedStyle(document.documentElement).getPropertyValue('--header-beside-w').trim();
+    if (!token.endsWith('em')) throw new Error(`--header-beside-w is “${token}”, not in em`);
+    const wrapper = document.querySelector('.screen-header')!;
+    return parseFloat(token) * parseFloat(getComputedStyle(wrapper).fontSize);
+  });
+}
 
 /** Sizes the window so the list's column is `width` wide, measured, not summed: the sidebar and a pane are what they are. */
 async function listWidth(page: Page, width: number) {
@@ -99,13 +110,14 @@ test.describe('view header', () => {
 
   // ADR 249: each case inside the old fault's band, where "· 2 selected" used to move the actions between the lines:
   // Today needed 918px with it and fitted without it; All tasks, on its own line beside a narrow column's actions.
-  for (const [view, width, pane] of [
-    ['Today', BESIDE + 20, false],
-    ['Today', BESIDE + 20, true],
-    ['All tasks', 780, false],
-    ['All tasks', 780, true],
+  // Today's just past the width the actions move from (`besideWidth`, read at the test's turn), All tasks' under it.
+  for (const [view, past, pane] of [
+    ['Today', 20, false],
+    ['Today', 20, true],
+    ['All tasks', null, false],
+    ['All tasks', null, true],
   ] as const)
-    test(`[UI-04] [UI-49] the list doesn't move as the selection changes: ${view}, a list ${width}px wide, the pane ${pane ? 'open' : 'closed'}`, async ({
+    test(`[UI-04] [UI-49] the list doesn't move as the selection changes: ${view}, a list ${past === null ? '780px' : `${past}px past the actions' width`} wide, the pane ${pane ? 'open' : 'closed'}`, async ({
       app: page,
     }) => {
       await page.setViewportSize({ width: 1800, height: 800 });
@@ -115,9 +127,11 @@ test.describe('view header', () => {
         await rows.nth(0).dblclick();
         await expect(taskPane(page)).toBeVisible();
       } else await rows.nth(0).click();
+      const beside = await besideWidth(page);
+      const width = past === null ? 780 : Math.round(beside + past);
       await listWidth(page, width);
       const one = await layout(page);
-      expect(one.beside, 'the actions on the title’s line from 52em').toBe(width >= BESIDE);
+      expect(one.beside, 'the actions on the title’s line from `--header-beside-w`').toBe(width >= beside);
       expect(one.subtitleWhole, 'the subtitle whole: the pill gives way first').toBe(true);
       await rows.nth(1).click({ modifiers: ['Shift'] });
       await expect(page.getByRole('button', { name: '2 selected' })).toBeVisible();
@@ -129,7 +143,7 @@ test.describe('view header', () => {
 
   test('[UI-04] [UI-59] the quick filter doesn’t change the header', async ({ app: page }) => {
     await page.setViewportSize({ width: 1800, height: 800 });
-    await listWidth(page, BESIDE + 20);
+    await listWidth(page, Math.round((await besideWidth(page)) + 20));
     const { height } = await layout(page);
     await page.keyboard.press('F');
     await expect(page.getByRole('textbox', { name: /quick filter/i })).toBeFocused();
@@ -138,16 +152,17 @@ test.describe('view header', () => {
     expect((await layout(page)).height).toBe(height);
   });
 
-  test('[UI-04] [UI-94] the width grows with the text: at 24px a list 1200px wide holds the actions under the title', async ({
+  test('[UI-04] [UI-94] the width grows with the text: at the largest text size a list 1200px wide holds the actions under the title', async ({
     app: page,
   }) => {
     await page.setViewportSize({ width: 1800, height: 800 });
     await listWidth(page, 1200);
     expect((await layout(page)).beside).toBe(true);
     await textSize(page, 'End');
-    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', '24px');
-    expect((await layout(page)).beside, '1200px is under 52em of 24px').toBe(false);
-    await listWidth(page, 52 * 24 + 20);
+    await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${TEXT_SIZES.max}px`);
+    expect(await besideWidth(page), 'the width grew with the text').toBeGreaterThan(1200);
+    expect((await layout(page)).beside, '1200px is under the actions’ width at the largest text').toBe(false);
+    await listWidth(page, Math.round((await besideWidth(page)) + 20));
     expect((await layout(page)).beside).toBe(true);
   });
 
@@ -173,7 +188,7 @@ test.describe('view header', () => {
       .fill('Everything due before the quarter closes, at home and at work');
     await editor.getByRole('button', { name: 'Save view' }).click();
     await expect(editor).toHaveCount(0);
-    await listWidth(page, BESIDE + 1);
+    await listWidth(page, Math.ceil((await besideWidth(page)) + 1));
     expect((await layout(page)).beside).toBe(true);
     await expectTidyHeader(page, 'a long name');
     const header = page.locator('header.header');

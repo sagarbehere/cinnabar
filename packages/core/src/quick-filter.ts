@@ -37,17 +37,26 @@ export function readQuickFilter(text: string, ctx: SchemaContext): QuickFilterRe
   return { kind: 'incomplete', error: parsed.ok ? 'Type a tag name after #.' : parsed.error.message };
 }
 
+/** [UI-59] The bar's note on the typed text, and whether it offers *Syntax* beside it: text that isn't a filter yet. */
+export interface QuickFilterNote {
+  readonly text: string;
+  readonly offersSyntax: boolean;
+}
+
 /**
  * [UI-59] What the bar says about the typed text, on its line under the bar: "Titles containing “call mum”", why it is
- * "Not a filter yet: Unknown field "colour"." (the parser's message, [UI-86]), or nothing; [FILT-28] words that name a
- * date say how to filter by it: "Titles containing “today”; for the do date, type do = today".
+ * "Not a filter yet: Unknown field "colour"." (the parser's message, [UI-86]) with *Syntax* offered, or nothing;
+ * [FILT-28] words that name a date say how to filter by it: "Titles containing “today”; for the do date, type do = today".
  */
-export function quickFilterNote(r: QuickFilterReading): string | null {
+export function quickFilterNote(r: QuickFilterReading): QuickFilterNote | null {
   if (r.kind === 'title')
-    return r.date
-      ? `Titles containing “${r.words}”; for the do date, type do = ${r.words}`
-      : `Titles containing “${r.words}”`;
-  return r.kind === 'incomplete' ? `Not a filter yet: ${r.error}` : null;
+    return {
+      text: r.date
+        ? `Titles containing “${r.words}”; for the do date, type do = ${r.words}`
+        : `Titles containing “${r.words}”`,
+      offersSyntax: false,
+    };
+  return r.kind === 'incomplete' ? { text: `Not a filter yet: ${r.error}`, offersSyntax: true } : null;
 }
 
 /** [UI-59] The open view's filter narrowed by the quick filter's, or the view's alone: what the list shows. */

@@ -28,6 +28,7 @@ import {
   type ViewPatch,
   type ViewRuleCheck,
   type ViewSort,
+  countTotal,
   savesRules,
   viewAsStored,
   viewShapeProblem,
@@ -181,10 +182,7 @@ export type PreviewRow =
     };
 /** [UI-21] How many matching tasks the preview counts but doesn't list (a dimmed context row isn't a match, [UI-43]). */
 export const previewMore = (preview: { count: ViewCount; rows: readonly PreviewRow[] }): number =>
-  Math.max(
-    0,
-    preview.count.rest + preview.count.someday - preview.rows.filter((r) => r.kind === 'task' && !r.context).length,
-  );
+  Math.max(0, countTotal(preview.count) - preview.rows.filter((r) => r.kind === 'task' && !r.context).length);
 
 /** [DROP-08] The drop rules' check (core's `viewRuleCheck`), its inferred changes as the editor shows them. */
 export type RuleCheck = Omit<ViewRuleCheck, 'inferred'> & { inferred: readonly RuleRow[] | null };

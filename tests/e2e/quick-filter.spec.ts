@@ -39,7 +39,7 @@ test.describe('quick filter', () => {
     await expect(viewSubtitle(page)).toHaveText(/ · 11 tasks$/);
   });
 
-  test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M shown” (R-12)', async ({
+  test('[UI-59] [UI-04] in a view whose count the sidebar doesn’t show, the header still says “N of M shown”', async ({
     app: page,
   }) => {
     await openViewByKey(page, 3);

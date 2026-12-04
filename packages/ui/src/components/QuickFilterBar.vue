@@ -81,7 +81,7 @@ const hint = useKeyHint(); // [UI-61]
     </div>
     <!-- a no-break space keeps the line's height while it says nothing -->
     <p class="note-line">
-      <span class="note" :title="note ?? undefined">{{ note || '\u00a0' }}</span>
+      <span class="note cut-line" :title="note ?? undefined">{{ note || '\u00a0' }}</span>
       <CommandButton v-if="syntax" command="help.filterSyntax" class="text-button syntax press-around"
         >Syntax</CommandButton
       >
@@ -121,11 +121,7 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 .note {
-  min-width: 0;
   color: var(--mute);
-  white-space: nowrap;
-  overflow-x: clip;
-  text-overflow: ellipsis;
 }
 
 /* a text line's height under a finger too, so its appearing never makes the line taller; its press area is still a

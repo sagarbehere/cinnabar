@@ -154,6 +154,11 @@ const CASES = {
     caught: '  user-select: none;',
     passed: '  -webkit-user-select: none;',
   },
+  'title-size-by-hand': {
+    file: 'packages/ui/src/stories/ViewHeader.story.vue',
+    caught: "const largestText = () => document.documentElement.style.setProperty('--title-size', '24');",
+    passed: 'const largestText = () => setTextSize(TEXT_SIZES.max);',
+  },
   'visually-hidden-by-hand': {
     file: 'packages/ui/src/components/Dialog.vue',
     caught: "import { DialogTitle, VisuallyHidden } from 'reka-ui';",
@@ -871,6 +876,27 @@ describe('every ownership signature catches one form and lets its nearest legiti
       expect(scanFile(file, commented, signature(id)).hits, commented).toEqual([]);
     },
   );
+  it('title-size-by-hand: the size set on the root in a story, a component or a test, any quote; not a read of it, nor the owner', () => {
+    const hits = (file: string, line: string) => scanFile(file, line, signature('title-size-by-hand')).hits.length;
+    for (const [file, line] of [
+      [
+        'packages/ui/src/stories/TaskList.story.vue',
+        "  document.documentElement.style.setProperty('--title-size', '24');",
+      ],
+      ['apps/app/src/App.vue', '  root.style.setProperty("--title-size", String(size));'],
+      ['tests/e2e/settings.spec.ts', '  el.style.setProperty(`--title-size`, `${n}`)'],
+    ] as const)
+      expect(hits(file, line), line).toBe(1);
+    for (const [file, line] of [
+      ['tests/e2e/settings.spec.ts', "  getComputedStyle(document.documentElement).getPropertyValue('--title-size')"],
+      [
+        'packages/ui/src/logic/text-size.ts',
+        "  setTextSize: (size) => doc.documentElement.style.setProperty('--title-size', String(size)),",
+      ],
+      ['packages/ui/src/stories/ViewHeader.story.vue', '  largestText();'],
+    ] as const)
+      expect(hits(file, line), line).toBe(0);
+  });
   it('user-select-by-hand: a stylesheet’s rule and a component’s, `none` and `text`, alone or beside its prefix; not the prefixed line, nor a class (review F1 of 13c2b37, lesson 8)', () => {
     const hits = (file: string, line: string) => scanFile(file, line, signature('user-select-by-hand')).hits.length;
     for (const [file, line] of [

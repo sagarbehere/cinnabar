@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // [UI-04] View title in the display serif as the Large Title ([UI-118]), a date subtitle, the filter pill, the quick filter ([UI-59]) and view options.
 // [UI-24] On the phone, a bar and a line under it (ADR 193): "‹", the view's icon and name, the sync status beside "⋯"
-// ([UI-76], B-110: the sidebar's footer, where it is on the desktop, is under the list there), whose menu holds the quick
-// filter and view options (D79); under the name, the date and the count on two lines (ADR 249), or a view's need of
+// ([UI-76]: the sidebar's footer, where it is on the desktop, is under the list there), whose menu holds the quick
+// filter and view options (ADR 188); under the name, the date and the count on two lines (ADR 249), or a view's need of
 // repair; no filter pill.
 import { headerLine, headerLineText, type BareCommandId, type SyncShown } from '@cinnabar/core';
 import { computed } from 'vue';
@@ -111,7 +111,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
       </template>
       <!-- [UI-04] ADR 249: on the title's line in a wide list, on their own line under it in a narrow one -->
       <template #actions>
-        <FilterPill :summary="filterSummary" :grouping="grouping" />
+        <FilterPill class="gives-way" :summary="filterSummary" :grouping="grouping" />
         <CommandButton
           command="view.quickFilter"
           icon

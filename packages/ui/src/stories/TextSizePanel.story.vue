@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import TextSizePanel from '../components/TextSizePanel.vue';
+import { setTextSize } from './text-size';
 
 // [UI-94] The text size panel (ADR 184): a modal, so each theme is its own variant; the root drawn at the size shown.
 const setUp = (theme: string, size: number) => {
   document.documentElement.setAttribute('data-theme', theme);
-  document.documentElement.style.setProperty('--title-size', String(size));
+  setTextSize(size);
 };
 </script>
 

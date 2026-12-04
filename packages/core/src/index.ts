@@ -286,7 +286,7 @@ export {
   CREATING_HELP_VALUES,
   CREATING_HELP_VIEW,
 } from './creating-help';
-export { narrowed, quickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
+export { narrowed, quickFilterNote, type QuickFilterNote, readQuickFilter, tagFilter } from './quick-filter';
 export { BANNER_TEXT, couldNotFinish, FATAL_RELOADS, FATAL_TEXT, type FatalProblem } from './problems';
 export { clearedStorageText, readShellMark, shellMarkText, type ShellMark } from './cleared-storage';
 export type { NativeOs } from './native-os';
@@ -387,6 +387,7 @@ export {
 } from './drop-rules';
 export {
   badgeNumber,
+  countTotal,
   countByDefault,
   countChoice,
   filterCount,

@@ -32,10 +32,10 @@ describe('quick filter', () => {
     const t = await testCore();
     const s = await loadSchema(t.ctx);
     for (const words of ['today', 'fri', 'this week'])
-      expect(quickFilterNote(readQuickFilter(words, s.filter)), words).toBe(
+      expect(quickFilterNote(readQuickFilter(words, s.filter))?.text, words).toBe(
         `Titles containing “${words}”; for the do date, type do = ${words}`,
       );
-    expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
+    expect(quickFilterNote(readQuickFilter('call mum', s.filter))?.text).toBe('Titles containing “call mum”');
   });
 
   it('[UI-59] a title search ignores case', async () => {
@@ -50,13 +50,20 @@ describe('quick filter', () => {
 });
 
 describe('the quick filter’s note', () => {
-  it('[UI-59] says when words search titles, and when text isn’t a filter yet; nothing for a filter', async () => {
+  it('[UI-59] says when words search titles, and when text isn’t a filter yet, offering *Syntax* with that note alone; nothing for a filter', async () => {
     const s = await loadSchema((await testCore()).ctx);
-    expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toBe('Titles containing “call mum”');
-    expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toMatch(/^Not a filter yet: \S/); // the parser's message after it
-    expect(quickFilterNote(readQuickFilter('colour = red', s.filter))).toBe(
-      'Not a filter yet: Unknown field "colour".',
-    );
+    expect(quickFilterNote(readQuickFilter('call mum', s.filter))).toEqual({
+      text: 'Titles containing “call mum”',
+      offersSyntax: false,
+    });
+    expect(quickFilterNote(readQuickFilter('priority >=', s.filter))).toEqual({
+      text: expect.stringMatching(/^Not a filter yet: \S/), // the parser's message after it
+      offersSyntax: true,
+    });
+    expect(quickFilterNote(readQuickFilter('colour = red', s.filter))).toEqual({
+      text: 'Not a filter yet: Unknown field "colour".',
+      offersSyntax: true,
+    });
     expect(quickFilterNote(readQuickFilter('#work', s.filter))).toBeNull();
     expect(quickFilterNote(readQuickFilter('', s.filter))).toBeNull();
   });
