@@ -16,7 +16,7 @@ _Last updated: 2026-12-03, the hundred-and-thirty-third session._
 
 ## Next
 
-**Deployed:** 0.10.1 at 77dea68 (2026-12-03: the Mac app's release v0.10.1, TestFlight build 2532, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-242, R-634, Q152, OQ-36, ADR 248, UI-120. **Full run:** 6c29186's passed (2026-12-02); the 2026-12-02 scoped review is closed (R-625–R-633).
+**Deployed:** 0.10.1 at 77dea68 (2026-12-03: the Mac app's release v0.10.1, TestFlight build 2532, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-242, R-634, Q152, OQ-36, ADR 249, UI-120. **Full run:** 6c29186's passed (2026-12-02); the 2026-12-02 scoped review is closed (R-625–R-633).
 
 **In order:**
 0. **The App Store submission: in Apple's review** (submitted by the owner 2026-12-03: build 2532, 0.10.1, manual release). On approval: the website's `APP_STORE_URL` and What's new, its deploy, then the owner releases, then the announcement. The owner sets his Logbook to *Flat* (ADR 245). Screenshots for a later version: App Store Connect now asks for the iPhone **6.3″** size (1206×2622, the iPhone 18 Pro Simulator) and the iPad 13″ (2064×2752), not 6.9″; the set and the tools that made them are in `~/cinnabar-launch/app-store-screenshots/` (`tools/wi.py` runs JS in the Simulator app's web view through `webinspectord_sim`'s socket, no taps; the demo's dates were shifted to the shot's day, since the fixture's are fixed around 27 September; the iPad's window-resize handle is painted out).
@@ -31,6 +31,7 @@ _Last updated: 2026-12-03, the hundred-and-thirty-third session._
 
 ## Waiting on the owner
 
+- ADR 248 (counts without Someday: the heading shows both numbers, each view's badge chooses), proposed: accept or change it; then one unit, shipped in a native release before the web app (ADR 240 decision 4). ADR 247 (the free relay), proposed, waits on the owner's whether and when.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - ADR 243 by hand, when it happens: a page whose process WebKit ends comes back by itself (no test can end it). (The start and account lines showed on the Mac and the iPhone, 2026-12-01.)
 - At the Mac, when they happen: a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator. (The Mac's start lines and ADR 233's "Shown again" after a long hide showed in 0.10.0's log, 2026-12-01.)
