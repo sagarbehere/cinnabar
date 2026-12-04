@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeInnermost, keyTurn, type KeyTurnState } from '../escape';
+import { BURST_START, closeInnermost, keyTurn, type KeyTurnState } from '../escape';
 import { ABOVE_THE_SCREEN, closeAboveScreen, SCREEN_OVERLAY, typingOverlayOpen, OVERLAYS } from './overlays';
 
 /** Nothing open over the list: the Inbox, one task selected. */
@@ -73,12 +73,12 @@ describe('the overlays over the list ([CMD-28], R-146)', () => {
       const s = opened(overlay.name);
       expect(overlay.isOpen(s)).toBe(true);
       const before = JSON.stringify(s);
-      expect(keyTurn(s, () => undefined, { keys: 'N', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toBe(
+      expect(keyTurn(s, () => undefined, { keys: 'N', quickAtPress: 0, quickNow: 0 }, BURST_START).turn).toBe(
         overlay.takesTyped ? 'drop' : 'run',
       );
       // B-58: the character it types goes into a field that opened since; a question drops it
       expect(
-        keyTurn(s, () => undefined, { keys: 'N', text: 'n', afterDropped: false, quickAtPress: 0, quickNow: 0 }),
+        keyTurn(s, () => undefined, { keys: 'N', text: 'n', quickAtPress: 0, quickNow: 0 }, BURST_START).turn,
       ).toEqual(!overlay.takesTyped ? 'run' : overlay.field ? { type: 'n' } : 'drop');
       expect(JSON.stringify(s)).toBe(before); // a dropped key changes nothing
 

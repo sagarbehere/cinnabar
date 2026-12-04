@@ -35,7 +35,7 @@ import { taskOfKey, type createToasts } from '@cinnabar/ui/logic';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
-import { CHOOSING, keyTurn, type FieldKeyAhead } from '../escape';
+import { BURST_START, keyTurn, type FieldKeyAhead } from '../escape';
 import { heldStepOf } from './held';
 import { typingOverlay } from './overlays';
 import { shownScreen } from './phone-stack';
@@ -353,8 +353,7 @@ function keyRunning(
   const { state } = d;
   const { now, context } = t;
   let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
-  let burstDropped = false; // a key behind typed characters was dropped in this burst, for the field open now
-  let typedHere = false; // a character typed ahead went into the field open now, in this burst: Enter acts behind one
+  let burst = BURST_START; // [CMD-28] the keys behind characters typed ahead, as their turns left it
   /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
   const typingAhead = (): boolean => typedWaiting > 0;
 
@@ -365,37 +364,28 @@ function keyRunning(
    */
   function runKey(keys: string, text?: string, o: { fromField?: boolean } = {}): Promise<void> {
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
-    const afterTyped = typedWaiting > 0; // B-95: behind characters typed ahead for a field
+    const behindTyped = typedWaiting > 0; // behind characters typed ahead for a field: one burst with them
     const fromField = o.fromField ? { pressedIn: typingOverlay(state) } : undefined; // B-192: the field's overlay as pressed
     if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
-      if (!afterTyped) [burstDropped, typedHere] = [false, false]; // a burst starts
-      const turn = keyTurn(state, d.closeScreen, {
-        keys,
-        quickAtPress,
-        quickNow: above().quickFocus(),
-        afterTyped: afterTyped && typedHere, // behind characters typed for the field open at its turn, not one an Esc closed
-        afterDropped: burstDropped,
-        ...(fromField ? { fromField } : {}),
-        ...(text === undefined ? {} : { text }),
-      });
-      // An Esc closed what was open: it acted, so it drops nothing; the next field starts afresh, its keys judged by what is typed for it
-      if (turn === 'closed') {
-        [burstDropped, typedHere] = [false, false];
-        return undefined;
-      }
-      if (turn === 'drop') {
-        if (afterTyped) burstDropped = true;
-        return undefined;
-      }
-      if (turn !== 'run') {
-        // a character is typed for the field open now; behind an Enter that acted there, a later Enter needs characters of its own
-        if ('type' in turn) typedHere = true;
-        else if (CHOOSING.includes(turn.press)) typedHere = false;
-        return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
-      }
-      [burstDropped, typedHere] = [false, false]; // a shortcut runs: whatever it opens starts afresh
+      const at = keyTurn(
+        state,
+        d.closeScreen,
+        {
+          keys,
+          quickAtPress,
+          quickNow: above().quickFocus(),
+          behindTyped,
+          ...(fromField ? { fromField } : {}),
+          ...(text === undefined ? {} : { text }),
+        },
+        burst,
+      );
+      burst = at.burst;
+      const { turn } = at;
+      if (turn === 'closed' || turn === 'drop') return undefined;
+      if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(
         keys,
