@@ -262,6 +262,9 @@ describe('what a key leaves of its burst for the key behind it ([CMD-28])', () =
     });
     expect(after(picker(), behind('Enter'), typed)).toEqual({ turn: { press: 'Enter' }, burst: BURST_START });
     expect(after(picker(), behind('Backspace'), typed)).toEqual({ turn: { press: 'Backspace' }, burst: typed });
+    const both: Burst = { dropped: true, typedHere: true };
+    expect(after(picker(), behind('Backspace'), both)).toEqual({ turn: { press: 'Backspace' }, burst: both }); // a ⌫ keeps the drop
+    expect(after(picker(), behind('A', 'a'), typed)).toEqual({ turn: { type: 'a' }, burst: typed });
     expect(after(picker(), behind('Enter'), { dropped: true, typedHere: true })).toEqual({
       turn: 'drop',
       burst: { dropped: true, typedHere: true },
