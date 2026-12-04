@@ -93,6 +93,22 @@ describe('the command runner (ADR 112)', () => {
     expect(typed).toEqual(['a', '[ArrowDown]', 'b', '[Enter]']);
   });
 
+  it('[CMD-28] an Esc that closed the palette at its turn is no dropped key: a second palette’s Enter, behind its typed word, still chooses', async () => {
+    const typed: string[] = [];
+    const { store } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
+    });
+    await Promise.all([
+      store.runKey('Mod+K'),
+      store.runKey('a', 'a'),
+      store.runKey('Escape'),
+      store.runKey('Mod+K'),
+      store.runKey('b', 'b'),
+      store.runKey('Enter', undefined, { fromField: true }), // pressed in the second palette's field
+    ]);
+    expect(typed).toEqual(['a', 'b', '[Enter]']);
+  });
+
   it('[CMD-28] B-192: ⌘K, a word and Esc pressed while a job runs, then ⌘Z pressed in the palette once it opened: the Esc closes it and ⌘Z undoes', async () => {
     let pressedInPalette = false;
     let undo: Promise<void> | undefined;

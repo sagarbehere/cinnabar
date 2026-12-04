@@ -217,8 +217,8 @@ describe('what a key queued behind one that opens a field does at its turn ([CMD
     expect(keyTurn(s, () => undefined, { keys: 'D', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toBe('drop');
     expect(s.picker).not.toBeNull();
     expect(keyTurn(s, () => undefined, { keys: 'Escape', afterDropped: false, quickAtPress: 0, quickNow: 0 })).toBe(
-      'drop',
-    );
+      'closed',
+    ); // it acted: no key the burst dropped, so an Enter behind it in the burst still acts
     expect(s.picker).toBeNull();
   });
 });

@@ -47,9 +47,10 @@ function forField(key: { keys: string; text?: string; afterDropped: boolean }, a
 
 /**
  * [CMD-28] What a queued key does at its turn: runs as a shortcut; goes into the field opened since it was pressed (a
- * character, B-58), or acts in it (Enter or ⌫ behind characters typed for it, B-95); or nothing.
+ * character, B-58), or acts in it (Enter or ⌫ behind characters typed for it, B-95); `closed`, an Esc that closed the
+ * innermost thing (it acted, so it is no key the burst dropped); or nothing.
  */
-export type KeyTurn = 'run' | 'drop' | { type: string } | { press: FieldKeyAhead };
+export type KeyTurn = 'run' | 'drop' | 'closed' | { type: string } | { press: FieldKeyAhead };
 
 /**
  * [CMD-28] What a key does at its turn. When an overlay that takes typed keys is open (a question, a picker, the row
@@ -78,8 +79,11 @@ export function keyTurn(
 ): KeyTurn {
   const typedFor = typingOverlay(s);
   if (typedFor) {
-    if (key.keys === ESCAPE) closeInnermost(s, closeScreen);
-    return key.keys === ESCAPE || !typedFor.field ? 'drop' : forField(key, key.afterTyped === true);
+    if (key.keys === ESCAPE) {
+      closeInnermost(s, closeScreen);
+      return 'closed';
+    }
+    return typedFor.field ? forField(key, key.afterTyped === true) : 'drop';
   }
   // B-95 (review F1 of c045c61): a key pressed in a field (the quick filter's, a pane's) is the field's, never a shortcut
   // B-192: pressed in an overlay's field, and no such overlay is open now (an open one answered above): that field closed before its turn

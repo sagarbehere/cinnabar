@@ -379,6 +379,7 @@ function keyRunning(
         ...(fromField ? { fromField } : {}),
         ...(text === undefined ? {} : { text }),
       });
+      if (turn === 'closed') return undefined; // it acted: an Enter after it still acts in the field it opens to
       if (turn === 'drop') {
         if (afterTyped) burstDropped = true;
         return undefined;
