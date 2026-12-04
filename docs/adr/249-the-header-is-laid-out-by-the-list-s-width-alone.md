@@ -71,3 +71,8 @@ Decisions:
 3. **Under 560px:** the field keeps the first line beside its icon; the count, *Save as view* and × are one line under it, never wrapping (the count cut with "…" first if they don't fit, at the largest text size). Its review found *Syntax* in that line cut the count at the default size; on the reason's line it doesn't.
 4. **The words once, in core:** `quickFilterNote` says the whole: "Not a filter yet: Unknown field "colour"." (the parser's message after it).
 5. **A guard:** the first row's top doesn't move as text is typed that is a filter, words, and not a filter yet, on the phone and the desktop.
+
+## Amendment: the pill's width (2026-12-04)
+
+- Status: **accepted (by owner, 2026-12-04, in conversation)**: "Yes, remove the cap"
+- The filter pill had a fixed cap of 420px (`--pill-max-w`, from the first build), so a long filter was cut however wide the list. With the actions as the header's own items on the title's line (decision 2), the pill gives way first when room runs short, so the cap no longer guards anything: it is removed. The pill takes the room the line has, its whole filter where it fits; under 52em, on its own line, it is cut to that line's width. No build or deploy of its own (the owner: it waits for more changes).

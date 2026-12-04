@@ -151,6 +151,16 @@ test.describe('view header', () => {
     expect((await layout(page)).beside).toBe(true);
   });
 
+  test('[UI-04] in a wide list the pill shows its whole filter: no cap of its own (ADR 249’s amendment)', async ({
+    app: page,
+  }) => {
+    await page.setViewportSize({ width: 1800, height: 800 });
+    await openView(page, 'Today'); // its filter is long
+    await listWidth(page, 1400);
+    const text = page.locator('header.header .actions > :first-child span').first();
+    expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the filter whole').toBe(true);
+  });
+
   test('[UI-04] a long name and a long filter just above 52em: the pill gives way, the buttons stay whole', async ({
     app: page,
   }) => {

@@ -11,6 +11,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ### Fixed
 - Selecting a second task no longer makes a view's heading jump. Before, when the list was narrow, for example with a task's details open, "2 selected" could push the filter and the view's buttons onto a line of their own and move the whole list down, so a double-click could open the task below the one you meant. The heading now sets out its parts by the list's width alone: on the title's line in a wide list, on their own line under it in a narrow one, whatever the heading says. Text too long for its line ends with "…" and shows whole when you hover over it. On the iPhone the date and the count now sit on two lines of their own, so a count changing never moves the list under your finger. In the Trash, a narrow window or the iPhone puts *Empty trash* on its own line under the title.
 - Typing in the quick filter no longer moves the list. What the bar says about your text ("Titles containing …", or why it isn't a filter yet) now has a line of its own under the bar, kept while the bar is open; on the iPhone the bar's buttons sit on one line under the field.
+- A view's filter, in the pill beside its title, is no longer cut short at a fixed width: it shows whole wherever the heading has room, and is the first thing shortened when it doesn't.
 
 ## [0.10.1] - 2026-12-03
 

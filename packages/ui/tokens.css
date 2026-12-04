@@ -291,7 +291,6 @@
   --combobox-check: 14px; /* …an item's tick's cell */
   --quick-find-h: var(--control-h); /* [UI-03] Quick find, under a mouse */
   --pill-h: var(--control-h-small); /* the view's filter pill, under a mouse */
-  --pill-max-w: 420px;
   /* [UI-04] ADR 249: the list's width from which a screen's header holds its actions on the title's line; under it they
      take a line of their own. In `em` of the header's wrapper, whose font size is `--text-body`, so it grows with the
      text size ([UI-94]); never `rem` (the root's 16px doesn't grow). ScreenHeader.vue's container query writes it (a query

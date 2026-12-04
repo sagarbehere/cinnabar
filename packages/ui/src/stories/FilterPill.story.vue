@@ -8,7 +8,7 @@ import ThemePair from './ThemePair.vue';
     <Variant title="short"
       ><ThemePair><FilterPill summary="open · #someday · by project" /></ThemePair
     ></Variant>
-    <Variant title="long (truncated)"
+    <Variant title="long: whole, no cap of its own (ADR 249)"
       ><ThemePair
         ><FilterPill
           summary="do in this week · open · (#work | #vps | priority ≥ P2) · deadline within next 7d" /></ThemePair
