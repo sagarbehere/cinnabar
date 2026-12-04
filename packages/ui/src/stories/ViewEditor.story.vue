@@ -84,6 +84,11 @@ const chipOptions = [
   { key: 'energy', name: 'Energy', byDefault: false },
 ];
 const tags = ['calls', 'home', 'work'];
+/** [UI-94] The largest text size, as Settings → General sets it (`--title-size`), in the light theme. */
+const largestText = () => {
+  setTheme('light');
+  document.documentElement.style.setProperty('--title-size', '24');
+};
 </script>
 
 <template>
@@ -143,6 +148,21 @@ const tags = ['calls', 'home', 'work'];
           :chip-options="chipOptions"
           :tags="tags"
           :leaving="draft.name"
+        />
+      </div>
+    </Variant>
+    <!-- [UI-94] ADR 248: the Display section's labels at the largest text size: a two-word label wraps in its column -->
+    <Variant title="at the largest text size (24px)" :setup-app="largestText">
+      <div style="width: min(1400px, 100%); height: 2400px">
+        <ViewEditor
+          mode="edit"
+          :session="editing"
+          :ctx="compile"
+          :compile="compile"
+          :preview="{ count: { rest: 10, someday: 4 }, rows }"
+          :check="ok"
+          :chip-options="chipOptions"
+          :tags="tags"
         />
       </div>
     </Variant>

@@ -52,11 +52,11 @@ test.describe('counts (ADR 023)', () => {
     const sidebarCount = Number(await sidebarToday.locator('.count').textContent());
     expect(sidebarCount).toBeGreaterThan(1);
     const subtitle = viewSubtitle(page);
-    await expect(subtitle).toContainText(`· ${sidebarCount} tasks`);
+    await expect(subtitle).toHaveText(new RegExp(` · ${sidebarCount} tasks$`));
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0);
 
     await row(page, 'Call electrician about the inverter').getByRole('checkbox').click();
-    await expect(subtitle).toContainText(`· ${sidebarCount - 1} tasks`); // it stops counting at once
+    await expect(subtitle).toHaveText(new RegExp(` · ${sidebarCount - 1} tasks$`)); // it stops counting at once
     await expect(row(page, 'Call electrician about the inverter')).toHaveCount(0, { timeout: pastCompleteLinger() }); // ADR 192
     await expect(page.getByText(/Show \d+ completed/)).toHaveCount(0); // it leaves; nothing collects it
   });

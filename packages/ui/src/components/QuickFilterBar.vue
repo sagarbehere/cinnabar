@@ -9,7 +9,7 @@ import Icon from './Icon.vue';
 
 const props = defineProps<{
   text: string;
-  /** "3 of 11 tasks". */
+  /** "3 of 9 shown" ([UI-59], ADR 248), or the view's count while nothing is typed. */
   count: string;
   /** How the text was read ("Titles containing …", "Not a filter yet"), if worth saying. */
   note?: string | null | undefined;

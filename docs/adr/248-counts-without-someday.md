@@ -65,3 +65,9 @@ Spec first, in the same commit as the code: [VIEW-21] (the three choices, their 
 - **A per-view setting only for the badge, with the heading's one number:** the heading has room to show what the view holds, and would otherwise disagree with the badge.
 - **A stored `true` as each view's default kind** (the first draft): a copy made by *Save as view* would change its meaning, and a built-in view unknown to this version would have none.
 - **"8 someday"** (reads as a typo alone) and **"3 of 9 tasks"** ("tasks" meaning all of them there, and only the rest in the heading).
+
+## As built (2026-12-04)
+
+- **The label at the largest text size:** "Count in sidebar" wraps onto two lines in the editor's 130px label column at 24px, cleanly between words, beside its choice (the story *at the largest text size (24px)*). "Sidebar count" wraps too; only a one-word label ("Count") would fit, and it loses its meaning, so the owner's wording stays (open point A).
+- **Speed:** the count query at 10,000 tasks, measured in Node's SQLite, 22.5 ms against 19.4 ms for the unsplit query: one statement, each filter evaluated once per task. Not measured in the built app; the statement Evolu's SQLite runs is the same.
+

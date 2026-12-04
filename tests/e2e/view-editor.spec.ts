@@ -131,9 +131,9 @@ test.describe('view editor', () => {
     await editor.getByRole('tab', { name: 'Text' }).click();
     await editor.getByRole('textbox', { name: 'Filter text' }).fill('#admin');
     const preview = editor.getByRole('region', { name: 'Live preview' });
-    await expect(preview).toContainText('2 tasks');
+    await expect(preview.getByText(/^\d+ tasks?( · \d+ in Someday)?$/)).toHaveText('2 tasks');
     await syncedChange(page, { tag: 'admin', values: { isDeleted: 1 } }); // one of its two tasks loses it elsewhere
-    await expect(preview).toContainText('1 task');
+    await expect(preview.getByText(/^\d+ tasks?( · \d+ in Someday)?$/)).toHaveText('1 task');
   });
 
   test('[UI-20] [UI-41] [FILT-19] no SQL tab; Show SQL reveals the compiled SQL; sql:"…" in the text mixes with relative dates', async ({
