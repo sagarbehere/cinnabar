@@ -15,7 +15,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-245, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
 
 **In order:**
 1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed, an Enter acting only behind characters typed for the field open at its turn ([CMD-28]); it goes out with the next deploy, after a full run.
