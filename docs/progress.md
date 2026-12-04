@@ -8,9 +8,8 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 | Phase (ADR 136) | State |
 |---|---|
-| 0–6 | Done; Phase 6's exit recorded 2026-11-19 by the owner (`docs/status.json` = `{"phase": 7}`). |
-| **7 — a native iOS and iPadOS build** | **In progress** (ADR 207, 208, 211); the owner's real account runs on the native iPhone app. |
-| 8 — the agent | Decided, not started (ADR 196). |
+| 0–7 | Done; Phase 7's exit recorded 2026-12-04 by the owner (ADR 207's *As built*). |
+| 8 — the agent | Decided, not started (ADR 196): the owner discusses whether and what first; `docs/status.json` stays `{"phase": 7}` until he starts it. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md`; an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
@@ -26,9 +25,9 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 5. **The App Store: in Apple's review** (build 2532, 0.10.1, manual release; resubmitted 2026-12-04 with the recording and notes Apple asked for). On approval: the website's `APP_STORE_URL` and What's new, its deploy, the owner releases, then the announcement. Then 0.10.2 on the iPhone and the Mac together (the owner, 2026-12-04: no build swapped into the review, no Mac release before it), with what is undeployed then. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 6. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
 7. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
-8. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); 0.10.0's morning summary opening Today, a tap not swallowed; Phase 7's week (from 2026-11-26, no data loss; ADR 207's *As built*); the iPad's hand checks.
+8. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); a tap not swallowed.
 
-**Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
+**Then:** Phase 8 (the owner decides whether and what first); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
 ## Waiting on the owner
 

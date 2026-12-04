@@ -75,7 +75,7 @@ The rest of ADR 035 (times on dates, `now` and hours in filters, time-aware over
 
 The existing code wrapped as a native app for the iPhone and the iPad, bringing notifications there. Xcode is installed (the owner, 2026-11-13); the first ADR decides the rest from the 2026-11-13 review's readiness list and Q125–Q132 (the program and TestFlight, the PWA's place, the Keychain, the scanner, storage's spike).
 
-**Exit** (ADR 207 decision 10, as the owner chose for Q137, 2026-11-25): the native app the owner's daily app on the iPhone for a rolling week without data loss, with reminders, its record in ADR 207's *As built*; on the iPad, the hand checks in `docs/runbooks.md` run once on a current build and recorded there (no week of daily use: the owner has none on the iPad); every Phase 7 spec ID tested or marked manual (`phase:exit`); a full run passed on the last commit deployed. The App Store listing is decided after it (ADR 207 decision 10).
+**Exit recorded 2026-12-04 by the owner** (ADR 207's *As built*: the iPhone's week passed, the iPad's hand checks on build 2553, `phase:exit` clean, b449c45's full run). **Exit** (ADR 207 decision 10, as the owner chose for Q137, 2026-11-25): the native app the owner's daily app on the iPhone for a rolling week without data loss, with reminders, its record in ADR 207's *As built*; on the iPad, the hand checks in `docs/runbooks.md` run once on a current build and recorded there (no week of daily use: the owner has none on the iPad); every Phase 7 spec ID tested or marked manual (`phase:exit`); a full run passed on the last commit deployed. The App Store listing is decided after it (ADR 207 decision 10).
 
 ## Phase 8 — The agent (Hermes, and any MCP client: ADR 196; Phase 8 since ADR 199)
 
