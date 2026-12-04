@@ -248,7 +248,7 @@
 | [244](244-a-context-parent-sorts-by-what-it-is-shown-for.md) | In a sorted view, a parent shown for context is drawn above each run of its tasks | deferred (245) |
 | [245](245-the-logbook-is-flat.md) | The Logbook is flat | accepted; defers 244 |
 | [246](246-no-github-workflow.md) | No GitHub workflow and no pull request template | accepted |
-| [247](247-a-free-public-relay.md) | A free public relay, on the second VPS, until paid sync | proposed |
+| [247](247-a-free-public-relay.md) | One relay for everyone: a free public relay on the second VPS, until paid sync | proposed |
 
 ## Rules
 
