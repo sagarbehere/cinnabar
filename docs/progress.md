@@ -16,7 +16,7 @@ _Last updated: 2026-12-03, the hundred-and-thirty-third session._
 
 ## Next
 
-**Deployed:** 0.10.1 at 77dea68 (2026-12-03: the Mac app's release v0.10.1, TestFlight build 2532, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-242, R-634, Q152, OQ-36, ADR 246, UI-120. **Full run:** 6c29186's passed (2026-12-02); the 2026-12-02 scoped review is closed (R-625–R-633).
+**Deployed:** 0.10.1 at 77dea68 (2026-12-03: the Mac app's release v0.10.1, TestFlight build 2532, the web app); the relay on Evolu 8.27.2. **Next numbers:** D193, B-242, R-634, Q152, OQ-36, ADR 248, UI-120. **Full run:** 6c29186's passed (2026-12-02); the 2026-12-02 scoped review is closed (R-625–R-633).
 
 **In order:**
 0. **The App Store submission: in Apple's review** (submitted by the owner 2026-12-03: build 2532, 0.10.1, manual release). On approval: the website's `APP_STORE_URL` and What's new, its deploy, then the owner releases, then the announcement. The owner sets his Logbook to *Flat* (ADR 245). Screenshots for a later version: App Store Connect now asks for the iPhone **6.3″** size (1206×2622, the iPhone 18 Pro Simulator) and the iPad 13″ (2064×2752), not 6.9″; the set and the tools that made them are in `~/cinnabar-launch/app-store-screenshots/` (`tools/wi.py` runs JS in the Simulator app's web view through `webinspectord_sim`'s socket, no taps; the demo's dates were shifted to the shot's day, since the fixture's are fixed around 27 September; the iPad's window-resize handle is painted out).
@@ -27,7 +27,7 @@ _Last updated: 2026-12-03, the hundred-and-thirty-third session._
 5. **Phase 7's week on the iPhone** (from 2026-11-26, ends 2026-12-03 at the earliest with no data loss; ADR 207's *As built*); the iPad's hand checks.
 6. **Launch** (`~/cinnabar-launch/launch-checklist.md`): the website is live (2026-11-30); the App Store submission after the week (manual release, screenshots, the scoped review first); then the links and the announcement. Nothing published without the owner's yes.
 
-**Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; a free public relay (the owner asked 2026-12-01: the VPS relay with per-owner quotas before any Cloudflare port, and its place beside paid hosted sync).
+**Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; a free public relay (ADR 247, proposed: the second VPS, access codes, no address-to-account link; the owner to decide whether and when).
 
 ## Waiting on the owner
 
