@@ -46,7 +46,7 @@ Reviewed up to: `a08d227`
   - **The tests:** only the store tests prove the transitions (`apps/app/src/state/commands.test.ts`, the bursts added by 805c3be, c646ce7, 0e65ea6 and e8dd39a). `escape.test.ts` sees one key at a time.
 - **Canonical:** one value for the burst beside `keyTurn` in `escape.ts`, for example `type Burst = { dropped: boolean; typedHere: boolean }`. A pure `keyTurn(s, closeScreen, key, burst)` returns `{ turn, burst }`, the next burst included, covering the start of a burst, `'closed'`, `'run'`, a character, a choosing key and a drop. The runner keeps one `let burst` and only assigns what `keyTurn` returns. `CHOOSING` goes back to being private.
 - **Guard:** the type. With the next burst being `keyTurn`'s return, a turn kind can't be added without saying what it does to the burst. Unit tests in `escape.test.ts` take each transition in turn: each `KeyTurn` kind from a burst with characters typed and from one with a dropped key. The store's burst tests stay as the wiring's proof.
-- **Status:** open
+- **Status:** fixed (6fe4b03, f592c39: `escape.ts`'s `Burst`; `keyTurn(s, closeScreen, key, burst)` returns `{ turn, burst }`, every kind's next burst decided in `burstAfter`; the runner keeps one `let burst`; `CHOOSING` private; `escape.test.ts` takes each kind from a typed burst and a dropped one)
 
 #### R-635 The header's date line is put together twice: core's `headerLineText` for the tooltip, and `ViewSubtitle`'s template for what is drawn
 - **Severity:** debt
@@ -57,7 +57,7 @@ Reviewed up to: `a08d227`
   - **`ScreenHeader` takes the subtitle twice,** as a slot and as `subtitleText` (`ScreenHeader.vue:12-14, 32`). Every caller has to keep the two equal by hand. `TrashScreen.vue:80-81` passes `trashCountText(rows.length)` to both.
 - **Canonical:** core gives the line's parts once. For example, `headerLineParts(date, count, selected, selecting): { parts: string[]; selected?: string }` holds the rule for when "N selected" shows. `headerLineText` joins those parts, and `ViewSubtitle` draws those parts (the selected part as its button), so neither restates the rule. `ScreenHeader` takes the subtitle's text once and draws its tooltip from it. The Trash passes one text.
 - **Guard:** the type. `ViewSubtitle` takes the parts object, not `selected`/`selecting`, so it has nothing to decide. A core test of `headerLineParts` covers fewer than two selected, two, and two while selecting.
-- **Status:** open
+- **Status:** fixed (8db0e24: core's `headerLine` gives the line's parts with the rule for "N selected"; `headerLineText(line)` joins them; `ViewSubtitle` takes a `HeaderLine`; `ScreenHeader` takes one `subtitle` text, drawn by default; the Trash passes one)
 
 #### R-636 The quick filter's state keeps the parser's message twice: in `note` and in `why`, which is read only to decide whether *Syntax* is offered
 - **Severity:** minor
@@ -68,7 +68,7 @@ Reviewed up to: `a08d227`
   - So "is this text not a filter yet" is decided in two places, core's note and the store's `why`, and the same message is stored twice.
 - **Canonical:** core answers both from the reading. Either `quickFilterNote` returns `{ text, offersSyntax }`, or a `quickFilterOffersSyntax(r)` sits beside it. The state holds that answer (`syntax: boolean`) in place of `why`.
 - **Guard:** the type. With `why` gone from `AppState['quick']`, no reader can rely on it again. Add a core test that the note and *Syntax* come together for an incomplete reading.
-- **Status:** open
+- **Status:** fixed (ce0aaab: `quickFilterNote` returns `{ text, offersSyntax }`, which the state keeps in place of `why`)
 
 #### R-637 What the Someday view lists is written twice, and a count's total is summed by hand in three places
 - **Severity:** minor
@@ -79,7 +79,7 @@ Reviewed up to: `a08d227`
   - One exported `SOMEDAY_FILTER` text in `views.ts`, read by the seed and by `IN_SOMEDAY`.
   - `countTotal(c: ViewCount)` in `view-counts.ts`, used by `badgeNumber`, `shownCountText` and `previewMore`.
 - **Guard:** the shared constant, plus a core test that the split's filter is the Someday seed's. The reviewer checks for `.rest + ` outside `view-counts.ts`.
-- **Status:** open
+- **Status:** fixed (ce0aaab: `SOMEDAY_FILTER` read by the seed and `IN_SOMEDAY`; `countTotal` used by `badgeNumber`, `shownCountText` and `previewMore`; a test that the split is the Someday seed's)
 
 #### R-638 Tests and stories copy the header's threshold and the text size instead of reading their owners
 - **Severity:** minor
@@ -92,7 +92,7 @@ Reviewed up to: `a08d227`
   - The spec reads the width from the page: the header wrapper's computed `font-size` times the token's `em` value. It takes the sizes from core's `TEXT_SIZES`.
   - The stories call `browserTextSizeHost(document).setTextSize(<the largest of TEXT_SIZES>)`, through one story helper beside `setTheme`.
 - **Guard:** a signature, `title-size-by-hand` (`'--title-size'` outside `text-size.ts` and `tokens.css`), with its catch and let-through cases.
-- **Status:** open
+- **Status:** fixed (ce0aaab: the spec reads the width from the page and the sizes from `TEXT_SIZES`; the stories through `stories/text-size.ts`; signature `title-size-by-hand`)
 
 #### R-639 `ScreenHeader`'s new rules: the one-line cut is written three times, and the action that gives way is chosen by position
 - **Severity:** minor
@@ -108,7 +108,7 @@ Reviewed up to: `a08d227`
   - One shared class in `packages/ui/src/styles/app.css` (for example `.cut-line`) with its reason, used by all three.
   - A named slot or a class for the action that gives way (`#pill`, or `.gives-way` set by `ViewHeader`), so the Trash's button stays `flex-shrink: 0`.
 - **Guard:** the class's single definition (the reviewer). For the action that gives way, the named slot makes it explicit at the call site.
-- **Status:** open
+- **Status:** fixed (ce0aaab: `.cut-line` in `app.css`, used by all three; `.gives-way`, set on the pill by `ViewHeader`)
 
 #### R-640 Records the range left: history references kept on touched lines, and comments that no longer describe the count
 - **Severity:** minor
@@ -126,4 +126,4 @@ Reviewed up to: `a08d227`
     - `apps/app/src/state/chrome.ts:190` says the count is "as in the sidebar: two fields". The sidebar's badge now shows one number by the view's choice (ADR 248 decision 6), which can differ from the header's, and the count comes as parts.
 - **Canonical:** drop the references from those seven lines, keeping each reason. Reword the two comments: `Outline.count` is the list's shown matches, and the header's count is `viewCountParts` of the view's `ViewCount`.
 - **Guard:** the lint counts per file, which a touched line can hide behind other removals. The reviewer reads the diff's added comment lines for `R-`, `B-`, `D`, `Q` and `review F`, as the per-commit reviewer's item already asks.
-- **Status:** open
+- **Status:** fixed (6fe4b03 for `escape.ts`'s two; ce0aaab for the other five and the two comments)
