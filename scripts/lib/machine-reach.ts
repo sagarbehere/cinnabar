@@ -1,5 +1,5 @@
 // ADR 205's amendment: what this machine can't run of the full run. Off an Apple-Silicon Mac the budgets are measured
-// but not enforced; off macOS (and on CI) the snapshots aren't compared; without Xcode's iOS SDK the shell's Objective-C
+// but not enforced; off macOS the snapshots aren't compared; without Xcode's iOS SDK the shell's Objective-C
 // selectors aren't checked; off macOS or without cargo the shell's Rust tests don't run (`rust-tests.ts`). The steps and tests that skip ask these, and the full run's record names what was skipped,
 // so a deploy counts only a run that skipped nothing.
 import { execFileSync } from 'node:child_process';
@@ -12,8 +12,6 @@ import { BUDGET_STEPS } from '../test-impact/analysis';
 export interface Machine {
   platform: string;
   arch: string;
-  /** On a CI runner (`CI` set). */
-  ci: boolean;
   /** Xcode's iOS SDK, its path; null without Xcode. */
   iosSdk: string | null;
   /** Cargo, found as `findCargo` finds it; null where Rust isn't installed. */
@@ -24,8 +22,8 @@ export interface Machine {
 export const measuresBudgets = (m: Pick<Machine, 'platform' | 'arch'>): boolean =>
   m.platform === 'darwin' && m.arch === 'arm64';
 
-/** The snapshots' baselines are recorded on macOS, never on CI. */
-export const comparesSnapshots = (m: Pick<Machine, 'platform' | 'ci'>): boolean => !m.ci && m.platform === 'darwin';
+/** The snapshots' baselines are recorded on macOS. */
+export const comparesSnapshots = (m: Pick<Machine, 'platform'>): boolean => m.platform === 'darwin';
 
 /** Each full-run step in `steps` that skips some of its tests on `m`, with what it skips. */
 export function skippedOn(m: Machine, steps: readonly string[]): string[] {
@@ -58,7 +56,6 @@ export function iosSdkPath(): string | null {
 export const thisMachine = (): Machine => ({
   platform: platform(),
   arch: arch(),
-  ci: Boolean(process.env.CI),
   iosSdk: iosSdkPath(),
   cargo: findCargo(process.env, existsSync),
 });

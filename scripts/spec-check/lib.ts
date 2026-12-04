@@ -218,39 +218,17 @@ export function checkDiff(changed: string[], message: string, strict: boolean): 
   return report;
 }
 
-/**
- * [ADR 046, Q21] The diff rule on CI: each commit of a push against its own message, so a waiver in
- * one commit never covers another. Messages are prefixed with the commit's short hash.
- */
-export function checkCommits(commits: readonly { sha: string; changed: string[]; message: string }[]): Report {
-  const report: Report = { errors: [], warnings: [], info: [] };
-  for (const c of commits) {
-    const r = checkDiff(c.changed, c.message, true);
-    const tag = (m: string) => `${c.sha.slice(0, 7)}: ${m}`;
-    report.errors.push(...r.errors.map(tag));
-    report.warnings.push(...r.warnings.map(tag));
-    report.info.push(...r.info.map(tag));
-  }
-  return report;
-}
-
-/** Which change spec:check judges, from its arguments and environment (R-165: out of its entry point). */
+/** Which change spec:check judges, from its arguments (R-165: out of its entry point). */
 export type DiffMode =
   | { kind: 'none' }
   /** The commit-msg hook (ADR 046, Q21): the staged change, strictly against the message git wrote. */
   | { kind: 'message'; file: string }
-  /** CI: each commit since `base` against its own message; a base of zeros (a new branch's push) checks none. */
-  | { kind: 'commits'; base: string }
   | { kind: 'staged' }
   | { kind: 'working' };
 
-export function diffMode(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): DiffMode {
+export function diffMode(argv: readonly string[]): DiffMode {
   if (argv.includes('--no-diff')) return { kind: 'none' };
   const file = arg('--message-file', argv);
   if (file) return { kind: 'message', file };
-  if (env.CI) {
-    const base = env.SPEC_CHECK_BASE || 'HEAD~1';
-    return /^0+$/.test(base) ? { kind: 'none' } : { kind: 'commits', base };
-  }
   return { kind: argv.includes('--staged') ? 'staged' : 'working' };
 }

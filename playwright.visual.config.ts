@@ -42,7 +42,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite preview --outDir .histoire/dist --port ${port} --strictPort`,
     url: `http://localhost:${port}/histoire.json`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     timeout: 180_000,
   },
 });

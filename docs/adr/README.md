@@ -156,7 +156,7 @@
 | [152](152-deleting-from-the-relay.md) | Deleting an account's data from the relay: how, and when | proposed (deferred) |
 | [153](153-one-evolu-protocol-across-the-running-copies.md) | One Evolu protocol across the running relay and apps | accepted |
 | [154](154-a-stable-signature-for-mac-debug-builds.md) | A stable signature for the Mac app's debug builds | accepted; amended by 219 |
-| [155](155-ci-off-phase-4s-exit-the-mac-app-stays.md) | CI stays manual, out of Phase 4's exit; the Mac app stays | accepted |
+| [155](155-ci-off-phase-4s-exit-the-mac-app-stays.md) | CI stays manual, out of Phase 4's exit; the Mac app stays | accepted; amended by 246 |
 | [156](156-the-chaos-tests-and-the-idle-check.md) | The chaos tests on core and in the browsers; the idle check by hand | accepted |
 | [157](157-one-write-per-value-in-a-step.md) | One write per value in a step, enforced by `Tx` | accepted |
 | [158](158-a-move-in-a-plan-takes-the-new-branchs-values.md) | A move in a view's plan takes the new branch's values; a typed option adds to what a new task shows (R-171, R-172) | accepted |
@@ -247,6 +247,7 @@
 | [243](243-more-lines-in-the-diagnostic-log.md) | More lines in the diagnostic log, on the Mac and the iPhone | accepted; amends 208, 232 |
 | [244](244-a-context-parent-sorts-by-what-it-is-shown-for.md) | In a sorted view, a parent shown for context is drawn above each run of its tasks | deferred (245) |
 | [245](245-the-logbook-is-flat.md) | The Logbook is flat | accepted; defers 244 |
+| [246](246-no-github-workflow.md) | No GitHub workflow and no pull request template | accepted |
 
 ## Rules
 

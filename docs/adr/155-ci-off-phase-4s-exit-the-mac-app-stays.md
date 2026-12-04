@@ -1,6 +1,6 @@
 # 155. CI stays manual, out of Phase 4's exit; the Mac app stays
 
-- Status: **accepted (by owner, 2026-10-20, in conversation)**
+- Status: **accepted (by owner, 2026-10-20, in conversation)**; decision 1 amended by ADR 246 (the workflow removed)
 - Date: 2026-10-20
 - Amends: `docs/phases.md` (Phase 4, Enforcement → CI); the deviation of 2026-09-29
 

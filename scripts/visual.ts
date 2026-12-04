@@ -5,7 +5,7 @@
  *                             or not) or since the last passing full run are compared strictly, so a change
  *                             to them is never kept stale (ADR 110, D159: the full run compares the same)
  *
- * Baselines are per platform and recorded on macOS; on CI (Linux) this is skipped.
+ * Baselines are per platform and recorded on macOS; elsewhere this is skipped.
  */
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { REPO_ROOT } from './lib/paths';
 import { EMPTY_REPORT } from './test-impact/runlog';
 import { strictStories, visualRun } from './test-impact/strict-snapshots';
 
-if (!comparesSnapshots({ platform: process.platform, ci: Boolean(process.env.CI) })) {
+if (!comparesSnapshots({ platform: process.platform })) {
   console.log('visual: skipped (baselines are recorded on macOS)');
   // A report with no test in it, as the runs that read one expect from a step that passed (resultsFromFile).
   if (process.env.VISUAL_JSON) writeFileSync(process.env.VISUAL_JSON, EMPTY_REPORT);

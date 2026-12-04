@@ -37,13 +37,13 @@ export default defineConfig({
   // six: measured on 14 cores, six ran clean, eight clean twice, ten starved WebKit (156 failures). Eight is faster alone
   // (226 s against 273) but no faster in the full run, where it slows the steps beside it (D98).
   // E2E_WORKERS overrides it on a smaller machine (2 on the VPS, which also runs Hermes).
-  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : built ? 6 : 4,
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : built ? 6 : 4,
   // ADR 048 (Q35), everywhere: one retry sorts a failure into "fails" or "flaky", and a test that
   // needed it still fails the run, so a retry never hides a race.
   retries: 1,
   failOnFlakyTests: true,
   reporter: [
-    [process.env.CI ? 'github' : 'list'],
+    ['list'],
     ...(process.env.E2E_JSON
       ? [['json', { outputFile: process.env.E2E_JSON }] as ['json', { outputFile: string }]]
       : []),
@@ -91,7 +91,7 @@ export default defineConfig({
     : {
         command: `npm run dev -w @cinnabar/app -- --port ${port}`,
         url,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: true,
         timeout: 60_000,
       },
 });

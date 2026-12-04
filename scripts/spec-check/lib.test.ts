@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCommits, checkDiff, checkSpec, diffMode, type SourceFile } from './lib';
+import { checkDiff, checkSpec, diffMode, type SourceFile } from './lib';
 
 // IDs are assembled at runtime so this file never looks like a test covering real spec IDs.
 const id = (area: string, n: number) => `[${area}-${String(n).padStart(2, '0')}]`;
@@ -126,17 +126,17 @@ describe('checkDiff', () => {
     expect(warns('tests/e2e/views.spec.ts')).toBe(false);
   });
 
-  it('errors on CI when code changes without spec or ADR', () => {
+  it('errors in the commit-msg hook when code changes without spec or ADR', () => {
     const r = checkDiff(['packages/core/src/drop.ts'], 'feat: x', true);
     expect(r.errors[0]).toMatch(/without a docs\/spec or docs\/adr change/);
   });
 
-  it('accepts a no-spec-change waiver on CI', () => {
+  it('accepts a no-spec-change waiver in the commit-msg hook', () => {
     const r = checkDiff(['packages/core/src/drop.ts'], 'refactor: x\n\nno-spec-change: pure rename', true);
     expect(r.errors).toEqual([]);
   });
 
-  it('requires a visual-change line when snapshots change (strict on CI)', () => {
+  it('requires a visual-change line when snapshots change (strict in the commit-msg hook)', () => {
     const changed = ['tests/visual/__snapshots__/x-darwin.png'];
     expect(checkDiff(changed, 'test: update', true).errors[0]).toMatch(/visual-change/);
     expect(checkDiff(changed, 'test: update\n\nvisual-change: new chip colour', true).errors).toEqual([]);
@@ -160,41 +160,11 @@ describe('checkDiff', () => {
   });
 });
 
-describe('checkCommits (CI, Q21: each commit by its own message)', () => {
-  it('a waiver in one commit of a push waives only that commit', () => {
-    const r = checkCommits([
-      { sha: 'aaaaaaa111', changed: ['apps/app/src/store.ts'], message: 'refactor: x\n\nno-spec-change: pure rename' },
-      { sha: 'bbbbbbb222', changed: ['apps/app/src/App.vue'], message: 'feat: y' },
-    ]);
-    expect(r.errors).toHaveLength(1);
-    expect(r.errors[0]).toMatch(/^bbbbbbb: code \(packages\/ or apps\/\) changed without/);
-    expect(r.info[0]).toMatch(/^aaaaaaa: diff rule waived/);
-  });
-
-  it('a push whose commits each keep the rule passes', () => {
-    expect(
-      checkCommits([
-        {
-          sha: 'c1',
-          changed: ['docs/spec/views.md', 'packages/core/src/x.ts', 'packages/core/src/x.test.ts'],
-          message: 'feat',
-        },
-      ]).errors,
-    ).toEqual([]);
-  });
-});
-
 describe('which change spec:check judges (R-165)', () => {
-  it('the hook’s message file, else CI’s commits since its base, else the staged or the working change', () => {
-    expect(diffMode(['x', '--no-diff'], { CI: '1' })).toEqual({ kind: 'none' });
-    expect(diffMode(['x', '--message-file', '.git/MSG'], { CI: '1' })).toEqual({ kind: 'message', file: '.git/MSG' });
-    expect(diffMode(['x'], { CI: '1' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
-    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: 'abc123' })).toEqual({ kind: 'commits', base: 'abc123' });
-    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '' })).toEqual({ kind: 'commits', base: 'HEAD~1' });
-    expect(diffMode(['x'], { CI: '1', SPEC_CHECK_BASE: '0000000000000000000000000000000000000000' })).toEqual({
-      kind: 'none',
-    }); // a new branch's push
-    expect(diffMode(['x', '--staged'], {})).toEqual({ kind: 'staged' });
-    expect(diffMode(['x'], {})).toEqual({ kind: 'working' });
+  it('the hook’s message file, else the staged or the working change', () => {
+    expect(diffMode(['x', '--no-diff'])).toEqual({ kind: 'none' });
+    expect(diffMode(['x', '--message-file', '.git/MSG'])).toEqual({ kind: 'message', file: '.git/MSG' });
+    expect(diffMode(['x', '--staged'])).toEqual({ kind: 'staged' });
+    expect(diffMode(['x'])).toEqual({ kind: 'working' });
   });
 });

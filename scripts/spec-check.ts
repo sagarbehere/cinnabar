@@ -6,32 +6,21 @@
  * `--no-diff` skips the diff rule (the pre-commit hook, where the message doesn't exist yet).
  *
  * 1. Spec IDs ↔ tests (see scripts/spec-check/lib.ts and docs/README.md).
- * 2. Diff rule: spec and code change together. An error in the commit-msg hook (`--message-file`)
- *    and on CI (CI=true), where each commit of SPEC_CHECK_BASE..HEAD (default HEAD~1) is judged
- *    against its own message (Q21); a warning otherwise, where there is no message yet.
+ * 2. Diff rule: spec and code change together. An error in the commit-msg hook (`--message-file`),
+ *    judged against the commit's own message (Q21); a warning otherwise, where there is no message yet.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { lastReviewDate, phaseExitProblem } from './arch/periodic';
-import { changedPaths, changesAgainstHead, commitPaths, git, gitLines, commitExists } from './lib/git';
+import { changedPaths, changesAgainstHead, git, commitExists } from './lib/git';
 import { readPaths, readSources, specTestPaths } from './lib/paths';
-import { checkCommits, checkDiff, checkSpec, diffMode, type Report } from './spec-check/lib';
+import { checkDiff, checkSpec, diffMode, type Report } from './spec-check/lib';
 
 function diffReport(): Report {
   const empty: Report = { errors: [], warnings: [], info: [] };
-  const mode = diffMode(process.argv, process.env);
+  const mode = diffMode(process.argv);
   if (mode.kind === 'none' || !commitExists('HEAD')) return empty;
   const staged = () => changedPaths('HEAD', 'index').map((c) => c.path);
   if (mode.kind === 'message') return checkDiff(staged(), readFileSync(mode.file, 'utf8'), true);
-  if (mode.kind === 'commits') {
-    if (!commitExists(mode.base)) return empty;
-    // Each commit against its own message (Q21); merges carry commits that were checked themselves.
-    const commits = gitLines(['rev-list', '--reverse', '--no-merges', `${mode.base}..HEAD`]).map((sha) => ({
-      sha,
-      changed: commitPaths(sha).map((c) => c.path),
-      message: git(['log', '-1', '--format=%B', sha]),
-    }));
-    return checkCommits(commits);
-  }
   return checkDiff(mode.kind === 'staged' ? staged() : changesAgainstHead().map((c) => c.path), '', false);
 }
 
