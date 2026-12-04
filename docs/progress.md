@@ -16,16 +16,17 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Next
 
-**Deployed:** the web app at 019c020 (2026-12-04: ADR 248, ADR 249); 0.10.1 at 77dea68 (the Mac app, TestFlight build 2532); the relay on Evolu 8.27.2. **Next numbers:** D193, B-243, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** 019c020's passed (2026-12-04).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-243, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04).
 
 **In order:**
 1. **The flaky `repeat.spec.ts:14` (WebKit, 6× under load; last 2026-12-04):** *Skip this one* chosen in the palette and Enter, then no toast in 25 s. Find its trigger before a fix (rerun under load with a trace).
-2. **A scoped review is due** (6 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
-3. **The owner:** sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
-4. **The App Store: in Apple's review** (build 2532, 0.10.1, manual release; resubmitted 2026-12-04 with the recording and notes Apple asked for). On approval: the website's `APP_STORE_URL` and What's new, its deploy, the owner releases, then the announcement. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
-5. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
-6. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
-7. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); 0.10.0's morning summary opening Today, a tap not swallowed; Phase 7's week (from 2026-11-26, no data loss; ADR 207's *As built*); the iPad's hand checks.
+2. **A new teardown fault:** b449c45's test:evolu failed once at a load of ~98 with 16 `EnvironmentTeardownError`s ("Closing rpc while onUserConsoleLog was pending") from `time-section.test.ts`, every test passing; clean alone. Find what logs after its tests end.
+3. **A scoped review is due** (8 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
+4. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
+5. **The App Store: in Apple's review** (build 2532, 0.10.1, manual release; resubmitted 2026-12-04 with the recording and notes Apple asked for). On approval: the website's `APP_STORE_URL` and What's new, its deploy, the owner releases, then the announcement. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
+6. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
+7. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
+8. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); 0.10.0's morning summary opening Today, a tap not swallowed; Phase 7's week (from 2026-11-26, no data loss; ADR 207's *As built*); the iPad's hand checks.
 
 **Then:** Phase 7's exit (`docs/phases.md`); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
