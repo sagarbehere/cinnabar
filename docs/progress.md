@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
+_Last updated: 2026-12-05, the hundred-and-thirty-fifth session._
 
 ## Where we are
 
@@ -15,17 +15,16 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-641, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-641, Q152, OQ-36, ADR 250, UI-120. **Full run:** 7e0effc's passed (2026-12-05). Since b449c45, undeployed by the owner's choice (it waits for 0.10.2): the filter pill's cap removed (1725d46); the key queue's fix; the 2026-12-04 scoped review's findings fixed (R-634–R-640, refactors, no change on screen).
 
 **In order:**
-1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed, an Enter acting only behind characters typed for the field open at its turn ([CMD-28]); it goes out with the next deploy, after a full run.
+1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed ([CMD-28]), its state now one value through `keyTurn` (R-634); it goes out with 0.10.2. Watch `repeat.spec.ts:14` in the next full runs.
 2. **The teardown fault (B-237), seen twice:** its source unknown (analysis in B-237); the owner decides whether the full run records what Vitest hears at teardown.
-3. **The 2026-12-04 scoped review's findings** (R-634–R-640, `docs/reviews/2026-12-04-scoped-review.md`: two debt, five minor); its perf:sweep passed (the phone half rerun on a quiet machine).
-4. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
-5. **The App Store: 0.10.1 released by the owner 2026-12-04** (build 2532; the app's Apple ID 6836605379). Live on the App Store (`https://apps.apple.com/app/id6836605379`) and linked from the website (88a6796, pushed; the site has no What's new page). **The announcement waits for 0.10.2** (the owner, 2026-12-04). Then 0.10.2 on the iPhone and the Mac together (the owner, 2026-12-04: no build swapped into the review, no Mac release before it), with what is undeployed then. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
-6. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
-7. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
-8. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); a tap not swallowed.
+3. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
+4. **The App Store: 0.10.1 released by the owner 2026-12-04** (build 2532; the app's Apple ID 6836605379). Live on the App Store (`https://apps.apple.com/app/id6836605379`) and linked from the website (88a6796, pushed; the site has no What's new page). **The announcement waits for 0.10.2** (the owner, 2026-12-04). Then 0.10.2 on the iPhone and the Mac together (the owner, 2026-12-04: no build swapped into the review, no Mac release before it), with what is undeployed then. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
+5. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
+6. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
+7. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); a tap not swallowed.
 
 **Then:** Phase 8 (the owner decides whether and what first); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
