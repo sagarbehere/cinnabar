@@ -390,8 +390,7 @@ function keyRunning(
         return undefined;
       }
       if (turn !== 'run') {
-        // a character is typed for the field open now; an Enter that acted there chose or saved, closing it or emptying it,
-        // so a later Enter needs characters of its own
+        // a character is typed for the field open now; behind an Enter that acted there, a later Enter needs characters of its own
         if ('type' in turn) typedHere = true;
         else if (CHOOSING.includes(turn.press)) typedHere = false;
         return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first

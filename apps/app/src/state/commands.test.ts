@@ -1,6 +1,7 @@
 import { EXPORT_DONE, EXPORT_NOT_SAVED, foldOf, isFolded, asChanged, type Schema } from '@cinnabar/core';
 import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
+import { toRaw } from 'vue';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { currentSchema } from './commands';
 import { createTestStore, inboxWith, jumpCommand, type TestStore } from './testing';
@@ -139,15 +140,47 @@ describe('the command runner (ADR 112)', () => {
     typed.length = 0;
     await Promise.all([store.runKey('J', 'j'), store.runKey('Mod+K'), enter()]); // a shortcut's letter ran on the list
     expect(typed).toEqual([]);
-    await store.runKey('Escape');
-    typed.length = 0;
-    // a picker's Enter chose, closing it; the palette opened after it has nothing typed for it
+  });
+
+  it('[CMD-28] a palette’s Enter that chose closes it: an Enter behind a later ⌘K, or behind a click that closed it and a shortcut, chooses nothing unseen', async () => {
+    const typed: string[] = [];
+    let clickAfterWord = false;
+    let opensPicker = false;
+    const { store } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => {
+        typed.push('text' in what ? what.text : `[${what.press}]`);
+        if ('press' in what && what.press === 'Enter') {
+          store.closePicker(); // as choosing does
+          if (opensPicker) (toRaw(store.state) as { picker: unknown }).picker = { kind: 'tags' }; // the command chosen opens a picker at once (the stub stands in for it)
+        }
+        if ('text' in what && clickAfterWord) store.closePicker(); // a click, right after the word
+      },
+    });
+    const enter = () => store.runKey('Enter', undefined, { fromField: true });
     await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), store.runKey('Mod+K'), enter()]);
-    expect(typed).toEqual(['w', '[Enter]']);
-    await store.runKey('Escape');
+    expect(typed).toEqual(['w', '[Enter]']); // the second palette has nothing typed for it
+    store.closePicker();
     typed.length = 0;
-    await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), enter()]); // what the first Enter opened: unseen
+    await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), store.runKey('Enter')]); // pressed on the list, its turn after the palette closed: the list's, never the palette's
     expect(typed).toEqual(['w', '[Enter]']);
+    await store.runKey('Escape'); // the row editor that Enter on the list opened
+    typed.length = 0;
+    opensPicker = true; // a second Enter behind one that chose, in the picker its command opened: nothing typed for it
+    await Promise.all([store.runKey('Mod+K'), store.runKey('w', 'w'), enter(), enter()]);
+    expect(typed).toEqual(['w', '[Enter]']);
+    opensPicker = false;
+    store.closePicker();
+    typed.length = 0;
+    // a click closes the palette after the word; the shortcut and ⌘K after it open a fresh one
+    clickAfterWord = true;
+    await Promise.all([
+      store.runKey('Mod+K'),
+      store.runKey('w', 'w'),
+      store.runKey('J', 'j'),
+      store.runKey('Mod+K'),
+      enter(),
+    ]);
+    expect(typed).toEqual(['w']);
   });
 
   it('[CMD-28] B-192: ⌘K, a word and Esc pressed while a job runs, then ⌘Z pressed in the palette once it opened: the Esc closes it and ⌘Z undoes', async () => {
