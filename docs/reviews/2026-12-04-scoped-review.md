@@ -2,7 +2,7 @@
 
 Reviewed up to: `a08d227`
 
-- **The sweep** (ADR 186 decision 4): `npm run perf:sweep` on a08d227. The desktop half passed. The phone half was not measured: the machine's load was 66.5. It is to be rerun on a quiet machine.
+- **The sweep** (ADR 186 decision 4): `npm run perf:sweep` on a08d227. The desktop half passed. The phone half was not measured at a load of 66.5; run again alone on a quiet machine (2026-12-05), it passed (13.8 min).
 - **The arch baseline** went from 3818 to 3800 (−18), all in `eslint/cinnabar/history-reference` (3735 → 3717). No file's count rose under any rule.
 - **The 2026-12-02 review's findings:** R-625–R-633 are all fixed, and none is half fixed:
   - page-life's `mark()` and `shownThroughout` are read by the start's line and the guard's late paint.
