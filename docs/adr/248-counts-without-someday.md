@@ -25,7 +25,7 @@ Weighed in the conversation: a rule that no count includes Someday tasks was pro
 
 `layout_opts.count` stays part of the view's display settings, a whole value (§4 rule 2), so nothing new is written per row. Its two new string values (`'excluding'`, `'including'`) are a stored form older apps don't read: an older app reads them as no choice and shows its own default (on, counting everything, for the views that show a count by default). Nothing is lost and nothing is written back; only a badge differs between an updated device and an older one until both run a release that reads them.
 
-**The release** (the owner, 2026-12-04): the web app gets it at once; the Mac and iPhone apps at their next release, whenever enough work has gathered. That departs from ADR 240 decision 4, which holds a stored form older apps can't read back from the web app until a native release reads it. The case for the exception: the only effect on an older app is a badge counting Someday tasks for a view whose choice was set elsewhere, a display difference with no data at stake, and the heading is unaffected. This needs the owner's explicit yes as an exception to ADR 240 (open point C).
+**The release** (the owner, 2026-12-04): the web app gets it at once; the Mac and iPhone apps at their next release, whenever enough work has gathered. That departs from ADR 240 decision 4, which holds a stored form older apps can't read back from the web app until a native release reads it. The case for the exception: the only effect on an older app is a badge counting Someday tasks for a view whose choice was set elsewhere, a display difference with no data at stake, and the heading is unaffected. The owner accepted it as an exception to ADR 240 (open point C).
 
 ## Consequences
 
@@ -37,7 +37,7 @@ Weighed in the conversation: a rule that no count includes Someday tasks was pro
 
 - **A.** The words: **Count in sidebar**: *Off*, *Excluding Someday*, *Including Someday* (decision 3). Alternatives weighed: *Without Someday* / *With Someday* (shorter, but "with" reads like a feature); *Not counting Someday* / *Counting Someday too* (clear, long on a phone).
 - **B.** Settled: the badge shows one number (the owner, 2026-12-04).
-- **C.** The web app at once, an exception to ADR 240 decision 4 for a display-only difference (Sync impact). Recommendation: accept the exception, named here, so ADR 240's rule stays as it is for stored forms that carry data.
+- **C.** Settled (the owner, 2026-12-04: "Yes to the exception"): the web app at once, an exception to ADR 240 decision 4 for a display-only difference (Sync impact), named here, so ADR 240's rule stays as it is for stored forms that carry data.
 - **D.** The heading while the quick filter narrows the view ([UI-59]: "3 of 12 tasks" today). Recommendation: the narrowed list's two numbers against the view's: "3 of 1 task · 2 of 8 someday" is too much; instead "3 of 9 tasks" (the narrowed list against both numbers added), as the quick filter is about the list on screen, not the count's meaning. To be checked by the review.
 
 ## Implementation plan (for the review before building)
