@@ -93,7 +93,7 @@ describe('the command runner (ADR 112)', () => {
     expect(typed).toEqual(['a', '[ArrowDown]', 'b', '[Enter]']);
   });
 
-  it('[CMD-28] an Esc that closed the palette at its turn is no dropped key: a second palette’s Enter, behind its typed word, still chooses', async () => {
+  it('[CMD-28] an Esc that closed the palette at its turn is no dropped key: a second palette’s Enter, behind its typed word, still acts there', async () => {
     const typed: string[] = [];
     const { store } = await inboxSelected(['Plan trip'], {
       typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
@@ -107,6 +107,38 @@ describe('the command runner (ADR 112)', () => {
       store.runKey('Enter', undefined, { fromField: true }), // pressed in the second palette's field
     ]);
     expect(typed).toEqual(['a', 'b', '[Enter]']);
+  });
+
+  it('[CMD-28] an Enter acts only behind characters typed for the field open at its turn: none for the second palette, or a dropped key there, and it chooses nothing', async () => {
+    const typed: string[] = [];
+    const { store } = await inboxSelected(['Plan trip'], {
+      typeAhead: async (what) => void typed.push('text' in what ? what.text : `[${what.press}]`),
+    });
+    const enter = () => store.runKey('Enter', undefined, { fromField: true });
+    await Promise.all([
+      store.runKey('Mod+K'),
+      store.runKey('a', 'a'),
+      store.runKey('Escape'),
+      store.runKey('Mod+K'),
+      enter(),
+    ]);
+    expect(typed).toEqual(['a']); // nothing typed for the second palette: its first item, unseen, isn't chosen
+    await store.runKey('Escape');
+    typed.length = 0;
+    await Promise.all([
+      store.runKey('Mod+K'),
+      store.runKey('a', 'a'),
+      store.runKey('Tab'),
+      store.runKey('Escape'),
+      store.runKey('Mod+K'),
+      store.runKey('b', 'b'),
+      enter(),
+    ]);
+    expect(typed).toEqual(['a', 'b', '[Enter]']); // the Tab was dropped in the first palette, which the Esc closed
+    await store.runKey('Escape');
+    typed.length = 0;
+    await Promise.all([store.runKey('J', 'j'), store.runKey('Mod+K'), enter()]); // a shortcut's letter ran on the list
+    expect(typed).toEqual([]);
   });
 
   it('[CMD-28] B-192: ⌘K, a word and Esc pressed while a job runs, then ⌘Z pressed in the palette once it opened: the Esc closes it and ⌘Z undoes', async () => {

@@ -19,7 +19,7 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 **In order:**
 1. **The flaky `repeat.spec.ts:14` (WebKit, 6× under load; last 2026-12-04):** *Skip this one* chosen in the palette and Enter, then no toast in 25 s. Find its trigger before a fix (rerun under load with a trace).
-2. **A new teardown fault:** b449c45's test:evolu failed once at a load of ~98 with 16 `EnvironmentTeardownError`s ("Closing rpc while onUserConsoleLog was pending") from `time-section.test.ts`, every test passing; clean alone. Find what logs after its tests end.
+2. **The teardown fault (B-237), seen twice:** its source unknown (analysis in B-237); the owner decides whether the full run records what Vitest hears at teardown.
 3. **A scoped review is due** (8 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
 4. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
 5. **The App Store: in Apple's review** (build 2532, 0.10.1, manual release; resubmitted 2026-12-04 with the recording and notes Apple asked for). On approval: the website's `APP_STORE_URL` and What's new, its deploy, the owner releases, then the announcement. Then 0.10.2 on the iPhone and the Mac together (the owner, 2026-12-04: no build swapped into the review, no Mac release before it), with what is undeployed then. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.

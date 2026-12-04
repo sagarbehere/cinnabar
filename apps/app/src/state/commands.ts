@@ -353,7 +353,8 @@ function keyRunning(
   const { state } = d;
   const { now, context } = t;
   let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
-  let burstDropped = false; // a key behind typed characters was dropped in this burst
+  let burstDropped = false; // a key behind typed characters was dropped in this burst, for the field open now
+  let typedHere = false; // a character typed ahead went into the field open now, in this burst: Enter acts behind one
   /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
   const typingAhead = (): boolean => typedWaiting > 0;
 
@@ -369,22 +370,29 @@ function keyRunning(
     if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
-      if (!afterTyped) burstDropped = false; // a burst starts
+      if (!afterTyped) [burstDropped, typedHere] = [false, false]; // a burst starts
       const turn = keyTurn(state, d.closeScreen, {
         keys,
         quickAtPress,
         quickNow: above().quickFocus(),
-        afterTyped,
+        afterTyped: afterTyped && typedHere, // behind characters typed for the field open at its turn, not one an Esc closed
         afterDropped: burstDropped,
         ...(fromField ? { fromField } : {}),
         ...(text === undefined ? {} : { text }),
       });
-      if (turn === 'closed') return undefined; // it acted: an Enter after it still acts in the field it opens to
+      // An Esc closed what was open: it acted, so it drops nothing; the next field starts afresh, its keys judged by what is typed for it
+      if (turn === 'closed') {
+        [burstDropped, typedHere] = [false, false];
+        return undefined;
+      }
       if (turn === 'drop') {
         if (afterTyped) burstDropped = true;
         return undefined;
       }
-      if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
+      if (turn !== 'run') {
+        if ('type' in turn) typedHere = true;
+        return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
+      }
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const command = d.registry.commandForKeys(
         keys,
