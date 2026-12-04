@@ -15,12 +15,12 @@ _Last updated: 2026-12-04, the hundred-and-thirty-fourth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-634, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-641, Q152, OQ-36, ADR 250, UI-120. **Full run:** b449c45's passed (2026-12-04). Since then, undeployed by the owner's choice (it waits for more changes): the filter pill's cap removed (1725d46, reviewed clean).
 
 **In order:**
 1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed, an Enter acting only behind characters typed for the field open at its turn ([CMD-28]); it goes out with the next deploy, after a full run.
 2. **The teardown fault (B-237), seen twice:** its source unknown (analysis in B-237); the owner decides whether the full run records what Vitest hears at teardown.
-3. **A scoped review is due** (8 product commits since the 2026-12-02 one): `npm run perf:sweep` alone, then `docs/reviews/prompt.md`'s *Scoped review*.
+3. **The 2026-12-04 scoped review's findings** (R-634–R-640, `docs/reviews/2026-12-04-scoped-review.md`: two debt, five minor); its perf:sweep phone half to measure on a quiet machine (the desktop half passed).
 4. **The owner:** tries build 2553 on the iPhone (the header and the quick filter's bar); sets his Cinnabar view's *Count in sidebar* to *Excluding Someday* if he had switched its count on by hand (ADR 248).
 5. **The App Store: 0.10.1 released by the owner 2026-12-04** (build 2532; the app's Apple ID 6836605379). Live on the App Store (`https://apps.apple.com/app/id6836605379`) and linked from the website (88a6796, pushed; the site has no What's new page). **The announcement waits for 0.10.2** (the owner, 2026-12-04). Then 0.10.2 on the iPhone and the Mac together (the owner, 2026-12-04: no build swapped into the review, no Mac release before it), with what is undeployed then. The owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 6. **The click guard's week (ADR 242's amendment, decision 4):** the owner reads Help → Diagnostics' "Click guard" lines and decides: on, or off and removed (B-238).
