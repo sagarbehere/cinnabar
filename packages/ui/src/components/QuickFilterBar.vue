@@ -15,8 +15,8 @@ const props = defineProps<{
   count: string;
   /** How the text was read ("Titles containing …", "Not a filter yet: <why>", [UI-86]), if worth saying: the line under the bar. */
   note?: string | null | undefined;
-  /** Why the text isn't a filter yet: while there is a reason, *Syntax* is offered. */
-  why?: string | null | undefined;
+  /** The text isn't a filter yet: *Syntax* is offered after the reason, on the note's line. */
+  syntax?: boolean | undefined;
   /** Something to save: the text is (or was) a filter. */
   canSave: boolean;
   /** Changes when the field should take the focus again (`F` while it's open); 0: opened without taking it ([UI-66]). */
@@ -59,7 +59,6 @@ const hint = useKeyHint(); // [UI-61]
       />
       <!-- its words: in the bar's row when wide (`display: contents`), one line of their own under the field when narrow -->
       <span class="words">
-        <CommandButton v-if="why" command="help.filterSyntax" class="text-button save">Syntax</CommandButton>
         <span class="count" :title="count">{{ count }}</span>
         <CommandButton
           v-slot="{ label }"
@@ -81,7 +80,12 @@ const hint = useKeyHint(); // [UI-61]
       </span>
     </div>
     <!-- a no-break space keeps the line's height while it says nothing -->
-    <p class="note" :title="note ?? undefined">{{ note || '\u00a0' }}</p>
+    <p class="note-line">
+      <span class="note" :title="note ?? undefined">{{ note || '\u00a0' }}</span>
+      <CommandButton v-if="syntax" command="help.filterSyntax" class="text-button syntax press-around"
+        >Syntax</CommandButton
+      >
+    </p>
   </div>
 </template>
 
@@ -103,7 +107,10 @@ const hint = useKeyHint(); // [UI-61]
   font-size: var(--text-ui);
 }
 
-.note {
+.note-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
   margin: calc(-1 * var(--space-1)) calc(var(--margin-screen) - var(--row-pad)) var(--space-2);
   padding-left: var(--space-3); /* under the field's icon */
   font-size: var(--text-note);
@@ -111,10 +118,22 @@ const hint = useKeyHint(); // [UI-61]
   height: calc(
     var(--leading-text) * var(--text-note)
   ); /* one line, set: a glyph from a fallback font (“ ”) never makes it taller */
+}
+
+.note {
+  min-width: 0;
   color: var(--mute);
   white-space: nowrap;
   overflow-x: clip;
   text-overflow: ellipsis;
+}
+
+/* a text line's height under a finger too, so its appearing never makes the line taller; its press area is still a
+   finger's ([UI-32], `.press-around`) */
+.syntax {
+  flex: none;
+  min-height: 0;
+  font-size: var(--text-note);
 }
 
 .icon {
@@ -170,8 +189,8 @@ const hint = useKeyHint(); // [UI-61]
 }
 
 /* Too narrow for the field and its words on one line (the phone, 390px: the × went past the bar's end and the field was
-   squeezed to a few letters): the field takes the first line beside its icon, and its words (Syntax, the count, Save as
-   view, the ×) one line under it, never wrapping (ADR 249's amendment): the count gives way first. */
+   squeezed to a few letters): the field takes the first line beside its icon, and its words (the count, Save as view,
+   the ×) one line under it, never wrapping (ADR 249's amendment): the count gives way first. */
 @container quick (width < 560px) {
   .bar {
     flex-wrap: wrap;
@@ -185,7 +204,7 @@ const hint = useKeyHint(); // [UI-61]
     height: var(--quick-bar-h);
   }
 
-  .note {
+  .note-line {
     margin-inline: var(--row-pad);
   }
 

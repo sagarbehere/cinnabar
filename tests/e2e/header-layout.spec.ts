@@ -248,4 +248,26 @@ for (const phone of [false, true])
       await expect(page.getByRole('search', { name: 'Quick filter' }).locator('.note')).toHaveText(says);
       expect(await top(), text).toBe(empty);
     }
+    // [UI-32] Syntax, offered after the reason, keeps its press area off the bar's own controls above it
+    await field.fill('invoice & colour = red');
+    const syntax = page.getByRole('search', { name: 'Quick filter' }).getByRole('button', { name: 'Syntax' });
+    await expect(syntax).toBeVisible();
+    const hits = await syntax.evaluate((el) => {
+      const own = el.getBoundingClientRect();
+      const before = getComputedStyle(el, '::before');
+      const area = {
+        t: own.top - Math.max(0, -parseFloat(before.top) || 0),
+        b: own.bottom + Math.max(0, -parseFloat(before.bottom) || 0),
+        l: own.left,
+        r: own.right,
+      };
+      return [...el.closest('[role=search]')!.querySelectorAll('button, input')]
+        .filter((other) => other !== el)
+        .filter((other) => {
+          const o = other.getBoundingClientRect();
+          return o.left < area.r && area.l < o.right && o.top < area.b && area.t < o.bottom;
+        })
+        .map((other) => other.getAttribute('aria-label') ?? other.textContent?.trim());
+    });
+    expect(hits, 'controls under Syntax’s press area').toEqual([]);
   });

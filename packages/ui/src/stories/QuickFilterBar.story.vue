@@ -29,7 +29,7 @@ import ThemePair from './ThemePair.vue';
           text="invoice &amp;"
           count="2 of 11 shown"
           note="Not a filter yet: Expected a filter after &amp;."
-          why="Expected a filter after &amp;."
+          :syntax="true"
           :can-save="true"
           :focus-key="0"
       /></ThemePair>
@@ -40,7 +40,7 @@ import ThemePair from './ThemePair.vue';
           text="colour = red"
           count="2 of 11 shown"
           note='Not a filter yet: Unknown field "colour". Fields are listed in Filter syntax.'
-          why='Unknown field "colour".'
+          :syntax="true"
           :can-save="true"
           :focus-key="0"
       /></ThemePair>
