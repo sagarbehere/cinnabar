@@ -7,7 +7,7 @@ import { inChunks, rowsWithIds } from './chunks';
 import type { CoreContext } from './context';
 import { isSigned, TASK_ROW_TABLES } from './tables';
 import { notDeleted, removedForGood, revivedCreation, taskIs } from './lifecycle';
-import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
+import { BOOKKEEPING, COLUMN_GROUPS, leftAs, sameValue, type ChangeSet, type RowChange } from './tx';
 import { groupBy } from './group-by';
 
 /** A row an undo put back, with the values it wrote there: what a redo must find before it re-applies the row. */
@@ -140,22 +140,28 @@ function parentsOf(rows: readonly RowChange[]): Map<string, string | null> {
   return out;
 }
 
-/** A column as the step left the row: what it wrote, else what it found ([CMD-15]: `after` holds only what changed). */
-const leftAs = (r: RowChange, column: string) => (column in r.after ? r.after[column] : r.original[column]);
-
 /**
  * [DATA-60] The series of the step each of its task rows belongs to, for the series it moved forward (a row it found and
  * wrote a count to, [DATA-17]; never one it made, as an import of a series with its history does): the series itself,
  * each copy written of it, made or rewritten (`repeat_of`, [DATA-57]), and each task of the step below the series (its
- * subtasks reset with it, done ones included). Read from the rows alone, so a redo's step is judged the same. One walk up
- * per row, each step of it remembered.
+ * subtasks reset with it, and the subtask each copy was made from, `copy_of`, even below an open subtask the step didn't
+ * write). Read from the rows alone, so a redo's step is judged the same. One walk up per row, each step of it remembered.
  */
 function completionUnits(rows: readonly RowChange[]): Map<string, string> {
+  // a move forward or a skip writes the count without the rule; setting or removing a repeat, or an import, writes both
   const moved = new Set(
-    rows.filter((r) => r.table === 'task' && !r.created && 'repeat_done' in r.after).map((r) => r.id),
+    rows
+      .filter((r) => r.table === 'task' && !r.created && 'repeat_done' in r.after && !('recurrence' in r.after))
+      .map((r) => r.id),
   );
   const out = new Map<string, string | null>();
   if (!moved.size) return new Map();
+  // each copy's subtask belongs to its series, though the open subtask above it may not be in the step
+  for (const r of rows) {
+    const [of, copyOf] = [leftAs(r, 'repeat_of'), leftAs(r, 'copy_of')];
+    if (r.table === 'task' && typeof of === 'string' && moved.has(of) && typeof copyOf === 'string')
+      out.set(copyOf, of);
+  }
   const parents = parentsOf(rows);
   const seriesAbove = (id: string): string | null => {
     const path: string[] = [];

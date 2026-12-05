@@ -216,6 +216,24 @@ describe('a series’ subtasks when it moves forward', () => {
     for (const id of [copy(s), copy(s, done)]) expect(lifecycleOf((await stored(id))!)).toBe('live');
   });
 
+  it('[DATA-60] [CMD-15] a done subtask under an open one is in its series’ completion: kept with it, both ways', async () => {
+    for (const elsewhere of ['series', 'subtask'] as const) {
+      const s = await series('Weekly review');
+      const plan = await sub('Plan', s); // open: the completion doesn't write it
+      const done = await sub('Inbox zero', plan);
+      await complete([done]);
+      const undo = new UndoStack();
+      undo.push({ label: 'Complete', set: await complete([s]) });
+      const reset = (await stored(done))!;
+      if (elsewhere === 'series') await writtenElsewhere(t, 'task', s, { do_date: '2026-10-09' });
+      else await writtenElsewhere(t, 'task', done, { status: 'done', completed_at: '2026-09-27T10:00:00Z' }); // done again on the phone
+      await undo.undo(t.ctx);
+      expect((await stored(done))!.status, elsewhere).toBe(elsewhere === 'series' ? reset.status : 'done');
+      expect((await stored(s))!.do_date, elsewhere).not.toBe(FIXTURE_TODAY); // the series stays moved forward
+      for (const id of [copy(s), copy(s, done)]) expect(lifecycleOf((await stored(id))!), elsewhere).toBe('live');
+    }
+  });
+
   it('[DATA-60] [CMD-17] a redo’s completion is undone whole or not at all too', async () => {
     const s = await series('Weekly review');
     const undo = new UndoStack();

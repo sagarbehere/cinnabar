@@ -4,7 +4,7 @@
 // and a toggle says which way it went.
 import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type Literal } from '@cinnabar/filter';
 import { plural, sentence } from '../plural';
-import { BOOKKEEPING, type ChangeSet, type RowChange, type Tx } from '../tx';
+import { BOOKKEEPING, leftAs, type ChangeSet, type RowChange, type Tx } from '../tx';
 import { parsedJson } from '../json';
 import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
@@ -38,8 +38,6 @@ const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'sta
 const differs = (r: RowChange, column: string) => (r.after[column] ?? null) !== (r.original[column] ?? null);
 const liveAfter = (r: RowChange) => isLiveRow(r.table, { ...r.original, ...r.after });
 const liveBefore = (r: RowChange) => !r.created && isLiveRow(r.table, r.original);
-/** A column as the step left it: what it wrote, else what was there (a row's ids, which a write doesn't repeat). */
-const column = (r: RowChange, name: string) => (name in r.after ? r.after[name] : r.original[name]);
 const isLiteral = (v: unknown): v is Literal => ['string', 'number', 'boolean'].includes(typeof v);
 
 /** A column of a task's row as the change it made; null for one that only follows another (or a flag following the parent). */
@@ -75,7 +73,7 @@ function listRow(r: RowChange, field: string, value: string): Change | null {
 /** A property's own value as the step left it: cleared, or one piece (an option, a number, text, yes/no). */
 function propRow(r: RowChange, field: string): Change | 'unnamed' | null {
   if (liveAfter(r) === liveBefore(r) && !differs(r, 'value')) return null;
-  const raw = liveAfter(r) ? column(r, 'value') : null;
+  const raw = liveAfter(r) ? leftAs(r, 'value') : null;
   const value = typeof raw === 'string' ? parsedJson(raw)?.value : null;
   if (value === null || value === undefined) return { field, action: 'clear' };
   if (isLiteral(value)) return { field, action: 'set', value };
@@ -85,11 +83,11 @@ function propRow(r: RowChange, field: string): Change | 'unnamed' | null {
 
 /** A row of a task's values as the change it made: none, or 'unnamed' for one these words can't say. */
 function valueRow(r: RowChange, words: ToastWords): Change | 'unnamed' | null {
-  if (r.table === 'task_tag') return listRow(r, 'tags', String(column(r, 'tag') ?? ''));
-  const field = words.keyOf(String(column(r, 'property_id')));
+  if (r.table === 'task_tag') return listRow(r, 'tags', String(leftAs(r, 'tag') ?? ''));
+  const field = words.keyOf(String(leftAs(r, 'property_id')));
   if (field === undefined) return 'unnamed';
   if (r.table === 'task_prop') return propRow(r, field);
-  return listRow(r, field, String(column(r, 'option_id') ?? '')); // a multi-select's option
+  return listRow(r, field, String(leftAs(r, 'option_id') ?? '')); // a multi-select's option
 }
 
 const VALUE_TABLES = new Set<string>(TASK_ROW_TABLES);

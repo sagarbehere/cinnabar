@@ -151,6 +151,9 @@ export interface ChangeSet {
   completions: readonly Completion[];
 }
 
+/** A column as the step left a row: what it wrote, else what it found (`after` holds only what changed, and a write doesn't repeat a row's ids). */
+export const leftAs = (r: RowChange, column: string) => (column in r.after ? r.after[column] : r.original[column]);
+
 /** How a write may treat what this step already wrote (ADR 157). */
 export interface WriteOptions {
   /**
