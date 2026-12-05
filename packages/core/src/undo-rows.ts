@@ -130,9 +130,9 @@ async function addedToSince(ctx: CoreContext, set: ChangeSet, tasks: readonly st
 }
 
 /** The task rows' parents as the step found them (as it left them, for a row it made). */
-function parentsOf(set: ChangeSet): Map<string, string | null> {
+function parentsOf(rows: readonly RowChange[]): Map<string, string | null> {
   const out = new Map<string, string | null>();
-  for (const r of set.rows) {
+  for (const r of rows) {
     if (r.table !== 'task') continue;
     const parent = r.created ? r.after.parent_id : r.original.parent_id;
     out.set(r.id, typeof parent === 'string' ? parent : null);
@@ -140,34 +140,51 @@ function parentsOf(set: ChangeSet): Map<string, string | null> {
   return out;
 }
 
-/** Whether `id` is below `root` through the step's own task rows. */
-function isBelow(parents: ReadonlyMap<string, string | null>, id: string, root: string): boolean {
-  for (let at = parents.get(id) ?? null, steps = 0; at !== null && steps <= parents.size; steps++) {
-    if (at === root) return true;
-    at = parents.get(at) ?? null;
-  }
-  return false;
-}
+/** A column as the step left the row: what it wrote, else what it found ([CMD-15]: `after` holds only what changed). */
+const leftAs = (r: RowChange, column: string) => (column in r.after ? r.after[column] : r.original[column]);
 
 /**
- * [DATA-60] Each series the step moved forward, with the tasks undone or kept with it: the series, every done copy the
- * step wrote of it (made or rewritten: `repeat_of`, [DATA-57]), the subtask each copy was made from (`copy_of`), and
- * every task of the step below the series (its subtasks reset with it, done ones included). Read from the rows the step
- * wrote, so a redo's step, which records no completions, is judged the same.
+ * [DATA-60] The series of the step each of its task rows belongs to, for the series it moved forward (a row it found and
+ * wrote a count to, [DATA-17]; never one it made, as an import of a series with its history does): the series itself,
+ * each copy written of it, made or rewritten (`repeat_of`, [DATA-57]), and each task of the step below the series (its
+ * subtasks reset with it, done ones included). Read from the rows alone, so a redo's step is judged the same. One walk up
+ * per row, each step of it remembered.
  */
-function completionUnits(set: ChangeSet): Set<string>[] {
-  const units = new Map<string, Set<string>>();
-  for (const r of set.rows) {
-    const series = r.table === 'task' ? r.after.repeat_of : null;
-    if (typeof series !== 'string') continue;
-    const unit = units.get(series) ?? new Set([series]);
-    units.set(series, unit);
-    unit.add(r.id);
-    if (typeof r.after.copy_of === 'string') unit.add(r.after.copy_of);
+function completionUnits(rows: readonly RowChange[]): Map<string, string> {
+  const moved = new Set(
+    rows.filter((r) => r.table === 'task' && !r.created && 'repeat_done' in r.after).map((r) => r.id),
+  );
+  const out = new Map<string, string | null>();
+  if (!moved.size) return new Map();
+  const parents = parentsOf(rows);
+  const seriesAbove = (id: string): string | null => {
+    const path: string[] = [];
+    let at: string | null = id;
+    while (at !== null && !moved.has(at) && !out.has(at) && path.length <= parents.size) {
+      path.push(at);
+      at = parents.get(at) ?? null;
+    }
+    const found = at === null ? null : moved.has(at) ? at : (out.get(at) ?? null);
+    for (const p of path) out.set(p, found);
+    return found;
+  };
+  const units = new Map<string, string>();
+  for (const r of rows) {
+    if (r.table !== 'task') continue;
+    const of = leftAs(r, 'repeat_of');
+    const series = moved.has(r.id) ? r.id : typeof of === 'string' && moved.has(of) ? of : seriesAbove(r.id);
+    if (series !== null) units.set(r.id, series);
   }
-  const parents = parentsOf(set);
-  for (const [series, unit] of units) for (const id of parents.keys()) if (isBelow(parents, id, series)) unit.add(id);
-  return [...units.values()];
+  return units;
+}
+
+/** [DATA-60] `kept`, and every row of a series' unit any row of which it holds: a completion is taken back whole or not at all. */
+function wholeUnits(rows: readonly RowChange[], kept: Set<RowChange>): Set<RowChange> {
+  const units = completionUnits(rows);
+  const seriesOf = (r: RowChange) => units.get(taskOf(r) ?? '');
+  const keptSeries = new Set([...kept].map(seriesOf).filter((s): s is string => s !== undefined));
+  for (const r of rows) if (keptSeries.has(seriesOf(r) ?? '')) kept.add(r);
+  return kept;
 }
 
 /**
@@ -190,11 +207,7 @@ async function rowsKept(ctx: CoreContext, set: ChangeSet, fits: (r: RowChange) =
     ...changed,
     ...set.rows.filter((r) => keptTask(taskOf(r)) && (r.created || r.table === 'task')),
   ]);
-  for (const unit of completionUnits(set)) {
-    const inUnit = (r: RowChange) => unit.has(taskOf(r) ?? '');
-    if ([...kept].some(inUnit)) for (const r of set.rows) if (inUnit(r)) kept.add(r);
-  }
-  return kept;
+  return wholeUnits(set.rows, kept);
 }
 
 /**
@@ -229,15 +242,17 @@ export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutc
  * step's values again (a created row live again under them), signed by this device; the rest are kept.
  */
 export async function reapply(ctx: CoreContext, undone: readonly UndoneRow[]): Promise<RedoOutcome> {
-  const now = await storedNow(
-    ctx,
-    undone.map((u) => u.change),
-  );
+  const rows = undone.map((u) => u.change);
+  const now = await storedNow(ctx, rows);
+  const keep = wholeUnits(
+    rows,
+    new Set(undone.filter((u) => !unchanged(ctx, u.change, now.get(keyOf(u.change)), u.wrote)).map((u) => u.change)),
+  ); // [DATA-60] a completion redone whole or not at all, as it is undone
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
   const ops: MutationOp[] = [];
-  for (const { change: r, wrote } of undone) {
-    if (!unchanged(ctx, r, now.get(keyOf(r)), wrote)) {
+  for (const { change: r } of undone) {
+    if (keep.has(r)) {
       kept.push(r);
       continue;
     }

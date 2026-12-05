@@ -200,6 +200,28 @@ describe('the done copy', () => {
     expect((await stored(id))!.do_date).toBe('2026-10-09');
   });
 
+  it('[DATA-60] [CMD-15] a copy the step rewrote is in its completion too: completed again after an undo, then the series moved on, the undo keeps it all', async () => {
+    const id = await daily({ title: 'Water plants', tags: ['home'] });
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete(id) });
+    await undo.undo(t.ctx);
+    undo.push({ label: 'Complete', set: await complete(id) }); // the same occurrence: its copy brought back, not made
+    await writtenElsewhere(t, 'task', id, { do_date: '2026-10-09' });
+    await undo.undo(t.ctx);
+    expect(lifecycleOf((await stored(copyOf(id)))!)).toBe('live');
+  });
+
+  it('[DATA-60] [CMD-17] a redo takes a completion back whole or not at all: with the series changed since the undo, its copy stays away', async () => {
+    const id = await daily({ title: 'Water plants', tags: ['home'] });
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete(id) });
+    await undo.undo(t.ctx);
+    await writtenElsewhere(t, 'task', id, { do_date: '2026-10-09' }); // edited elsewhere after the undo
+    await undo.redo(t.ctx);
+    expect(lifecycleOf((await stored(copyOf(id)))!)).toBe('gone');
+    expect((await stored(id))!.do_date).toBe('2026-10-09');
+  });
+
   it('[DATA-57] D-03: completing an occurrence whose copy an undo removed brings the copy back whole, with its rows and none other', async () => {
     const id = await daily({ title: 'Water plants', tags: ['home'] });
     const undo = new UndoStack();

@@ -173,6 +173,27 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     expect((await readTask(t, id)).tags).toEqual(['bills']);
   });
 
+  it('[DATA-60] [CMD-15] a step that made a series with its history (an import) moved nothing forward: its rows are judged one by one', async () => {
+    const t = createTestCore();
+    const made = new Tx(t.ctx);
+    const [series, copy] = [t.storage.idFromString('undo series'), t.storage.idFromString('undo copy')];
+    made.upsertKnown(
+      'task',
+      series,
+      { title: 'Water', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0, repeat_done: 3 },
+      undefined,
+    );
+    made.upsertKnown(
+      'task',
+      copy,
+      { title: 'Water', status: 'done', parent_id: null, order_key: 'a1', isDeleted: 0, repeat_of: series },
+      undefined,
+    );
+    const set = await made.commit([]);
+    await writtenElsewhere(t, 'task', copy, { title: 'Watered' }); // one of its history changed since
+    expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([copy]);
+  });
+
   it('[DATA-09] every task row put back is signed by the device that undoes, and redo too', async () => {
     const t = createTestCore({ device: 'iphone' });
     const a = await t.task({ title: 'A' });
