@@ -1,6 +1,6 @@
 # 129. The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression
 
-- Status: decisions 1–5 **accepted (by owner, 2026-10-16, in conversation)**: Q38 (a) and Q41 (i)–(iii) of `docs/reviews/2026-10-16-decisions.md`, each the recommendation; decision 6, the new name Q41 (iii) asked for, **accepted (by owner, 2026-10-17, in conversation)**.
+- Status: decisions 1–5 **accepted (by owner, 2026-10-16, in conversation)**: Q38 (a) and Q41 (i)–(iii) of `docs/reviews/2026-10-16-decisions.md`, each the recommendation; decision 6, the new name Q41 (iii) asked for, **accepted (by owner, 2026-10-17, in conversation)**.; amended by ADR 250 (the tool list: 24 tools, by preset)
 - Date: 2026-10-17
 - Amends: ADR 077's tool mapping (`update_task`, `complete_task`, `run_view`, `query`); [AGENT-05], [AGENT-06], [AGENT-10], [AGENT-11], [DATA-09]
 

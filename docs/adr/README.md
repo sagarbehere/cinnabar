@@ -11,7 +11,7 @@
 | [007](007-no-project-entity.md) | No Project entity | accepted |
 | [008](008-view-model.md) | View = filter + layout + display + drop rules | accepted; amended by 074; amended by 100; amended by 212 |
 | [009](009-detail-pane.md) | Details in a right-hand pane; inline edit only for the title | accepted |
-| [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | accepted; amended by 196 |
+| [010](010-hermes-full-replica.md) | Hermes runs as a full replica on the VPS | accepted; amended by 196; amended by 250 |
 | [011](011-relay-behind-cloudflare-bypass.md) | Relay on its own hostname with a Cloudflare Access Bypass policy | accepted |
 | [012](012-paper-visual-direction.md) | Visual direction "Paper" | accepted |
 | [013](013-command-registry.md) | Keyboard: a single command registry | accepted; amended by 061, 064; amended by 080; amended by 102 |
@@ -130,7 +130,7 @@
 | [126](126-edits-send-what-changed.md) | Edits send what changed | accepted; built |
 | [127](127-screens-in-the-lists-place.md) | Screens in the list's place, the sidebar's right-click, and screen switches in the queue | accepted; built; amended by 164 |
 | [128](128-the-home-time-zone.md) | The home time zone: one synced setting, the agent's "today", and every context given its clock | accepted |
-| [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted |
+| [129](129-the-agents-tool-contract.md) | The agent's tools: list changes as deltas, unknown fields refused, ids everywhere, a SQL expression | accepted; amended by 250 |
 | [130](130-the-relay-belongs-to-the-build.md) | The relay belongs to the build: onboarding doesn't ask for one, and the CSP names its host | accepted; superseded by 137 |
 | [131](131-a-drop-that-completes-asks.md) | A drop or "Move to…" that completes tasks asks about their open subtasks, as completing does | accepted |
 | [132](132-shared-looks-layers-and-the-command-control.md) | Shared looks are one class, the stacking order is named layers, one way to hide text, and every command control a `CommandButton` (R-64, R-65, R-81, R-83) | accepted (Q53–Q56 by owner; the rest by owner's delegation, D5; decision 3's reversal of Q54 confirmed by owner, D6) |
@@ -197,7 +197,7 @@
 | [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted; amended by 237 |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
-| [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted; amended by 199; amended by 202 |
+| [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted; amended by 199; amended by 202; amended by 250 |
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 and 207 |
@@ -241,7 +241,7 @@
 | [237](237-one-design-system-type-spacing-and-components.md) | One design system: type as iOS scales it, a spacing scale, and one family of rows, controls and headers | accepted; amends 111, 172, 184, 193 |
 | [238](238-a-task-opened-from-the-palette-is-shown-in-a-list.md) | A task opened from the palette is shown in a list that holds it | accepted; amended by 239 |
 | [239](239-a-task-opened-from-outside-the-list.md) | A task opened from outside the list, and what a notification opens | accepted |
-| [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted |
+| [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted; amended by 250 |
 | [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | superseded by 242 |
 | [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted; amended 2026-12-01 (a run of ticks leaves together, the guard watching for a week, the Mac's diagnostic log) |
 | [243](243-more-lines-in-the-diagnostic-log.md) | More lines in the diagnostic log, on the Mac and the iPhone | accepted; amends 208, 232 |
@@ -251,7 +251,7 @@
 | [247](247-a-free-public-relay.md) | One relay for everyone: a free public relay on the second VPS, until paid sync | proposed |
 | [248](248-counts-without-someday.md) | Counts without Someday: the heading shows both numbers, each view's badge chooses | accepted |
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
-| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | proposed |
+| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted |
 
 ## Rules
 

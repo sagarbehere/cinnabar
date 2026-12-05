@@ -1,6 +1,6 @@
 # 196. One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac
 
-- Status: accepted (by owner, 2026-11-04, in conversation: "Accepting it as it stands"; decision 2's label and 3's service chosen by the owner the same day; implementation not started until the owner says so); amended by ADR 199 (the agent is Phase 8; decision 6's keeping apart from the owner's week applies to Phase 6's work); amended by ADR 202 (Phase 6 delivered unit by unit)
+- Status: accepted (by owner, 2026-11-04, in conversation: "Accepting it as it stands"; decision 2's label and 3's service chosen by the owner the same day; implementation not started until the owner says so); amended by ADR 199 (the agent is Phase 8; decision 6's keeping apart from the owner's week applies to Phase 6's work); amended by ADR 202 (Phase 6 delivered unit by unit); amended by ADR 250 (decisions 1–4: a token per connection, the service over localhost HTTP with host and origin checks, the Mac under the person's account)
 - Date: 2026-11-04
 - Amends: ADR 010 (Hermes's replica, now one installation of several), [AGENT-01], [AGENT-06], [SYNC-13], ADR 136's Phase 6 (it may start before Phase 5's exit)
 
