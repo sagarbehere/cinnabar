@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-05, the hundred-and-thirty-fifth session._
+_Last updated: 2026-12-05, the hundred-and-thirty-fifth session (later)._
 
 ## Where we are
 
@@ -15,7 +15,7 @@ _Last updated: 2026-12-05, the hundred-and-thirty-fifth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-641, Q152, OQ-36, ADR 250, UI-120. **Full run:** 7e0effc's passed (2026-12-05). Since b449c45, undeployed by the owner's choice (it waits for 0.10.2): the filter pill's cap removed (1725d46); the key queue's fix; the 2026-12-04 scoped review's findings fixed (R-634–R-640, refactors, no change on screen).
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04: ADR 248, ADR 249 and its amendment); 0.10.1 at 77dea68 (the Mac app; build 2532 in Apple's review); the relay on Evolu 8.27.2. **Next numbers:** D193, B-246, R-641, Q152, OQ-36, ADR 251, UI-120. **Full run:** a50bbbf's passed but one FLAKY snapshot (a bare 5 s screenshot timeout under load), fixed and rerun alone (77bdce6, the visual run's timeouts now stretched). Since b449c45, undeployed by the owner's choice (it waits for 0.10.2): the filter pill's cap removed; the key queue's fix; the 2026-12-04 scoped review's findings (R-634–R-640); undo never takes back what was added since, and a completion undone whole or not at all (ADR 080's amendment, [CMD-15], [DATA-59], [DATA-60]).
 
 **In order:**
 1. **The key queue's fix (805c3be–e8dd39a), undeployed:** the flaky `repeat.spec.ts:14` was a real fault (an Enter in the palette dropped behind an Esc that closed an earlier one); fixed ([CMD-28]), its state now one value through `keyTurn` (R-634); it goes out with 0.10.2. Watch `repeat.spec.ts:14` in the next full runs.
@@ -26,7 +26,9 @@ _Last updated: 2026-12-05, the hundred-and-thirty-fifth session._
 6. **The quickstart video's narration unit (B-235)**; then the video on the website, then the "Why Cinnabar" video.
 7. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); a tap not swallowed.
 
-**Then:** Phase 8 (the owner decides whether and what first); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
+**Due, held by the owner's rule** (scoped reviews wait for findings and week-of-use items): a scoped review and `perf:sweep` (6 product commits since a08d227).
+
+**Then:** Phase 8, designed and accepted as ADR 250 (2026-12-05: the agent a device with guard rails; 24 tools; build order: spec catch-up, home time zone, spike, core, `apps/agent`, writes, installs, rollout); built when the owner starts it. Open: whether ADR 250 says how the agent ships (per-system downloads, macOS and Linux; Windows through WSL until Evolu's Node driver runs there); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
 ## Waiting on the owner
 
