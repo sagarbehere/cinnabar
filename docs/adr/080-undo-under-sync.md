@@ -1,6 +1,6 @@
 # 080. Undo under sync (R-52, Q30)
 
-- Status: accepted (by owner: decisions 1–6 on 2026-10-01 in advance, Q30 and Q17 of `docs/reviews/2026-10-01-decisions.md`; the units, the mechanism, decision 5's wording and decision 7, the "creation undone" marker column, on 2026-10-12 in conversation, after reading the overnight summary). Units a and b built; decision 7 built 2026-10-12; amended by ADR 089 (any write that brings a row back clears the mark)
+- Status: accepted (by owner: decisions 1–6 on 2026-10-01 in advance, Q30 and Q17 of `docs/reviews/2026-10-01-decisions.md`; the units, the mechanism, decision 5's wording and decision 7, the "creation undone" marker column, on 2026-10-12 in conversation, after reading the overnight summary). Units a and b built; decision 7 built 2026-10-12; amended by ADR 089 (any write that brings a row back clears the mark); amended 2026-12-05 by the owner (a created task added to since is kept, with what was made with it; a completion that moved a series forward is undone whole or not at all, see *Amendment*)
 - Date: 2026-10-11
 - Amends: ADR 013 (undo applied a stored inverse; it now builds its writes when it runs); ADR 063 (its rule 4, replaced by decision 7, built 2026-10-12)
 
@@ -37,6 +37,15 @@ R-52 and Q30. Undo keeps, per command, the inverse writes worked out when the co
 - Decision 2: `revert` writes `removedForGood(table, now)` from `lifecycle.ts` for a created row, with `now` from `ctx.clock` at the undo, and `reapply` merges `revived(table)` into the creating write. Tests: `packages/core/src/undo-rows.test.ts` (the written set, its time, redo clearing it, a non-task row); `packages/core/src/commands/commands.test.ts` ([CMD-15] undo a creation: the Trash and the export stay empty; redo: the task is back in both); `tests/sync/undo.test.ts` (undone on one device, the other's Trash stays empty, and redo brings it back there); `tests/e2e/trash.spec.ts` ([UI-63] a new task undone doesn't show in the Trash).
 - Decisions 3–5: `revert`/`reapply` in `packages/core/src/undo-rows.ts` are the only code that turns a change set into writes, and they compare before writing (`unchanged`). Tests: `packages/core/src/undo-rows.test.ts` (a row changed since is kept and the rest put back; a group column changed counts; the same value written elsewhere counts as unchanged; a created task with a subtask left stays; `updated_by` is this device's; redo after a partial undo; nothing put back drops the step); `packages/core/src/commands/toasts.test.ts` ([CMD-46] the words); `tests/sync/undo.test.ts` (Q30's two: A sets due Friday, B Monday, A undoes: due stays Monday and A is told; A deletes, B purges, A undoes: the task stays purged); `tests/e2e/toast.spec.ts` (the toast after a change from another device).
 - Decision 6: nothing to make true; said so the owner knows why old rows stay.
+
+## Amendment (2026-12-05, the owner: "fix the bugs now", in conversation)
+
+Phase 8's design critique (ADR 250, `docs/reviews/2026-12-05-phase-8-design.md`) found two places where an undo took back more than the step left, against decision 1's "a row changed since is kept":
+
+1. **A created task is kept when anything was added to it since,** not only when its own row changed or a subtask is left under it: a tag, a property value or an option written on it since the step. The rows the step made with a task it keeps (its tags, values, options) stay with it. Before, the undo looked at the task's row alone, so a task tagged on another device was removed with its new tag, and a kept task lost the tags the step had given it.
+2. **A completion that moved a series forward is undone whole or not at all** (amends ADR 200 decision 30): the series, its subtasks reset with it and every done copy are one unit; if any of them changed since (the series moved on elsewhere, a copy edited, a rule changed, [DATA-59]), all of it is kept, and the step says it can't be undone ([CMD-46]). Before, the series was kept moved forward while its copy was removed, so the occurrence it counted had no record in the Logbook.
+
+Both are in `revert` (`packages/core/src/undo-rows.ts`), so the app's ⌘Z and, in Phase 8, the agent's undo share them.
 
 ## Where this lives
 

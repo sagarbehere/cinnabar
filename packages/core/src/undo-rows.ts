@@ -5,8 +5,8 @@
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import { inChunks, rowsWithIds } from './chunks';
 import type { CoreContext } from './context';
-import { isSigned } from './tables';
-import { removedForGood, revivedCreation, taskIs } from './lifecycle';
+import { isSigned, TASK_ROW_TABLES } from './tables';
+import { notDeleted, removedForGood, revivedCreation, taskIs } from './lifecycle';
 import { BOOKKEEPING, COLUMN_GROUPS, sameValue, type ChangeSet, type RowChange } from './tx';
 import { groupBy } from './group-by';
 
@@ -104,25 +104,88 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
   return { forward: set.forward.filter((op) => keys.has(`${op.table}:${op.id}`)), rows: [...rows], completions: [] }; // [DATA-58] an undo or redo completes nothing
 }
 
+/** The task a row belongs to: a task row its own, a tag, value or option row its task's; null for any other table. */
+function taskOf(r: RowChange): string | null {
+  if (r.table === 'task') return r.id;
+  if (!(TASK_ROW_TABLES as readonly string[]).includes(r.table)) return null;
+  const id = r.after.task_id ?? r.original.task_id;
+  return typeof id === 'string' ? id : null;
+}
+
+/** [CMD-15] The tasks given a tag, value or option since the step: a live row of theirs the step didn't write. */
+async function addedToSince(ctx: CoreContext, set: ChangeSet, tasks: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!tasks.length) return out;
+  const own = new Set(set.rows.map(keyOf));
+  for (const table of TASK_ROW_TABLES) {
+    const rows = await inChunks(tasks, (chunk, marks) =>
+      ctx.storage.query<{ id: string; task_id: string }>({
+        sql: `SELECT id, task_id FROM ${table} WHERE task_id IN (${marks}) AND ${notDeleted()}`,
+        params: chunk,
+      }),
+    );
+    for (const row of rows) if (!own.has(`${table}:${row.id}`)) out.add(row.task_id);
+  }
+  return out;
+}
+
+/**
+ * [DATA-60] The tasks of the step's completions that moved a series forward: each series, its subtasks reset with it,
+ * and every copy written ([DATA-57]). Undone as one or kept as one, so a series never keeps a move forward whose copy
+ * an undo removed, nor loses a move whose copy stays.
+ */
+function completionUnit(set: ChangeSet): Set<string> {
+  const unit = new Set<string>();
+  if (!set.completions.some((c) => c.outcome === 'advanced' || c.outcome === 'copied')) return unit;
+  for (const c of set.completions) {
+    unit.add(c.id);
+    if (c.outcome === 'advanced') unit.add(c.copy);
+  }
+  for (const r of set.rows) if (r.created && r.table === 'task' && r.after.repeat_of) unit.add(r.id);
+  return unit;
+}
+
+/**
+ * [CMD-15] The rows an undo keeps as they are: each changed since; a created task changed since, given a tag, value or
+ * option since, or with a subtask left under it, with the rows the step made on it; and, when any row of a completion
+ * that moved a series forward is kept, all of that completion's rows ([DATA-60]).
+ */
+async function rowsKept(ctx: CoreContext, set: ChangeSet, fits: (r: RowChange) => boolean): Promise<Set<RowChange>> {
+  const changed = new Set(set.rows.filter((r) => !fits(r)));
+  const touched = new Set([...changed].map(taskOf).filter((id): id is string => id !== null));
+  const created = set.rows.filter((r) => r.created && r.table === 'task').map((r) => r.id);
+  const added = await addedToSince(ctx, set, created);
+  const removing = await createdTasksToRemove(
+    ctx,
+    created.filter((id) => !touched.has(id) && !added.has(id)),
+  );
+  const createdSet = new Set(created);
+  const keptTask = (id: string | null) => id !== null && createdSet.has(id) && !removing.has(id);
+  const kept = new Set([
+    ...changed,
+    ...set.rows.filter((r) => keptTask(taskOf(r)) && (r.created || r.table === 'task')),
+  ]);
+  const unit = completionUnit(set);
+  if ([...kept].some((r) => unit.has(taskOf(r) ?? '')))
+    for (const r of set.rows) if (unit.has(taskOf(r) ?? '')) kept.add(r);
+  return kept;
+}
+
 /**
  * [CMD-15] Undoes a change set, as one transaction: each row that still holds what the step left is
- * put back (a created row removed for good, at the time of the undo); each that changed since is kept.
+ * put back (a created row removed for good, at the time of the undo); the rows `rowsKept` names stay as they are.
  */
 export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutcome> {
   const now = await storedNow(ctx, set.rows);
-  const fits = (r: RowChange) => unchanged(ctx, r, now.get(keyOf(r)), r.after);
-  const removing = await createdTasksToRemove(
-    ctx,
-    set.rows.filter((r) => r.created && r.table === 'task' && fits(r)).map((r) => r.id),
-  );
+  const keep = await rowsKept(ctx, set, (r) => unchanged(ctx, r, now.get(keyOf(r)), r.after));
   const at = ctx.clock.now();
   const applied: RowChange[] = [];
   const kept: RowChange[] = [];
   const undone: UndoneRow[] = [];
   const ops: MutationOp[] = [];
   for (const r of [...set.rows].reverse()) {
-    if (!fits(r) || (r.created && r.table === 'task' && !removing.has(r.id))) {
-      kept.push(r);
+    if (keep.has(r)) {
+      kept.unshift(r);
       continue;
     }
     const values = undoValues(ctx, r, at);

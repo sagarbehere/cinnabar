@@ -311,13 +311,13 @@ describe('[CMD-61] a held row’s step (ADR 204 decisions 8, 22 and 25)', () => 
     expect(await offered('task.undoCompletion', held)).toBe(false); // the step is gone
   });
 
-  it('[CMD-61] [CMD-46] what another device changed since is kept, and the step says so', async () => {
+  it('[CMD-61] [CMD-46] [DATA-60] a series changed since on another device keeps the whole completion, and the step says so', async () => {
     const water = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     await repeatStored(t, water, 'FREQ=DAILY');
     const { handle } = await completed(water);
     await writtenElsewhere(t, 'task', water, { do_date: addDays(FIXTURE_TODAY, 5) });
     const events = await run('task.undoCompletion', undefined, { selection: [water], heldStep: handle });
-    expect(events).toEqual([expect.objectContaining({ type: 'kept', step: 'undo', tasks: 1 })]);
+    expect(events).toEqual([expect.objectContaining({ type: 'kept', step: 'undo', applied: false })]); // can't be undone
     expect(await readTask(t, water)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 5) });
   });
 });

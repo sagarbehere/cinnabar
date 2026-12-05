@@ -189,6 +189,17 @@ describe('the done copy', () => {
     expect(await tagsOf(copyOf(id))).toEqual(['home']);
   });
 
+  it('[DATA-60] [CMD-15] a completion is undone whole or not at all: with the series changed since on another device, its copy stays too', async () => {
+    const id = await daily({ title: 'Water plants', tags: ['home'] });
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete(id) });
+    await writtenElsewhere(t, 'task', id, { do_date: '2026-10-09' }); // the series moved on elsewhere, after the step
+    await undo.undo(t.ctx);
+    expect(lifecycleOf((await stored(copyOf(id)))!)).toBe('live'); // the occurrence stays in the Logbook
+    expect(await tagsOf(copyOf(id))).toEqual(['home']);
+    expect((await stored(id))!.do_date).toBe('2026-10-09');
+  });
+
   it('[DATA-57] D-03: completing an occurrence whose copy an undo removed brings the copy back whole, with its rows and none other', async () => {
     const id = await daily({ title: 'Water plants', tags: ['home'] });
     const undo = new UndoStack();

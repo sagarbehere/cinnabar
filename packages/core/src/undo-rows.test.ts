@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UndoStack } from './commands/undo';
+import { taskTagId } from './ids';
 import { completeTaskTx } from './tasks';
 import { createTestCore, readTask, storedRows, writtenElsewhere, updateTaskTx } from './testing';
 import { Tx, inTx } from './tx';
@@ -136,6 +137,40 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
       expect.any(String),
     ]);
     expect((await readTask(t, later)).parent_id).toBe(parent);
+  });
+
+  it('[CMD-15] a created task tagged since is kept, with the tag: an undo never takes back what was added to it since', async () => {
+    const t = createTestCore();
+    const made = new Tx(t.ctx);
+    const id = t.storage.idFromString('undo call');
+    made.upsertKnown(
+      'task',
+      id,
+      { title: 'Call', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 },
+      undefined,
+    );
+    const set = await made.commit([]);
+    await writtenElsewhere(t, 'task_tag', taskTagId(t.ctx, id, 'calls'), { task_id: id, tag: 'calls' }); // tagged since
+    expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([id]);
+    expect((await readTask(t, id)).tags).toEqual(['calls']);
+  });
+
+  it('[CMD-15] the rows made with a created task stay with it when it is kept', async () => {
+    const t = createTestCore();
+    const made = new Tx(t.ctx);
+    const id = t.storage.idFromString('undo pay');
+    const tag = taskTagId(t.ctx, id, 'bills');
+    made.upsertKnown(
+      'task',
+      id,
+      { title: 'Pay', status: 'open', parent_id: null, order_key: 'a0', isDeleted: 0 },
+      undefined,
+    );
+    made.upsertKnown('task_tag', tag, { task_id: id, tag: 'bills', isDeleted: 0 }, undefined);
+    const set = await made.commit([]);
+    await writtenElsewhere(t, 'task', id, { title: 'Pay rent' }); // the task changed since
+    expect((await revert(t.ctx, set)).kept.map((r) => r.id).sort()).toEqual([id, tag].sort());
+    expect((await readTask(t, id)).tags).toEqual(['bills']);
   });
 
   it('[DATA-09] every task row put back is signed by the device that undoes, and redo too', async () => {

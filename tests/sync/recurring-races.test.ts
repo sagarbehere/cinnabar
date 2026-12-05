@@ -105,17 +105,17 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     });
   });
 
-  it('[DATA-59] [SYNC-06] one completes, the other changes the rule, the first undoes: the task stays advanced, and no copy', async () => {
+  it('[DATA-59] [DATA-60] [SYNC-06] one completes, the other changes the rule, the first undoes: the completion stays whole, advanced with its copy', async () => {
     sync = await twoReplicas();
     const id = await daily(sync);
     const undo = await completedOnStack(sync.mac, id);
     await sync.settled();
     await setRule(sync.phone, id, 'every Mon'); // read on Monday the 28th: no date moves
     await sync.settled();
-    await undo.undo(sync.mac.ctx); // the rule and count are compared as one group, so the series row is kept
+    await undo.undo(sync.mac.ctx); // the rule and count are compared as one group, so the series row is kept, and its copy with it
     await sync.settled();
     expect(await seriesOnBoth(id)).toMatchObject({ do_date: '2026-09-28', repeat_done: 1 }); // the count the phone read, kept by a rule with no COUNT ([DATA-53])
-    for (const t of [sync.mac, sync.phone]) expect(await copiesOn(t, id)).toEqual([]);
+    for (const t of [sync.mac, sync.phone]) expect(await copyIds(t, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
   it('[DATA-59] [SYNC-06] one completes while the other deletes the task: deleted, and one copy', async () => {
@@ -150,7 +150,7 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
     expect((await rowOn(sync.phone, copyOf(id, '2026-09-28')))![BOOKKEEPING]).toBe(sync.mac.ctx.device);
   });
 
-  it('[DATA-59] [SYNC-06] one undoes after the other’s identical advance synced: the task goes back one occurrence, the other’s copy stays', async () => {
+  it('[DATA-59] [DATA-60] [SYNC-06] one undoes after the other’s identical advance synced: the other completed it too, so the completion stays whole', async () => {
     sync = await twoReplicas();
     const id = await daily(sync);
     let undo!: Awaited<ReturnType<typeof completedOnStack>>;
@@ -158,14 +158,10 @@ describe('a recurring task on two devices, the later write winning (ADR 200 deci
       undo = await completedOnStack(sync.mac, id);
       await complete(sync.phone, id); // the same dates and count, its copy's completed_at its own
     });
-    await undo.undo(sync.mac.ctx);
+    await undo.undo(sync.mac.ctx); // the copy holds the phone's completion time, so it changed since: all of the completion is kept
     await sync.settled();
-    expect(await seriesOnBoth(id)).toMatchObject({ do_date: FIXTURE_TODAY, repeat_done: 0 });
-    expect(await copyIds(sync.mac, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
-    await complete(sync.mac, id);
-    await sync.settled();
-    expect(await copyIds(sync.phone, id)).toEqual([copyOf(id, FIXTURE_TODAY)]); // rewritten
-    expect((await rowOn(sync.phone, copyOf(id, FIXTURE_TODAY)))![BOOKKEEPING]).toBe(sync.mac.ctx.device);
+    expect(await seriesOnBoth(id)).toMatchObject({ repeat_done: 1 });
+    for (const t of [sync.mac, sync.phone]) expect(await copyIds(t, id)).toEqual([copyOf(id, FIXTURE_TODAY)]);
   });
 
   it('[DATA-59] [SYNC-06] B-131: the other completes the occurrence before the undo of it arrives: the undo wins, the task back and no copy', async () => {
