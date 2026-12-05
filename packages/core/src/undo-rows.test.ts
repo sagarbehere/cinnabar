@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { UndoStack } from './commands/undo';
 import { taskTagId } from './ids';
 import { completeTaskTx } from './tasks';
-import { createTestCore, readTask, storedRows, writtenElsewhere, updateTaskTx } from './testing';
+import { createTestCore, doneCopyStored, readTask, storedRows, writtenElsewhere, updateTaskTx } from './testing';
 import { Tx, inTx } from './tx';
 import { keptSummary, reapply, revert } from './undo-rows';
 
@@ -192,6 +193,26 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const set = await made.commit([]);
     await writtenElsewhere(t, 'task', copy, { title: 'Watered' }); // one of its history changed since
     expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([copy]);
+  });
+
+  it('[DATA-60] [CMD-15] a step that writes a series’ rule with its count (a repeat set, an import over it) moved nothing forward: a copy it rewrote is judged alone', async () => {
+    const t = createTestCore();
+    const series = t.storage.idFromString('undo rule series');
+    await writtenElsewhere(t, 'task', series, {
+      title: 'Water',
+      status: 'open',
+      parent_id: null,
+      order_key: 'a0',
+      repeat_done: 1,
+    });
+    const copy = await doneCopyStored(t, series, FIXTURE_TODAY);
+    const set = await inTx(t.ctx, async (tx) => {
+      await tx.update('task', series, { recurrence: '{"rule":"FREQ=WEEKLY"}', repeat_done: 0 });
+      await tx.update('task', copy, { title: 'Watered' });
+    });
+    await writtenElsewhere(t, 'task', copy, { title: 'Watered, twice' }); // the copy changed since
+    expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([copy]);
+    expect((await readTask(t, series)).repeat_done).toBe(1); // the rule's step put back
   });
 
   it('[DATA-09] every task row put back is signed by the device that undoes, and redo too', async () => {

@@ -108,7 +108,7 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
 export function taskOf(r: RowChange): string | null {
   if (r.table === 'task') return r.id;
   if (!(TASK_ROW_TABLES as readonly string[]).includes(r.table)) return null;
-  const id = r.after.task_id ?? r.original.task_id;
+  const id = leftAs(r, 'task_id');
   return typeof id === 'string' ? id : null;
 }
 
