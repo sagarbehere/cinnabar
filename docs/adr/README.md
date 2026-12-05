@@ -251,6 +251,7 @@
 | [247](247-a-free-public-relay.md) | One relay for everyone: a free public relay on the second VPS, until paid sync | proposed |
 | [248](248-counts-without-someday.md) | Counts without Someday: the heading shows both numbers, each view's badge chooses | accepted |
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
+| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | proposed |
 
 ## Rules
 
