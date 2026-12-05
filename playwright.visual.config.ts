@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { VISUAL_DIR } from './scripts/lib/paths';
 import { DEFAULT_PORTS } from './tests/e2e/support/server';
 import { PHONE_PROJECT } from './tests/visual/phone';
+import { hangBoundMs } from './scripts/lib/load-limits';
 
 // Visual regression: screenshots of every Histoire story variant (each shows light and dark)
 // ([UI-28]). Baselines are per platform; updating them needs a `visual-change:` commit line.
@@ -17,7 +18,10 @@ export default defineConfig({
   // full run runs the two side by side and reads the end-to-end step's WebKit traces from `test-results/` (ADR 078).
   outputDir: 'test-results-visual',
   snapshotPathTemplate: '{testDir}/__snapshots__/{arg}-{platform}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
+  // Playwright's own defaults (30 s, 5 s), stretched as the end-to-end tests' are (ADR 217): a screenshot that waits for two
+  // alike only times out on a hang, and a loaded full run once took a story past the bare 5 s
+  timeout: hangBoundMs(30_000),
+  expect: { timeout: hangBoundMs(5_000), toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled' } },
   // ADR 048 (Q35): one retry that classifies a failure, never one that turns a run green.
   retries: 1,
   failOnFlakyTests: true,

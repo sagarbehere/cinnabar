@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { REPO_ROOT } from './paths';
 import {
   busyLoad,
   fullRunTimeoutFactor,
@@ -49,5 +51,30 @@ describe('ADR 217: the load limits, tunable by environment', () => {
     expect(() => timeoutFactor({ TIMEOUT_FACTOR: 'five' })).toThrow('TIMEOUT_FACTOR=five');
     expect(() => busyLoad({ LOAD_BUSY_FRACTION: '0' }, 14)).toThrow('LOAD_BUSY_FRACTION=0');
     expect(() => quietWaitMs({ LOAD_QUIET_WAIT_MIN: '-1' })).toThrow('LOAD_QUIET_WAIT_MIN=-1');
+  });
+});
+
+// Every Playwright config stretches Playwright's own timeouts (a test's 30 s, an expectation's 5 s) by the full run's
+// factor, as a timeout there only catches a hang. The configs are the repo root's `playwright*.config.ts`, listed, not
+// named, so a new one is held to it too.
+const PLAYWRIGHT_CONFIGS = readdirSync(REPO_ROOT).filter((f) => /^playwright(\.[a-z]+)?\.config\.ts$/.test(f));
+
+describe('ADR 217: Playwright configs under the full run', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('finds the configs', () => {
+    expect(PLAYWRIGHT_CONFIGS).toEqual(expect.arrayContaining(['playwright.config.ts', 'playwright.visual.config.ts']));
+  });
+
+  it.each(PLAYWRIGHT_CONFIGS)('%s stretches the test and expectation timeouts by TIMEOUT_FACTOR', async (file) => {
+    vi.stubEnv('TIMEOUT_FACTOR', '5');
+    vi.stubEnv(SLOW_ENV, ''); // a slow machine's factor (the VPS) left out: empty reads as unset
+    const config = (
+      (await import(`${REPO_ROOT}/${file}`)) as { default: { timeout?: number; expect?: { timeout?: number } } }
+    ).default;
+    expect([config.timeout, config.expect?.timeout]).toEqual([150_000, 25_000]);
   });
 });
