@@ -13,6 +13,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Typing in the quick filter no longer moves the list. What the bar says about your text ("Titles containing …", or why it isn't a filter yet) now has a line of its own under the bar, kept while the bar is open; on the iPhone the bar's buttons sit on one line under the field.
 - Pressing Enter in the command palette right after closing an earlier one with Esc, while the app was busy, sometimes did nothing. It now chooses the item you typed for, and never one you didn't see.
 - A view's filter, in the pill beside its title, is no longer cut short at a fixed width: it shows whole wherever the heading has room, and is the first thing shortened when it doesn't.
+- Undo no longer takes back what was added since. Undoing a new task you had since tagged or filled in on another device removed it with your additions; now it stays, and the undo says so. Undoing the completion of a repeating task after it had moved on elsewhere left the next occurrence but removed this one's entry from the Logbook; now the completion is undone whole, or kept whole when it changed since.
 
 ## [0.10.1] - 2026-12-03
 

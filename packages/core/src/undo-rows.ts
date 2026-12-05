@@ -105,7 +105,7 @@ function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
 }
 
 /** The task a row belongs to: a task row its own, a tag, value or option row its task's; null for any other table. */
-function taskOf(r: RowChange): string | null {
+export function taskOf(r: RowChange): string | null {
   if (r.table === 'task') return r.id;
   if (!(TASK_ROW_TABLES as readonly string[]).includes(r.table)) return null;
   const id = r.after.task_id ?? r.original.task_id;
@@ -129,20 +129,45 @@ async function addedToSince(ctx: CoreContext, set: ChangeSet, tasks: readonly st
   return out;
 }
 
-/**
- * [DATA-60] The tasks of the step's completions that moved a series forward: each series, its subtasks reset with it,
- * and every copy written ([DATA-57]). Undone as one or kept as one, so a series never keeps a move forward whose copy
- * an undo removed, nor loses a move whose copy stays.
- */
-function completionUnit(set: ChangeSet): Set<string> {
-  const unit = new Set<string>();
-  if (!set.completions.some((c) => c.outcome === 'advanced' || c.outcome === 'copied')) return unit;
-  for (const c of set.completions) {
-    unit.add(c.id);
-    if (c.outcome === 'advanced') unit.add(c.copy);
+/** The task rows' parents as the step found them (as it left them, for a row it made). */
+function parentsOf(set: ChangeSet): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  for (const r of set.rows) {
+    if (r.table !== 'task') continue;
+    const parent = r.created ? r.after.parent_id : r.original.parent_id;
+    out.set(r.id, typeof parent === 'string' ? parent : null);
   }
-  for (const r of set.rows) if (r.created && r.table === 'task' && r.after.repeat_of) unit.add(r.id);
-  return unit;
+  return out;
+}
+
+/** Whether `id` is below `root` through the step's own task rows. */
+function isBelow(parents: ReadonlyMap<string, string | null>, id: string, root: string): boolean {
+  for (let at = parents.get(id) ?? null, steps = 0; at !== null && steps <= parents.size; steps++) {
+    if (at === root) return true;
+    at = parents.get(at) ?? null;
+  }
+  return false;
+}
+
+/**
+ * [DATA-60] Each series the step moved forward, with the tasks undone or kept with it: the series, every done copy the
+ * step wrote of it (made or rewritten: `repeat_of`, [DATA-57]), the subtask each copy was made from (`copy_of`), and
+ * every task of the step below the series (its subtasks reset with it, done ones included). Read from the rows the step
+ * wrote, so a redo's step, which records no completions, is judged the same.
+ */
+function completionUnits(set: ChangeSet): Set<string>[] {
+  const units = new Map<string, Set<string>>();
+  for (const r of set.rows) {
+    const series = r.table === 'task' ? r.after.repeat_of : null;
+    if (typeof series !== 'string') continue;
+    const unit = units.get(series) ?? new Set([series]);
+    units.set(series, unit);
+    unit.add(r.id);
+    if (typeof r.after.copy_of === 'string') unit.add(r.after.copy_of);
+  }
+  const parents = parentsOf(set);
+  for (const [series, unit] of units) for (const id of parents.keys()) if (isBelow(parents, id, series)) unit.add(id);
+  return [...units.values()];
 }
 
 /**
@@ -165,9 +190,10 @@ async function rowsKept(ctx: CoreContext, set: ChangeSet, fits: (r: RowChange) =
     ...changed,
     ...set.rows.filter((r) => keptTask(taskOf(r)) && (r.created || r.table === 'task')),
   ]);
-  const unit = completionUnit(set);
-  if ([...kept].some((r) => unit.has(taskOf(r) ?? '')))
-    for (const r of set.rows) if (unit.has(taskOf(r) ?? '')) kept.add(r);
+  for (const unit of completionUnits(set)) {
+    const inUnit = (r: RowChange) => unit.has(taskOf(r) ?? '');
+    if ([...kept].some(inUnit)) for (const r of set.rows) if (inUnit(r)) kept.add(r);
+  }
   return kept;
 }
 
@@ -185,16 +211,17 @@ export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutc
   const ops: MutationOp[] = [];
   for (const r of [...set.rows].reverse()) {
     if (keep.has(r)) {
-      kept.unshift(r);
+      kept.push(r);
       continue;
     }
     const values = undoValues(ctx, r, at);
     ops.push({ type: 'update', table: r.table, id: r.id, values });
-    undone.unshift({ change: r, wrote: values });
-    applied.unshift(r);
+    undone.push({ change: r, wrote: values });
+    applied.push(r);
   }
   if (ops.length) await ctx.storage.mutate(ops);
-  return { applied: only(set, applied), undone, kept };
+  // newest first above (each row's undo before the rows it was written after); in the step's own order below
+  return { applied: only(set, applied.reverse()), undone: undone.reverse(), kept: kept.reverse() };
 }
 
 /**
@@ -228,7 +255,7 @@ export function keptSummary(kept: readonly RowChange[]): { tasks: number; other:
   const tasks = new Set<string>();
   let other = false;
   for (const r of kept) {
-    const task = r.table === 'task' ? r.id : ((r.after.task_id ?? r.original.task_id) as string | undefined);
+    const task = taskOf(r);
     if (task) tasks.add(task);
     else other = true;
   }

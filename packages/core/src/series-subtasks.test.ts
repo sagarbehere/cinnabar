@@ -203,6 +203,40 @@ describe('a series’ subtasks when it moves forward', () => {
     for (const id of [copy(s), copy(s, done)]) expect(lifecycleOf((await stored(id))!)).toBe('gone');
   });
 
+  it('[DATA-60] [CMD-15] a series kept whole keeps its subtasks as the completion left them, a subtask done before it included', async () => {
+    const s = await series('Weekly review');
+    const done = await sub('Inbox zero', s);
+    await complete([done]); // done before the series' completion: reset with it, with no completion of its own
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete([s]) });
+    const reset = (await stored(done))!;
+    await writtenElsewhere(t, 'task', s, { do_date: '2026-10-09' }); // the series moved on elsewhere
+    await undo.undo(t.ctx);
+    expect(await stored(done)).toMatchObject({ status: reset.status, completed_at: reset.completed_at });
+    for (const id of [copy(s), copy(s, done)]) expect(lifecycleOf((await stored(id))!)).toBe('live');
+  });
+
+  it('[DATA-60] [CMD-17] a redo’s completion is undone whole or not at all too', async () => {
+    const s = await series('Weekly review');
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete([s]) });
+    await undo.undo(t.ctx);
+    await undo.redo(t.ctx);
+    await writtenElsewhere(t, 'task', s, { do_date: '2026-10-09' });
+    await undo.undo(t.ctx);
+    expect(lifecycleOf((await stored(copy(s)))!)).toBe('live');
+  });
+
+  it('[DATA-60] [CMD-15] each series is its own unit: one changed elsewhere keeps only its own completion', async () => {
+    const [a, b] = [await series('Weekly review'), await series('Water plants')];
+    const undo = new UndoStack();
+    undo.push({ label: 'Complete', set: await complete([a, b]) });
+    await writtenElsewhere(t, 'task', a, { do_date: '2026-10-09' });
+    await undo.undo(t.ctx);
+    expect([lifecycleOf((await stored(copy(a)))!), lifecycleOf((await stored(copy(b)))!)]).toEqual(['live', 'gone']);
+    expect((await stored(b))!.do_date).toBe(FIXTURE_TODAY);
+  });
+
   it('[DATA-56] D133: a subtask’s copy under a series’ copy in the Trash is left alone with it', async () => {
     const s = await series('Weekly review');
     const done = await sub('Inbox zero', s);

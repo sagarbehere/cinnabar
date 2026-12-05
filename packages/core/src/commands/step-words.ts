@@ -8,6 +8,7 @@ import { BOOKKEEPING, type ChangeSet, type RowChange, type Tx } from '../tx';
 import { parsedJson } from '../json';
 import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
+import { taskOf } from '../undo-rows';
 import { dateValueGroup } from '../date-group';
 import { queryTasks } from '../query';
 import { dropChangesText } from './change-words';
@@ -101,8 +102,8 @@ function changesByTask(set: ChangeSet, ids: ReadonlySet<string>, words: ToastWor
     return out.get(id) as TaskChanges;
   };
   for (const r of set.rows) {
-    const task = r.table === 'task' ? r.id : String(column(r, 'task_id'));
-    if (!ids.has(task)) continue;
+    const task = taskOf(r);
+    if (task === null || !ids.has(task)) continue;
     if (r.table === 'task') taskRow(r, of(task));
     else {
       const c = VALUE_TABLES.has(r.table) ? valueRow(r, words) : 'unnamed';
