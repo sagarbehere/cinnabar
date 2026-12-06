@@ -1,3 +1,4 @@
+import type { LocalTableName } from '../../packages/storage/src/adapter';
 import { LOCAL_SCHEMA } from '../../packages/storage/src/schema';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readTask, storedLocally, storedRows } from '../../packages/core/src/testing';
@@ -13,7 +14,7 @@ describe('local tables under sync', () => {
   it('[DATA-13] a local row never reaches the other replica; a synced row written after it does', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const tables = Object.keys(LOCAL_SCHEMA).filter((n): n is '_agent_step' | '_agent_done' => n !== '_ui'); // every agent table
+    const tables = Object.keys(LOCAL_SCHEMA).filter((n): n is Exclude<LocalTableName, '_ui'> => n !== '_ui'); // every agent table
     const ids = new Map(tables.map((table) => [table, mac.storage.createId()]));
     for (const [table, id] of ids) await storedLocally(mac, table, id, { token: 't', at: '2026-12-06T10:00:00.000Z' });
     const task = await mac.task({ title: 'Synced' });

@@ -15,3 +15,5 @@ scripts/arch/baseline.json
 scripts/arch/raises.json
 # Tailwind's reset, kept as shipped (stylelint.config.js says why): its own spelling, not the formatter's.
 packages/ui/src/styles/reset.css
+# Agents' worktrees (.claude/worktrees/): other checkouts of this repo, formatted by their own runs.
+.claude/

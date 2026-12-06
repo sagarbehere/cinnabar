@@ -1,5 +1,6 @@
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { LOCAL_SCHEMA } from '@cinnabar/storage';
+import type { LocalTableName } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
@@ -52,7 +53,7 @@ const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo'
 const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
 
 /** The agent's local tables, from the catalogue: every one stays out of an export. */
-const AGENT_TABLES = Object.keys(LOCAL_SCHEMA).filter((n): n is '_agent_step' | '_agent_done' => n !== '_ui');
+const AGENT_TABLES = Object.keys(LOCAL_SCHEMA).filter((n): n is Exclude<LocalTableName, '_ui'> => n !== '_ui');
 describe('export and import', () => {
   async function populated() {
     const t = createTestCore();

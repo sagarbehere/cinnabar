@@ -112,7 +112,7 @@ describe('[AGENT-30] the rolling hour', () => {
     expect(await ceilingUsed(t.ctx, 'tok')).toBe(65);
   });
 
-  it('[AGENT-30] rows older than a day, or whose time or count can’t be read, are pruned or count for nothing', async () => {
+  it('[AGENT-30] rows older than a day or more than a day ahead, or whose time or count can’t be read, are pruned or count for nothing', async () => {
     const clock = movableClock('2026-09-26T08:00:00.000Z');
     const t = coreOn(createTestCore().storage, {}, clock);
     const old = doneRow(t.ctx, 'tok', 5);
@@ -126,9 +126,11 @@ describe('[AGENT-30] the rolling hour', () => {
     });
     const bad = row({ at: 'yesterday', tasks: 3 }); // as another version or a damaged row might hold it
     const odd = row({ at: clock.now(), tasks: 'many' });
-    await done(t, old, fresh, bad, odd);
-    expect(await ceilingUsed(t.ctx, 'tok')).toBe(7);
-    expect((await staleDoneRows(t.ctx)).map((m) => m.id).sort()).toEqual([old.id, bad.id].sort());
+    const ahead = row({ at: '2026-09-28T09:00:01.000Z', tasks: 11 }); // a day and a second ahead: a clock that was wrong
+    const soon = row({ at: '2026-09-28T09:00:00.000Z', tasks: 13 }); // a day ahead: still counted
+    await done(t, old, fresh, bad, odd, ahead, soon);
+    expect(await ceilingUsed(t.ctx, 'tok')).toBe(20);
+    expect((await staleDoneRows(t.ctx)).map((m) => m.id).sort()).toEqual([old.id, bad.id, ahead.id].sort());
   });
 
   it('[AGENT-30] a step past the ceiling is refused with what it would change and what is left; allowed once, it passes', () => {

@@ -64,9 +64,20 @@ export async function stepTaskCount(
 const tasksOf = (v: SqlValue): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
 
 /**
+ * [AGENT-30] A `_agent_done` row's age at `now` (negative ahead of the clock), or null when it is past keeping: its time
+ * can't be read, it is older than a day, or it is more than a day ahead of the clock (written while the clock was far
+ * ahead, then set right: kept, it would hold the ceiling for as long as the clock had been wrong).
+ */
+function keptAge(at: SqlValue, now: string): number | null {
+  if (!isInstant(at)) return null;
+  const age = msBetween(at, now);
+  return Math.abs(age) > DAY_MS ? null : age;
+}
+
+/**
  * [AGENT-30] The tasks a token's steps changed in the rolling hour before `ctx.clock.now()`: its `_agent_done` rows dated
- * after then, a row dated ahead of the clock too (a clock set back doesn't free the ceiling). A row whose time can't be
- * read counts for nothing and is pruned (`staleDoneRows`).
+ * after then, a row dated ahead of the clock too, up to a day (a clock set back doesn't free the ceiling). A stale row
+ * (`keptAge`) counts for nothing and is pruned (`staleDoneRows`).
  */
 export async function ceilingUsed(ctx: CoreContext, token: string): Promise<number> {
   const now = ctx.clock.now();
@@ -74,7 +85,10 @@ export async function ceilingUsed(ctx: CoreContext, token: string): Promise<numb
     sql: `SELECT at, tasks FROM _agent_done WHERE token = ?`,
     params: [token],
   });
-  return rows.reduce((n, r) => n + (isInstant(r.at) && msBetween(r.at, now) < HOUR_MS ? tasksOf(r.tasks) : 0), 0); // ahead of the clock: negative, counted
+  return rows.reduce((n, r) => {
+    const age = keptAge(r.at, now);
+    return n + (age !== null && age < HOUR_MS ? tasksOf(r.tasks) : 0); // ahead of the clock: negative, counted
+  }, 0);
 }
 
 /** [AGENT-30] A committed step's row: the tasks it counted toward `token`'s ceiling, now (its answer joins it in 4h-2). */
@@ -85,7 +99,7 @@ export const doneRow = (ctx: CoreContext, token: string, tasks: number): LocalMu
   values: { token, at: ctx.clock.now(), tasks },
 });
 
-/** [AGENT-30] Every token's `_agent_done` rows older than a day, or whose time can't be read: deleted with the next step. */
+/** [AGENT-30] Every token's `_agent_done` rows past keeping (`keptAge`): deleted with the next step. */
 export async function staleDoneRows(ctx: CoreContext): Promise<LocalMutation[]> {
   const now = ctx.clock.now();
   const rows = await ctx.storage.query<{ id: string; at: SqlValue }>({
@@ -93,7 +107,7 @@ export async function staleDoneRows(ctx: CoreContext): Promise<LocalMutation[]> 
     params: [],
   });
   return rows
-    .filter((r) => !isInstant(r.at) || msBetween(r.at, now) > DAY_MS)
+    .filter((r) => keptAge(r.at, now) === null)
     .map((r) => ({ type: 'delete', table: '_agent_done', id: r.id }));
 }
 
