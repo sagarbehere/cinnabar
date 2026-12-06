@@ -755,6 +755,7 @@ describe('task commands', () => {
       'settings.notifyOff',
       'settings.notifyOn',
       'settings.notifySettings',
+      'settings.setHomeTimeZone',
       'settings.setTheme',
       'settings.smallerText',
       'settings.textSize',

@@ -37,7 +37,16 @@ import { inheritedUnderOf } from './inherited-under';
 import { parsedJson, unreadableText } from './json';
 import { lifecycleOf, notDeleted, taskIs } from './lifecycle';
 import { compareOrder } from './ordering';
-import { inheritedFields, morningTime, readPBinding, timeFormat, weekStart, workdays, type PBinding } from './settings';
+import {
+  homeTimeZone,
+  inheritedFields,
+  morningTime,
+  readPBinding,
+  timeFormat,
+  weekStart,
+  workdays,
+  type PBinding,
+} from './settings';
 import type { Weekdays } from './repeat-rule';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, inTreeOrder, walkDown } from './tree';
@@ -144,6 +153,8 @@ export interface Schema {
   timeFormat: TimeFormat;
   /** [UI-106] The morning summary's time (`morning_time`, `HH:MM`). */
   morningTime: string;
+  /** [DATA-42] The home time zone (`home_time_zone`), null when never set or not usable here. */
+  homeTimeZone: string | null;
   /** [DATA-62] The Workdays, Monday first: what a repeat's `workday` means. */
   workdays: Weekdays;
   filter: SchemaContext;
@@ -233,6 +244,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     pBinding: await readPBinding(ctx),
     timeFormat: await timeFormat(ctx),
     morningTime: await morningTime(ctx),
+    homeTimeZone: await homeTimeZone(ctx),
     workdays: await workdays(ctx),
     filter,
     compile,

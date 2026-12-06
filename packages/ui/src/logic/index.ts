@@ -25,6 +25,7 @@ export {
   viewSummary,
   type PaneDate,
 } from './format';
+export { homeZoneChoices } from './time-zones';
 export { VIEW_ICON_PICKER, VIEW_ICONS, viewIcon, viewIconItems, type IconName, type ViewTone } from './icons';
 export {
   DANGER_OF,

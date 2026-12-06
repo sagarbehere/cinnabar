@@ -36,6 +36,7 @@ import {
   groupOption,
   groupingOfOption,
   groupOptions,
+  homeZoneChoices,
   tagPickerItems,
   THEME_CHOICES,
   typedValueItems,
@@ -67,6 +68,7 @@ export interface PickOf {
   tags: Kinds<'tag' | 'add-tags'>;
   'show-tag': Kinds<'tag'>;
   theme: Kinds<'theme'>;
+  'home-zone': Kinds<'zone'>;
   'group-by': Kinds<'grouping'>;
   'view-icon': Kinds<'icon'>;
   property: Kinds<'property'>;
@@ -345,11 +347,11 @@ export function pickerProps(d: PickerDeps) {
   }
 }
 
-const LIST_PICKERS = ['show-tag', 'theme', 'property', 'group-by', 'view-icon'] as const;
+const LIST_PICKERS = ['show-tag', 'theme', 'home-zone', 'property', 'group-by', 'view-icon'] as const;
 const isListPicker = (kind: PickerKind): kind is (typeof LIST_PICKERS)[number] =>
   (LIST_PICKERS as readonly PickerKind[]).includes(kind);
 
-/** The pickers of a fixed list: a tag's tasks ([CMD-35]), the theme ([CMD-49]), a property, the view's grouping (ADR 212's amendment, point 11). */
+/** The pickers of a fixed list: a tag's tasks ([CMD-35]), the theme ([CMD-49]), the home time zone ([DATA-42]), a property, the view's grouping (ADR 212's amendment, point 11). */
 function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenPicker, s: Schema) {
   switch (kind) {
     case 'property':
@@ -381,11 +383,27 @@ function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenP
           checked: c.value === d.themePreference(),
         })),
       };
+    case 'home-zone':
+      return homeZonePicker(d, s);
     case 'group-by':
       return groupByPicker(p, s);
     case 'view-icon':
       return viewIconPicker(p);
   }
+}
+
+/** [DATA-42] *Set home time zone…*: this device's zone first, the platform's zones after it, the current one ticked. */
+function homeZonePicker(d: PickerDeps, s: Schema) {
+  const zones = Intl.supportedValuesOf('timeZone');
+  return {
+    title: 'Home time zone',
+    placeholder: 'Time zone',
+    items: homeZoneChoices(d.core.clock.timeZone, s.homeTimeZone, zones).map((c): PickerItem<PickOf['home-zone']> => ({
+      pick: { kind: 'zone', zone: c.zone },
+      label: c.label,
+      checked: c.zone === s.homeTimeZone,
+    })),
+  };
 }
 
 /**

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { loadSchema, queryTasks } from './query';
 import {
   chipKey,
+  HOME_TIME_ZONE_SETTING,
+  homeTimeZone,
   OWN_SETTING_KEYS,
   DEFAULT_INHERITED,
   inheritedFields,
@@ -24,6 +26,7 @@ import {
 } from './settings';
 import {
   setBuiltinChip,
+  setHomeTimeZone,
   setInherited,
   setMorningTime,
   setPProperty,
@@ -35,6 +38,7 @@ import { WEEKDAYS } from './repeat-rule';
 import { renamePropertyKey, deleteProperty } from './operations/properties';
 import { propertyForP } from './property-for-p';
 import { inTx } from './tx';
+import { seedNewAccount } from './views';
 import { settingId } from './ids';
 import { addMockProperties, createTestCore, storedRows, writtenElsewhere, type TestCore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
@@ -115,6 +119,36 @@ describe('settings', () => {
     await expect(inTx(t.ctx, (tx) => setMorningTime(tx, t.ctx, { time: '7:30am' }))).rejects.toThrow(
       'The morning summary’s time is a time of day, HH:MM.',
     );
+  });
+
+  it('[DATA-42] the home time zone is a synced setting, unset until chosen; the schema reads it, and only a zone this device knows is written', async () => {
+    const t = createTestCore();
+    expect((await t.schema()).homeTimeZone).toBeNull();
+    await inTx(t.ctx, (tx) => setHomeTimeZone(tx, t.ctx, { zone: 'Asia/Kolkata' }));
+    expect((await t.schema()).homeTimeZone).toBe('Asia/Kolkata');
+    expect((await storedRows(t, 'setting')).map((r) => [r.id, r.value])).toEqual([
+      [settingId(t.ctx, 'home_time_zone'), '"Asia/Kolkata"'],
+    ]);
+    for (const zone of ['Mars/Base', '+05:30', 'utc', 'asia/kolkata', ''])
+      await expect(
+        inTx(t.ctx, (tx) => setHomeTimeZone(tx, t.ctx, { zone })),
+        zone,
+      ).rejects.toThrow('The home time zone is a time zone this device knows, such as Asia/Kolkata.');
+    expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
+  });
+
+  it('[DATA-42] a new account starts with this device’s zone; one the setting’s check refuses is left unset, and said', async () => {
+    const t = createTestCore();
+    const kolkata = { ...t.ctx, clock: { ...t.ctx.clock, timeZone: 'Asia/Kolkata' } };
+    await seedNewAccount(kolkata);
+    expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
+
+    const other = createTestCore();
+    other.warnings.length = 0;
+    await seedNewAccount({ ...other.ctx, clock: { ...other.ctx.clock, timeZone: 'Etc/Unknown' } });
+    expect(await homeTimeZone(other.ctx)).toBeNull();
+    expect(await storedRows(other, 'setting')).toEqual([]);
+    expect(other.warnings.join()).toMatch(/home_time_zone: this device's zone “Etc\/Unknown” isn't kept/);
   });
 
   it('[DATA-27] week start is a synced setting that filters use; its row id comes from the key', async () => {
@@ -271,6 +305,17 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
       await stored(t, TIME_FORMAT_SETTING, value);
       expect(await timeFormat(t.ctx), value).toBe('24h');
       expect(t.warnings.join(), value).toMatch(/time_format/);
+      expect((await storedRows(t, 'setting'))[0]?.value, value).toBe(value);
+    }
+  });
+
+  it('[DATA-42] a home time zone this device doesn’t know reads as unset, and the row is left', async () => {
+    for (const value of ['"Mars/Base"', '"+05:30"', '5', '{nope']) {
+      const t = createTestCore();
+      t.warnings.length = 0;
+      await stored(t, HOME_TIME_ZONE_SETTING, value);
+      expect(await homeTimeZone(t.ctx), value).toBeNull();
+      expect(t.warnings.join(), value).toMatch(/home_time_zone/);
       expect((await storedRows(t, 'setting'))[0]?.value, value).toBe(value);
     }
   });

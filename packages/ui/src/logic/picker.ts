@@ -21,6 +21,7 @@ export type PickValue =
   | { kind: 'tag'; tag: string } // [CMD-25] toggles one tag
   | { kind: 'add-tags'; tags: readonly string[] } // [CMD-34] several typed at once
   | { kind: 'theme'; theme: ThemePreference } // [CMD-49]
+  | { kind: 'zone'; zone: string } // [DATA-42] the home time zone
   | { kind: 'grouping'; group_by: GroupBy } // [UI-04] ADR 212's amendment, point 11: *Group this view by*
   | { kind: 'property'; id: PropId }
   | { kind: 'icon'; icon: IconName } // [VIEW-01] ADR 228: a view's icon

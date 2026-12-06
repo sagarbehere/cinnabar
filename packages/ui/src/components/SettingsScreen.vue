@@ -22,6 +22,7 @@ import { bindKeys, useFieldKeys, useKeymap } from '../logic/keymap';
 import { useStackFocus } from '../logic/stack-focus';
 import { THEME_CHOICES, type ThemePreference } from '../logic/theme';
 import { textSizeText } from '../logic/text-size';
+import { zoneName } from '../logic/time-zones';
 import { SETTINGS_PART, type SettingsPart } from '../logic/settings-part';
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
@@ -55,6 +56,8 @@ const props = defineProps<{
   timeFormat: TimeFormat;
   /** [UI-106] The morning summary's time, `HH:MM`, on every device. */
   morningTime: string;
+  /** [DATA-42] The home time zone, on every device; null while none is set. */
+  homeTimeZone: string | null;
   /** [UI-106] This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser ([UI-107]). */
   notify: {
     state: NotifyState;
@@ -275,6 +278,17 @@ function onTheme(e: Event) {
             <option v-for="f in TIME_FORMATS" :key="f" :value="f">{{ TIME_FORMAT_NAMES[f] }}</option>
           </select>
         </label>
+        <div class="row">
+          <span>Home time zone</span>
+          <span class="value">
+            <span>{{ homeTimeZone === null ? 'Not set' : zoneName(homeTimeZone) }}</span>
+            <!-- [DATA-42] ADR 128 decision 6: the zones' picker, this device's first, as the palette's command opens it -->
+            <CommandButton v-slot="{ label }" command="settings.setHomeTimeZone" class="button">{{
+              label
+            }}</CommandButton>
+          </span>
+        </div>
+        <p class="note">The zone an AI agent uses for “today”; each device keeps its own.</p>
         <label class="row">
           <span>Theme</span>
           <select class="form-control" :value="theme" aria-label="Theme" @change="onTheme">

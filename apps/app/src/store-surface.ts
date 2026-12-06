@@ -133,6 +133,7 @@ function deviceSurface(o: AppOptions, b: Started) {
     workdays: synced.workdays,
     timeFormat: synced.timeFormat,
     morningTime: synced.morningTime,
+    homeTimeZone: synced.homeTimeZone,
     notifyShown: computed(() =>
       o.notifier
         ? {

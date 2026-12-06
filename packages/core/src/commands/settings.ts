@@ -1,6 +1,7 @@
 // Settings' commands ([UI-22], [PROP-17], [PROP-23], [CMD-48], [CMD-49], [CMD-54], [UI-23]): opening it, the synced settings, this device's name, theme and text size, and Settings → Sync's.
 import {
   setBuiltinChip,
+  setHomeTimeZone,
   setInherited,
   setPProperty,
   setTimeFormat,
@@ -95,7 +96,7 @@ async function stepTextSize(ctx: Parameters<typeof device>[0], by: 1 | -1) {
   if (next !== null) await actions.setTextSize(next);
 }
 
-/** [UI-22] Settings → General's synced settings: the week start, the Workdays ([DATA-62], ADR 210), the time format ([UI-98]). */
+/** [UI-22] Settings → General's synced settings: the week start, the Workdays ([DATA-62], ADR 210), the time format ([UI-98]), the home time zone ([DATA-42]). */
 function addGeneralCommands(add: Add): void {
   add({
     id: 'settings.setWeekStart',
@@ -116,5 +117,16 @@ function addGeneralCommands(add: Add): void {
     title: 'Set time format',
     palette: false,
     run: (ctx, { format }) => undoable(ctx, 'Time format', (tx) => setTimeFormat(tx, ctx.core, { format })),
+  });
+  add({
+    id: 'settings.setHomeTimeZone',
+    title: 'Set home time zone…',
+    screen: 'stays', // as `stays()` sets, written here so the arguments' type reaches `run` (ADR 138)
+    // [DATA-42] ADR 128 decision 6: from the palette or Settings → General's button, the zones' picker; with a zone, the
+    // synced setting, one undo step.
+    run: async (ctx, args) =>
+      args === undefined
+        ? ui(ctx).openPicker('home-zone')
+        : undoable(ctx, 'Home time zone', (tx) => setHomeTimeZone(tx, ctx.core, { zone: args.zone })),
   });
 }

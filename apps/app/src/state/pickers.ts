@@ -82,7 +82,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
   /**
    * R-161: what a pick in each picker runs, typed by that picker's kinds (`PickOf`): a picker without its entry, or without
    * kinds of its own, doesn't compile. Every one but the palette runs the command its kind names (ADR 064, ADR 138); a
-   * sidebar group, Move to…, a tag's tasks and the theme close as they run it.
+   * sidebar group, Move to…, a tag's tasks, the theme and the home time zone close as they run it.
    */
   const byPicker: { [K in ListPicker]: (p: OpenPicker, pick: PickOf[K], schema: Schema) => unknown } = {
     palette: (p, pick) => {
@@ -121,6 +121,7 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
       ),
     'show-tag': (p, pick) => closing(() => d.run('tag.show', { tag: pick.tag }, p.target)), // [CMD-35]
     theme: (p, pick) => closing(() => d.run('settings.setTheme', { theme: pick.theme }, p.target)), // [CMD-49]
+    'home-zone': (p, pick) => closing(() => d.run('settings.setHomeTimeZone', { zone: pick.zone }, p.target)), // [DATA-42]
     'group-by': (p, pick) => closing(() => d.run('view.groupBy', { group_by: pick.group_by }, p.target)), // [UI-04] point 11
     'view-icon': (p, pick) => closing(() => d.run('view.setIcon', { icon: pick.icon }, p.target)), // [VIEW-01] ADR 228
     repeat: (p, pick) => pickRepeat(d, p.target, pick, custom), // [CMD-58]

@@ -59,7 +59,7 @@ function startJob(
 ) {
   return async () => {
     const began = o.startTimes.sinceLoad();
-    if (o.newAccount) await seedNewAccount(d.core); // ADR 083: seeds only a new account
+    if (o.newAccount) await seedNewAccount(d.core); // ADR 083: seeds only a new account (its views and its home time zone, [DATA-42])
     d.post(d.countViews, 'Count the views'); // ADR 181 decision 4: the page draws when this job ends, so the counts come next
     const { log } = d;
     if (log) d.post(() => logAccount(d.core, log), 'Count the account'); // [UI-113] ADR 243 decision 13: never awaited in the start

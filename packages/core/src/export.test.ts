@@ -157,7 +157,7 @@ describe('export and import', () => {
     const target = createTestCore({ clock: testClock(Date.UTC(2026, 8, 28, 9, 0, 0)) }); // imports after the export
     await seedNewAccount(target.ctx); // a new install's own views, replaced by the file's
     const result = await importData(target.ctx, file, 'empty');
-    expect(result.updated).toBe(views);
+    expect(result.updated).toBe(views + 1); // and the home time zone the new account started with, the file's ([DATA-42])
     expect(importToastText(result)).toBe(
       `Imported 2 tasks, ${views} views and ${FIXTURE_PROPERTIES.length} properties`,
     );

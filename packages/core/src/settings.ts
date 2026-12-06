@@ -11,7 +11,8 @@ import {
   type InheritableField,
   type PropId,
 } from '@cinnabar/filter';
-import { DEFAULT_TIME_FORMAT, TIME_FORMATS, type TimeFormat } from './clock';
+import type { MutationOp } from '@cinnabar/storage/adapter';
+import { DEFAULT_TIME_FORMAT, isKnownZone, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
@@ -26,6 +27,8 @@ export const TIME_FORMAT_SETTING = 'time_format';
 export const MORNING_TIME_SETTING = 'morning_time';
 /** [UI-106] The morning summary's time when never set. */
 export const DEFAULT_MORNING_TIME = '09:00';
+/** [DATA-42] The home time zone's setting key (ADR 128): the zone of anything with no device of its own, the agent's "today". */
+export const HOME_TIME_ZONE_SETTING = 'home_time_zone';
 /** [PROP-23] The synced setting naming the property `P` sets (ADR 108); its value is a property id, or `UNBOUND`. */
 export const P_PROPERTY_SETTING = 'p_property';
 
@@ -61,6 +64,10 @@ const SETTINGS = {
   [MORNING_TIME_SETTING]: {
     read: (v) => (isTimeOfDay(v) ? v : undefined),
     needs: 'The morning summary’s time is a time of day, HH:MM.',
+  } satisfies SettingCodec<string>,
+  [HOME_TIME_ZONE_SETTING]: {
+    read: (v) => (isKnownZone(v) ? v : undefined),
+    needs: 'The home time zone is a time zone this device knows, such as Asia/Kolkata.',
   } satisfies SettingCodec<string>,
 };
 type OwnKey = keyof typeof SETTINGS;
@@ -128,13 +135,36 @@ export async function readSetting<K extends SettingKey>(
   return usable(ctx, key, row?.value) as SettingValueOf<K> | undefined; // the key's own reader read it
 }
 
+/** A setting's row as written: its key, its value as JSON, live. The one shape both of its writers use. */
+const settingValues = <K extends SettingKey>(key: K, value: SettingValueOf<K>) => ({
+  key,
+  value: JSON.stringify(value),
+  ...revived('setting'),
+});
+
 export async function setSettingTx<K extends SettingKey>(
   tx: Tx,
   ctx: CoreContext,
   key: K,
   value: SettingValueOf<K>,
 ): Promise<void> {
-  await tx.upsert('setting', settingId(ctx, key), { key, value: JSON.stringify(value), ...revived('setting') });
+  await tx.upsert('setting', settingId(ctx, key), settingValues(key, value));
+}
+
+/**
+ * [DATA-42] ADR 128 decision 3: the home time zone a new account starts with, this device's (its clock's), written by
+ * `seedNewAccount` alone; none when the setting's own check refuses the zone the platform reports, which leaves it
+ * unset, as an account made before the setting (ADR 128 decision 5).
+ */
+export function homeZoneSeed(ctx: CoreContext): MutationOp[] {
+  const zone = ctx.clock.timeZone;
+  const problem = settingProblem(HOME_TIME_ZONE_SETTING, zone);
+  if (problem) {
+    ctx.logger.warn(`setting ${HOME_TIME_ZONE_SETTING}: this device's zone “${zone}” isn't kept: ${problem}`);
+    return [];
+  }
+  const id = settingId(ctx, HOME_TIME_ZONE_SETTING);
+  return [{ type: 'upsert', table: 'setting', id, values: settingValues(HOME_TIME_ZONE_SETTING, zone) }];
 }
 
 /** [DATA-27] 1 = Monday … 7 = Sunday; the synced value, else `DEFAULT_WEEK_START` (Monday). */
@@ -145,6 +175,11 @@ export async function weekStart(ctx: CoreContext): Promise<number> {
 /** [UI-98] 24- or 12-hour: the synced value, else `DEFAULT_TIME_FORMAT` (24-hour). */
 export async function timeFormat(ctx: CoreContext): Promise<TimeFormat> {
   return (await readSetting(ctx, TIME_FORMAT_SETTING)) ?? DEFAULT_TIME_FORMAT;
+}
+
+/** [DATA-42] The home time zone, or null when never set or not usable here: no default (ADR 128 decision 5). */
+export async function homeTimeZone(ctx: CoreContext): Promise<string | null> {
+  return (await readSetting(ctx, HOME_TIME_ZONE_SETTING)) ?? null;
 }
 
 /** [UI-106] The morning summary's time (`HH:MM`): the synced value, else `DEFAULT_MORNING_TIME` (09:00). */

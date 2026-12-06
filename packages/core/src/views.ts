@@ -13,7 +13,7 @@ import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { builtinViewId } from './ids';
 import { notDeleted, revived } from './lifecycle';
-import { viewsWithChipDates } from './settings';
+import { homeZoneSeed, viewsWithChipDates } from './settings';
 import { ruleProblems, type DropRule } from './drop-rules';
 import { findPropertyByKey, textOrNull, type Schema } from './query';
 import { readViewJson, unreadableColumnText, type ViewJsonColumn } from './view-json';
@@ -241,20 +241,22 @@ export function builtinViewRow(seed: Seed, i: number, keys: readonly string[]): 
 }
 
 /**
- * [VIEW-02] Writes the built-in views into a new account, once: when this device creates the account
- * (ADR 083), never when one is opened or restored, so a device that hasn't synced yet can't write
- * over the account's own edits and deletions. Ids come from the view key, so they are permanent.
+ * [VIEW-02] [DATA-42] Writes a new account's built-in views and its home time zone (this device's, `homeZoneSeed`), once:
+ * when this device creates the account (ADR 083, ADR 128 decision 3), never when one is opened or restored, so a device
+ * that hasn't synced yet can't write over the account's own edits and deletions. Ids come from the view key and the
+ * setting's key, so they are permanent.
  */
 export async function seedNewAccount(ctx: CoreContext): Promise<void> {
   const keys = seedKeys(BUILTIN_VIEWS.length);
-  await ctx.storage.mutate(
-    BUILTIN_VIEWS.map((seed, i) => ({
+  await ctx.storage.mutate([
+    ...BUILTIN_VIEWS.map((seed, i) => ({
       type: 'upsert' as const,
       table: 'view' as const,
       id: builtinViewId(ctx, seed.key),
       values: builtinViewRow(seed, i, keys),
     })),
-  );
+    ...homeZoneSeed(ctx),
+  ]);
 }
 
 function decodeView(r: Row): View {

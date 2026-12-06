@@ -29,7 +29,7 @@ export function createErase(
     question,
     ui: { askErase: () => void (state.eraseAsk = true) },
     device: {
-      /** Only while its question is open: a *Cancel* queued before the answer closed it. The new account gets its built-in views as a first launch's does ([VIEW-02]). */
+      /** Only while its question is open: a *Cancel* queued before the answer closed it. The new account gets its built-in views and home time zone as a first launch's does ([VIEW-02], [DATA-42]). */
       eraseData: async () => {
         if (!state.eraseAsk) return;
         state.eraseAsk = false;

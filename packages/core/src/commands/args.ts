@@ -164,6 +164,7 @@ export interface CommandArgs {
   'settings.setWorkday': { day: Weekday; workday: boolean };
   'settings.setTimeFormat': { format: TimeFormat };
   'settings.setMorningTime': { time: string };
+  'settings.setHomeTimeZone': { zone: string } | undefined;
   'settings.notifyOn': undefined;
   'settings.notifyOff': undefined;
   'settings.morningSummaryOn': undefined;

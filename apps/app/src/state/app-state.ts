@@ -116,6 +116,7 @@ export type PickerKind =
   | 'move-group'
   | 'show-tag'
   | 'theme'
+  | 'home-zone'
   | 'repeat'
   | 'group-by'
   | 'view-icon';

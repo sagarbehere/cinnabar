@@ -15,6 +15,7 @@ defineProps<{ store: AppStore }>();
     :workdays="store.workdays.value"
     :time-format="store.timeFormat.value"
     :morning-time="store.morningTime.value"
+    :home-time-zone="store.homeTimeZone.value"
     :notify="store.notifyShown.value"
     :background-wakes="store.backgroundWakes"
     :theme="store.themePreference.value"

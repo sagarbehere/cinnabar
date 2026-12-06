@@ -39,6 +39,7 @@ import {
 } from '@cinnabar/core';
 import type { IconName } from './icons';
 import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
+import { zoneName } from './time-zones';
 
 /** The locale the date picker's calendar names months and weekdays in, as these formats do. */
 export const DATE_LOCALE = 'en-GB';
@@ -131,7 +132,7 @@ export const formatDayDateTime = (
 ): string => withTime(formatDayDate(date, today), time, format);
 
 /** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
-export const zonePlace = (zone: string): string => (zone.split('/').pop() ?? zone).replaceAll('_', ' ');
+export const zonePlace = (zone: string): string => zoneName(zone.split('/').pop() ?? zone);
 
 /** [UI-98] D108, D110, R-391: where a time was set, as every place names it: "in Kolkata". */
 export const inZone = (zone: string): string => `in ${zonePlace(zone)}`;

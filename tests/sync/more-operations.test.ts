@@ -18,7 +18,13 @@ import {
 import { maintenance } from '../../packages/core/src/maintenance';
 import { groupDropOf } from '../../packages/core/src/group-drop';
 import { importData } from '../../packages/core/src/operations/import';
-import { setMorningTime, setPProperty, setTimeFormat, setWeekStart } from '../../packages/core/src/operations/settings';
+import {
+  setHomeTimeZone,
+  setMorningTime,
+  setPProperty,
+  setTimeFormat,
+  setWeekStart,
+} from '../../packages/core/src/operations/settings';
 import {
   createTask,
   dropTasks,
@@ -41,9 +47,10 @@ import {
   updateView,
 } from '../../packages/core/src/operations/views';
 import { propertyForP } from '../../packages/core/src/property-for-p';
-import { morningTime, timeFormat, weekStart } from '../../packages/core/src/settings';
+import { homeTimeZone, morningTime, timeFormat, weekStart } from '../../packages/core/src/settings';
+import { zonedClock } from '../../packages/core/src/clock';
 import { inTx } from '../../packages/core/src/tx';
-import { getView, loadSidebarGroups, loadViews, type ViewPatch } from '../../packages/core/src/views';
+import { getView, loadSidebarGroups, loadViews, seedNewAccount, type ViewPatch } from '../../packages/core/src/views';
 import { twoReplicas, type TwoReplicas } from './harness';
 
 // [SYNC-06] §4 rule 10 (B-11): each operation driven on one device while the other edits, on real Evolu replicas
@@ -393,6 +400,27 @@ describe('settings', () => {
       await inTx(phone.ctx, (tx) => setMorningTime(tx, phone.ctx, { time: '08:15' }));
     });
     expect(['07:30', '08:15']).toContain(await same((t) => morningTime(t.ctx)));
+  });
+
+  it('[SYNC-06] [DATA-42] both devices change the home time zone at once: one value on both, one of the two', async () => {
+    sync = await twoReplicas();
+    const { mac, phone } = sync;
+    await sync.concurrently(async () => {
+      await inTx(mac.ctx, (tx) => setHomeTimeZone(tx, mac.ctx, { zone: 'Asia/Kolkata' }));
+      await inTx(phone.ctx, (tx) => setHomeTimeZone(tx, phone.ctx, { zone: 'Europe/Stockholm' }));
+    });
+    expect(['Asia/Kolkata', 'Europe/Stockholm']).toContain(await same((t) => homeTimeZone(t.ctx)));
+  });
+
+  it('[DATA-42] the device that creates the account gives it its zone; a device that joins in another zone keeps it', async () => {
+    sync = await twoReplicas({
+      macClock: zonedClock('Asia/Kolkata'),
+      phoneClock: zonedClock('America/New_York'),
+    });
+    await seedNewAccount(sync.mac.ctx); // the Mac creates the account; the phone joins it, and never seeds (ADR 083)
+    await sync.settled();
+    expect(await same((t) => homeTimeZone(t.ctx))).toBe('Asia/Kolkata');
+    expect(sync.phone.ctx.clock.timeZone).toBe('America/New_York'); // its own zone stays its own "today"'s
   });
 
   it('[SYNC-06] [PROP-23] P moved to a property on one device while the other turns it off for another: one binding on both', async () => {

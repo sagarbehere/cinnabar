@@ -8,6 +8,7 @@ import type { TimeFormat } from '../clock';
 import { WEEKDAYS } from '../repeat-rule';
 import {
   chipKey,
+  HOME_TIME_ZONE_SETTING,
   inheritedKey,
   MORNING_TIME_SETTING,
   P_PROPERTY_SETTING,
@@ -58,6 +59,13 @@ export async function setMorningTime(tx: Tx, ctx: CoreContext, input: { time: st
   const problem = settingProblem(MORNING_TIME_SETTING, input.time); // the agent and an import send any text
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, MORNING_TIME_SETTING, input.time);
+}
+
+/** [DATA-42] The home time zone (ADR 128): an IANA zone this device knows. */
+export async function setHomeTimeZone(tx: Tx, ctx: CoreContext, input: { zone: string }): Promise<void> {
+  const problem = settingProblem(HOME_TIME_ZONE_SETTING, input.zone); // the agent and an import send any text
+  if (problem) throw new CoreError(problem);
+  await setSettingTx(tx, ctx, HOME_TIME_ZONE_SETTING, input.zone);
 }
 
 /** [PROP-17] [DATA-31] Whether subtasks inherit a built-in field: that field's own row (ADR 084). */

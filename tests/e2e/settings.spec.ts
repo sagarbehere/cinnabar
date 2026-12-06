@@ -136,6 +136,34 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Theme' })).toHaveValue('dark');
   });
 
+  test.describe('in New York', () => {
+    test.use({ timezoneId: 'America/New_York' }); // this device's zone, whatever the machine running the test is in
+
+    test('[DATA-42] Set home time zone… by keyboard: this device’s zone first, the account’s ticked; a zone typed and picked, then undone', async ({
+      app: page,
+    }) => {
+      await openSettings(page, 'key');
+      await expect(settings(page).getByText('America/New York', { exact: true })).toBeVisible(); // the new account's, this device's
+      await page.keyboard.press('Escape');
+      await palette(page, 'Set home time zone');
+      await pickerOpen(page, 'Home time zone');
+      const options = page.getByRole('option');
+      await expect(options.first()).toHaveText('America/New York (this device)');
+      await expect(options.filter({ has: page.locator('.pk-check.on') })).toHaveText([
+        'America/New York (this device)',
+      ]);
+      await page.keyboard.type('Stockholm'); // a name every engine's list spells alike
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('combobox', { name: 'Home time zone' })).toHaveCount(0);
+      await openSettings(page, 'key');
+      await expect(settings(page).getByText('Europe/Stockholm', { exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press(`${mod}+z`); // one undo step
+      await openSettings(page, 'key');
+      await expect(settings(page).getByText('America/New York', { exact: true })).toBeVisible();
+    });
+  });
+
   test('[CMD-54] [UI-94] Larger text and Smaller text from the palette resize titles and rows by 1px, and the size is kept on this device', async ({
     app: page,
     browserName,

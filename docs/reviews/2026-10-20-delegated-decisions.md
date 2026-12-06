@@ -1285,3 +1285,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** "updated by Hermes · agent 2h ago" (the example's mark, inside the sentence); "updated by Hermes (agent) 2h ago" (collides with names such as "Claude (Mac)"); "updated by agent Hermes 2h ago"; an agent's label whose name is empty, "updated by an agent".
 - **Picked:** "updated by agent Hermes 2h ago", and "updated by an agent" for an empty name; the ADR's example left as written.
 - **Why:** the mark reads as part of the sentence for any name a token is given, and the footer keeps its one form.
+
+## D194 — the home time zone's controls (2026-12-06; [DATA-42], ADR 128 decision 6)
+
+- **Question:** [DATA-42] says Settings → General shows "a picker of the platform's zones with this device's first (with none set it says so and offers this device's)" and the palette has "Set home time zone…"; their shape and words were left open.
+- **Options:** a native list of about 420 zones in Settings beside the palette's picker (two lists, the native one matching only first letters); Settings opening the palette's picker; the zones named as the platform names them, or by a table of current names.
+- **Picked:** one picker for both, as *Change theme…*'s: Settings shows the zone ("Not set" while none is) and the command's button; the picker lists this device's zone first, marked "(this device)", then the current one if the platform's list lacks it, then the platform's zones, the current one ticked, typed text narrowing it. Names as the platform gives them, underscores as spaces. The note under the row: "The zone an AI agent uses for “today”; each device keeps its own." A device whose reported zone the setting refuses starts the account unset, with a warning in the log.
+- **Why:** one list to search by typing, on the keyboard and the phone alike; the platform's names need no list kept by hand (Chromium's old names: B-246).

@@ -337,6 +337,27 @@ describe('the pickers (ADR 112)', () => {
     ).toEqual([{ kind: 'theme', theme: 'dark' }]);
   });
 
+  it('[DATA-42] Set home time zone… lists this device’s zone first, the account’s ticked; a pick is one undo step', async () => {
+    const t = await createTestStore(); // a new account: it started with this device's zone
+    const device = t.store.core.clock.timeZone;
+    const checked = () =>
+      t.store
+        .pickerProps()
+        ?.items.filter((i) => 'checked' in i && i.checked)
+        .map(pickOf);
+    expect(t.store.homeTimeZone.value).toBe(device);
+    await t.store.run('settings.setHomeTimeZone');
+    expect(t.store.pickerProps()?.title).toBe('Home time zone');
+    expect(labels(t.store)?.[0]).toBe(`${device.replaceAll('_', ' ')} (this device)`);
+    expect(checked()).toEqual([{ kind: 'zone', zone: device }]);
+    const other = device === 'Asia/Kolkata' ? 'Europe/Stockholm' : 'Asia/Kolkata';
+    await t.store.onPick({ kind: 'zone', zone: other });
+    expect(t.store.state.picker).toBeNull();
+    expect(t.store.homeTimeZone.value).toBe(other);
+    await t.store.run('edit.undo');
+    expect(t.store.homeTimeZone.value).toBe(device);
+  });
+
   it('[UI-04] ADR 212’s amendment, point 11: Group this view by ticks the view’s grouping, which keeps its order; another starts at its defaults (review F3 of 81e7c90)', async () => {
     const t = await createTestStore();
     await t.store.run('property.create', {

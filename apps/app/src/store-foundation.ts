@@ -38,6 +38,7 @@ function settingsOf(schema: ShallowRef<Schema | null>) {
     weekStartNow: read('week start', (s) => s.compile.weekStart),
     timeFormat: read('time format', (s) => s.timeFormat),
     morningTime: read('morning time', (s) => s.morningTime),
+    homeTimeZone: read('home time zone', (s) => s.homeTimeZone),
     workdays: read('workdays', (s) => s.workdays),
     timeFormatOrDefault,
   };

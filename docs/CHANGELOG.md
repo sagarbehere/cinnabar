@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- Settings → General has *Home time zone*: the zone an AI agent working on your tasks will use for “today”. A new account starts with this device's zone; *Set home time zone…* (also in the command palette) changes it. Each device keeps using its own zone for its own Today.
+
 ### Changed
 - A device can now be named Hermes. Names starting with “agent:” are now kept for AI agents, whose changes a task's details mark as an agent's (“updated by agent Hermes”).
 - A view's heading now counts the tasks you've parked in Someday apart from the rest: "Friday, 4 December · 1 task · 8 in Someday". A project can keep its backlog in view, under a parent marked Someday, without the backlog swelling its count. While the quick filter narrows a view, the heading and the filter's bar say "3 of 9 shown".

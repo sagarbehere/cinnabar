@@ -65,6 +65,7 @@ const DECIDES_NOTHING: Readonly<Record<string, string>> = {
   setWorkday: 'a setting',
   setTimeFormat: 'a setting',
   setMorningTime: 'a setting',
+  setHomeTimeZone: 'a setting',
   setInherited: 'a setting',
   setBuiltinChip: 'a setting',
   setPProperty: 'a setting',
