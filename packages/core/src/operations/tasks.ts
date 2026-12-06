@@ -337,6 +337,9 @@ export async function updateTasks(
   else if (u.tags) await changeTags(tx, ctx, { ids, add: u.tags.add, remove: u.tags.remove });
 }
 
+/** [AGENT-12] [AGENT-16] An update's patch checked as `updateTasks` checks it, before anything is read or written. */
+export const checkTaskUpdate = (schema: Schema, update: TaskUpdate): void => void readUpdate(schema, update);
+
 /** An update's patch, read and checked: the task's own fields, its flags, plain values, and the list deltas (ADR 129). */
 function readUpdate(schema: Schema, update: TaskUpdate) {
   // The agent's patch is whatever it sent: `status` and unknown fields are refused here, not by the type.

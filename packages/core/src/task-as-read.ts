@@ -73,7 +73,7 @@ interface OptionRead {
 }
 
 /** [AGENT-22] A property's value on a task as read: as stored but a select's options by id and label, and a date property's as its date and time; the chip's words. */
-interface PropertyRead {
+export interface PropertyRead {
   key: string;
   name: string;
   type: PropertyDef['type'];

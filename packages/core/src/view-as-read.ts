@@ -15,19 +15,6 @@ export type ViewField = keyof ViewFieldsAsRead;
  * as its text in `schema`'s words (tasks named by title while unique, so `list_views` and the check read it alike).
  */
 export function viewFieldsAsRead(view: View, schema: Schema): ViewFieldsAsRead {
-  const input = viewInputOf(view, schema.filter);
-  return {
-    name: input.name,
-    filter: formatFilter(view.filter, schema.filter),
-    icon: input.icon ?? null,
-    sort: input.sort,
-    group_by: input.group_by,
-    hierarchy_mode: input.hierarchy_mode,
-    chips: input.chips,
-    chip_props: input.chip_props,
-    drop_rules: input.drop_rules,
-    layout: input.layout,
-    layout_opts: input.layout_opts,
-    pinned: input.pinned,
-  } as ViewFieldsAsRead;
+  const input = viewInputOf(view, schema.filter); // every field an edit may change, so a new one is read too
+  return { ...input, icon: input.icon ?? null, filter: formatFilter(view.filter, schema.filter) } as ViewFieldsAsRead;
 }

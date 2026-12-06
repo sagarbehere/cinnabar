@@ -3,7 +3,6 @@ import { parseFilter, type DateField, type FlagField } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 import type { TimeField } from '../date-group';
-import type { TaskUpdate } from './tasks';
 import { getTask } from '../query';
 import { readTaskAsRead, type TaskAsRead } from '../task-as-read';
 import { inheritingCore, optionId, runOp, storedRows, writtenElsewhere, type TestCore } from '../testing';
@@ -12,6 +11,7 @@ import { getView } from '../views';
 import { deleteProperty } from './properties';
 import { updateTasksIfUnchanged, updateViewIfUnchanged, taskFieldsAsRead } from './if-unchanged';
 import { createView } from './views';
+import { updateTasks as updateTasks0, type TaskUpdate } from './tasks';
 
 let t: TestCore;
 beforeEach(async () => {
@@ -182,7 +182,7 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
     ];
     const id = await t.task({ title: 'Call', props: { priority: p1 } });
     const read = await asRead(id);
-    const priority = read.properties.find((p) => p.key === 'priority')!.value; // { id, label }
+    const priority = read.properties.find((p) => p.key === 'priority'); // its entry as get_task gave it
     expect(
       await updateTasks({
         ids: [id],
@@ -204,9 +204,31 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
       await updateTasks({
         ids: [id],
         set: { patch: { props: { context: null } } },
-        expected: { [id]: { props: { context: [{ id: phone, label: 'Phone' }] } } },
+        expected: { [id]: { props: { context: (await asRead(id)).properties.find((p) => p.key === 'context') } } },
       }),
     ).toEqual([]);
+  });
+
+  it('[AGENT-23] [DATA-31] an inherited value compares its source: an own value set elsewhere, equal to it, is refused', async () => {
+    const parent = await t.task({ title: 'Plan trip', props: { blocked: true } }); // Blocked is passed down
+    const id = await t.task({ title: 'Book flights', parentId: parent });
+    const blocked = (await asRead(id)).properties.find((p) => p.key === 'blocked');
+    expect(blocked?.from).toEqual({ id: parent, title: 'Plan trip' });
+    await runOp(t, updateTasks0, { ids: [id], patch: { props: { blocked: true } } }); // the phone gives it its own yes
+    expect(
+      await updateTasks({
+        ids: [id],
+        set: { patch: { props: { blocked: null } } },
+        expected: { [id]: { props: { blocked } } },
+      }),
+    ).toEqual([{ id, field: 'props.blocked', current: expect.objectContaining({ value: true }) }]);
+  });
+
+  it('[AGENT-12] a status, or a field an update can’t change, is refused as updateTasks refuses it, before the pairing', async () => {
+    const id = await t.task({ title: 'A' });
+    await expect(
+      updateTasks({ ids: [id], set: { patch: { status: 'done' } as never }, expected: { [id]: {} } }),
+    ).rejects.toThrow('A task’s status changes by completing or reopening it.');
   });
 
   it('[AGENT-23] one task’s stale field refuses the whole call; every task needs its expected values', async () => {

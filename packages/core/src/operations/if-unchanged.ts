@@ -9,13 +9,13 @@ import { asChanged } from '../changed';
 import type { CoreContext } from '../context';
 import { CoreError } from '../errors';
 import { sameJson } from '../json';
-import { propertyByKey, type Schema } from '../query';
-import { readTaskAsRead, type TaskAsRead } from '../task-as-read';
+import { decodedTasksOf, propertyByKey, type Schema } from '../query';
+import { taskAsRead, type PropertyRead, type TaskAsRead } from '../task-as-read';
 import type { Tx } from '../tx';
 import { viewFieldsAsRead, type ViewField, type ViewFieldsAsRead } from '../view-as-read';
 import { getView, type ViewEdit } from '../views';
 import { removeRepeat, setRepeat } from './repeats';
-import { updateTasks, type TaskUpdate } from './tasks';
+import { checkTaskUpdate, updateTasks, type TaskUpdate } from './tasks';
 import { updateView } from './views';
 
 /** [AGENT-23] A field refused as changed since it was read: the task (for a task's field), the field, and its value now, as read. */
@@ -27,9 +27,10 @@ export interface StaleField {
 
 /** [AGENT-23] A set field needs the value read for it, and an expected value needs a field set: refused before anything is read. */
 function checkPairs(set: readonly string[], expected: readonly string[], what: string): void {
-  const missing = set.filter((f) => !expected.includes(f));
+  const [sets, expects] = [new Set(set), new Set(expected)];
+  const missing = set.filter((f) => !expects.has(f));
   if (missing.length) throw new CoreError(`${what} needs the value you read for ${missing.join(', ')}.`);
-  const extra = expected.filter((f) => !set.includes(f));
+  const extra = expected.filter((f) => !sets.has(f));
   if (extra.length) throw new CoreError(`${what} doesn’t set ${extra.join(', ')}; leave it out of expected.`);
 }
 
@@ -75,7 +76,7 @@ export async function updateViewIfUnchanged(
   checkPairs(fields, Object.keys(input.expected), 'Updating a view');
   const view = await getView(ctx, input.id);
   const read: ViewFieldsAsRead = viewFieldsAsRead(view, schema);
-  const unknown = fields.filter((f) => !(f in read));
+  const unknown = fields.filter((f) => !Object.hasOwn(read, f));
   if (unknown.length) throw new CoreError(`A view has no field ${unknown.join(', ')}.`);
   const { filter, ...others } = input.expected;
   const stale = staleOf(input.id, others, read);
@@ -107,6 +108,7 @@ function readFieldOf(field: string): string {
 
 /** [AGENT-23] The read fields a call setting `set` must carry expected values for. */
 function setFields(schema: Schema, set: TaskSet): string[] {
+  if (set.patch) checkTaskUpdate(schema, set.patch); // [AGENT-12] a status or a field it can't change refused as `updateTasks` refuses it
   const out = new Set<string>();
   const { props, tags: _tags, ...fields } = set.patch ?? {};
   for (const [f, v] of Object.entries(fields)) if (v !== undefined) out.add(readFieldOf(f));
@@ -124,25 +126,29 @@ function canonicalValue(v: unknown): unknown {
   return v !== null && typeof v === 'object' && 'id' in v ? (v as { id: unknown }).id : v;
 }
 
-/** [AGENT-23] A task's fields as `get_task` read them, keyed as `update_task` sets them (`readFieldOf`). */
+/**
+ * [AGENT-23] A task's fields as `get_task` read them, keyed as `update_task` sets them (`readFieldOf`); a property as its
+ * whole entry (its value, where an inherited one comes from, where a date's time was set), as a date and a flag are whole.
+ */
 export function taskFieldsAsRead(t: TaskAsRead): Record<string, unknown> {
   const out: Record<string, unknown> = { title: t.title, notes: t.notesDigest };
   for (const f of DATE_FIELDS) out[f] = t.dates[f];
   for (const f of FLAG_FIELDS) out[f] = { value: t.flags[f].value, own: t.flags[f].own };
   out.repeat = t.repeat && { phrase: t.repeat.phrase, state: t.repeat.state };
-  for (const p of t.properties) out[`props.${p.key}`] = p.value;
+  for (const p of t.properties) out[`props.${p.key}`] = p;
   return out;
 }
 
-/** [AGENT-23] A read field decoded to compare: a date's source by id alone (its title may change), a property's options by id. */
+/** [AGENT-23] A read field decoded to compare: a source by id alone (its title may change), a property's options by id. */
 function canonicalTaskField(field: string, v: unknown): unknown {
   if (v === undefined) return null;
   if (isDateField(field) && v !== null && typeof v === 'object') {
     const { from, ...rest } = v as { from?: { id: string } };
     return from ? { ...rest, from: from.id } : rest;
   }
-  if (isFlagField(field)) return v;
-  return field.startsWith('props.') ? canonicalValue(v) : v;
+  if (isFlagField(field) || !field.startsWith('props.') || v === null || typeof v !== 'object') return v;
+  const { value, from, setIn } = v as Partial<PropertyRead>;
+  return { value: canonicalValue(value), from: from?.id ?? null, setIn: setIn ?? null };
 }
 
 /** The expected values of one task, keyed as `setFields` names them (a property's under `props`, as the patch's). */
@@ -174,12 +180,16 @@ export async function updateTasksIfUnchanged(
   const ids = [...new Set(input.ids)];
   checkPairs(ids, Object.keys(input.expected), 'Updating tasks');
   for (const id of ids) checkPairs(fields, Object.keys(flatExpected(input.expected[id] ?? {})), 'Updating a task');
-  const stale: StaleField[] = [];
-  for (const id of ids) {
-    const read = await readTaskAsRead(ctx, schema, id);
-    if (read.kind !== 'task') continue; // the write refuses a task not live ([AGENT-04]) before writing anything
-    stale.push(...staleOf(id, flatExpected(input.expected[id] ?? {}), taskFieldsAsRead(read.task), canonicalTaskField));
-  }
+  // The tasks read as `get_task` reads each, one query per chunk; one not live is left to the write, which refuses it
+  // ([AGENT-04]) before writing anything.
+  const stale = (await decodedTasksOf(ctx, schema, ids)).flatMap((t) =>
+    staleOf(
+      t.id,
+      flatExpected(input.expected[t.id] ?? {}),
+      taskFieldsAsRead(taskAsRead(t, schema, ctx.clock)),
+      canonicalTaskField,
+    ),
+  );
   if (stale.length) return stale;
   if (input.set.patch) await updateTasks(tx, ctx, schema, { ids, patch: input.set.patch });
   if (typeof input.set.repeat === 'string') await setRepeat(tx, ctx, schema, { ids, phrase: input.set.repeat });
