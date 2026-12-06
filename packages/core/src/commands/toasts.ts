@@ -74,6 +74,20 @@ function keptText(e: Extract<CommandEvent, { type: 'kept' }>): string {
   return `${e.label}: ${done}, except ${what}.`;
 }
 
+/**
+ * [CMD-46] [AGENT-28] What an undo of a step did, in words: `keptText`'s when it kept rows that changed since, else
+ * "Due date → Fri 27 Nov: undone." (the app shows no toast then; an agent's `undo` answers every step it took back).
+ */
+export function undoneText(r: {
+  label: string;
+  applied: boolean;
+  kept: { tasks: number; other: boolean } | null;
+}): string {
+  return r.kept
+    ? keptText({ type: 'kept', step: 'undo', label: r.label, applied: r.applied, ...r.kept })
+    : `${r.label}: undone.`;
+}
+
 /** [EXP-01] [UI-91] An export's file saved: written, shared, or handed to the browser's download. */
 export const EXPORT_DONE = 'Exported all data';
 

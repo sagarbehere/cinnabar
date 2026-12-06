@@ -25,7 +25,8 @@ import {
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
 import { presetRefusal, type AgentTool } from './presets';
 import { answerRow, answersPastLimits, answerText, storedAnswer, type StoredAnswer } from './retry';
-import { pruneSteps, stepBody, stepRow } from './undo-list';
+import { undoSteps } from './undo';
+import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
 
 /** [AGENT-20] The repairs, unless the account holds newer data, which no repair of this version may rewrite (decision 11 a). */
 async function agentRepairs(ctx: CoreContext): Promise<MaintenanceReport> {
@@ -98,7 +99,19 @@ export interface AgentRunner {
     request: AgentRequest,
     op: (tx: Tx, ctx: CoreContext, schema: Schema) => Promise<AgentStep>,
   ) => Promise<StepResult>;
+  /**
+   * [AGENT-28] `undo`: takes back the token's last `n` steps (`undoSteps`), or, with `dryRun`, lists them without
+   * writing. Checked for its preset and a retry's answer, never for newer data: it writes back only what the agent wrote.
+   */
+  undo: (token: AgentToken, request: AgentRequest, o?: { n?: number; dryRun?: boolean }) => Promise<UndoResult>;
 }
+
+/** [AGENT-28] What an `undo` call did: a line per step it reached; the steps it would take back; answered; refused. */
+type UndoResult =
+  | { kind: 'undone'; lines: string[] }
+  | { kind: 'preview'; steps: { label: string | null; kind: StoredStep['kind'] }[] }
+  | { kind: 'answered'; answer: StoredAnswer }
+  | StepRefusal;
 
 /**
  * [AGENT-20] The agent's runner over `o.storage`: its queue, with failed jobs reported through the logger by their code
@@ -127,14 +140,47 @@ export function createAgentRunner(o: Omit<CoreOptions, 'device' | 'ids'>): Agent
         () => runStep(createContext({ ...o, device: agentLabel(token.name) }), token, request, op),
         'An agent’s step',
       ),
+    undo: (token, request, u = {}) =>
+      queue.enqueueOrThrow(
+        () => runUndo(createContext({ ...o, device: agentLabel(token.name) }), token, request, u),
+        'An agent’s undo',
+      ),
   };
+}
+
+/** [AGENT-28] An `undo` call: its checks, then the steps taken back (or listed), its answer kept after the last commit. */
+async function runUndo(
+  ctx: CoreContext,
+  token: AgentToken,
+  request: AgentRequest,
+  o: { n?: number; dryRun?: boolean },
+): Promise<UndoResult> {
+  const stop = await before(ctx, token, request, { gated: false });
+  if (stop) return stop as UndoResult;
+  const n = o.n ?? 1;
+  if (o.dryRun)
+    return {
+      kind: 'preview',
+      steps: (await listSteps(ctx, token.id, n)).map((s) => ({
+        label: s.kind === 'step' ? s.label : null,
+        kind: s.kind,
+      })),
+    };
+  const { lines, doneId } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
+  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: request.tool.name }, { lines });
+  return { kind: 'undone', lines };
 }
 
 /**
  * [AGENT-27] A step's checks before its operation, cheapest first, each refusing with nothing written: the preset, a
  * retry's stored answer, data from a newer version. Null: run it.
  */
-async function before(ctx: CoreContext, token: AgentToken, request: AgentRequest): Promise<StepResult | null> {
+async function before(
+  ctx: CoreContext,
+  token: AgentToken,
+  request: AgentRequest,
+  o: { gated: boolean } = { gated: true },
+): Promise<StepResult | null> {
   const preset = presetRefusal(token.preset, request.tool);
   if (preset !== null) return refused('preset', preset);
   if (request.requestId !== undefined) {
@@ -143,7 +189,7 @@ async function before(ctx: CoreContext, token: AgentToken, request: AgentRequest
       return refused('request', `This request_id was used for ${answer.tool}.`);
     if (answer) return { kind: 'answered', answer };
   }
-  return (await accountIsNewer(ctx)).length ? refused('newer', NEWER_DATA_TEXT) : null;
+  return o.gated && (await accountIsNewer(ctx)).length ? refused('newer', NEWER_DATA_TEXT) : null;
 }
 
 /**
@@ -217,7 +263,7 @@ async function runStep(
 async function keepAnswer(
   ctx: CoreContext,
   kept: { token: string; doneId: string; tool: string },
-  answer: StepAnswer,
+  answer: StepAnswer | { lines: string[] },
 ): Promise<void> {
   const { token, doneId, tool } = kept;
   try {
