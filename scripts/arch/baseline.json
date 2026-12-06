@@ -269,7 +269,6 @@
     "packages/core/src/repairs/old-type-values.ts": 5,
     "packages/core/src/repairs/orphans.test.ts": 2,
     "packages/core/src/repairs/orphans.ts": 2,
-    "packages/core/src/repairs/statuses.ts": 1,
     "packages/core/src/repeat-builder.test.ts": 13,
     "packages/core/src/repeat-builder.ts": 13,
     "packages/core/src/repeat-choices.test.ts": 3,

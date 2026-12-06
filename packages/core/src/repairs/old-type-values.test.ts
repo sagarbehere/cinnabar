@@ -4,7 +4,8 @@ import { changePropertyType, createProperty } from '../operations/properties';
 import type { PropertyDef } from '../query';
 import { inTx } from '../tx';
 import { setPropertyTx } from '../tasks';
-import { readTask, storedRows, testCore, type TestCore, runOp } from '../testing';
+import { readTask, storedRows, testCore, type TestCore, runOp, writtenElsewhere } from '../testing';
+import { taskPropId } from '../ids';
 
 // [DATA-41] A value of a property's old type, written by a device that hadn't yet seen the type change
 // (ADR 088 decision 1, R-51). Each case is the race as it happens: the type changes here, then a write
@@ -151,5 +152,28 @@ describe('a value of an old type is finished as the type change would have finis
     expect((await maintenance(r.t.ctx)).oldTypeValues).toEqual([{ task: r.task, property: 'f', outcome: 'set aside' }]);
     expect(await aside(r.t, r.task, r.p.id)).toBe(1.5);
     expect((await maintenance(r.t.ctx)).oldTypeValues).toEqual([]);
+  });
+});
+
+describe('a value of a shape no reader here takes (ADR 251)', () => {
+  it('[DATA-41] [PROP-10] is left as stored on every type, never converted or set aside, and shows as no value (a date property’s, its date)', async () => {
+    for (const type of ['text', 'number', 'select', 'boolean', 'date', 'multi_select'] as const) {
+      const t = await testCore();
+      const p = await runOp(t, createProperty, { key: 'f', name: 'F', type, options: [{ label: 'A' }] });
+      for (const shape of [{ rich: 'A' }, [1, 2], { date: '2026-12-07', time: '09:00' }, null]) {
+        const task = await t.task({ title: 'Plan trip' });
+        const value = JSON.stringify(shape); // a newer version's form, or damage
+        await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, p), {
+          task_id: task,
+          property_id: p,
+          value,
+          isDeleted: 0,
+        });
+        expect((await maintenance(t.ctx)).oldTypeValues, `${type} ${value}`).toEqual([]);
+        expect((await storedRows(t, 'task_prop', { task_id: task }))[0]).toMatchObject({ value, orphaned: null });
+        const dated = type === 'date' && shape !== null && 'date' in shape; // [PROP-27] a date property's value reads as its date
+        expect((await shown(t, task)) ?? null).toBe(type === 'boolean' ? false : dated ? '2026-12-07' : null);
+      }
+    }
   });
 });

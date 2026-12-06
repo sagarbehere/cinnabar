@@ -4,6 +4,7 @@ import { formatBoxList, formatNumber, formatYesNo, literalProblem, ordinal } fro
 import type { CoreContext } from '../context';
 import { notDeleted } from '../lifecycle';
 import { parsedJson } from '../json';
+import { knownValueShape } from '../task-values';
 import { loadProperties, type PropertyDef } from '../query';
 import { writeInForm } from '../operations/properties';
 import { optionLists } from '../task-options';
@@ -91,8 +92,9 @@ async function lateValues(ctx: CoreContext, p: PropertyDef): Promise<Late[]> {
     params: [p.id],
   });
   const stored = rows.flatMap((r) => {
-    // [DATA-15] one that isn't JSON is no old type's value: left as it is (ADR 124 decision 5)
-    const read = parsedJson(r.value);
+    // [DATA-15] one that isn't JSON is no old type's value (ADR 124 decision 5), nor is one of a shape no reader of this
+    // version takes, newer or damaged: left as it is, reading as no value of its own (ADR 251)
+    const read = knownValueShape(r.value) ? parsedJson(r.value) : null;
     return read ? [{ task: r.task_id, value: read.value }] : [];
   });
   // [DATA-40] A multi-select's value is its rows, so anything in its `task_prop` row is in the wrong form.

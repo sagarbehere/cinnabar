@@ -41,11 +41,11 @@ describe('the lines of what happens while the app runs (ADR 243)', () => {
     const report = {
       ...NO_REPAIRS,
       keys: [{ key: 'secret_key', keptId: 'p1', kept: 'Secret', renamed: [] }],
-      statuses: ['t1', 't2'],
+      instants: ['t1', 't2'],
     };
     expect(repairLines(report).map((l) => [l.key, shown('repaired', l.detail)])).toEqual([
       ['repaired keys', 't0 · Repaired: duplicate property keys ×1'],
-      ['repaired statuses', 't0 · Repaired: unreadable statuses ×2'],
+      ['repaired instants', 't0 · Repaired: missing instants ×2'],
     ]);
     expect(repairLines({ ...NO_REPAIRS, unsettledAfter: 5 }).map((l) => shown('repaired', l.detail))).toEqual([
       't0 · Repairs didn’t settle after 5 passes',
@@ -60,8 +60,8 @@ describe('the lines of what happens while the app runs (ADR 243)', () => {
     expect(shown('error', heldDetail(line, held, true))).toBe(
       't0 · Error: the start (TypeError): held back 12 times since t41',
     );
-    expect(shown('repaired', heldDetail(repairLines({ ...NO_REPAIRS, statuses: ['t'] })[0]!.detail, held, true))).toBe(
-      't0 · Repaired: unreadable statuses ×1: held back 12 times since t41',
+    expect(shown('repaired', heldDetail(repairLines({ ...NO_REPAIRS, instants: ['t'] })[0]!.detail, held, true))).toBe(
+      't0 · Repaired: missing instants ×1: held back 12 times since t41',
     );
   });
 });

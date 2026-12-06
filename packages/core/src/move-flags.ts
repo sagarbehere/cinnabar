@@ -8,7 +8,7 @@ import { taskIs } from './lifecycle';
 import { schemaProperties } from './query';
 import { inheritedFieldsOf } from './inherited-fields';
 import { inheritedFields } from './settings';
-import { storedPropValue } from './tasks-view';
+import { storedScalarValue } from './tasks-view';
 import { topLevel, walkUp } from './tree';
 import { inChunks } from './chunks';
 
@@ -121,7 +121,7 @@ export async function rebasedFlagsOf(
     parentId === null
       ? await inheritedValuesOf(ctx, ids, [
           ...builtin.map((f) => `t.${f}`),
-          ...props.map((p) => storedPropValue(p, 't')),
+          ...props.map((p) => storedScalarValue(p, 't')), // flags are yes/no properties: scalars
         ])
       : null;
   return new Map(

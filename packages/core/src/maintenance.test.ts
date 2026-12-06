@@ -11,6 +11,22 @@ import {
 import { REPAIR_DEVICE } from './app-info';
 import { getView, loadViews, seedNewAccount } from './views';
 import { createView } from './operations/views';
+import { createProperty } from './operations/properties';
+import { taskPropId } from './ids';
+
+/** `maintenance()` over `t`, counting its writes through the storage it is given. */
+async function writesOf(t: ReturnType<typeof createTestCore>) {
+  let writes = 0;
+  const counted = {
+    ...t.ctx,
+    storage: {
+      ...t.storage,
+      // arch-exception(test-storage): it counts maintenance()'s writes through the storage it is given; it writes nothing itself.
+      mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)),
+    },
+  };
+  return { report: await maintenance(counted), writes };
+}
 
 describe('maintenance (ADR 057)', () => {
   it('[TREE-09] [VIEW-02] on clean data the repairs write nothing', async () => {
@@ -18,17 +34,29 @@ describe('maintenance (ADR 057)', () => {
     await seedNewAccount(t.ctx);
     const parent = await t.task({ title: 'Home' });
     await t.task({ title: 'Fix the gutter', parentId: parent });
-    let writes = 0;
-    const counted = {
-      ...t.ctx,
-      storage: {
-        ...t.storage,
-        // arch-exception(test-storage): it counts maintenance()'s writes through the storage it is given; it writes nothing itself.
-        mutate: (...a: Parameters<typeof t.storage.mutate>) => (writes++, t.storage.mutate(...a)),
-      },
-    };
-    expect(await maintenance(counted)).toEqual(NO_REPAIRS);
-    expect(writes).toBe(0);
+    expect(await writesOf(t)).toEqual({ report: NO_REPAIRS, writes: 0 });
+  });
+
+  it('[DATA-06] [DATA-41] [DATA-50] values this version can’t read are never written over: a status, an instant, a value’s shape (ADR 251)', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    const p = await runOp(t, createProperty, { key: 'context', name: 'Context', type: 'text' });
+    const id = await t.task({ title: 'Plan trip' });
+    await writtenElsewhere(t, 'task', id, {
+      status: 'cancelled',
+      completed_at: '2026-09-27T08:00:00.000Z',
+      due_date: '2026-11-09',
+      due_time: '17:00',
+      due_zone: 'Europe/Stockholm',
+      due_at: 'at five',
+    });
+    await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p), {
+      task_id: id,
+      property_id: p,
+      value: '{"rich":"Phone"}',
+      isDeleted: 0,
+    });
+    expect(await writesOf(t)).toEqual({ report: NO_REPAIRS, writes: 0 });
   });
 
   it('[VIEW-02] leaves alone a built-in view this version doesn’t know: a newer version made it (ADR 083)', async () => {

@@ -1589,13 +1589,13 @@ describe('ownership signatures (ADR 046)', () => {
   it('every repair its modules export is guarded, from its first line, however its context is named (R-124)', () => {
     const sig = SIGNATURES.filter((x) => x.id === 'repair-outside-maintenance');
     const text = [
-      'await repairStatuses(d.core);', // caught: the repair the hand-written list missed, given the app's context
+      'await repairInstants(d.core);', // caught: the repair the hand-written list missed, given the app's context
       'const fixed = await repairOrphans(t.ctx);', // caught
       'repairNote: repairNote(v),', // let through: a sidebar label, no repair module exports it
       'toast(repairToast(result));', // let through
     ].join('\n');
     expect(scanFile('apps/app/src/state/loading.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
-    expect(String(sig[0]?.pattern)).toContain('repairStatuses');
+    expect(String(sig[0]?.pattern)).toContain('repairInstants');
   });
 
   it('a property is looked up through core’s owner (R-136)', () => {

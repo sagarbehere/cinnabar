@@ -33,8 +33,9 @@ export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, 
 
 /**
  * ADR 250 decision 11, ADR 251: whether a property's stored value (`task_prop.value`, JSON text) has a shape some type's
- * reader takes: none; text, a number, a yes/no, a list of option ids; or [PROP-27]'s date with a time, with no key
- * beyond its writer's (`dateValue` rebuilds it without any other). Whether it fits its property's type is another
+ * reader takes: none (SQL NULL); text, a number, a yes/no, a list of option ids; or [PROP-27]'s date with a time, whole
+ * (its date, time and zone, `timedValueProblem`) and with no key beyond its writer's (`dateValue` rebuilds it without
+ * any other). JSON's own `null` is no value's form. Whether it fits its property's type is another
  * question ([DATA-41]): a value of an old type is a known shape.
  */
 export function knownValueShape(stored: unknown): boolean {
@@ -46,8 +47,7 @@ export function knownValueShape(stored: unknown): boolean {
   if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
   if (typeof v !== 'object' || v === null) return false;
   return (
-    typeof (v as { date?: unknown }).date === 'string' &&
-    Object.keys(v).every((k) => (DATE_VALUE_KEYS as readonly string[]).includes(k))
+    timedValueProblem(v) === null && Object.keys(v).every((k) => (DATE_VALUE_KEYS as readonly string[]).includes(k))
   );
 }
 

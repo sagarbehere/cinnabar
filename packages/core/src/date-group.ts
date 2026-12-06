@@ -61,8 +61,8 @@ export function ownGroupOf(field: DateField, row: Row): OwnGroup {
 }
 
 /**
- * [DATA-46] [DATA-50] The group an edit keeps (D105): what reads, and also a fixed time whose instant is missing or unreadable,
- * the repair's case (a device that knows its zone fills it in), so a device that doesn't know the zone keeps the time
+ * [DATA-46] [DATA-50] The group an edit keeps (D105): what reads, and also a fixed time whose instant is missing (the
+ * repair's case: a device that knows its zone fills it in) or unreadable (left by the repair, ADR 251), so a device that doesn't know the zone keeps the time
  * through any number of edits. An instant that doesn't fit (an older build moved the date alone) means no time.
  */
 function keptGroupOf(field: DateField, row: Row): OwnGroup {
@@ -72,7 +72,7 @@ function keptGroupOf(field: DateField, row: Row): OwnGroup {
 
 /**
  * [DATA-50] "The repair's case" (R-378): a fixed group whose date, time and zone read but whose instant is missing or
- * unreadable, as its date, time and zone; else null. An edit keeps it ([DATA-46]); the repair fills it in when it knows the zone.
+ * unreadable, as its date, time and zone; else null. An edit keeps it ([DATA-46]); the repair fills in a missing one when it knows the zone, never an unreadable one (ADR 251).
  */
 export function missingInstant(field: DateField, row: Row): { date: IsoDate; time: string; zone: string } | null {
   const g: DateGroupColumns = DATE_GROUPS[field];
@@ -242,7 +242,7 @@ export function unknownZoneProblem(v: unknown): string | null {
 /**
  * [EXP-11] What an import refuses in a task row's date groups (ADR 200 decision 33): a time that isn't `HH:MM`, one without a
  * date of its own to belong to, and a fixed time with no zone or one this device doesn't know. An instant that doesn't fit is
- * taken (it reads as no time), and so is a missing or unreadable one (the repair fills it in). A time's form is `taskFieldProblem`'s.
+ * taken (it reads as no time), and so is a missing or unreadable one (the repair fills in a missing one; an unreadable one reads as no time until an edit, ADR 251). A time's form is `taskFieldProblem`'s.
  */
 export function dateGroupProblems(row: Row): string[] {
   return DATE_FIELDS.flatMap((field) => {

@@ -405,7 +405,7 @@ export const SIGNATURES: Signature[] = [
     pattern: /\bstatus\s*(?:=\s*'|<>|IS\b|(?:NOT\s+)?IN\s*\()/,
     scope: ['packages/core/src/**/*.ts', 'packages/storage/src/**/*.ts', 'apps/*/src/**/*.{ts,vue}'],
     allowed: ['packages/core/src/status.ts'],
-    owner: 'statusIs / readStatus / strayStatus / statusOf in packages/core/src/status.ts (ADR 113)',
+    owner: 'statusIs / readStatus / statusOf in packages/core/src/status.ts (ADR 113)',
   },
   {
     id: 'lifecycle-read',

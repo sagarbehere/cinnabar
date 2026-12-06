@@ -3,7 +3,8 @@ import { zonedInstant } from '../clock';
 import { maintenance, repairToast } from '../maintenance';
 import { createTestCore, readTask, storedAs, storedRows } from '../testing';
 
-// [DATA-50] ADR 200 decision 6: a fixed time's instant is filled in when missing or unreadable, never corrected.
+// [DATA-50] ADR 200 decision 6: a fixed time's instant is filled in when missing, never corrected; ADR 251: one that is
+// there and doesn't read is left, reading as no time.
 
 const HOME = 'Europe/Stockholm';
 const group = (date: string, time: string, zone = HOME) => ({
@@ -14,7 +15,7 @@ const group = (date: string, time: string, zone = HOME) => ({
 });
 
 describe('a fixed time without a readable instant', () => {
-  it('[DATA-50] is filled in, the group written whole, in id order, signed repair, with no toast; then nothing is left', async () => {
+  it('[DATA-50] a missing one is filled in, the group written whole, in id order, signed repair, with no toast; an unreadable one is left; then nothing is left', async () => {
     const t = createTestCore();
     const missing = await storedAs(t, { ...group('2026-11-09', '17:00'), due_at: null }); // as a device that didn't know the zone left it
     const junk = await storedAs(t, {
@@ -24,13 +25,23 @@ describe('a fixed time without a readable instant', () => {
       deadline_zone: 'Asia/Kolkata',
       deadline_at: '2026-11-10 02:30',
     });
+    const both = await storedAs(t, {
+      ...group('2026-11-09', '17:00'),
+      due_at: null,
+      deadline: '2026-11-10',
+      deadline_time: '08:00',
+      deadline_zone: 'Asia/Kolkata',
+      deadline_at: 'soon',
+    });
     const report = await maintenance(t.ctx);
-    expect(report.instants).toEqual([missing, junk].sort());
+    expect(report.instants).toEqual([missing, both].sort());
     const [row] = await storedRows(t, 'task', { id: missing });
     expect(row).toMatchObject({ ...group('2026-11-09', '17:00'), updated_by: 'repair' });
-    expect(await readTask(t, junk)).toMatchObject({
-      deadline_time: '08:00',
-      deadline_at: zonedInstant('2026-11-10', '08:00', 'Asia/Kolkata'),
+    expect((await storedRows(t, 'task', { id: junk }))[0]).toMatchObject({ deadline_at: '2026-11-10 02:30' }); // ADR 251: left
+    expect(await readTask(t, junk)).toMatchObject({ deadline_time: null, deadline_at: null }); // reads as no time
+    expect((await storedRows(t, 'task', { id: both }))[0]).toMatchObject({
+      due_at: group('2026-11-09', '17:00').due_at,
+      deadline_at: 'soon',
     });
     expect(repairToast(report)).toBeNull();
     expect((await maintenance(t.ctx)).instants).toEqual([]);

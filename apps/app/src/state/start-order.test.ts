@@ -17,12 +17,18 @@ function watchingReads(storage: StorageAdapter): { storage: StorageAdapter; read
 }
 
 describe('the list first (ADR 181)', () => {
-  it('[DATA-06] [VIEW-15] a start shows the list before it repairs, and a refresh lays out the view before it counts', async () => {
+  it('[DATA-50] [VIEW-15] a start shows the list before it repairs, and a refresh lays out the view before it counts', async () => {
     const first = await createTestStore();
     await seedFixture(first.core.storage);
     await first.store.idle();
     const [task] = await storedRows(first.core, 'task');
-    await writtenElsewhere(first.core, [{ table: 'task', id: String(task!.id), values: { status: 'cancelled' } }]); // only another version writes one
+    await writtenElsewhere(first.core, [
+      {
+        table: 'task',
+        id: String(task!.id),
+        values: { due_date: '2026-09-28', due_time: '17:00', due_zone: 'Europe/Stockholm', due_at: null }, // a zone its writer didn't know
+      },
+    ]);
 
     const { storage, reads } = watchingReads(first.core.storage);
     const again = await createTestStore({
@@ -32,9 +38,9 @@ describe('the list first (ADR 181)', () => {
       clock: first.core.ctx.clock,
     });
     await again.store.idle();
-    expect((await storedRows(first.core, 'task')).find((r) => r.id === task!.id)?.status).toBe('open'); // repaired, in the job after the start
+    expect((await storedRows(first.core, 'task')).find((r) => r.id === task!.id)?.due_at).not.toBeNull(); // repaired, in the job after the start
     const outline = reads.findIndex((sql) => sql.includes('marked AS MATERIALIZED'));
-    const repair = reads.findIndex((sql) => sql.startsWith('SELECT id FROM task WHERE') && sql.includes('status'));
+    const repair = reads.findIndex((sql) => sql.includes('due_at IS NULL'));
     const counts = reads.findIndex((sql) => sql.includes('coalesce(sum('));
     expect(outline).toBeGreaterThanOrEqual(0);
     expect(repair).toBeGreaterThan(outline); // the list's read before the repair's

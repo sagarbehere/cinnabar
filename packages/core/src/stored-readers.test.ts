@@ -588,3 +588,28 @@ describe('the agent’s rows kept on its device (ADR 250 decisions 8–10, lesso
     );
   });
 });
+
+describe('a property value of a shape no reader here takes (ADR 251, lesson 6)', () => {
+  it('[DATA-41] [DATA-15] on a text, number, select or yes/no property it reads as no value of its own, whatever its JSON', async () => {
+    const t = createTestCore();
+    const types = ['text', 'number', 'select', 'boolean'] as const;
+    const props = [];
+    for (const type of types) props.push(await runOp(t, createProperty, { key: `p_${type}`, name: `P ${type}`, type }));
+    const shapes = [{ rich: 'Phone' }, ['a', 1], [{ date: '2026-12-07' }], null];
+    for (const shape of shapes) {
+      const id = await t.task({ title: 'Plan trip' });
+      for (const p of props)
+        await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, id, p), {
+          task_id: id,
+          property_id: p,
+          value: JSON.stringify(shape),
+          isDeleted: 0,
+        });
+      const [row] = await queryTasks(t.ctx, await t.schema(), { ids: [id] });
+      for (const type of types) {
+        expect(row?.[`p_${type}__own`] ?? null, `${type} ${JSON.stringify(shape)}`).toBeNull();
+        expect(row?.[`p_${type}`] ?? null).toBe(type === 'boolean' ? false : null); // a yes/no is never empty ([DATA-31])
+      }
+    }
+  });
+});

@@ -46,7 +46,7 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   // as recorded, naming none.
   'the status column written': {
     pattern: /\.(update|insert|upsert|upsertKnown)\([^;]*\bstatus\b/,
-    files: ['packages/core/src/completions.ts', 'packages/core/src/repairs/statuses.ts', 'packages/core/src/tasks.ts'],
+    files: ['packages/core/src/completions.ts', 'packages/core/src/tasks.ts'],
   },
   // R-413: a task row built done with its completion time, for an `upsert` that names no column itself: a done copy's
   // row ([DATA-57]), which also rewrites a live copy, or a reopened one, as done.

@@ -51,8 +51,15 @@ const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
  * [DATA-15] A property's own stored value on row `a`, as every SQL read of one takes it: live, and only when it is
  * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s columns of each property read it so.
  */
-export const storedPropValue = (propertyId: PropId, a: string) =>
+const storedPropValue = (propertyId: PropId, a: string) =>
   `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`; // R-246: one row, the lowest id's, if a file left two
+/**
+ * [DATA-15] [DATA-41] A scalar property's own stored value on row `a` (text, number, select, yes/no and the like): the
+ * one `storedPropValue` takes, and only when its JSON is a scalar, so a value of another shape (a newer version's, or
+ * damaged: ADR 251) reads as not set and an inherited value shows through.
+ */
+export const storedScalarValue = (propertyId: PropId, a: string) =>
+  `(SELECT CASE WHEN json_type(v.value) IN ('text', 'integer', 'real', 'true', 'false') THEN v.value END FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`;
 /**
  * [DATA-43] A date field's or the do time's stored value on row `a`, only when it is one: a real date in `YYYY-MM-DD`
  * form (as `isIsoDate`, whose `Date.UTC` reads years before 0100 as 19xx), or `HH:MM`; else it reads as not set.
@@ -65,7 +72,7 @@ export const storedDateSql = (column: string, a: string) =>
 const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
 
 /** [DATA-50] Whether `v` holds an instant in `toISOString()`'s form, exactly, as core's `isInstant` reads it (a round trip; `strftime` keeps `T24:00`, hence the hour). */
-export const isInstantSql = (v: string): string =>
+const isInstantSql = (v: string): string =>
   `(typeof(${v}) = 'text' AND strftime('%Y-%m-%dT%H:%M:%fZ', ${v}) = ${v} AND substr(${v}, 12, 2) < '24')`;
 
 /**
@@ -113,8 +120,9 @@ function storedFollower(f: DateField, a: string): string {
 /** An inheritable built-in's own stored value on row `a`, as read ([DATA-43]). */
 const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDateSql(f, a) : `${a}.${f}`);
 
-/** A `task_prop` value of `p` on row `a`. */
-const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
+/** A `task_prop` value of `p` on row `a`: a date property's as stored (its reader takes both forms), another's a scalar. */
+const propValue = (p: PropertyColumn, a: string) =>
+  p.type === 'date' ? storedPropValue(p.id, a) : storedScalarValue(p.id, a);
 
 /**
  * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the

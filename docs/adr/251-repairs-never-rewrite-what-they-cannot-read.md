@@ -30,6 +30,10 @@ Core only: `packages/core/src/repairs/` (`statuses.ts` and its test deleted, its
 
 Tests naming the IDs, and what happens to each: [DATA-06] `repairs/statuses.test.ts` (deleted), `tests/sync/status.test.ts` (the repair's case becomes "an unknown status survives a second device", read as open), `apps/app/src/state/start-order.test.ts` (its repair case, changed), `status.test.ts`, `tasks.test.ts`, `tasks-view.test.ts` (readers: unchanged); [DATA-50] `repairs/instants.test.ts` (an unreadable instant left), `tests/sync/date-groups.test.ts` (checked); [DATA-41], [PROP-10] `repairs/old-type-values.test.ts` (an unknown shape left), `tests/sync/old-type.test.ts` (checked), the rest unchanged. `git grep -n "repairStatuses\|statuses:"` for the report's other readers (the diagnostic log's repair lines, the toast).
 
+## As built (2026-12-07, Phase 8 sub-unit 4c-2)
+
+As decided, and: a scalar property's reader (`storedScalarValue`, `tasks-view.ts`) takes only a scalar JSON value, so a value of another shape on a text, number, select or yes/no property reads as no value of its own, as decision 4 says (before, a repair hid it); `knownValueShape` takes a date with a time only whole (its date, time and zone), so the agent's gate refuses to write over a partial one too; the instants' repair fills only a group whose own instant is `NULL`; a task with an unknown status keeps its `completed_at` as stored (the owner, 2026-12-07). Imports keep accepting an unreadable instant (the owner, 2026-12-07; whether such a task should say it needs attention is OQ-36).
+
 ## Sync impact
 
 Repairs write less: never over a value one device can't read. Two versions side by side no longer fight over a newer value; a damaged value stays as it is until a person edits it, read the same way (as open, as no time, as no value) on every device. It protects only once the older apps in the field have this rule (ADR 240 decision 4): versions before it still repair as today.

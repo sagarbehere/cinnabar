@@ -8,7 +8,6 @@ import { keyRepairText, repairDuplicateKeys } from './repairs/keys';
 import { repairLifecycleMixes } from './repairs/lifecycle-mixes';
 import { repairOldTypeValues } from './repairs/old-type-values';
 import { orphanRepairText, repairOrphans } from './repairs/orphans';
-import { repairStatuses } from './repairs/statuses';
 import { repairInstants } from './repairs/instants';
 
 /**
@@ -26,9 +25,7 @@ const REPAIRS = {
   orphans: repairOrphans,
   /** [DATA-41] Values of a property's old type, converted or set aside (no toast). */
   oldTypeValues: repairOldTypeValues,
-  /** [DATA-06] Task rows with a status neither open nor done, written open as they read (no toast, ADR 113). */
-  statuses: repairStatuses,
-  /** [DATA-50] Fixed times whose instant was missing or unreadable, filled in for a zone this device knows (no toast, ADR 200 decision 6). */
+  /** [DATA-50] Fixed times whose instant was missing, filled in for a zone this device knows (no toast, ADR 200 decision 6; ADR 251: one that doesn't read is left). */
   instants: repairInstants,
 } satisfies Record<string, (ctx: CoreContext) => Promise<readonly unknown[]>>;
 

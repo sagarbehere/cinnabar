@@ -43,7 +43,7 @@ describe('a date’s group as written (ADR 200)', () => {
   it('[DATA-46] a zone this device doesn’t know keeps the time and zone, with no instant until a device that knows it repairs it', () => {
     const unknown = { due_date: '2026-11-09', due_time: '17:00', due_zone: 'Mars/Olympus', due_at: null };
     expect(dateGroup('due_date', '2026-11-09', '17:00', 'Mars/Olympus')).toEqual(unknown);
-    // Kept through any number of date-only edits (review F1 of cf0290b): the missing instant is the repair's case.
+    // Kept through any number of date-only edits (review F1 of cf0290b): the missing instant is the repair's to fill in.
     const once = editedGroups({ due_date: '2026-11-10' }, unknown, clock);
     expect(editedGroups({ due_date: '2026-11-11' }, once, clock)).toEqual({ ...unknown, due_date: '2026-11-11' });
     // A device that knows the zone, editing the date alone, writes the instant: the repair as a side effect.

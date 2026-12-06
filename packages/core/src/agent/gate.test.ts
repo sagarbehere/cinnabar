@@ -104,6 +104,8 @@ const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: re
       JSON.stringify({ rating: 4 }),
       JSON.stringify({ date: '2026-12-06', time: '09:30', zone: 'UTC', at: '2026-12-06T09:30:00.000Z', recurs: true }),
       JSON.stringify([1, 2]),
+      JSON.stringify({ date: '2026-12-06', time: '09:30' }), // without its zone: not [PROP-27]'s whole form (ADR 251)
+      'null', // JSON's own null is no value's form
     ],
     // a value of a property's old type is a known shape ([DATA-41]); a timed date without its instant, or in an unknown zone, too
     known: [

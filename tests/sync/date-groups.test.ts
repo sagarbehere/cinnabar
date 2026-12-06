@@ -74,6 +74,18 @@ describe('a date’s group on two replicas (ADR 200)', () => {
     }
   });
 
+  it('[DATA-50] [SYNC-06] an instant a device can’t read (a newer form, or damaged) survives every device’s repairs, read as no time on each', async () => {
+    sync = await twoReplicas();
+    const id = await timedTask();
+    await writtenElsewhere(sync.phone, [{ table: 'task', id, values: { due_at: '2026-11-09T17:00:00Z' } }]); // not toISOString's form
+    await sync.settled();
+    await sync.maintainAll();
+    for (const device of [sync.mac, sync.phone]) {
+      expect(await readTask(device, id)).toMatchObject({ due_date: '2026-11-09', due_time: null, due_at: null });
+      expect((await storedRows(device, 'task', { id }))[0]).toMatchObject({ due_at: '2026-11-09T17:00:00Z' }); // ADR 251
+    }
+  });
+
   it('[DATA-50] [SYNC-06] a repair of a missing instant races a time edit: one whole group wins, its instant fitting', async () => {
     sync = await twoReplicas();
     const id = await timedTask();

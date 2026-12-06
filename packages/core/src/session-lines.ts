@@ -29,7 +29,6 @@ const REPAIR_WORDS: Record<RepairKind, string> = {
   lifecycleMixes: 'mixed lifecycle columns',
   orphans: 'tasks left under a deleted parent',
   oldTypeValues: 'values of a property’s old type',
-  statuses: 'unreadable statuses',
   instants: 'missing instants',
 };
 
