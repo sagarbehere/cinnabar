@@ -180,7 +180,8 @@ export async function updateTasksIfUnchanged(
   },
 ): Promise<{ stale: readonly StaleField[]; repeat?: RepeatOutcome }> {
   const fields = setFields(schema, input.set);
-  if (input.set.repeat !== undefined && fields.length > 1)
+  const patched = Object.values(input.set.patch ?? {}).some((v) => v !== undefined); // tags and options too, which carry no expected value
+  if (input.set.repeat !== undefined && patched)
     throw new CoreError('Set a repeat in a call of its own, without other fields.');
   const ids = [...new Set(input.ids)];
   checkPairs(ids, Object.keys(input.expected), 'Updating tasks');

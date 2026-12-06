@@ -5,7 +5,10 @@ import { parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import type { CoreContext } from '../context';
-import { builtinViewId } from '../ids';
+import { builtinViewId, doneCopyId } from '../ids';
+import { dateValue } from '../date-group';
+import { parseQuickEntry } from '../quick-entry';
+import { createProperty } from '../operations/properties';
 import { updateTasksIfUnchanged } from '../operations/if-unchanged';
 import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks } from '../operations/tasks';
 import { skipOccurrence } from '../operations/repeats';
@@ -32,7 +35,8 @@ async function fixture(t: TestCore) {
   await repeatStored(t, daily, 'FREQ=DAILY');
   const parent = await t.task({ title: 'Plan trip' });
   const sub = await t.task({ title: 'Book flights', parentId: parent });
-  await t.task({ title: 'Pack', parentId: parent });
+  const pack = await t.task({ title: 'Pack', parentId: parent });
+  const review = await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
   const bank = await runOp(t, createView, {
     pinned: true,
     name: 'Mentions the bank',
@@ -42,7 +46,7 @@ async function fixture(t: TestCore) {
       return r.filter;
     })(),
   });
-  return { plain, daily, parent, sub, bank };
+  return { plain, daily, parent, sub, pack, bank, review };
 }
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 
@@ -90,6 +94,29 @@ const CASES: Readonly<Record<string, Case>> = {
       const v = await getView(ctx, builtinViewId(ctx, 'today'));
       const made = await createTask(tx, ctx, schema, { title: 'Call the plumber', viewId: v.id });
       return { kind: 'created', id: made.id, title: 'Call the plumber', inboxInstead: made.inboxInstead, view: v };
+    },
+  },
+  'create_task with a repeat': {
+    app: async () => [
+      'task.new',
+      {
+        title: 'Water ferns',
+        values: parseQuickEntry('every mon', { properties: [], today: FIXTURE_TODAY, weekStart: 1 }).values,
+      },
+      {},
+    ],
+    agent: async (tx, ctx, schema) => {
+      const made = await createTask(tx, ctx, schema, {
+        title: 'Water ferns',
+        repeat: { phrase: 'every mon', time: null },
+      });
+      return {
+        kind: 'created',
+        id: made.id,
+        title: 'Water ferns',
+        inboxInstead: made.inboxInstead,
+        repeat: made.repeat,
+      };
     },
   },
   'create_task in a view that can’t hold it': {
@@ -144,6 +171,49 @@ const CASES: Readonly<Record<string, Case>> = {
       });
       if (!r.repeat) throw new Error('no repeat');
       return { kind: 'repeat', outcome: r.repeat };
+    },
+  },
+  'update_task, a date property with a time': {
+    app: async (f) => [
+      'task.setProperty',
+      { id: f.review, value: dateValue('2026-09-28', '17:00', 'UTC') },
+      { selection: [f.plain] },
+    ],
+    agent: async (tx, ctx, schema, f) => {
+      await updateTasksIfUnchanged(tx, ctx, schema, {
+        ids: [f.plain],
+        set: { patch: { props: { review: dateValue('2026-09-28', '17:00', 'UTC') } } },
+        expected: { [f.plain]: { props: { review: null } } },
+      });
+      return { kind: 'changed', ids: [f.plain], fields: ['props.review'], titles: titlesOf(schema, [f.plain]) };
+    },
+  },
+  'update_task, a repeat removed': {
+    app: async (f) => ['task.removeRepeat', undefined, { selection: [f.daily] }],
+    agent: async (tx, ctx, schema, f) => {
+      const r = await updateTasksIfUnchanged(tx, ctx, schema, {
+        ids: [f.daily],
+        set: { repeat: null },
+        expected: { [f.daily]: { repeat: { phrase: 'every day', state: 'moves' } } },
+      });
+      if (!r.repeat) throw new Error('no repeat');
+      return { kind: 'repeat', outcome: r.repeat };
+    },
+  },
+  'move_task, already there': {
+    app: async (f) => ['task.dropOnTask', { taskIds: [f.pack], targetId: f.parent, placement: 'inside' }, {}],
+    agent: async (tx, ctx, _, f) => {
+      await moveTasks(tx, ctx, { ids: [f.pack], parent: f.parent });
+      return { kind: 'moved', ids: [f.pack] };
+    },
+  },
+  'reopen_task, a series’ done occurrence': {
+    before: (t, f) => runOp(t, completeTasks, { ids: [f.daily] }),
+    app: async (f, t) => ['task.toggleComplete', undefined, { selection: [doneCopyId(t.ctx, f.daily, FIXTURE_TODAY)] }],
+    agent: async (tx, ctx, schema, f) => {
+      const copy = doneCopyId(ctx, f.daily, FIXTURE_TODAY);
+      const titles = titlesOf(schema, [copy]);
+      return { kind: 'reopened', reopened: await reopenTasks(tx, ctx, { ids: [copy] }), titles };
     },
   },
   move_task: {

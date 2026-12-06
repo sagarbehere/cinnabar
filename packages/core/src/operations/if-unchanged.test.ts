@@ -265,6 +265,13 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
         expected: { [id]: { repeat: null, do_date: null } },
       }),
     ).rejects.toThrow('Set a repeat in a call of its own, without other fields.');
+    for (const patch of [
+      { tags: { add: ['home'] } },
+      { props: { context: { add: [optionId(await t.schema(), 'context', 'Phone')] } } },
+    ])
+      await expect(
+        updateTasks({ ids: [id], set: { repeat: 'every week', patch }, expected: { [id]: { repeat: null } } }),
+      ).rejects.toThrow('Set a repeat in a call of its own, without other fields.'); // deltas carry no expected value, and still count
   });
 });
 

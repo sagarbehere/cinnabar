@@ -12,11 +12,13 @@ import type { View } from '../views';
 import type { CommandEvent } from './registry';
 import {
   ALREADY_THERE,
+  completedLabel,
   completionSeriesEvent,
   createdNote,
   deletedLabel,
   editedLabel,
   fieldStepLabel,
+  movedToViewLabel,
   newTaskLabel,
   removedRepeatLabel,
   reopenedLabel,
@@ -26,8 +28,7 @@ import {
   wentTo,
 } from './step-events';
 import { stepChangesText } from './step-words';
-import { completedBy, completedText } from './task-words';
-import { dropChangedText, toastFor, type CommandToast } from './toasts';
+import { toastFor, type CommandToast } from './toasts';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { UndoEntry } from './undo';
 
@@ -97,14 +98,13 @@ async function created(step: Kind<'created'>, r: Reading): Promise<Labelled> {
 /** [DROP-09] A move to a view: the series a completion moved, then its plan's words, as `task.moveTo` says it. */
 function movedToView(step: Kind<'movedToView'>, r: Reading): Labelled {
   const { moved, ids } = step;
-  const label = stepChangesText(r.set, ids, r.words) ?? dropChangedText(moved, r.words) ?? `Move to ${moved.viewName}`;
+  const label = stepChangesText(r.set, ids, r.words) ?? movedToViewLabel(moved, r.words);
   return { label, after: (h) => [completionSeriesEvent(r.set, ids, h), { type: 'drop', ...moved }] };
 }
 
 /** [CMD-26] [UI-104] A completion: its tasks, then how a series moved. */
 function completed(step: Kind<'completed'>, r: Reading): Labelled {
-  const { asked, others } = completedBy(r.set, step.ids);
-  const label = asked.length ? completedText(asked, others.length, r.words.titleOf) : '';
+  const label = completedLabel(r.set, step.ids, r.words.titleOf);
   return { label, after: (h) => [completionSeriesEvent(r.set, step.ids, h)] };
 }
 

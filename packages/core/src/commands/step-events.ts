@@ -16,7 +16,10 @@ import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { named } from './kit';
 import type { CommandEvent, SeriesStep } from './registry';
-import { completedBy } from './task-words';
+import { completedBy, completedText } from './task-words';
+import { dropChangedText } from './toasts';
+import type { ToastWords } from './toast-words';
+import type { ViewApplyResult } from '../into-view';
 import type { UndoEntry } from './undo';
 
 /** [UI-104] The outcomes a toast words as a series': moved on, its last, or without its anchor's own date. */
@@ -141,7 +144,7 @@ export function fieldStepLabel(field: string, nameOf: (field: string) => string)
   if (field === 'notes') return 'Edit notes';
   const date = DATE_FIELDS.find((f) => f === field || DATE_GROUPS[f].time === field);
   if (date) return `Set ${builtinName(date).toLowerCase()}`;
-  return isFlagField(field) ? builtinName(field) : `Set ${nameOf(field)}`;
+  return isFlagField(field) ? builtinName(field) : `Set ${nameOf(field.replace(/^props\./, ''))}`; // a property as `update_task` names it, `props.<key>`
 }
 
 /** [CMD-44] An edit of several fields: "Edited “Plan trip”" (its title after the step), "Edited 3 tasks". */
@@ -151,3 +154,23 @@ export const editedLabel = (titles: readonly string[]): string => {
     ? named('Edited', only)
     : `Edited ${plural(titles.length, 'task', 'tasks')}`;
 };
+
+/** [CMD-33] A completion's step: the tasks asked for (and the open subtasks completed with them), or how many; '' for none. */
+export function completedLabel(
+  set: ChangeSet,
+  selection: readonly string[],
+  titleOf: (id: string) => string | undefined,
+): string {
+  const { asked, others } = completedBy(set, selection); // a task not asked for is a subtask completed with one
+  return asked.length ? completedText(asked, others.length, titleOf) : '';
+}
+
+/**
+ * [DROP-09] A move to a view's step where the change words can't say it: what its plan changed, else "Move to Today";
+ * `moved` the plan's results, or only the view (a question, which names no change).
+ */
+export const movedToViewLabel = (
+  moved: { viewName: string; results: readonly ViewApplyResult[] } | { name: string },
+  words: ToastWords,
+): string =>
+  'results' in moved ? (dropChangedText(moved, words) ?? `Move to ${moved.viewName}`) : `Move to ${moved.name}`;

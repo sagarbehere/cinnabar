@@ -24,14 +24,20 @@ import { descendantsOfAll, openTaskTitles } from '../query';
 import { updateSelection } from './selection-update';
 import type { CommandContext } from './registry';
 import { hasSelection, notEditing, ui, viewCommand, type Add } from './kit';
-import { completedBy, completedText, completeSubtasksQuestion, reopensAll } from './task-words';
-import { ALREADY_THERE, deletedLabel, fieldStepLabel, reopenedLabel } from './step-events';
+import { completeSubtasksQuestion, reopensAll } from './task-words';
+import {
+  ALREADY_THERE,
+  completedLabel,
+  deletedLabel,
+  fieldStepLabel,
+  movedToViewLabel,
+  reopenedLabel,
+} from './step-events';
 import { liveTaskStates } from '../live-tasks';
 import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
 import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
 import { sayingStep, stepLabel } from './step-words';
-import { dropChangedText } from './toasts';
 import { choiceGroupName } from '../grouping';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
@@ -147,10 +153,7 @@ function addToggleComplete(add: Add): void {
       let done = { completed: [], subtasks: [] } as Completed; // set inside the transaction
       // [CMD-33] The toast names what happened: the task (and the open subtasks completed with it), or how many.
       // [DATA-58] What was completed is the step's: its end wrote it (E-01); a task not selected is a subtask completed with one.
-      const label = (set: ChangeSet) => {
-        const { asked, others } = completedBy(set, ctx.selection);
-        return asked.length ? completedText(asked, others.length, titleOf) : '';
-      };
+      const label = (set: ChangeSet) => completedLabel(set, ctx.selection, titleOf);
       await undoable(
         ctx,
         label,
@@ -185,10 +188,8 @@ function addMoveTo(add: Add): void {
       await undoable(
         ctx,
         // ADR 229: its toast's words, so its undo says the same; what its plan changed when these words can't say it
-        await stepLabel(ctx, ctx.selection, (words) =>
-          // `moved` may be a question (a view that completes tasks asks first), which names no change
-          'results' in moved ? (dropChangedText(moved, words) ?? `Move to ${view.name}`) : `Move to ${view.name}`,
-        ),
+        // `moved` may be a question (a view that completes tasks asks first), which names no change
+        await stepLabel(ctx, ctx.selection, (words) => movedToViewLabel('results' in moved ? moved : view, words)),
         async (tx) =>
           void (moved = await moveToView(tx, ctx.core, schema, {
             ids: ctx.selection,
@@ -211,7 +212,7 @@ function addMoveTo(add: Add): void {
 export function addDateAndTagCommands(add: Add): void {
   for (const field of DATE_FIELDS) {
     const { command: id, keys } = DATE_FIELD_COMMANDS[field];
-    const title = `Set ${builtinName(field).toLowerCase()}`;
+    const title = fieldStepLabel(field, builtinName);
     add({
       id,
       title,
