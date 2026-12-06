@@ -1,22 +1,27 @@
 // [AGENT-24] [UI-72] [UI-104] An agent's step says what the app's command says for the same change (ADR 250 decisions 5
 // and 14): each case runs on two cores made alike, the app's command on one (its events through `toastFor`, its label the
 // undo stack's) and the core operation with `describeStep` on the other.
-import { parseFilter } from '@cinnabar/filter';
+import { parseFilter, type PropId } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import type { CoreContext } from '../context';
 import { builtinViewId, doneCopyId } from '../ids';
 import { dateValue } from '../date-group';
 import { parseQuickEntry } from '../quick-entry';
-import { createProperty } from '../operations/properties';
-import { updateTasksIfUnchanged } from '../operations/if-unchanged';
+import { createProperty, updateProperty } from '../operations/properties';
 import { completeTasks, createTask, deleteTasks, moveTasks, moveToView, reopenTasks } from '../operations/tasks';
 import { skipOccurrence } from '../operations/repeats';
-import { createView } from '../operations/views';
+import { createView, deleteView, moveViewToGroup } from '../operations/views';
+import { restoreTask } from '../operations/trash';
+import { deleteTag, renameTag } from '../operations/tags';
+import { updateTasksIfUnchanged, updateViewIfUnchanged } from '../operations/if-unchanged';
+import { viewFieldsAsRead } from '../view-as-read';
+import { asChanged } from '../changed';
+import { tagStepCount } from './step-events';
 import { loadSchema, type Schema } from '../query';
-import { commandContext, createTestCore, repeatStored, runOp, type TestCore } from '../testing';
+import { commandContext, createTestCore, repeatStored, runOp, sidebarGroup, type TestCore } from '../testing';
 import { inTx, type Tx } from '../tx';
-import { getView, seedNewAccount, type View } from '../views';
+import { getView, loadSidebarGroups, seedNewAccount, type View } from '../views';
 import type { ArgsOf, CommandId } from './args';
 import { createDefaultRegistry } from './defaults';
 import { describeStep, type AgentStep } from './describe-step';
@@ -30,7 +35,8 @@ const registry = createDefaultRegistry();
 /** A fixture, made alike on each core: a plain task, a daily series due today, a parent with two open subtasks. */
 async function fixture(t: TestCore) {
   await seedNewAccount(t.ctx);
-  const plain = await t.task({ title: 'Call mum' });
+  const plain = await t.task({ title: 'Call mum', tags: ['home'] });
+  await t.task({ title: 'Fix the tap', tags: ['home'] });
   const daily = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
   await repeatStored(t, daily, 'FREQ=DAILY');
   const parent = await t.task({ title: 'Plan trip' });
@@ -285,6 +291,105 @@ const CASES: Readonly<Record<string, Case>> = {
       kind: 'deleted',
       gone: await deleteTasks(tx, ctx, schema, { ids: [f.parent] }),
     }),
+  },
+  restore_task: {
+    before: (t, f) => runOp(t, deleteTasks, { ids: [f.plain] }),
+    app: async (f) => [
+      'trash.restore',
+      undefined,
+      { trash: { selected: f.plain } as NonNullable<CommandContext['trash']> },
+    ],
+    agent: async (tx, ctx, schema, f) => {
+      await restoreTask(tx, ctx, { id: f.plain });
+      return { kind: 'restored', title: schema.taskState?.(f.plain).title ?? '' };
+    },
+  },
+  rename_tag: {
+    app: async () => ['tag.rename', { from: 'home', to: 'house' }, {}],
+    agent: async (tx, ctx) => {
+      const tasks = await tagStepCount(ctx, 'home');
+      await renameTag(tx, ctx, { from: 'home', to: 'house' });
+      return { kind: 'renamedTag', from: 'home', to: 'house', tasks };
+    },
+  },
+  delete_tag: {
+    app: async () => ['tag.delete', { tag: 'home' }, {}],
+    agent: async (tx, ctx) => {
+      const tasks = await tagStepCount(ctx, 'home');
+      await deleteTag(tx, ctx, { tag: 'home' });
+      return { kind: 'deletedTag', tag: 'home', tasks };
+    },
+  },
+  create_view: {
+    app: async () => ['view.save', { view: { name: 'Errands', filter: { all: [] } } }, {}],
+    agent: async (tx, ctx, schema) => ({
+      kind: 'viewCreated',
+      id: await createView(tx, ctx, schema, { name: 'Errands', filter: { all: [] }, pinned: false }),
+    }),
+  },
+  ...Object.fromEntries(
+    (
+      [
+        ['icon', 'view.setIcon', { icon: 'star' }, { icon: 'star' }],
+        ['grouping', 'view.groupBy', { group_by: { by: 'root' } }, { group_by: { by: 'root' } }],
+        ['pinning', 'view.unpin', undefined, { pinned: false }],
+      ] as const
+    ).map(([what, command, args, set]): [string, Case] => [
+      `update_view, its ${what}`,
+      {
+        app: async (f, t) => [command, args, { view: await getView(t.ctx, f.bank) }],
+        agent: async (tx, ctx, schema, f) => {
+          const v = await getView(ctx, f.bank);
+          const read = viewFieldsAsRead(v, schema) as unknown as Record<string, unknown>;
+          const expected = Object.fromEntries(Object.keys(set).map((k) => [k, read[k]]));
+          await updateViewIfUnchanged(tx, ctx, schema, { id: f.bank, set, expected });
+          return { kind: 'viewEdited', view: v.name, set };
+        },
+      },
+    ]),
+  ),
+  'update_view, two fields (the editor’s save)': {
+    app: async (f) => ['view.save', { id: f.bank, view: asChanged({ name: 'Bank', icon: 'star' }) }, {}],
+    agent: async (tx, ctx, schema, f) => {
+      const set = { name: 'Bank', icon: 'star' };
+      await updateViewIfUnchanged(tx, ctx, schema, {
+        id: f.bank,
+        set,
+        expected: { name: 'Mentions the bank', icon: null },
+      });
+      return { kind: 'viewEdited', view: 'Mentions the bank', set };
+    },
+  },
+  'update_view, its sidebar section': {
+    before: (t) => sidebarGroup(t, 'Money'),
+    app: async (f, t) => {
+      const [money] = await loadSidebarGroups(t.ctx);
+      return ['view.moveToGroup', { group: money?.id ?? null }, { view: await getView(t.ctx, f.bank) }];
+    },
+    agent: async (tx, ctx, _, f) => {
+      const groups = await loadSidebarGroups(ctx);
+      const group = groups[0]?.id ?? null;
+      await moveViewToGroup(tx, ctx, { id: f.bank, group });
+      return { kind: 'viewMoved', view: 'Mentions the bank', group, groups };
+    },
+  },
+  delete_view: {
+    app: async (f, t) => ['view.delete', undefined, { view: await getView(t.ctx, f.bank) }],
+    agent: async (tx, ctx, _, f) => {
+      await deleteView(tx, ctx, { id: f.bank });
+      return { kind: 'viewDeleted' };
+    },
+  },
+  update_property: {
+    app: async (_, t) => {
+      const p = (await loadSchema(t.ctx)).properties.find((x) => x.key === 'review');
+      return ['property.update', { id: p?.id, edit: { name: 'Review on' } }, {}];
+    },
+    agent: async (tx, ctx, schema) => {
+      const p = schema.properties.find((x) => x.key === 'review');
+      await updateProperty(tx, ctx, schema, { id: p?.id as PropId, edit: { name: 'Review on' } });
+      return { kind: 'propertyEdited' };
+    },
   },
 };
 

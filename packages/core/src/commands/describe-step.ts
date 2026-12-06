@@ -13,6 +13,14 @@ import type { CommandEvent } from './registry';
 import {
   ALREADY_THERE,
   completedLabel,
+  DELETE_VIEW_LABEL,
+  deletedTagLabel,
+  EDIT_PROPERTY_LABEL,
+  movedToText,
+  NEW_VIEW_LABEL,
+  renamedTagLabel,
+  restoredLabel,
+  viewEditLabel,
   completionSeriesEvent,
   createdNote,
   deletedLabel,
@@ -32,7 +40,7 @@ import { toastFor, type CommandToast } from './toasts';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { UndoEntry } from './undo';
 
-/** [AGENT-24] A step of the agent's task tools, with what its operation returned and what its words need. */
+/** [AGENT-24] A step of the agent's write tools (but `undo`, 4i's), with what its operation returned and what its words need. */
 export type AgentStep =
   /** `create_task`: the task made, where it was added (a view that couldn't hold it sends it elsewhere), its repeat. */
   | {
@@ -54,7 +62,19 @@ export type AgentStep =
   | { kind: 'completed'; ids: readonly string[] }
   | { kind: 'reopened'; reopened: readonly Reopened[]; titles: readonly string[] }
   | { kind: 'skipped'; skipped: readonly Skipped[] }
-  | { kind: 'deleted'; gone: { deleted: readonly string[]; subtasks: number; repeating: number } };
+  | { kind: 'deleted'; gone: { deleted: readonly string[]; subtasks: number; repeating: number } }
+  /** `restore_task`: its title as the schema read before the step knows it. */
+  | { kind: 'restored'; title: string }
+  /** `rename_tag`, `delete_tag`: how many live tasks had the tag before the step (`tagStepCount`). */
+  | { kind: 'renamedTag'; from: string; to: string; tasks: number }
+  | { kind: 'deletedTag'; tag: string; tasks: number }
+  /** `create_view`, `update_view` (its fields set; its section moved), `delete_view`. */
+  | { kind: 'viewCreated'; id: string }
+  | { kind: 'viewEdited'; view: string; set: Readonly<Record<string, unknown>> }
+  | { kind: 'viewMoved'; view: string; group: string | null; groups: readonly { id: string; name: string }[] }
+  | { kind: 'viewDeleted' }
+  /** `update_property`: a select's options added, relabelled or reordered. */
+  | { kind: 'propertyEdited' };
 
 /** [AGENT-24] A step's words: its label, and the toast the app shows for the same change (none when it shows none). */
 export interface StepWords {
@@ -108,6 +128,9 @@ function completed(step: Kind<'completed'>, r: Reading): Labelled {
   return { label, after: (h) => [completionSeriesEvent(r.set, step.ids, h)] };
 }
 
+/** A step the app names by its label alone. */
+const named = (label: string): Labelled => ({ label, after: () => [] });
+
 /** Each kind's label and events, as the command that makes the same change makes them. */
 const KINDS: { [K in AgentStep['kind']]: (step: Kind<K>, r: Reading) => Labelled | Promise<Labelled> } = {
   created,
@@ -139,6 +162,14 @@ const KINDS: { [K in AgentStep['kind']]: (step: Kind<K>, r: Reading) => Labelled
       after: series({ step: 'deleted', label, deleted: gone.deleted.length, repeating: gone.repeating }),
     };
   },
+  restored: ({ title }) => named(restoredLabel(title)),
+  renamedTag: ({ from, to, tasks }) => named(renamedTagLabel(from, to, tasks)),
+  deletedTag: ({ tag, tasks }) => named(deletedTagLabel(tag, tasks)),
+  viewCreated: ({ id }) => ({ label: NEW_VIEW_LABEL, after: () => [{ type: 'created', kind: 'view', id }] }),
+  viewEdited: ({ view, set }, r) => named(viewEditLabel(view, set, r.schema.filter)),
+  viewMoved: ({ view, group, groups }) => named(movedToText(view, group, groups)),
+  viewDeleted: () => named(DELETE_VIEW_LABEL),
+  propertyEdited: () => named(EDIT_PROPERTY_LABEL),
 };
 
 /**

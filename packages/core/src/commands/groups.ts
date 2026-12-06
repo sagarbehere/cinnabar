@@ -15,6 +15,7 @@ import { sidebarDrop } from '../sidebar-drop';
 import type { CommandContext } from './registry';
 import { ui, viewCommand, type Add } from './kit';
 import { undoable } from './undoable';
+import { movedToText } from './step-events';
 
 export function addGroupCommands(add: Add): void {
   addGroupEditCommands(add);
@@ -22,10 +23,6 @@ export function addGroupCommands(add: Add): void {
   addViewPlaceCommands(add);
   addSidebarDropCommands(add);
 }
-
-/** [CMD-62] "Moved “Garden” to Home": a view's step when it changes section (null: Saved views). */
-const movedToText = (view: string, group: string | null, groups: readonly { id: string; name: string }[]): string =>
-  `Moved “${view}” to ${group === null ? SAVED_VIEWS : groups.find((g) => g.id === group)?.name}`; // none: the move refuses it
 
 /** [CMD-62] "Deleted sidebar group “Areas” · 3 views moved to Saved views": the step's name, with the views it held. */
 const deletedGroupText = (name: string, views: number): string =>

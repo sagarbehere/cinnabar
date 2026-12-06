@@ -4,6 +4,7 @@ import { plural } from '../plural';
 import { named, notEditing, onlyWhen, stays, ui, uiCommand, viewCommand, type Add } from './kit';
 import type { CommandContext } from './registry';
 import { undoable } from './undoable';
+import { restoredLabel } from './step-events';
 
 /** The Trash row selected, if any. */
 const trashed = (ctx: CommandContext) => ctx.trash?.selected ?? null;
@@ -21,7 +22,7 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => trashed(ctx) !== null,
     run: async (ctx) => {
       const id = trashed(ctx) as string;
-      await undoable(ctx, named('Restored', await titleOf(ctx, id)), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
+      await undoable(ctx, restoredLabel(await titleOf(ctx, id)), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
     },
   });
   add({
@@ -31,7 +32,7 @@ export function addTrashAndHelp(add: Add): void {
     when: (ctx) => ctx.branch?.state === 'trash',
     run: async (ctx) => {
       const { id, title } = ctx.branch as { id: string; title: string };
-      await undoable(ctx, named('Restored', title), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
+      await undoable(ctx, restoredLabel(title), (tx) => restoreTask(tx, ctx.core, { id })); // [TREE-16]
     },
   });
   add({

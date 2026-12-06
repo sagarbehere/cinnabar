@@ -14,6 +14,7 @@ import { regroupedText } from '../grouping';
 import { sameJson } from '../json';
 import { viewCommand, ui, uiCommand, type Add } from './kit';
 import { undoable } from './undoable';
+import { DELETE_VIEW_LABEL, EDIT_VIEW_LABEL, iconChangedLabel, NEW_VIEW_LABEL, pinnedLabel } from './step-events';
 import { savedQuickView } from '../quick-filter';
 
 export function addViewCommands(add: Add): void {
@@ -50,13 +51,13 @@ function addViewEditCommands(add: Add): void {
       const schema = await ctx.schema();
       if (args.id !== undefined) {
         const { id, view } = args;
-        return undoable(ctx, 'Edit view', (tx) => updateView(tx, ctx.core, schema, { id, view }));
+        return undoable(ctx, EDIT_VIEW_LABEL, (tx) => updateView(tx, ctx.core, schema, { id, view }));
       }
       const { view } = args;
       let created = '';
       await undoable(
         ctx,
-        'New view',
+        NEW_VIEW_LABEL,
         async (tx) =>
           void (created = await createView(tx, ctx.core, schema, { ...view, pinned: view.pinned ?? NEW_VIEW.pinned })),
       ); // [VIEW-16] as the editor's switch says, on unless it says otherwise (N3)
@@ -77,7 +78,7 @@ function addIconCommand(add: Add): void {
       run: async (ctx, args) => {
         if (args === undefined) return ui(ctx).openPicker('view-icon');
         if (ctx.view.icon === args.icon) return;
-        await undoable(ctx, `Changed the icon of “${ctx.view.name}”`, (tx) =>
+        await undoable(ctx, iconChangedLabel(ctx.view.name), (tx) =>
           setViewIcon(tx, ctx.core, { id: ctx.view.id, icon: args.icon }),
         );
       },
@@ -92,7 +93,7 @@ function addViewResetCommands(add: Add): void {
       id: 'view.delete',
       danger: true,
       title: 'Delete view', // [VIEW-02] built-in ones too
-      run: (ctx) => undoable(ctx, 'Delete view', (tx) => deleteView(tx, ctx.core, { id: ctx.view.id })),
+      run: (ctx) => undoable(ctx, DELETE_VIEW_LABEL, (tx) => deleteView(tx, ctx.core, { id: ctx.view.id })),
     }),
   );
   add(
@@ -119,7 +120,7 @@ function addViewPinCommands(add: Add): void {
       title: 'Unpin from sidebar',
       when: (ctx) => ctx.view.pinned,
       run: (ctx) =>
-        undoable(ctx, 'Unpin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: false })),
+        undoable(ctx, pinnedLabel(false), (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: false })),
     }),
   );
   add(
@@ -127,7 +128,8 @@ function addViewPinCommands(add: Add): void {
       id: 'view.pin',
       title: 'Pin to sidebar',
       when: (ctx) => !ctx.view.pinned,
-      run: (ctx) => undoable(ctx, 'Pin view', (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: true })),
+      run: (ctx) =>
+        undoable(ctx, pinnedLabel(true), (tx) => setViewPinned(tx, ctx.core, { id: ctx.view.id, pinned: true })),
     }),
   );
 }

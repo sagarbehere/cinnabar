@@ -2,18 +2,13 @@
 // chosen, ADR 077 R10), delete, show.
 import { CoreError } from '../context';
 import { deleteTag, renameTag, type RenamedTag } from '../operations/tags';
-import { plural } from '../plural';
-import { tagUsage } from '../tags';
 import { normalizeTagOrThrow } from '../task-tags';
 import { ui, type Add } from './kit';
-import type { CommandContext } from './registry';
+import { plural } from '../plural';
 import { undoable } from './undoable';
+import { deletedTagLabel, renamedTagLabel, tagStepCount } from './step-events';
 
 export function addTagCommands(add: Add): void {
-  const taskCount = async (ctx: CommandContext, tag: string) => {
-    const n = (await tagUsage(ctx.core)).find((u) => u.tag === tag)?.tasks ?? 0;
-    return plural(n, 'task', 'tasks');
-  };
   add({
     id: 'tag.show',
     title: 'Show tag…',
@@ -26,7 +21,7 @@ export function addTagCommands(add: Add): void {
     palette: false,
     // [UI-65] On every task that has it; into an existing tag, it merges only when asked (the panel's "Merge into" button).
     run: async (ctx, { from, to, merge }) => {
-      const label = `Renamed #${from} to #${normalizeTagOrThrow(to)} · ${await taskCount(ctx, from)}`;
+      const label = renamedTagLabel(from, normalizeTagOrThrow(to), await tagStepCount(ctx.core, from));
       let result = { renamed: true } as RenamedTag;
       await undoable(ctx, label, async (tx) => void (result = await renameTag(tx, ctx.core, { from, to, merge })));
       // ADR 077 R10: the tag appeared after the panel offered a plain rename (from sync); nothing was written.
@@ -40,7 +35,7 @@ export function addTagCommands(add: Add): void {
     title: 'Delete tag',
     palette: false,
     run: async (ctx, { tag }) => {
-      const label = `Deleted #${tag} from ${await taskCount(ctx, tag)}`; // [UI-65]
+      const label = deletedTagLabel(tag, await tagStepCount(ctx.core, tag)); // [UI-65]
       await undoable(ctx, label, (tx) => deleteTag(tx, ctx.core, { tag }));
     },
   });

@@ -6,9 +6,11 @@ import type { CoreContext } from '../context';
 import { destinationName, destinationsOf } from '../destinations';
 import { builtinViewId } from '../ids';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, isFlagField } from '@cinnabar/filter';
+import { regroupedText, type GroupBy, type GroupSchema } from '../grouping';
 import { plural } from '../plural';
+import { tagUsage } from '../tags';
+import { SAVED_VIEWS, sidebarOrder } from '../sidebar-order';
 import type { Schema } from '../query';
-import { sidebarOrder } from '../sidebar-order';
 import { loadSidebarGroups, loadViews, type View } from '../views';
 import type { RepeatSet } from '../operations/repeats';
 import type { ChangeSet, Completion } from '../tx';
@@ -174,3 +176,52 @@ export const movedToViewLabel = (
   words: ToastWords,
 ): string =>
   'results' in moved ? (dropChangedText(moved, words) ?? `Move to ${moved.viewName}`) : `Move to ${moved.name}`;
+
+/** [TREE-16] Restoring a task from the Trash: "Restored “Plan trip”" (its title as the schema read before knows it). */
+export const restoredLabel = (title: string): string => named('Restored', title);
+
+/** [UI-65] How many live tasks have a tag, as Settings → Tags counts them (`tagUsage`): what its rename and deletion say. */
+export const tagStepCount = async (core: CoreContext, tag: string): Promise<number> =>
+  (await tagUsage(core)).find((u) => u.tag === tag)?.tasks ?? 0;
+
+/** [UI-65] A tag renamed on every task that has it: "Renamed #wrk to #work · 3 tasks". */
+export const renamedTagLabel = (from: string, to: string, tasks: number): string =>
+  `Renamed #${from} to #${to} · ${plural(tasks, 'task', 'tasks')}`;
+
+/** [UI-65] A tag deleted from every task: "Deleted #wrk from 3 tasks". */
+export const deletedTagLabel = (tag: string, tasks: number): string =>
+  `Deleted #${tag} from ${plural(tasks, 'task', 'tasks')}`;
+
+/** [VIEW-01] The view steps' words: a new view, the editor's save, a deletion. */
+export const NEW_VIEW_LABEL = 'New view';
+export const EDIT_VIEW_LABEL = 'Edit view';
+export const DELETE_VIEW_LABEL = 'Delete view';
+
+/** [VIEW-01] ADR 228: a view's icon changed, named with the view. */
+export const iconChangedLabel = (view: string): string => `Changed the icon of “${view}”`;
+
+/** [VIEW-16] Pinning or unpinning a view. */
+export const pinnedLabel = (pinned: boolean): string => (pinned ? 'Pin view' : 'Unpin view');
+
+/**
+ * [VIEW-01] An edit of a view's fields, as the command that changes that one field names it (its icon, its grouping, its
+ * pinning), else as the editor's save does: "Edit view".
+ */
+export function viewEditLabel(view: string, set: Readonly<Record<string, unknown>>, schema: GroupSchema): string {
+  const fields = Object.keys(set).filter((f) => set[f] !== undefined);
+  const [only] = fields;
+  if (fields.length !== 1) return EDIT_VIEW_LABEL;
+  if (only === 'icon') return iconChangedLabel(view);
+  if (only === 'group_by') return regroupedText(view, set.group_by as GroupBy, schema);
+  return only === 'pinned' ? pinnedLabel(set.pinned === true) : EDIT_VIEW_LABEL;
+}
+
+/** [CMD-62] "Moved “Garden” to Home": a view's step when it changes section (null: Saved views). */
+export const movedToText = (
+  view: string,
+  group: string | null,
+  groups: readonly { id: string; name: string }[],
+): string => `Moved “${view}” to ${group === null ? SAVED_VIEWS : groups.find((g) => g.id === group)?.name}`; // none: the move refuses it
+
+/** [PROP-05] A property's edit (its options added, relabelled or reordered among them). */
+export const EDIT_PROPERTY_LABEL = 'Edit property';

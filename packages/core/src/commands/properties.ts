@@ -11,6 +11,7 @@ import { keyTakeoverText, newPropertyNames } from '../properties';
 import type { PropId } from '@cinnabar/filter';
 import { ui, type Add } from './kit';
 import { undoable } from './undoable';
+import { EDIT_PROPERTY_LABEL } from './step-events';
 
 export function addPropertyCommands(add: Add): void {
   addCreateAndEditCommands(add);
@@ -43,7 +44,7 @@ function addCreateAndEditCommands(add: Add): void {
     palette: false,
     run: async (ctx, { id, edit }) => {
       const schema = await ctx.schema();
-      await undoable(ctx, 'Edit property', (tx) => updateProperty(tx, ctx.core, schema, { id, edit }));
+      await undoable(ctx, EDIT_PROPERTY_LABEL, (tx) => updateProperty(tx, ctx.core, schema, { id, edit }));
     },
   });
 }
