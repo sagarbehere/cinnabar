@@ -122,7 +122,7 @@ function storedFollower(f: DateField, a: string): string {
 /** An inheritable built-in's own stored value on row `a`, as read ([DATA-43]). */
 const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDateSql(f, a) : `${a}.${f}`);
 
-/** A `task_prop` value of `p` on row `a`: a date property's as stored (its reader takes both forms), another's a scalar. */
+/** A `task_prop` value of `p` on row `a` (`ownRow`): a date property's when it holds a date (its reader takes both forms), another's a scalar. */
 const propValue = (p: PropertyColumn, a: string) =>
   p.type === 'date' ? ownRow(p.id, a, 'value', datedSql) : storedScalarValue(p.id, a);
 

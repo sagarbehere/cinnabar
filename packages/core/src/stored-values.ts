@@ -1,9 +1,9 @@
 // [DATA-31] The values tasks hold themselves for a property, as stored: the one reader of them, for a type
 // change, an option's users and what a branch passes down (ADR 158). Below `query.ts`, which builds the
 // schema from it, so it takes a property by the parts it reads.
-import { isRecord, type PropId } from '@cinnabar/filter';
+import { isLiteral, isRecord, type PropId } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { isScalarJson, parsedJson } from './json';
+import { parsedJson } from './json';
 import { notDeleted, taskIs } from './lifecycle';
 import { optionLists } from './task-options';
 
@@ -12,7 +12,7 @@ import { optionLists } from './task-options';
  * rows): a date's text, or an object holding one, for a date; a scalar for any other. As `tasks_v`'s `ownRow` takes one.
  */
 const ownShape = (type: string, v: unknown): boolean =>
-  type === 'date' ? typeof v === 'string' || (isRecord(v) && typeof v.date === 'string') : isScalarJson(v);
+  type === 'date' ? typeof v === 'string' || (isRecord(v) && typeof v.date === 'string') : isLiteral(v); // a scalar, as filter's literals are
 
 /** One task's own stored value of a property (decoded). */
 export interface StoredValue {

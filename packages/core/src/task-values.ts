@@ -1,13 +1,13 @@
 // A task's own values of custom properties ([DATA-20]): checked against the property's type, and written
 // one row per task and property, or a multi-select's options as rows.
-import { isIsoDate, literalProblem } from '@cinnabar/filter';
+import { isIsoDate, isLiteral, literalProblem } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { readAheadTx } from './chunks';
 import type { Clock } from './clock';
 import { DATE_VALUE_KEYS, editedDateValue, isDateEditValue, timedValueProblem, type DateEditValue } from './date-group';
 import { taskPropId } from './ids';
-import { isScalarJson, parsedJson } from './json';
+import { parsedJson } from './json';
 import { isLiveRow, revived } from './lifecycle';
 import { liveRowsAheadTx } from './live-tasks';
 import type { PropertyDef } from './query';
@@ -46,7 +46,7 @@ export function knownValueShape(stored: unknown): boolean {
 
 /** `knownValueShape` of a value already decoded from its JSON. */
 export function knownShape(v: unknown): boolean {
-  if (isScalarJson(v)) return true;
+  if (isLiteral(v)) return true;
   if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
   if (typeof v !== 'object' || v === null) return false;
   return (
