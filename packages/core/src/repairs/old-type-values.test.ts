@@ -176,4 +176,23 @@ describe('a value of a shape no reader here takes (ADR 251)', () => {
       }
     }
   });
+
+  it('[DATA-41] [PROP-10] a type change leaves a date property’s value of an unknown shape as stored, neither converted nor set aside', async () => {
+    const t = await testCore();
+    const p = await runOp(t, createProperty, { key: 'f', name: 'F', type: 'date' });
+    const task = await t.task({ title: 'Plan trip' });
+    const value = '{"rich":1}';
+    await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, task, p), {
+      task_id: task,
+      property_id: p,
+      value,
+      isDeleted: 0,
+    });
+    await inTx(
+      t.ctx,
+      async (tx) =>
+        void (await changePropertyType(tx, t.ctx, await t.schema(), { id: p, type: 'text', convert: true })),
+    );
+    expect((await storedRows(t, 'task_prop', { task_id: task }))[0]).toMatchObject({ value, orphaned: null });
+  });
 });

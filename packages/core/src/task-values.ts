@@ -7,7 +7,7 @@ import { readAheadTx } from './chunks';
 import type { Clock } from './clock';
 import { DATE_VALUE_KEYS, editedDateValue, isDateEditValue, timedValueProblem, type DateEditValue } from './date-group';
 import { taskPropId } from './ids';
-import { parsedJson } from './json';
+import { isScalarJson, parsedJson } from './json';
 import { isLiveRow, revived } from './lifecycle';
 import { liveRowsAheadTx } from './live-tasks';
 import type { PropertyDef } from './query';
@@ -46,7 +46,7 @@ export function knownValueShape(stored: unknown): boolean {
 
 /** `knownValueShape` of a value already decoded from its JSON. */
 export function knownShape(v: unknown): boolean {
-  if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return true;
+  if (isScalarJson(v)) return true;
   if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
   if (typeof v !== 'object' || v === null) return false;
   return (

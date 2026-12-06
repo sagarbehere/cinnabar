@@ -36,3 +36,7 @@ export function parsedJson(raw: string): { value: unknown } | null {
     return null;
   }
 }
+
+/** [DATA-41] ADR 251: whether a decoded JSON value is a scalar (text, a finite number, a yes/no), as SQL's `json_type` says. */
+export const isScalarJson = (v: unknown): v is string | number | boolean =>
+  typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));

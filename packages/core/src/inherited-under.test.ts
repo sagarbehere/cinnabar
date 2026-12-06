@@ -3,7 +3,8 @@ import { taskPropId } from './ids';
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { queryTasks } from './query';
-import { inheritingCore, MANY_WRITES_MS, optionId, writtenElsewhere } from './testing';
+import { inheritingCore, MANY_WRITES_MS, optionId, runOp, writtenElsewhere } from './testing';
+import { createProperty, updateProperty } from './operations/properties';
 import { MAX_DEPTH } from './tree';
 
 // [DATA-31] The schema's `inheritedUnder` is `tasks_v`'s inheritance worked out in code (ADR 158), as
@@ -104,4 +105,22 @@ describe('what a child of a task inherits (ADR 158)', () => {
     },
     MANY_WRITES_MS,
   ); // B-73: a chain past MAX_DEPTH written and read on storage: 5.5–6.8 s at a full run's load timed out at 5 s (2026-11-14, twice)
+
+  it('[DATA-41] [PROP-27] a date property’s own value of a shape no reader here takes is no value: its parent’s shows through, in tasks_v and below it (ADR 251)', async () => {
+    const t = await inheritingCore();
+    const review = await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    await runOp(t, updateProperty, { id: review, edit: { inherited: true } });
+    const x = await t.task({ title: 'X', props: { review: '2026-10-01' } });
+    const y = await t.task({ title: 'Y', parentId: x });
+    await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, y, review), {
+      task_id: y,
+      property_id: review,
+      value: '{"rich":1}',
+      isDeleted: 0,
+    });
+    const schema = await t.schema();
+    const [row] = await queryTasks(t.ctx, schema, { ids: [y] });
+    expect([row?.review, row?.review__own ?? null, row?.review__from]).toEqual(['2026-10-01', null, x]);
+    expect(schema.invert.inheritedUnder(y)).toMatchObject({ review: '2026-10-01' });
+  });
 });

@@ -1,18 +1,18 @@
 // [DATA-31] The values tasks hold themselves for a property, as stored: the one reader of them, for a type
 // change, an option's users and what a branch passes down (ADR 158). Below `query.ts`, which builds the
 // schema from it, so it takes a property by the parts it reads.
-import type { PropId } from '@cinnabar/filter';
+import { isRecord, type PropId } from '@cinnabar/filter';
 import type { CoreContext } from './context';
-import { parsedJson } from './json';
+import { isScalarJson, parsedJson } from './json';
 import { notDeleted, taskIs } from './lifecycle';
 import { optionLists } from './task-options';
 
 /**
- * [DATA-41] ADR 251: whether a decoded value is a scalar, the only own value a property other than a date or a
- * multi-select has: as `storedScalarValue` (`tasks-view.ts`) takes one in SQL, by its JSON type.
+ * [DATA-41] ADR 251: whether a decoded value has the shape a property of `type` holds as its own (a multi-select's are its
+ * rows): a date's text, or an object holding one, for a date; a scalar for any other. As `tasks_v`'s `ownRow` takes one.
  */
-const isScalarValue = (v: unknown): boolean =>
-  typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+const ownShape = (type: string, v: unknown): boolean =>
+  type === 'date' ? typeof v === 'string' || (isRecord(v) && typeof v.date === 'string') : isScalarJson(v);
 
 /** One task's own stored value of a property (decoded). */
 export interface StoredValue {
@@ -43,7 +43,7 @@ export async function storedValues(
       return read ? [{ task: r.task_id, value: read.value }] : [];
     })
     .filter((v, i, all) => i === 0 || all[i - 1]!.task !== v.task) // R-246: one per task, the lowest id's, as `tasks_v` reads it
-    .filter((v) => p.type === 'date' || isScalarValue(v.value)); // [DATA-41] ADR 251: another shape is no value of its own
+    .filter((v) => ownShape(p.type, v.value)); // [DATA-41] ADR 251: another shape is no value of its own
   if (p.type !== 'multi_select') return props;
   return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
 }

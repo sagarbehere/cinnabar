@@ -47,19 +47,21 @@ const pcol = (i: number) => `pe${i}`;
 const psrc = (i: number) => `ps${i}`;
 const extra = (vals: string[]) => (vals.length ? `, ${vals.join(', ')}` : '');
 
+/** [DATA-15] [DATA-41] ADR 251: a scalar property's own value is a scalar JSON value (text, a number, a yes/no). */
+const scalarSql = (v: string) => `json_type(${v}) IN ('text', 'integer', 'real', 'true', 'false')`;
+/** [PROP-27] [DATA-41] ADR 251: a date property's own value is a date's text, or an object holding one. */
+const datedSql = (v: string) => `(json_type(${v}) = 'text' OR json_type(${v}, '$.date') = 'text')`;
+
 /**
- * [DATA-15] A property's own stored value on row `a`, as every SQL read of one takes it: live, and only when it is
- * JSON (ADR 124 decision 5), so one that isn't reads as not set. `tasks_v`'s columns of each property read it so.
+ * [DATA-15] [DATA-41] The live `task_prop` row every SQL read of a property's own value on row `a` takes: JSON (ADR 124
+ * decision 5), the lowest id's if a file left two (R-246), and only when its value has the shape `shaped` says the
+ * property's type holds, so one of another shape (a newer version's, or damaged: ADR 251) reads as not set and an
+ * inherited value shows through. Code reads them so in `storedValues`.
  */
-const storedPropValue = (propertyId: PropId, a: string) =>
-  `(SELECT v.value FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`; // R-246: one row, the lowest id's, if a file left two
-/**
- * [DATA-15] [DATA-41] A scalar property's own stored value on row `a` (text, number, select, yes/no and the like): the
- * one `storedPropValue` takes, and only when its JSON is a scalar, so a value of another shape (a newer version's, or
- * damaged: ADR 251) reads as not set and an inherited value shows through. Code reads it so in `storedValues`.
- */
-export const storedScalarValue = (propertyId: PropId, a: string) =>
-  `(SELECT CASE WHEN json_type(v.value) IN ('text', 'integer', 'real', 'true', 'false') THEN v.value END FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`;
+const ownRow = (propertyId: PropId, a: string, column: 'id' | 'value', shaped: (v: string) => string) =>
+  `(SELECT CASE WHEN ${shaped('v.value')} THEN v.${column} END FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`;
+/** [DATA-15] A scalar property's own stored value on row `a` (`ownRow`). */
+export const storedScalarValue = (propertyId: PropId, a: string) => ownRow(propertyId, a, 'value', scalarSql);
 /**
  * [DATA-43] A date field's or the do time's stored value on row `a`, only when it is one: a real date in `YYYY-MM-DD`
  * form (as `isIsoDate`, whose `Date.UTC` reads years before 0100 as 19xx), or `HH:MM`; else it reads as not set.
@@ -122,7 +124,7 @@ const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDateSql(f, 
 
 /** A `task_prop` value of `p` on row `a`: a date property's as stored (its reader takes both forms), another's a scalar. */
 const propValue = (p: PropertyColumn, a: string) =>
-  p.type === 'date' ? storedPropValue(p.id, a) : storedScalarValue(p.id, a);
+  p.type === 'date' ? ownRow(p.id, a, 'value', datedSql) : storedScalarValue(p.id, a);
 
 /**
  * [DATA-40] A multi-select's own value on row `a`: its live `task_option` rows as a JSON list in the
@@ -354,7 +356,7 @@ const dateJoin = (i: number) => `dv${i}`;
  * [PROP-27] A date property's own value, joined once per task: its many columns (the date, time, zone and instant, each effective
  * and own) read the one row instead of each looking it up (at 10,000 tasks, a third holding one, reading every column took 1.46 s that way,
  * 0.47 s joined, and 0.41 s without the property; Node, 2026-11-10).
- * The row is the one `storedPropValue` reads: live, JSON, the lowest id's.
+ * The row is `ownRow`'s: live, JSON, the lowest id's, holding a date.
  */
 function dateJoins(properties: readonly PropertyColumn[]): string {
   return properties
@@ -362,7 +364,7 @@ function dateJoins(properties: readonly PropertyColumn[]): string {
       p.type !== 'date'
         ? ''
         : `
-    LEFT JOIN task_prop ${dateJoin(i)} ON ${dateJoin(i)}.id = (SELECT v.id FROM task_prop v WHERE v.task_id = t.id AND v.property_id = ${quoteLiteral(p.id)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`,
+    LEFT JOIN task_prop ${dateJoin(i)} ON ${dateJoin(i)}.id = ${ownRow(p.id, 't', 'id', datedSql)}`,
     )
     .join('');
 }
