@@ -631,13 +631,14 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
-    // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose.
+    // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose. An agent's label is
+    // made by agentLabel alone (ADR 250 decision 1): a literal starting `agent:` is a second copy of its prefix.
     id: 'literal-device-label',
-    pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/,
+    pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|(?<!=)['"`][Aa]gent:|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/,
     scope: PRODUCT,
     allowed: ['packages/core/src/app-info.ts'],
     owner:
-      'deviceLabel/renameDevice in packages/core/src/device.ts; AGENT_DEVICE and REPAIR_DEVICE in packages/core/src/app-info.ts',
+      'deviceLabel/renameDevice/agentLabel in packages/core/src/device.ts; AGENT_LABEL_PREFIX and REPAIR_DEVICE in packages/core/src/app-info.ts',
   },
   {
     // CLAUDE.md's fixed point (R-444): the display name is written only in app-info.ts; a string or a template's text that

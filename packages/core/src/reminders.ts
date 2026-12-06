@@ -1,5 +1,6 @@
 // [UI-105] [UI-108] The planner (ADR 200 decisions 43 and 46): which reminders the next 7 days hold, and what each says.
-// Core's, so the Mac's scheduler, a later phone and the agent plan alike; the scheduler only hands them to the OS.
+// Core's, so the Mac's scheduler and the phone plan alike; the scheduler only hands them to the OS. The agent never
+// reminds: each device plans again when its change arrives (ADR 250 decision 25).
 import { APP_DISPLAY_NAME } from './app-info';
 import {
   addDays,

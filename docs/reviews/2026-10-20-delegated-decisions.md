@@ -1278,3 +1278,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** every occurrence written; a rate per (where, kind) with a count carried forward; only changes written.
 - **Picked:** the wording of each line, the start's sync budget (30 s, by the clock), a slow showing on the Mac from 1 s, as iOS's (ADR 223's second amendment), and the shell's reload of a page whose process ended at most once a minute (ADR 243 decision 11: without a bound, a page dying as it starts would reload without end; the design review's second pass). The rule for repeats was first picked here as once a minute; the design's independent review showed it could fill the log in a night, and the owner chose grace and backoff instead (ADR 243 decision 2).
 - **Why:** the thresholds are those the log already uses, so the Mac's lines read as the iPhone's.
+
+## D193 — how the task's footer marks an agent's change (2026-12-06; [UI-05], [AGENT-06])
+
+- **Question:** ADR 250 decision 2 says a task an agent changed last names it, "the name marked as an agent's", with the example "Changed by Hermes · agent"; the footer's sentence is "Created 27 Sep · updated by <who> <when>".
+- **Options:** "updated by Hermes · agent 2h ago" (the example's mark, inside the sentence); "updated by Hermes (agent) 2h ago" (collides with names such as "Claude (Mac)"); "updated by agent Hermes 2h ago"; an agent's label whose name is empty, "updated by an agent".
+- **Picked:** "updated by agent Hermes 2h ago", and "updated by an agent" for an empty name; the ADR's example left as written.
+- **Why:** the mark reads as part of the sentence for any name a token is given, and the footer keeps its one form.

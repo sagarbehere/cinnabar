@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { agentLabel } from './device';
 import type { DrawnRow } from './drawn';
 import { queryTasks } from './query';
 import { createProperty } from './operations/properties';
@@ -146,11 +147,11 @@ describe('task fields', () => {
     const mac = await testCore({ device: 'mac-studio' });
     const id = await mac.task({ title: 'x' });
     expect(await row(mac, id)).toMatchObject({ created_by: 'mac-studio', updated_by: 'mac-studio' });
-    const hermes = { ...mac.ctx, device: 'hermes' };
+    const agent = { ...mac.ctx, device: agentLabel('Hermes') }; // an agent signs as a device does ([AGENT-06])
     const before = (await row(mac, id)).updated_at;
-    await inTx(hermes, (tx) => updateTaskTx(tx, hermes, id, { do_date: '2026-09-28' }));
+    await inTx(agent, (tx) => updateTaskTx(tx, agent, id, { do_date: '2026-09-28' }));
     const after = await row(mac, id);
-    expect(after).toMatchObject({ created_by: 'mac-studio', updated_by: 'hermes' });
+    expect(after).toMatchObject({ created_by: 'mac-studio', updated_by: 'agent:Hermes' });
     expect(after.updated_at > before).toBe(true);
     await inTx(mac.ctx, (tx) => addTagTx(tx, mac.ctx, id, 'work'));
     expect((await row(mac, id)).updated_by).toBe('mac-studio');

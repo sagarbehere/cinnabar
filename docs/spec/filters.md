@@ -158,7 +158,7 @@ Every row below is a spec rule. "Today" is Sun 2026-09-27 and the week starts Mo
 | **[INV-13]** | `{any:[A,B]}` | exactly one branch already satisfied | changes from that branch (empty, since it is satisfied) |
 | **[INV-14]** | `{any:[A,B]}` | no branch satisfied, no explicit rule on the view | Uninvertible (ambiguous `any`) |
 | **[INV-15]** | `{field:"deadline",op:"within",value:{rel:{nextDays:7}}}` | no deadline | Uninvertible (range without a natural point) |
-| **[INV-16]** | `{field:"created_by",op:"eq",value:"hermes"}` | created_by `mac-studio` | Uninvertible (field can't be set) |
+| **[INV-16]** | `{field:"created_by",op:"eq",value:"agent:Hermes"}` | created_by `mac-studio` | Uninvertible (field can't be set) |
 | **[INV-17]** | `{sql:"estimate < 60"}` | any | Uninvertible (raw SQL) |
 | **[INV-29]** | `{field:"do_date",op:"lte",value:{rel:"this_week"}}`; `op:"eq"` with `{rel:{from:"2026-10-05",to:"2026-10-09"}}` | no do date | do → 2026-09-27 (the span's last day, as [INV-19]'s bound); `=` a period or a range as `in` it ([INV-09], [INV-10], [INV-28]): do → 2026-10-05 |
 | **[INV-28]** | `{field:"do_date",op:"within",value:{rel:"last_month"}}` | no do date | Uninvertible (the period is over: no date in it is ahead; ADR 221) |

@@ -8,13 +8,13 @@ A personal todo app with the calm feel of Things 3 and the power of a database.
 - **Platforms:** the web app (ADR 147); a native macOS app (Tauri 2); a native iPhone and iPad app (Tauri 2, ADR 207), which replaced the iPhone PWA (ADR 016) as the main way on iOS; Linux and Windows desktop apps later; Android later or never.
 - **Sync** through a self-hosted relay that only ever sees ciphertext.
 - **Multi-user** means separate users, each with their own data. No shared lists.
-- **An AI agent (Hermes, or any MCP client, on a machine the person runs; ADR 196)** fully manages tasks through an MCP server: read, CRUD, run views, create views.
+- **An AI agent (any MCP client, such as Hermes or Claude Code, on a machine the person runs; ADR 196, ADR 250)** manages tasks through an MCP server, as a device of the account: read, CRUD, run views, create views, within limits the person sets per connection.
 - **Keyboard-first.** Everything is doable without a mouse.
 
 ## Rollout order (owner's decision)
 
 1. **macOS, local-only**, until it works well.
-2. The **Linux VPS**: relay and the Hermes agent service.
+2. The **Linux VPS**: the relay. The agent came after the iPhone, as Phase 8 (ADR 199), on the VPS and the Mac (ADR 196).
 3. **iPhone**, first as a PWA installed from Safari (ADR 016), now as a native app (ADR 207).
 
 Windows and Android come later or never; the web app is live (ADR 147). Don't build for later targets early, but don't make choices that block them. That's why the Phase 0 spike still checks the iPhone PWA and headless Node.
@@ -23,7 +23,7 @@ Windows and Android come later or never; the web app is live (ADR 147). Don't bu
 
 - Display name: **Cinnabar** (chosen 2026-09-28; the working name was CM Todo). It appears in exactly one place: `APP_DISPLAY_NAME` in `packages/core/src/app-info.ts`, which `tauri.conf.json` `productName` and window titles read at build time.
 - **Permanent** (renamed once, before sync, ADR 029): bundle identifier `com.codemastery.cinnabar` (decides macOS/iOS data and keychain locations and App Store identity), storage/database name `cinnabar`, export format `cinnabar-export` (import also accepts the earlier `codemastery-todos-export`).
-- Named after the app (ADR 027): MCP server name `cinnabar`, agent system user `cinnabar-agent`. Permanent too once the agent ships (Phase 8, ADR 199).
+- Named after the app (ADR 027): MCP server name `cinnabar`, agent system user `cinnabar-agent` (on Linux). Permanent too once the agent ships (Phase 8, ADR 199).
 - Repo `cinnabar` (was `cm-todo`), packages `@cinnabar/*` (were `@cmtodo/*`); renamed 2026-09-28.
 
 ## Principles (tie-breakers)

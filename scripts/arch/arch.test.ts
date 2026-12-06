@@ -460,9 +460,12 @@ describe('ownership signatures (ADR 046)', () => {
       '<span class="repair" :title="hint" /> const ctx = { device: label }; // signed `repair`',
       "const devices = ['iphone']; const repairNote = 'x';",
       "export function formatDeadline(date: string, device: 'desktop' | 'phone' = 'desktop') {}",
+      "if (label.startsWith('agent:')) mark();",
+      'const label = `Agent:${name}`;',
+      "const by = agentLabel(name); const prefix = AGENT_LABEL_PREFIX; const note = 'an agent: none';",
     ].join('\n');
-    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(scanFile('apps/app/src/x.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 10, 11]);
+    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 10, 11]);
     expect(scanFile('packages/core/src/app-info.ts', text, sig).hits).toEqual([]);
   });
 

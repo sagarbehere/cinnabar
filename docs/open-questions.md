@@ -132,7 +132,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
   - Dropping a task onto the Inbox only sets the flag; it no longer clears its do date and tags.
   - The Inbox badge counts every flagged open task, subtasks included, like every other view's count.
   - A misfiled new task's destination is the first view in sidebar order it matches ([UI-42]).
-  - The agent's `create_task` skips the Inbox when the call gives a do date, a tag or an unflagged parent, since those process a task anyway ([AGENT-10]).
+  - ~~The agent's `create_task` skips the Inbox when the call gives a do date, a tag or an unflagged parent, since those process a task anyway.~~ Superseded: [AGENT-10] as ADR 216 left it (a do date, tags or Someday, unless `inbox: true`; a parent: inherited).
   - This week keeps `open & do in this_week`; only Today gains due and deadline.
 
 ## OQ-16 Consequences of ADR 020 to confirm in daily use
@@ -153,7 +153,7 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 
 - Status: deferred (by owner, 2026-11-02, in conversation): until after the agent's phase (Phase 8 since ADR 199), judged against what the agent leaves typed input lacking.
 - Raised: 2026-09-28, by the owner, while fixing typed-date quirks ([CMD-21]).
-- Notes: the idea is a small on-device model (for example a 0.5–3B open model in WebGPU, or Apple's on-device model through a native plugin) as a *fallback* for input the deterministic parsers reject: dates chrono can't read, and plain-language filters ("work tasks due this week" → filter text, checked by the filter parser). It would not replace chrono: the picker parses on every keystroke, and small models are unreliable at date arithmetic. Against it for now: a download of hundreds of MB to GB per device, a different runtime on the Mac app and the iPhone PWA, and overlap with the Hermes agent (Phase 6, ADR 136), which already brings a large model to the task tools. Decide after Hermes is in use.
+- Notes: the idea is a small on-device model (for example a 0.5–3B open model in WebGPU, or Apple's on-device model through a native plugin) as a *fallback* for input the deterministic parsers reject: dates chrono can't read, and plain-language filters ("work tasks due this week" → filter text, checked by the filter parser). It would not replace chrono: the picker parses on every keystroke, and small models are unreliable at date arithmetic. Against it for now: a download of hundreds of MB to GB per device, a different runtime on the Mac app and the iPhone PWA, and overlap with the agent (Phase 8, ADR 199), which already brings a large model to the task tools. Decide after Hermes is in use.
 
 ## OQ-19 Browser data cleared on the web app or PWA
 

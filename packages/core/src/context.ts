@@ -21,7 +21,7 @@ export const defaultLogger: Logger = { warn: (message, data) => hostConsole?.war
 
 export interface CoreOptions {
   storage: StorageAdapter;
-  /** Device label written to created_by / updated_by, e.g. `Mac`, `hermes` ([DATA-09]); this device's comes from `deviceLabel` (ADR 091). */
+  /** Device label written to created_by / updated_by, e.g. `Mac`, `agent:Hermes` ([DATA-09], [AGENT-06]); this device's comes from `deviceLabel` (ADR 091). */
   device: string;
   /** [DATA-03] Required, with no default to the host's zone (ADR 128): the agent's is the home time zone's, a device's its own. */
   clock: Clock;

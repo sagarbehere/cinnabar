@@ -1,6 +1,8 @@
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import {
+  agentLabel,
+  agentName,
   followDeviceLabel,
   deviceLabel,
   isIos,
@@ -73,7 +75,7 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     ]);
   });
 
-  it('[DATA-09] a label is trimmed, 1–40 characters, and never repair or hermes in any case', () => {
+  it('[DATA-09] a label is trimmed, 1–40 characters, never repair and never starting with agent:, in any case', () => {
     expect(labelProblem('Studio Mac')).toBeNull();
     expect(labelProblem('  Studio Mac  ')).toBeNull();
     expect(labelProblem('x'.repeat(40))).toBeNull();
@@ -81,8 +83,20 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     expect(labelProblem('x'.repeat(41))).toBe('A device’s name has at most 40 characters.');
     expect(labelProblem('   ')).toBe('This device needs a name.');
     expect(labelProblem('')).toBe('This device needs a name.');
-    for (const reserved of ['repair', 'Repair', ' HERMES ', 'hermes'])
+    for (const reserved of ['repair', 'Repair', ' REPAIR '])
       expect(labelProblem(reserved)).toBe(`“${reserved.trim()}” is kept for the app’s own changes.`);
+    for (const agent of ['agent:Hermes', ' AGENT:x ', 'Agent:', 'agent:'])
+      expect(labelProblem(agent), agent).toBe('Names starting with “agent:” are kept for AI agents.');
+    for (const free of ['Hermes', 'hermes', 'agents', 'agent', 'my agent:x', 'repairs'])
+      expect(labelProblem(free), free).toBeNull();
+  });
+
+  it('[AGENT-06] an agent signs as agent:<name>; its name is read back from that exact prefix alone', () => {
+    expect(agentLabel('Hermes')).toBe('agent:Hermes');
+    expect(agentName(agentLabel('Claude (Mac)'))).toBe('Claude (Mac)');
+    expect(agentName('agent: Hermes')).toBe('Hermes');
+    expect(agentName('agent:')).toBe('');
+    for (const device of ['Mac', 'AGENT:x', 'my agent:x', 'repair']) expect(agentName(device), device).toBeNull();
   });
 
   it('[DATA-09] reading the label falls back to the platform and writes nothing', async () => {
@@ -104,11 +118,14 @@ describe('the device label ([DATA-09], ADR 091)', () => {
   });
 
   it('[DATA-09] a label kept that this version refuses, a reserved one an older version kept among them, reads as none (lesson 6)', async () => {
-    for (const kept of ['repair', ' Hermes ', '', 'x'.repeat(41), 42, null]) {
+    for (const kept of ['repair', 'agent:Hermes', ' Agent:x ', '', 'x'.repeat(41), 42, null]) {
       const local = memory();
       await local.set('device_label', kept);
       expect(await deviceLabel(local, 'Mac'), String(kept)).toBe('Mac');
     }
+    const local = memory();
+    await local.set('device_label', ' Hermes '); // reserved by 0.10.1 and earlier, a device's name since ADR 250
+    expect(await deviceLabel(local, 'Mac')).toBe('Hermes');
   });
 
   it('[CMD-48] a name another window kept is followed: it signs the writes from then on; none kept changes nothing', async () => {

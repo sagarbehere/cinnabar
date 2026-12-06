@@ -3,7 +3,7 @@
 // the week starts Monday. Built through core's own Tx functions (ADR 050); names stay readable through
 // `idOf`/`nameOf`.
 import type { StorageAdapter } from '@cinnabar/storage/adapter';
-import { AGENT_DEVICE } from '../app-info';
+import { agentLabel } from '../device';
 import { createSeeder, type Seeded, type SeedTask } from './build';
 
 export const FIXTURE_TASKS: readonly SeedTask[] = [
@@ -110,7 +110,7 @@ export const FIXTURE_TASKS: readonly SeedTask[] = [
     props: { waiting_on: 'Accountant', context: ['Laptop', 'Errand'] },
   },
   { name: 'printer-paper', title: 'Buy printer paper', inbox: true },
-  { name: 'standing-desk', title: 'Look into standing desks', by: AGENT_DEVICE, inbox: true },
+  { name: 'standing-desk', title: 'Look into standing desks', by: agentLabel('Hermes'), inbox: true },
   { name: 'learn-rust', title: 'Learn Rust properly', someday: true },
   { name: 'photo-library', title: 'Clean up photo library', tags: ['home'], props: { energy: 'low' } },
   {
@@ -126,7 +126,7 @@ export const FIXTURE_TASKS: readonly SeedTask[] = [
     title: 'Book dentist',
     do: '2026-09-25',
     completedAt: '2026-09-25T11:00:00.000Z',
-    by: AGENT_DEVICE,
+    by: agentLabel('Hermes'),
   },
   { name: 'old-idea', title: 'Old idea', deleted: true },
 ];

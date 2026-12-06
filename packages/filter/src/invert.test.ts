@@ -198,7 +198,7 @@ describe('invert', () => {
   });
 
   it('[INV-16] fields that cannot be set are uninvertible', () => {
-    expect(inv({ field: 'created_by', op: 'eq', value: 'hermes' })).toEqual(
+    expect(inv({ field: 'created_by', op: 'eq', value: 'agent:Hermes' })).toEqual(
       uninvertible(/created_by can’t be changed/),
     );
   });

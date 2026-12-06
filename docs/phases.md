@@ -15,7 +15,7 @@ The current phase is in [status.json](status.json). **Phase gates are real:** a 
 │  └─ ui/                    # Vue components, tokens.css, composables (no business rules)
 ├─ apps/
 │  ├─ app/                   # Tauri 2 app (desktop + mobile) + web build
-│  └─ agent/                 # Node service: headless replica + MCP server for Hermes
+│  └─ agent/                 # Node service: headless replica + MCP server for any MCP client on its machine
 ├─ infra/relay/              # relay deployment, Cloudflare tunnel notes
 ├─ infra/web/                # the web app's deploy (Cloudflare Pages)
 ├─ tests/e2e/                # Playwright (web build), keyboard-only flows; tests/visual/, the snapshots
@@ -77,11 +77,10 @@ The existing code wrapped as a native app for the iPhone and the iPad, bringing 
 
 **Exit recorded 2026-12-04 by the owner** (ADR 207's *As built*: the iPhone's week passed, the iPad's hand checks on build 2553, `phase:exit` clean, b449c45's full run). **Exit** (ADR 207 decision 10, as the owner chose for Q137, 2026-11-25): the native app the owner's daily app on the iPhone for a rolling week without data loss, with reminders, its record in ADR 207's *As built*; on the iPad, the hand checks in `docs/runbooks.md` run once on a current build and recorded there (no week of daily use: the owner has none on the iPad); every Phase 7 spec ID tested or marked manual (`phase:exit`); a full run passed on the last commit deployed. The App Store listing is decided after it (ADR 207 decision 10).
 
-## Phase 8 — The agent (Hermes, and any MCP client: ADR 196; Phase 8 since ADR 199)
+## Phase 8 — The agent (any MCP client: ADR 196, ADR 250; Phase 8 since ADR 199)
 
-Build `apps/agent` with its MCP tools, audit log and systemd unit, running as a dedicated user (ADR 196: one program for any MCP client on its machine, a service per machine reached over localhost HTTP, each installation its own `agent:` label; built beside the owner's Phase 5 week, deployed and joined to the real account only after it) ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). The synced home time zone (ADR 035 decision 3, ADR 128, [DATA-42]): the agent works out "today" in it; times of day, fixed due and deadline times and `now` (ADR 035's other decisions) come later. Before its code (the owner, 2026-11-26): limits per agent designed in from the start (B-223), undoing an agent's session (B-228), links between a task and another tool's note (B-227), and whether the Claude app on the iPhone reaches the VPS's agent (B-222), in Phase 8's first ADRs.
-**Exit:** the Mac, the phone and the agent converge under the chaos test. Hermes, and Claude Code on the Mac (ADR 196), can run `run_view` on Today's id (ADR 129), `create_task` and `move_task` end to end.
-
+Build `apps/agent` to ADR 250 (accepted 2026-12-05, amended 2026-12-06; started by the owner 2026-12-06), in its build order: the documents and the `agent:` label caught up; the synced home time zone ([DATA-42], ADR 128), shipped with a native release; the spike (ADR 250 decision 26); core's step runner, the view list read, the task as read, the queue and change tracker; `apps/agent` with its tokens, presets and ceilings, its audit log without task text, and its 24 tools; the writes with `undo` and their two-replica tests; the installs (systemd on Linux, a launchd agent on the Mac; one download per system, macOS on Apple Silicon and Linux, Windows through WSL); the rollout (a week on a throwaway account, then the real account after an export) ([spec/agent-api.md](spec/agent-api.md), [SYNC-09], [SYNC-13]). Task links (ADR 250 decision 18) come with a later native release, off the critical path.
+**Exit:** the Mac, the phone and the agent converge under the chaos test, the agent as a third replica. Hermes, and Claude Code on the Mac (ADR 196), can run `run_view` on Today's id (ADR 129), `create_task` and `move_task` end to end ([AGENT-09]).
 ## Quality gates
 
 - **Unit tests (Vitest)** for `filter`: parser, formatter, compiler, inverter, with property tests (fast-check) for round-trip and for compile-then-execute against the fixture DB. For `core`: mutations, hierarchy, cycle repair, drop rules, commands, undo.

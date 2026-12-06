@@ -119,7 +119,7 @@
     "eslint.arch.config.js": 1,
     "eslint.config.js": 3,
     "packages/core/src/account.ts": 1,
-    "packages/core/src/app-info.ts": 4,
+    "packages/core/src/app-info.ts": 2,
     "packages/core/src/arbitraries.ts": 2,
     "packages/core/src/busy.test.ts": 1,
     "packages/core/src/changed.test.ts": 1,

@@ -24,7 +24,7 @@ const task = {
   notes:
     'Confirm a saved view can pass a read-only WHERE clause against tasks_v, and that the live query re-runs when a sync arrives.',
   tags: ['sync', 'spike'],
-  footer: 'Created 25 Sep · updated by Hermes 2h ago',
+  footer: 'Created 25 Sep · updated by agent Hermes 2h ago',
   inherited: { deadline: 'Evolu spike' },
   flags: {
     inbox: { own: null, effective: false, follow: 'Not set (no)' },

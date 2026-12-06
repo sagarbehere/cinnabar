@@ -2,13 +2,11 @@
 // ([DATA-13]); it signs the writes made from then on and is never an identity (docs/architecture.md §4 rule 5).
 import { foldCase } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { AGENT_DEVICE, REPAIR_DEVICE } from './app-info';
+import { AGENT_LABEL_PREFIX, REPAIR_DEVICE } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { localValue, readLocal, writeLocal } from './local-value';
 
 const MAX_LABEL = 40;
-/** Labels no device may take: the agent's and the repairs' ([DATA-09]). */
-const RESERVED = [AGENT_DEVICE, REPAIR_DEVICE];
 
 /** What a device is called until it is named: the platform's name, from what the browser says about itself. */
 export type PlatformName = 'Mac' | 'iPhone' | 'iPad' | 'Windows' | 'Android' | 'Linux' | 'Browser';
@@ -44,13 +42,31 @@ export const isIosSafari = (name: PlatformName, userAgent: string): boolean =>
 /** [CMD-07] (R-138) The key platform of a device, from the one reading of the browser (`platformName`): an iPhone's and an iPad's are Apple's. */
 export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' || isIos(name) ? 'mac' : 'other');
 
-/** Why a label can't be this device's name, or null: trimmed, 1–40 characters, not reserved in any case ([DATA-09]). */
+/**
+ * Why a label can't be this device's name, or null: trimmed, 1–40 characters, not the repairs' label and not starting
+ * with an agent's prefix, in any case ([DATA-09]).
+ */
 export function labelProblem(label: string): string | null {
   const name = label.trim();
   if (name === '') return 'This device needs a name.';
   if ([...name].length > MAX_LABEL) return `A device’s name has at most ${MAX_LABEL} characters.`;
-  if (RESERVED.includes(foldCase(name))) return `“${name}” is kept for the app’s own changes.`;
+  const folded = foldCase(name);
+  if (folded === REPAIR_DEVICE) return `“${name}” is kept for the app’s own changes.`;
+  if (folded.startsWith(AGENT_LABEL_PREFIX))
+    return `Names starting with “${AGENT_LABEL_PREFIX}” are kept for AI agents.`;
   return null;
+}
+
+/** [AGENT-06] ADR 250 decision 1: the label an agent signs with, `agent:<its token's name>`; the one maker of one. */
+export const agentLabel = (name: string): string => `${AGENT_LABEL_PREFIX}${name}`;
+
+/**
+ * [AGENT-06] [UI-05] The name in an agent's label (`agentLabel`'s, its exact prefix), trimmed; null for a device's. A row a
+ * person's device signed `agent:…` before the prefix was kept for agents (0.10.1 and earlier) reads as an agent's: a
+ * synced `updated_by` is only shown, as text (lesson 6).
+ */
+export function agentName(label: string): string | null {
+  return label.startsWith(AGENT_LABEL_PREFIX) ? label.slice(AGENT_LABEL_PREFIX.length).trim() : null;
 }
 
 /** [DATA-09] The label as kept, a device's own (a join carries it, ADR 140): one this version refuses, a reserved one an older version kept among them, reads as none (lesson 6). */

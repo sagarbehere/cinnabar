@@ -35,7 +35,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 Encryption, key derivation and the mnemonic are Evolu's.
 
 - **[SYNC-08]** The relay only ever receives ciphertext. (manual: inspect relay storage and traffic for plaintext task data)
-- **[SYNC-09]** The agent never logs decrypted task data. Its audit log records tool names, arguments and resulting ids only. (manual: review agent log output after an end-to-end run) (phase 8)
+- **[SYNC-09]** The agent never logs decrypted task data: its audit log ([AGENT-07]) and its own diagnostic lines (version, sync, repairs, the version gate) hold no task text. Its undo list does, in change sets, inside the replica's own database, for 24 hours (ADR 250 decisions 9, 15 and 24). (manual: review agent log output after an end-to-end run) (phase 8)
 
 ## Relay
 
@@ -53,7 +53,7 @@ Encryption, key derivation and the mnemonic are Evolu's.
 
 ## Agent replica
 
-- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the account's mnemonic, read from a file readable only by the dedicated system user `cinnabar-agent` (ADR 027). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by `cinnabar-agent` (ADR 014). Its device label is `hermes`. (manual: check file ownership and permissions on the VPS) (phase 8)
+- **[SYNC-13]** The agent service runs a headless replica (Node LTS, native SQLite) using the account's mnemonic, read from a file readable only by the user the agent runs as: on Linux its own system user `cinnabar-agent` (ADR 027), on the Mac the person's own account, as a launchd agent (ADR 196 decision 4, ADR 250 decision 20). Its local SQLite database is not encrypted at rest, so its data directory is mode 0700 and owned by that user (ADR 014). The install copies a released version and a pinned Node to a place of its own (`/opt` on Linux, under the person's `~/Library` on the Mac), so an upgrade of the system's Node can't break its SQLite module. It signs with its tokens' labels ([AGENT-06]). (manual: check file ownership and permissions on each installation) (phase 8)
 
 ## Fallback sync (only if Evolu fails a gate)
 

@@ -16,7 +16,7 @@
 | [spec/commands.md](spec/commands.md) | Command semantics (keymap is generated) |
 | [spec/ui.md](spec/ui.md) | "Paper" UI spec; deviations from the mocks |
 | [spec/sync-security.md](spec/sync-security.md) | Storage adapter, Evolu, relay, fallback sync |
-| [spec/agent-api.md](spec/agent-api.md) | Hermes agent service and MCP tools |
+| [spec/agent-api.md](spec/agent-api.md) | The agent: its service and MCP tools |
 | [adr/](adr/README.md) | Architecture decision records |
 | [design/](design/README.md) | Exported mock PNGs and reference HTML |
 | [generated/](generated/) | `keyboard.md`, `agent-tools.md`, `filter-grammar.md` — **never hand-edit** |
