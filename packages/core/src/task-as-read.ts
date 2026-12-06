@@ -72,7 +72,7 @@ interface OptionRead {
   label: string | null;
 }
 
-/** [AGENT-22] A property's value on a task as read: as stored but a select's options by id and label, and a date property's as a date; the chip's words. */
+/** [AGENT-22] A property's value on a task as read: as stored but a select's options by id and label, and a date property's as its date and time; the chip's words. */
 interface PropertyRead {
   key: string;
   name: string;
@@ -96,6 +96,8 @@ export interface TaskAsRead {
   id: string;
   title: string;
   notes: string | null;
+  /** [AGENT-23] The notes' digest, which `update_task` echoes as the notes it read (`notesDigest`). */
+  notesDigest: string;
   status: 'open' | 'done';
   /** When it was completed; null while open. */
   completed: string | null;
@@ -146,7 +148,13 @@ function propertyRead(
     const shown = dateRead(shownDate(t, { property: p.key } satisfies ShownField, clock.timeZone), undefined);
     if (!shown) return null;
     const text = shown.time === null ? shown.date : `${shown.date} ${shown.time}`;
-    return { ...base, value: shown.date, text, ...(shown.setIn ? { setIn: shown.setIn } : {}), ...source };
+    return {
+      ...base,
+      value: { date: shown.date, time: shown.time },
+      text,
+      ...(shown.setIn ? { setIn: shown.setIn } : {}),
+      ...source,
+    };
   }
   const v = t[p.key];
   const text = formatValue(p, v, 'chip');
@@ -194,6 +202,7 @@ export function taskAsRead(t: DecodedTask, schema: Schema, clock: Clock): TaskAs
     id: t.id,
     title: t.title,
     notes: t.notes,
+    notesDigest: notesDigest(t.notes),
     status: t.status,
     completed: t.completed_at,
     created: { at: t.created_at, by: t.created_by },
@@ -215,6 +224,18 @@ export function taskAsRead(t: DecodedTask, schema: Schema, clock: Clock): TaskAs
     properties: schema.properties.flatMap((p) => propertyRead(t, p, { schema, clock, from: props[p.key] }) ?? []),
     ...repeatOf(t, schema, clock),
   };
+}
+
+/**
+ * [AGENT-23] A digest of a task's notes, FNV-1a 64 over their UTF-16 code units, as hex: what a stale-edit check compares
+ * the notes by (a change detector, not a security check), so the agent echoes 16 characters, not the text. No notes and
+ * empty notes digest alike, as both read as none.
+ */
+export function notesDigest(notes: string | null): string {
+  const text = notes ?? '';
+  let h = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) h = ((h ^ BigInt(text.charCodeAt(i))) * 0x100000001b3n) & 0xffffffffffffffffn;
+  return h.toString(16).padStart(16, '0');
 }
 
 /** [AGENT-22] How many of a series' done occurrences `get_task` lists, the newest first. */

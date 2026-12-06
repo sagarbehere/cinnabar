@@ -6,7 +6,9 @@ import { completeTasks, deleteTasks, reopenTasks } from './operations/tasks';
 import { purgeTask } from './operations/trash';
 import { getTask } from './query';
 import { removeRepeat } from './operations/repeats';
-import { readTaskAsRead, RECENT_OCCURRENCES, taskAsRead, type TaskAsRead } from './task-as-read';
+import { notesDigest, readTaskAsRead, RECENT_OCCURRENCES, taskAsRead, type TaskAsRead } from './task-as-read';
+import { createProperty } from './operations/properties';
+import { dateValue } from './date-group';
 import {
   doneCopyStored,
   fixedClock,
@@ -155,7 +157,6 @@ describe('[AGENT-22] a task as the person reads it', () => {
 
   it('[AGENT-22] [DATA-31] an inherited property value names its source', async () => {
     const t = await inheritingCore(); // Context and Blocked are passed down
-    const s = await t.schema();
     const parent = await t.task({ title: 'Plan trip', props: { blocked: true } });
     const child = await t.task({ title: 'Book flights', parentId: parent });
     expect((await asRead(t, child)).properties).toEqual([
@@ -166,7 +167,31 @@ describe('[AGENT-22] a task as the person reads it', () => {
         from: { id: parent, title: 'Plan trip' },
       }),
     ]);
-    expect(s.properties.some((p) => p.key === 'blocked')).toBe(true);
+  });
+
+  it('[AGENT-22] [PROP-27] a date property’s value is its date and time, shown in the clock’s zone', async () => {
+    const t = await inheritingCore();
+    await runOp(t, createProperty, { key: 'call_at', name: 'Call at', type: 'date' });
+    const id = await t.task({ title: 'Call', props: { call_at: dateValue('2026-09-28', '09:00', 'UTC') } });
+    const kolkata = fixedClock(FIXTURE_TODAY, 'Asia/Kolkata');
+    expect(taskAsRead(await getRow(t, id), await t.schema(), kolkata).properties).toEqual([
+      expect.objectContaining({
+        key: 'call_at',
+        value: { date: '2026-09-28', time: '14:30' },
+        setIn: { zone: 'UTC', date: '2026-09-28', time: '09:00' },
+      }),
+    ]);
+  });
+
+  it('[AGENT-22] [AGENT-23] a digest of its notes, the same for none and empty, another for other text', async () => {
+    const t = await inheritingCore();
+    const a = await asRead(t, await t.task({ title: 'A', notes: 'Book early' }));
+    const b = await asRead(t, await t.task({ title: 'B' }));
+    expect(a.notesDigest).toBe(notesDigest('Book early'));
+    expect(a.notesDigest).toMatch(/^[0-9a-f]{16}$/);
+    expect(b.notesDigest).toBe(notesDigest(''));
+    expect(notesDigest(null)).toBe(notesDigest(''));
+    expect(notesDigest('Book early.')).not.toBe(a.notesDigest);
   });
 
   it('[AGENT-22] [UI-103] a repeat: its canonical phrase, and while open the date completing it moves to', async () => {

@@ -1,0 +1,188 @@
+// ADR 250 decisions 4 and 17: writes from outside the app's editors that refuse a stale edit ([AGENT-23]). Each field a
+// call sets carries the value the agent read for it (`expected`), as `get_task` or `list_views` returned it; the field is
+// read again the same way in the step and the two compared after decoding both. Any field changed since: nothing is
+// written, and the answer lists each with its value now. "Since" is as far as this device has heard: a change not yet
+// synced here, like any later write, is overwritten column by column (§4). This module alone brands a view's patch
+// (`changed-brand`): what passed the check is exactly what is set.
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, isDateField, isFlagField, parseFilter } from '@cinnabar/filter';
+import { asChanged } from '../changed';
+import type { CoreContext } from '../context';
+import { CoreError } from '../errors';
+import { sameJson } from '../json';
+import { propertyByKey, type Schema } from '../query';
+import { readTaskAsRead, type TaskAsRead } from '../task-as-read';
+import type { Tx } from '../tx';
+import { viewFieldsAsRead, type ViewField, type ViewFieldsAsRead } from '../view-as-read';
+import { getView, type ViewEdit } from '../views';
+import { removeRepeat, setRepeat } from './repeats';
+import { updateTasks, type TaskUpdate } from './tasks';
+import { updateView } from './views';
+
+/** [AGENT-23] A field refused as changed since it was read: the task (for a task's field), the field, and its value now, as read. */
+export interface StaleField {
+  id: string;
+  field: string;
+  current: unknown;
+}
+
+/** [AGENT-23] A set field needs the value read for it, and an expected value needs a field set: refused before anything is read. */
+function checkPairs(set: readonly string[], expected: readonly string[], what: string): void {
+  const missing = set.filter((f) => !expected.includes(f));
+  if (missing.length) throw new CoreError(`${what} needs the value you read for ${missing.join(', ')}.`);
+  const extra = expected.filter((f) => !set.includes(f));
+  if (extra.length) throw new CoreError(`${what} doesn’t set ${extra.join(', ')}; leave it out of expected.`);
+}
+
+/** [AGENT-23] The fields among `expected` whose canonical form differs from what is read now (`sameJson`, key order ignored). */
+function staleOf(
+  id: string,
+  expected: Readonly<Record<string, unknown>>,
+  now: Readonly<Record<string, unknown>>,
+  canonical: (field: string, v: unknown) => unknown = (_, v) => v,
+): StaleField[] {
+  return Object.entries(expected).flatMap(([field, v]) =>
+    sameJson(canonical(field, v), canonical(field, now[field])) ? [] : [{ id, field, current: now[field] }],
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Views (decision 17)
+
+/**
+ * [AGENT-23] A filter's expected text against the stored filter: the same text as read passes (a filter naming a field the
+ * schema no longer has reads as text that doesn't parse back, ADR 098); else its parse, compared with the stored filter.
+ */
+function sameFilter(expected: unknown, view: { filter: unknown }, read: string, schema: Schema): boolean {
+  if (expected === read) return true;
+  if (typeof expected !== 'string') return false;
+  const parsed = parseFilter(expected, schema.filter);
+  return parsed.ok && sameJson(parsed.filter, view.filter);
+}
+
+/**
+ * [AGENT-23] ADR 250 decision 17: saves a view's fields `set` if each still reads as `expected` (`viewFieldsAsRead`);
+ * otherwise writes nothing and returns each changed field. What passed is branded and saved through `updateView`, so its
+ * checks run and what any save of the view repairs is written with it ([VIEW-11], [VIEW-18]). The view is read here and
+ * again by `updateView`, in the same step on the serial queue, so both read the same row.
+ */
+export async function updateViewIfUnchanged(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: { id: string; set: Partial<ViewEdit>; expected: Partial<Record<ViewField, unknown>> },
+): Promise<StaleField[]> {
+  const fields = Object.keys(input.set);
+  checkPairs(fields, Object.keys(input.expected), 'Updating a view');
+  const view = await getView(ctx, input.id);
+  const read: ViewFieldsAsRead = viewFieldsAsRead(view, schema);
+  const unknown = fields.filter((f) => !(f in read));
+  if (unknown.length) throw new CoreError(`A view has no field ${unknown.join(', ')}.`);
+  const { filter, ...others } = input.expected;
+  const stale = staleOf(input.id, others, read);
+  if ('filter' in input.expected && !sameFilter(filter, view, read.filter, schema))
+    stale.unshift({ id: input.id, field: 'filter', current: read.filter });
+  if (stale.length) return stale;
+  await updateView(tx, ctx, schema, { id: input.id, view: asChanged(input.set) });
+  return [];
+}
+
+// ---------------------------------------------------------------------------
+// Tasks (decision 4)
+
+/** [AGENT-23] What `update_task` sets on tasks: their fields (`updateTasks`' patch) and a repeat's phrase, or null to remove it. */
+export interface TaskSet {
+  patch?: TaskUpdate;
+  repeat?: string | null;
+}
+
+/**
+ * [AGENT-23] The read field a set field is checked against: a date's time against its date's whole group (setting either
+ * writes the group, [DATA-46]); a flag as its value and own setting; a property by `props.<key>`. A multi-select changed by
+ * additions and removals ([AGENT-16]) and tags carry none: they write over nothing the person wrote.
+ */
+function readFieldOf(field: string): string {
+  const group = DATE_FIELDS.find((f) => DATE_GROUPS[f].time === field);
+  return group ?? field;
+}
+
+/** [AGENT-23] The read fields a call setting `set` must carry expected values for. */
+function setFields(schema: Schema, set: TaskSet): string[] {
+  const out = new Set<string>();
+  const { props, tags: _tags, ...fields } = set.patch ?? {};
+  for (const [f, v] of Object.entries(fields)) if (v !== undefined) out.add(readFieldOf(f));
+  for (const [key, v] of Object.entries(props ?? {})) {
+    const p = propertyByKey(schema, key, { flagged: false }); // as `updateTasks` reads it: a key it doesn't know is refused
+    if (v !== undefined && !(p.type === 'multi_select' && v !== null)) out.add(`props.${key}`);
+  }
+  if (set.repeat !== undefined) out.add('repeat');
+  return [...out];
+}
+
+/** [AGENT-23] A property's value as read, decoded to compare: a select's option by id, a multi-select's ids in order. */
+function canonicalValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonicalValue).sort();
+  return v !== null && typeof v === 'object' && 'id' in v ? (v as { id: unknown }).id : v;
+}
+
+/** [AGENT-23] A task's fields as `get_task` read them, keyed as `update_task` sets them (`readFieldOf`). */
+export function taskFieldsAsRead(t: TaskAsRead): Record<string, unknown> {
+  const out: Record<string, unknown> = { title: t.title, notes: t.notesDigest };
+  for (const f of DATE_FIELDS) out[f] = t.dates[f];
+  for (const f of FLAG_FIELDS) out[f] = { value: t.flags[f].value, own: t.flags[f].own };
+  out.repeat = t.repeat && { phrase: t.repeat.phrase, state: t.repeat.state };
+  for (const p of t.properties) out[`props.${p.key}`] = p.value;
+  return out;
+}
+
+/** [AGENT-23] A read field decoded to compare: a date's source by id alone (its title may change), a property's options by id. */
+function canonicalTaskField(field: string, v: unknown): unknown {
+  if (v === undefined) return null;
+  if (isDateField(field) && v !== null && typeof v === 'object') {
+    const { from, ...rest } = v as { from?: { id: string } };
+    return from ? { ...rest, from: from.id } : rest;
+  }
+  if (isFlagField(field)) return v;
+  return field.startsWith('props.') ? canonicalValue(v) : v;
+}
+
+/** The expected values of one task, keyed as `setFields` names them (a property's under `props`, as the patch's). */
+function flatExpected(e: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const { props, ...rest } = e as { props?: Readonly<Record<string, unknown>> };
+  return { ...rest, ...Object.fromEntries(Object.entries(props ?? {}).map(([k, v]) => [`props.${k}`, v])) };
+}
+
+/**
+ * [AGENT-23] ADR 250 decision 4: `update_task`'s write. Each task's `expected` (by id) carries the value read for every
+ * field `set` sets, as `get_task` gave it (the notes by `notesDigest`); any task's field changed since refuses the whole
+ * call, writing nothing, and returns each with its value now. Otherwise the patch goes through `updateTasks` and a repeat
+ * through `setRepeat` or `removeRepeat`, which check what they always check. A repeat and dates in one call are refused:
+ * a step has one writer of a date group (ADR 157).
+ */
+export async function updateTasksIfUnchanged(
+  tx: Tx,
+  ctx: CoreContext,
+  schema: Schema,
+  input: {
+    ids: readonly string[];
+    set: TaskSet;
+    expected: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  },
+): Promise<StaleField[]> {
+  const fields = setFields(schema, input.set);
+  if (input.set.repeat !== undefined && fields.some((f) => isDateField(f)))
+    throw new CoreError('Set a repeat and a date in separate calls.');
+  const ids = [...new Set(input.ids)];
+  checkPairs(ids, Object.keys(input.expected), 'Updating tasks');
+  for (const id of ids) checkPairs(fields, Object.keys(flatExpected(input.expected[id] ?? {})), 'Updating a task');
+  const stale: StaleField[] = [];
+  for (const id of ids) {
+    const read = await readTaskAsRead(ctx, schema, id);
+    if (read.kind !== 'task') continue; // the write refuses a task not live ([AGENT-04]) before writing anything
+    stale.push(...staleOf(id, flatExpected(input.expected[id] ?? {}), taskFieldsAsRead(read.task), canonicalTaskField));
+  }
+  if (stale.length) return stale;
+  if (input.set.patch) await updateTasks(tx, ctx, schema, { ids, patch: input.set.patch });
+  if (typeof input.set.repeat === 'string') await setRepeat(tx, ctx, schema, { ids, phrase: input.set.repeat });
+  else if (input.set.repeat === null) await removeRepeat(tx, ctx, { ids });
+  return [];
+}

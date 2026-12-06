@@ -1,6 +1,7 @@
 // ADR 138 decision 2, lesson 4: an editor saves only what the person changed since it opened. `Changed<T>` is a
-// patch only a diff makes: `changedFields` (the view editor) and `rowEditOf` (the row editor) make one with
-// `asChanged`, and only they may (signature `changed-brand`); the saves of those two editors take nothing else.
+// patch only a diff or a check of what changed makes: `changedFields` (the view editor), `rowEditOf` (the row editor)
+// and `updateViewIfUnchanged` (the agent's view patch, the fields whose expected values still read, ADR 250 decision
+// 17) make one with `asChanged`, and only they may (signature `changed-brand`); the saves take nothing else.
 
 /**
  * The brand. A private name makes it nominal (a plain object never has it), and a spread drops it, so a

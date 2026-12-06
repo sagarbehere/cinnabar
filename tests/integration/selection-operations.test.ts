@@ -4,6 +4,7 @@
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
 import { describe, expect, it } from 'vitest';
 import { coreOperations } from './core-operations';
+import { updateTasksIfUnchanged } from '../../packages/core/src/operations/if-unchanged';
 import type { CoreContext } from '../../packages/core/src/context';
 import { builtinViewId } from '../../packages/core/src/ids';
 import { propertyByKey } from '../../packages/core/src/query';
@@ -79,6 +80,14 @@ const CASES: Readonly<Record<string, (b: Branch) => Promise<unknown>>> = {
         patch: { inbox: false, someday: null, props: { waiting_on: 'Sam' } },
       }),
     ),
+  updateTasksIfUnchanged: async ({ t, ids }) =>
+    runOp(t, updateTasksIfUnchanged, {
+      ids,
+      set: { patch: { title: 'Renamed' } },
+      expected: Object.fromEntries(
+        await Promise.all(ids.map(async (id) => [id, { title: (await t.schema()).filter.tasks?.titleOf(id) }])),
+      ),
+    }),
   moveTasks: async ({ t, ids }) => step(t, moveTasks, { ids, parent: await t.task({ title: 'Elsewhere' }) }),
   dropTasks: async ({ t, ids }) =>
     step(t, dropTasks, { ids, target: await t.task({ title: 'Elsewhere' }), placement: 'inside', view: undefined }),
@@ -111,6 +120,7 @@ const NO_SELECTION: Readonly<Record<string, string>> = {
   createProperty: 'a property; `ids` are its new options',
   updateProperty: 'a property; `ids` are its options',
   createView: 'a view; `ids` name nothing selected',
+  updateViewIfUnchanged: 'a view; `ids` name nothing selected',
   createSidebarGroup: 'a sidebar group; `ids` name nothing selected',
   restoreBuiltinViews: 'the built-in views; `ids` are theirs',
 };

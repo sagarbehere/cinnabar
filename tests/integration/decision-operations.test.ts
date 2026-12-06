@@ -18,6 +18,7 @@ import {
   updateTask,
   updateTasks,
 } from '../../packages/core/src/operations/tasks';
+import { updateTasksIfUnchanged } from '../../packages/core/src/operations/if-unchanged';
 import { coreOperations } from './core-operations';
 
 /** Each operation that decides, run on `id`, a top-level task with its own `inbox` yes; it returns the task to check (a new one for `createTask`). */
@@ -25,6 +26,14 @@ const CASES: Readonly<Record<string, (t: TestCore, id: string) => Promise<string
   createTask: async (t) => (await runOp(t, createTask, { title: 'Pay rent', do_date: FIXTURE_TODAY })).id,
   updateTask: async (t, id) => (await runOp(t, updateTask, { id, patch: { do_date: FIXTURE_TODAY } }), id),
   updateTasks: async (t, id) => (await runOp(t, updateTasks, { ids: [id], patch: { tags: { add: ['home'] } } }), id),
+  updateTasksIfUnchanged: async (t, id) => (
+    await runOp(t, updateTasksIfUnchanged, {
+      ids: [id],
+      set: { patch: { tags: { add: ['home'] } } },
+      expected: { [id]: {} },
+    }),
+    id
+  ),
   editTaskInRow: async (t, id) => (
     await runOp(t, editTaskInRow, { id, edit: asChanged<RowEdit>({ values: { tags: [], props: {}, someday: true } }) }),
     id
@@ -71,6 +80,7 @@ const DECIDES_NOTHING: Readonly<Record<string, string>> = {
   setPProperty: 'a setting',
   createView: 'a view',
   updateView: 'a view',
+  updateViewIfUnchanged: 'a view',
   deleteView: 'a view',
   setViewGrouping: 'a view',
   setViewPinned: 'a view',

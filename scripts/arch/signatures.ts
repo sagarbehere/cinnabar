@@ -803,9 +803,10 @@ export const SIGNATURES: Signature[] = [
       'packages/core/src/changed.ts',
       'packages/ui/src/logic/view-editor.ts',
       'packages/ui/src/logic/quick-entry.ts',
+      'packages/core/src/operations/if-unchanged.ts',
     ],
     owner:
-      "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save)",
+      "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save), updateViewIfUnchanged in packages/core/src/operations/if-unchanged.ts (the agent's, the fields that passed the expected check, ADR 250 decision 17)",
   },
   {
     // ADR 232 decision 7: a diagnostic line's detail is a `LogDetail`, and a whole line (its step and detail) a `LogLine`

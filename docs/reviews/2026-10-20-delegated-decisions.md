@@ -1300,3 +1300,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** its open children, each with how many are open below it (the agent reads further with `get_task`); the last 10 done occurrences; only properties it has a value for (a yes/no's no is none, as its chip); a task in the Trash or gone answers which.
 - **Why:** the list's shape (a task and its open count, [UI-10]), small answers the model can act on, and the chip's rule for what has a value, so the agent and the list agree.
 
+## D196 — how a stale edit is told (2026-12-06; [AGENT-23], ADR 250 decisions 4 and 17)
+
+- **Question:** decision 4 says a field "whose stored value differs" is refused, the expected value being "the field as `get_task` returned it"; it doesn't say which part of a value read with its context (an inherited date, a flag following its parent) is compared, how the notes are digested, nor what "differs" can see under sync.
+- **Options:** the effective value alone, or with the task's own setting; a whole date group or the member set; a hash from the platform or one in core; a promise of no lost edit, or one bounded by what has synced.
+- **Picked:** a flag compared as its value and own setting, a date as its whole group (date, time, zone, source), since that is what the write replaces; the notes by FNV-1a 64 in core (a change detector, no platform crypto in core); the check bounded by what this device has heard, said in [AGENT-23] with `get_context`'s caught-up answer.
+- **Why:** an own setting changed under the same effective value is a change the person made; a write can't promise more than the replica knows, and saying so lets the agent check it has caught up first.
+
