@@ -25,7 +25,7 @@ import { stillRepeats } from './recurrence';
 import { parsedJson } from './json';
 import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
-import { findView, viewNeedsRepair } from './views';
+import { findView, listNeedsRepair } from './views';
 import { statusIs } from './status';
 import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
@@ -485,7 +485,7 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
 /** [UI-110] ADR 225: Today's notice, as Today is when clicked: its editor while it needs repair, Today once repaired, none without it. */
 async function todayProblemOutcome(ctx: CoreContext, schema: Schema): Promise<ClickOutcome> {
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
-  const edit = today !== undefined && viewNeedsRepair(schema, today);
+  const edit = today !== undefined && listNeedsRepair(schema, today); // [VIEW-18] a grouping gone alone still lists
   return {
     today: today !== undefined,
     edit,
@@ -500,7 +500,7 @@ async function todayLists(ctx: CoreContext, schema: Schema, id: string): Promise
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
   return (
     today !== undefined &&
-    !viewNeedsRepair(schema, today) &&
+    !listNeedsRepair(schema, today) &&
     (await matchingIds(ctx, schema, today.filter, [id])).has(id)
   );
 }

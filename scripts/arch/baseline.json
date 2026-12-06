@@ -50,7 +50,7 @@
     "apps/app/src/state/linger.test.ts": 3,
     "apps/app/src/state/linger.ts": 2,
     "apps/app/src/state/loading.test.ts": 2,
-    "apps/app/src/state/loading.ts": 18,
+    "apps/app/src/state/loading.ts": 17,
     "apps/app/src/state/menus.test.ts": 7,
     "apps/app/src/state/menus.ts": 14,
     "apps/app/src/state/overlays.test.ts": 10,

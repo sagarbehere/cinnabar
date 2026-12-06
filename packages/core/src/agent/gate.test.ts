@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SCHEMA } from '@cinnabar/storage';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import { dateValue } from '../date-group';
+import { builtinViewId } from '../ids';
 import { completeTasks } from '../operations/tasks';
 import { restoreTask } from '../operations/trash';
 import { storedCount } from '../view-counts';
@@ -247,7 +248,8 @@ describe('the version gate (ADR 250 decision 11)', () => {
     const trashed = await storedAs(t, { status: 'blocked', isDeleted: 1, deleted_at: '2026-12-01T00:00:00.000Z' });
     const restored = await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: trashed }));
     expect(await newerValuesIn(t.ctx, restored)).toEqual([{ table: 'task', id: trashed, column: 'status' }]);
-    // a row a step remembers as new though storage holds it (a read ahead that kept live rows alone) is read from storage
+    // insurance, no flow today: a row a step remembers as new though storage holds it (a read ahead that kept live rows
+    // alone) is read from storage
     const rememberedNew: ChangeSet = {
       forward: [],
       completions: [],
@@ -263,6 +265,29 @@ describe('the version gate (ADR 250 decision 11)', () => {
     const priority = (await t.schema()).properties.find((p) => p.key === 'priority')!;
     const repeat = recurrenceText('FREQ=DAILY', 'schedule', 'do');
     await storedAs(t, { do_date: '2026-12-06', recurrence: repeat, repeat_done: 0 }); // the writer's forms ([DATA-51])
+    const dated = await t.task({ title: 'Review' });
+    const date = { id: t.storage.createId() };
+    await writtenElsewhere(t, 'property_def', date.id, {
+      key: 'review',
+      name: 'Review',
+      type: 'date',
+      order_key: 'a9',
+    });
+    const timed = JSON.stringify(dateValue('2026-12-06', '09:30', 'Europe/Stockholm')); // [PROP-27], as its writer stores it
+    await writtenElsewhere(t, 'task_prop', t.storage.createId(), {
+      task_id: dated,
+      property_id: date.id,
+      value: timed,
+      isDeleted: 0,
+    });
+    await writtenElsewhere(t, 'view', builtinViewId(t.ctx, 'all'), {
+      sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'title', dir: 'asc' }], subtasks: false }),
+      group_by: JSON.stringify({ by: 'field', field: 'do_date', dir: 'desc', empty: 'last' }),
+      drop_rules: JSON.stringify([
+        { field: 'do_date', action: 'set', value: { rel: 'today' } },
+        { field: 'tags', action: 'clear' },
+      ]),
+    }); // a sorted, grouped view with drop rules, in the forms the editor's save writes
     await t.task({ title: 'Plan trip', tags: ['home'], props: { priority: priority.options[0]!.id, estimate: 45 } });
     const tables = ['task', 'task_prop', 'task_tag', 'task_option', 'property_def', 'view', 'sidebar_group'] as const;
     const touched = await Promise.all(

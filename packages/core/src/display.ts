@@ -468,7 +468,7 @@ export async function loadDisplayRows(
   });
 }
 
-/** A whole view with full rows (for tests, the agent and small views). */
+/** A whole filter's list with full rows (tests, and small lists); a view's list is `readViewList`'s. */
 export async function displayFilter(
   ctx: CoreContext,
   schema: Schema,

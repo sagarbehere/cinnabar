@@ -18,7 +18,7 @@ import { builtinViewId } from './ids';
 import { localValue } from './local-value';
 import { storedTitle, withTasksView, type Schema } from './query';
 import { shownDate, type DayTime } from './shown-date';
-import { findView, viewNeedsRepair } from './views';
+import { findView, listNeedsRepair } from './views';
 
 /** [UI-106] ADR 225 decision 4: *Morning summary*, kept on this device only, on until turned off there; a device's own, which a join carries. */
 export const MORNING_SUMMARY = localValue<boolean>('morningSummary', 'device', (v) =>
@@ -106,7 +106,7 @@ async function rowsByDay(
 export async function todayMornings(ctx: CoreContext, schema: Schema, mornings: readonly Morning[]): Promise<Mornings> {
   const today = await findView(ctx, builtinViewId(ctx, 'today'));
   if (!today) return { kind: 'problem', problem: 'missing' };
-  if (viewNeedsRepair(schema, today)) return { kind: 'problem', problem: 'needsRepair' };
+  if (listNeedsRepair(schema, today)) return { kind: 'problem', problem: 'needsRepair' }; // [VIEW-18] a grouping gone alone still lists
   const zone = ctx.clock.timeZone;
   const rows = await rowsByDay(
     ctx,

@@ -94,6 +94,16 @@ describe('[UI-105] each morning’s Today, read from the Today view’s own filt
     ]);
   });
 
+  it('[UI-105] [UI-110] [VIEW-18] a Today whose grouping alone is gone lists its tasks ungrouped: its summary is sent, its notice opens Today', async () => {
+    const t = await seeded();
+    const today = builtinViewId(t.ctx, 'today');
+    await writtenElsewhere(t, 'view', today, { group_by: JSON.stringify({ by: 'field', field: 'gone_property' }) });
+    const s = await t.schema();
+    const read = await todayMornings(t.ctx, s, [{ day: DAY, at: zonedInstant(DAY, '09:00', ZONE) }]);
+    expect(read.kind).not.toBe('problem');
+    expect((await clickOutcome(t.ctx, s, { kind: 'todayProblem' })).kind).toBe('today');
+  });
+
   it('[UI-105] a Today needing repair, or deleted, is a problem, read before any query; [UI-110] its notice opens Today’s editor, Today, or nothing', async () => {
     const t = await seeded();
     const today = builtinViewId(t.ctx, 'today');

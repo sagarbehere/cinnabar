@@ -4,7 +4,6 @@ import {
   clockJumped,
   viewToOpen,
   dayOf,
-  displayOutline,
   instantMs,
   withHeld,
   LAST_VIEW,
@@ -15,6 +14,7 @@ import {
   groupOrderOf,
   listGroupingOf,
   loadSchema,
+  readViewList,
   loadSidebarGroups,
   loadViews,
   schemaAt,
@@ -22,13 +22,11 @@ import {
   queryTasks,
   viewChips,
   viewCounts,
-  listNeedsRepair,
   type Clock,
   type CoreContext,
   type Outline,
   type Schema,
   type View,
-  sortingOf,
   narrowed,
   DEFAULT_TIME_FORMAT,
   DEFAULT_WORKDAYS,
@@ -87,13 +85,10 @@ function followList(state: AppState, before: readonly string[], now: readonly st
   else state.activeId = to;
 }
 
-/** How the open view's outline is read: the lingering tasks drawn where they were, its sort and grouping, the entry row's parent. */
-function outlineReading(state: AppState, v: View, s: Schema) {
-  const grouping = listGroupingOf(v, s.filter);
+/** What the open view's list is read with from the screen: the lingering tasks drawn where they were, the entry row's parent. */
+function outlineReading(state: AppState) {
   return {
     lingering: new Map([...state.lingering].map(([id, l]) => [id, l.place ?? {}] as const)), // [UI-17] each where it was drawn
-    sort: sortingOf(v), // [VIEW-11] R-72
-    ...(grouping ? { grouping } : {}),
     ...(state.entry && state.entry.parent !== null && state.entry.parent === state.landing.parent
       ? { context: new Set([state.entry.parent]) }
       : {}), // [CMD-29] the view's parent, while the entry row is under it, drawn though nothing below it matches (only it: review F1 of 3ca6efd)
@@ -141,18 +136,14 @@ function outlineLoader(d: LoadingDeps) {
     const s = d.schema.value;
     if (!s) return; // the start failed
     const v = d.view.value;
-    // [PROP-18] A view that needs repair shows nothing rather than stopping every refresh, but one whose grouping alone is
-    // gone lists its tasks ungrouped ([VIEW-18]); no view left (every one deleted) shows nothing too, and isn't still being read ([UI-95]).
-    if (!v || listNeedsRepair(s, v)) return showOutline({ items: [], count: 0 }, state.viewId);
-    const outline: Outline = await displayOutline(
-      d.core,
-      s,
-      shownFilter(v),
-      v.hierarchy_mode,
-      outlineReading(state, v, s),
-    ); // grouping never changes it ([FILT-15])
+    // [UI-95] no view left (every one deleted) shows nothing too, and isn't still being read
+    if (!v) return showOutline({ items: [], count: 0 }, state.viewId);
+    // [PROP-18] a view that needs repair shows nothing rather than stopping every refresh ([VIEW-18]: one whose grouping
+    // alone is gone lists its tasks ungrouped); its filter narrowed by the quick filter's ([UI-59])
+    const list = await readViewList(d.core, s, v, { quick: state.quick?.applied ?? null, ...outlineReading(state) });
+    if (list.kind === 'needsRepair') return showOutline({ items: [], count: 0 }, state.viewId);
     const held = heldRowsOf(state.lingering); // [CMD-61] drawn where they were, their live rows left out
-    showOutline(held.length ? { ...outline, items: withHeld(outline.items, held) } : outline, v.id);
+    showOutline(held.length ? { ...list.outline, items: withHeld(list.outline.items, held) } : list.outline, v.id);
   }
 
   /** The outline read for `viewId` becomes what the list shows; the selection and the click guard follow what left. */
