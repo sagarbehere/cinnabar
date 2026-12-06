@@ -33,6 +33,9 @@ const VIEW_JSON_FORMS: Record<ViewJsonColumn, (v: unknown) => boolean> = {
     Array.isArray(v) && v.every((r) => isRecord(r) && typeof r.field === 'string' && typeof r.action === 'string'),
 };
 
+/** ADR 250 decision 11: whether a parsed value has a JSON column's form, for a check of values already parsed. */
+export const hasViewJsonForm = (column: ViewJsonColumn, v: unknown): boolean => VIEW_JSON_FORMS[column](v);
+
 /**
  * [PROP-12] ADR 124 decision 6: a view's stored JSON column as its readers can take it, or why not: text that isn't
  * JSON, or JSON not of the column's form. The view's reader and an import's check both ask it (B-04).

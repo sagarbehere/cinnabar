@@ -2,7 +2,7 @@
 // included, reads as `open`. Writes refuse any other value, but sync and an older version can store one
 // (§4 rule 3); `repairStatuses` (`repairs/statuses.ts`) writes it back to `open`. Every reader goes
 // through here: SQL by `statusIs` and `readStatus`, code by `statusOf`.
-import type { Status } from '@cinnabar/filter';
+import { STATUS_VALUES, type Status } from '@cinnabar/filter';
 
 const col = (alias?: string) => (alias ? `${alias}.status` : 'status');
 
@@ -21,4 +21,5 @@ export const strayStatus = (alias?: string): string => `${col(alias)} IS NULL OR
 export const statusOf = (stored: unknown): Status => (stored === 'done' ? 'done' : 'open');
 
 /** ADR 250 decision 11: whether a stored status is one this version knows; absent (NULL) reads as open, as always. */
-export const knownStatus = (stored: unknown): boolean => stored === null || stored === 'open' || stored === 'done';
+export const knownStatus = (stored: unknown): boolean =>
+  stored === null || (STATUS_VALUES as readonly unknown[]).includes(stored);

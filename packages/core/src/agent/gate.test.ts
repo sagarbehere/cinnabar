@@ -3,9 +3,19 @@ import { filterArb } from '@cinnabar/filter/arbitraries';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA } from '@cinnabar/storage';
 import type { SqlValue } from '@cinnabar/storage/adapter';
+import { dateValue } from '../date-group';
 import { completeTasks } from '../operations/tasks';
+import { restoreTask } from '../operations/trash';
+import { storedCount } from '../view-counts';
 import { recurrenceText } from '../recurrence';
-import { createTestCore, receivedFromNewer, storedAs, storedRows, writtenElsewhere } from '../testing';
+import {
+  addMockProperties,
+  createTestCore,
+  receivedFromNewer,
+  storedAs,
+  storedRows,
+  writtenElsewhere,
+} from '../testing';
 import { inTx, type ChangeSet } from '../tx';
 import { seedNewAccount } from '../views';
 import { accountIsNewer, NEWER_VALUES, newerValuesIn } from './gate';
@@ -102,6 +112,7 @@ const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: re
       'true',
       '["a","b"]',
       '"2026-12-06"',
+      JSON.stringify(dateValue('2026-12-06', '09:30', 'Europe/Stockholm')), // as its writer stores it
       JSON.stringify({ date: '2026-12-06', time: '09:30', zone: 'Mars/Base' }),
     ],
   },
@@ -176,11 +187,11 @@ const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: re
     known: [
       null,
       '{}',
-      JSON.stringify({ count: false }),
-      JSON.stringify({ count: 'excluding', completed_children: 'hide' }),
+      ...(['off', 'excluding', 'including'] as const).map((c) => JSON.stringify({ count: storedCount(c) })), // as its writer stores it
+      JSON.stringify({ completed_children: 'hide', column_prop: 'status', date_field: 'do_date' }), // keys older builds wrote
     ],
   },
-  'view.layout': { refused: ['board'], known: [null, 'list'] },
+  'view.layout': { refused: ['grid'], known: [null, 'list', 'board', 'calendar'] },
   'view.hierarchy_mode': { refused: ['tree'], known: [null, 'context', 'flat'] },
   'view.chips': { refused: ['all'], known: [null, 'default', 'chosen'] },
 };
@@ -234,12 +245,38 @@ describe('the version gate (ADR 250 decision 11)', () => {
     const set = await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [plain] })));
     expect(await newerValuesIn(t.ctx, set)).toEqual([]);
     const trashed = await storedAs(t, { status: 'blocked', isDeleted: 1, deleted_at: '2026-12-01T00:00:00.000Z' });
-    const restoring: ChangeSet = {
+    const restored = await inTx(t.ctx, (tx) => restoreTask(tx, t.ctx, { id: trashed }));
+    expect(await newerValuesIn(t.ctx, restored)).toEqual([{ table: 'task', id: trashed, column: 'status' }]);
+    // a row a step remembers as new though storage holds it (a read ahead that kept live rows alone) is read from storage
+    const rememberedNew: ChangeSet = {
       forward: [],
       completions: [],
       rows: [{ table: 'task', id: trashed, created: true, after: { isDeleted: 0 }, original: {} }],
     };
-    expect(await newerValuesIn(t.ctx, restoring)).toEqual([{ table: 'task', id: trashed, column: 'status' }]);
+    expect(await newerValuesIn(t.ctx, rememberedNew)).toEqual([{ table: 'task', id: trashed, column: 'status' }]);
+  });
+
+  it('(b) an account as this version writes it gives nothing to name, whatever a step touches', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    await addMockProperties(t);
+    const priority = (await t.schema()).properties.find((p) => p.key === 'priority')!;
+    const repeat = recurrenceText('FREQ=DAILY', 'schedule', 'do');
+    await storedAs(t, { do_date: '2026-12-06', recurrence: repeat, repeat_done: 0 }); // the writer's forms ([DATA-51])
+    await t.task({ title: 'Plan trip', tags: ['home'], props: { priority: priority.options[0]!.id, estimate: 45 } });
+    const tables = ['task', 'task_prop', 'task_tag', 'task_option', 'property_def', 'view', 'sidebar_group'] as const;
+    const touched = await Promise.all(
+      tables.map(async (table) =>
+        (await storedRows(t, table)).map((row) => ({
+          table,
+          id: String(row.id),
+          created: false,
+          after: {},
+          original: row,
+        })),
+      ),
+    );
+    expect(await newerValuesIn(t.ctx, { forward: [], completions: [], rows: touched.flat() })).toEqual([]);
   });
 
   it('(b) a value of a property whose type is newer is named through its property, though the value is cleared', async () => {

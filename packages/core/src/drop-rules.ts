@@ -6,6 +6,7 @@ import {
   findField,
   hasRawSql,
   invertFilter,
+  isLiteral,
   isRecord,
   isRelDate,
   isRelValue,
@@ -46,10 +47,8 @@ const ACTION_LABELS: Record<DropAction, string> = {
  * nothing now is a known form (`ruleProblem`'s, "needs repair").
  */
 export function knownRules(stored: unknown): boolean {
-  const literal = (v: unknown) =>
-    ['string', 'boolean'].includes(typeof v) || (typeof v === 'number' && Number.isFinite(v));
   const value = (v: unknown) =>
-    v === undefined || literal(v) || (isRecord(v) && Object.keys(v).length === 1 && isRelDate(v.rel));
+    v === undefined || isLiteral(v) || (isRecord(v) && Object.keys(v).length === 1 && isRelDate(v.rel));
   return (
     Array.isArray(stored) &&
     stored.every(

@@ -44,9 +44,13 @@ export const storedCount = (choice: CountChoice): boolean | 'excluding' =>
 
 /**
  * ADR 250 decision 11: the keys a view's `layout_opts` may hold: those this version reads (`count`) and those older
- * versions wrote that nothing reads now (`completed_children`). Another is a newer version's.
+ * versions wrote that nothing reads now (`completed_children`; a board's `column_prop` and a calendar's `date_field`, which
+ * core could store until those layouts went). Another is a newer version's.
  */
-const LAYOUT_OPTS_KEYS = ['count', 'completed_children'] as const;
+const LAYOUT_OPTS_KEYS = ['count', 'completed_children', 'column_prop', 'date_field'] as const;
+
+/** Every choice of what the sidebar counts, once: the type holds it to `CountChoice`, so a choice added there is added here. */
+const COUNT_CHOICES = Object.keys({ off: true, excluding: true, including: true } satisfies Record<CountChoice, true>);
 
 /** ADR 250 decision 11: whether stored layout options are wholly of forms this version reads, `count` as `storedCount` writes it. */
 export const knownLayoutOpts = (stored: unknown): boolean =>
@@ -54,7 +58,9 @@ export const knownLayoutOpts = (stored: unknown): boolean =>
   stored !== null &&
   !Array.isArray(stored) &&
   Object.keys(stored).every((k) => (LAYOUT_OPTS_KEYS as readonly string[]).includes(k)) &&
-  [undefined, true, false, 'excluding'].includes((stored as { count?: unknown }).count as string);
+  [undefined, ...COUNT_CHOICES.map((c) => storedCount(c as CountChoice))].includes(
+    (stored as { count?: unknown }).count as boolean,
+  );
 
 /** [UI-04] ADR 248: all a count's tasks, those in Someday and the rest. */
 export const countTotal = (c: ViewCount): number => c.rest + c.someday;

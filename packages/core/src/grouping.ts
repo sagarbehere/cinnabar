@@ -74,12 +74,14 @@ export function groupingOf(view: Grouped, schema: GroupSchema): GroupBy {
 /** [VIEW-18] The order parts a stored grouping holds that this version reads; any other value reads as the default. */
 function groupOrderIn(stored: StoredGroupBy): GroupOrder {
   if (!isRecord(stored)) return {};
-  const { dir, empty } = stored;
-  return {
-    ...(dir === 'asc' || dir === 'desc' ? { dir } : {}),
-    ...(empty === 'first' || empty === 'last' ? { empty } : {}),
-  };
+  const dir = GROUP_DIRS.find((d) => d === stored.dir);
+  const empty = GROUP_EMPTIES.find((e) => e === stored.empty);
+  return { ...(dir ? { dir } : {}), ...(empty ? { empty } : {}) };
 }
+
+/** [VIEW-18] The orders and the places of the empty group a stored grouping may hold. */
+const GROUP_DIRS = ['asc', 'desc'] as const;
+const GROUP_EMPTIES = ['first', 'last'] as const;
 
 /**
  * ADR 250 decision 11: whether a stored grouping is wholly of a form this version reads: none (JSON `null`, an ungrouped
@@ -91,9 +93,8 @@ export function knownGrouping(stored: StoredGroupBy): boolean {
   if (!isRecord(stored) || !Object.keys(stored).every((k) => ['by', 'field', 'dir', 'empty'].includes(k))) return false;
   const by = stored.by === 'root' || (stored.by === 'field' && typeof stored.field === 'string');
   const { dir, empty } = stored;
-  return (
-    by && [undefined, 'asc', 'desc'].includes(dir as string) && [undefined, 'first', 'last'].includes(empty as string)
-  );
+  const known = (list: readonly string[], v: unknown) => v === undefined || list.includes(v as string);
+  return by && known(GROUP_DIRS, dir) && known(GROUP_EMPTIES, empty);
 }
 
 /** The field a stored grouping names, any text, whether or not a view may be grouped by it: what renaming a key and a view's fields read. */

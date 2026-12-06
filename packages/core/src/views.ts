@@ -28,16 +28,9 @@ import {
 import { appendKey, lastReadableKey, seedKeys } from './ordering';
 import { sortingOf, sortProblems, type StoredSort, type ViewSort } from './sorting';
 import { chipsModeOf, type ChipsMode } from './view-chips';
+import { HIERARCHY_MODES, type Layout } from './view-layout';
 import { settingsFields, viewFields } from './view-fields';
 import { branchNoticeText, viewBranch } from './view-branch';
-
-/** [VIEW-07] How a view is shown: a list, the only layout; a later one widens this with its control (R-526). */
-type Layout = 'list';
-
-/** ADR 250 decision 11: the layouts and the hierarchy modes this version has; absent reads as the default. */
-export const knownLayout = (stored: unknown): boolean => stored === null || stored === ('list' satisfies Layout);
-export const knownHierarchyMode = (stored: unknown): boolean =>
-  stored === null || stored === 'context' || stored === 'flat';
 
 export interface View {
   id: string;
@@ -285,7 +278,7 @@ function decodeView(r: Row): View {
     layout_opts: json<Record<string, unknown>>('layout_opts', NEW_VIEW.layout_opts),
     sort: json<StoredSort>('sort', NEW_VIEW.sort),
     group_by: json<StoredGroupBy>('group_by', NEW_VIEW.group_by),
-    hierarchy_mode: r.hierarchy_mode === 'flat' ? 'flat' : NEW_VIEW.hierarchy_mode,
+    hierarchy_mode: HIERARCHY_MODES.find((m) => m === r.hierarchy_mode) ?? NEW_VIEW.hierarchy_mode,
     chips: chipsModeOf(r.chips),
     chip_props: json<string[]>('chip_props', [...NEW_VIEW.chip_props]),
     drop_rules: json<DropRule[]>('drop_rules', [...NEW_VIEW.drop_rules]),

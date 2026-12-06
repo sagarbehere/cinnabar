@@ -20,8 +20,8 @@ import { knownValueShape } from '../task-values';
 import type { ChangeSet } from '../tx';
 import { knownChipsMode } from '../view-chips';
 import { knownLayoutOpts } from '../view-counts';
-import { readViewJson } from '../view-json';
-import { knownHierarchyMode, knownLayout } from '../views';
+import { hasViewJsonForm } from '../view-json';
+import { knownHierarchyMode, knownLayout } from '../view-layout';
 
 /** Decision 11 (a): the `table.column`s of newer data the account holds, sorted; empty when it holds none. */
 export const accountIsNewer = (ctx: Pick<CoreContext, 'storage'>): Promise<readonly string[]> =>
@@ -76,7 +76,7 @@ export const NEWER_VALUES: Readonly<Record<string, Unreadable>> = {
   'view.filter': json(isKnownFilter),
   'view.sort': json(knownSort),
   'view.group_by': json(knownGrouping),
-  'view.chip_props': json((v) => !('problem' in readViewJson('chip_props', JSON.stringify(v)))),
+  'view.chip_props': json((v) => hasViewJsonForm('chip_props', v)),
   'view.drop_rules': json(knownRules),
   'view.layout_opts': json(knownLayoutOpts),
   'view.layout': (v) => !knownLayout(v),
@@ -92,9 +92,10 @@ export interface NewerValue {
 }
 
 /**
- * Decision 11 (b): the values this version can't read in the rows `set` touches, as stored before it (a row it
- * created is read from storage, which may hold it: a restore of a deleted one is remembered as new), and in the
- * properties whose values it touches (a value cleared isn't checked against its type, so a newer type would go unseen).
+ * Decision 11 (b): the values this version can't read in the rows `set` touches, as stored before it (each row's
+ * `original`; a row the step remembers as new is read from storage too, which holds it where a read ahead kept only live
+ * rows), and in the properties whose values it touches (a value cleared isn't checked against its type, so a newer type
+ * would go unseen).
  */
 export async function newerValuesIn(
   ctx: Pick<CoreContext, 'storage'>,

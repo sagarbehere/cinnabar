@@ -11,6 +11,7 @@ export {
   isCondition,
   isFilter,
   isKnownFilter,
+  isLiteral,
   isRelDate,
   isRelValue,
   isRecord,

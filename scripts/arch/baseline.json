@@ -340,7 +340,7 @@
     "packages/core/src/view-json.ts": 2,
     "packages/core/src/viewed-day.test.ts": 1,
     "packages/core/src/views.test.ts": 6,
-    "packages/core/src/views.ts": 16,
+    "packages/core/src/views.ts": 15,
     "packages/core/src/wake-log.ts": 4,
     "packages/filter/src/arbitraries.ts": 2,
     "packages/filter/src/ast.test.ts": 4,

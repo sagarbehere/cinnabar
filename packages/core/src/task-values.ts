@@ -5,7 +5,7 @@ import type { SqlValue } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { readAheadTx } from './chunks';
 import type { Clock } from './clock';
-import { editedDateValue, isDateEditValue, timedValueProblem, type DateEditValue } from './date-group';
+import { DATE_VALUE_KEYS, editedDateValue, isDateEditValue, timedValueProblem, type DateEditValue } from './date-group';
 import { taskPropId } from './ids';
 import { parsedJson } from './json';
 import { isLiveRow, revived } from './lifecycle';
@@ -45,8 +45,10 @@ export function knownValueShape(stored: unknown): boolean {
   if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return true;
   if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
   if (typeof v !== 'object' || v === null) return false;
-  const keys = Object.keys(v);
-  return keys.includes('date') && keys.every((k) => ['date', 'time', 'zone', 'at'].includes(k));
+  return (
+    typeof (v as { date?: unknown }).date === 'string' &&
+    Object.keys(v).every((k) => (DATE_VALUE_KEYS as readonly string[]).includes(k))
+  );
 }
 
 function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {

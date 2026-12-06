@@ -167,7 +167,8 @@ export const isDateRange = (rel: unknown): rel is DateRange =>
 /** A JSON object (not an array): what a stored shape's reader asks first. */
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const isLiteral = (v: unknown): v is Literal =>
+/** A stored literal: text, a yes/no or a finite number, as a condition's or a drop rule's value holds one. */
+export const isLiteral = (v: unknown): v is Literal =>
   typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
 const isValue = (v: unknown): v is Value =>
   isLiteral(v) ||

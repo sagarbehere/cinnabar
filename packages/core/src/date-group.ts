@@ -156,6 +156,11 @@ function editedGroup(edit: DateEdit, stored: OwnGroup, clock: Pick<Clock, 'today
  * fixed like a deadline's. Made only by `dateValue`; read by `dateValueGroup`.
  */
 export type DateValue = IsoDate | { date: IsoDate; time: string; zone: string; at?: string };
+/** ADR 250 decision 11: the keys of a timed date value, as `dateValue` writes it (it writes no other). */
+export const DATE_VALUE_KEYS = ['date', 'time', 'zone', 'at'] as const satisfies readonly (keyof Exclude<
+  DateValue,
+  IsoDate
+>)[];
 
 /**
  * [PROP-27] [DATA-46] The one writer of a date property's value: no date is none; a date without a time (or a zone) is the date
