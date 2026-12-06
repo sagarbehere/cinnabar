@@ -631,7 +631,8 @@ export const SIGNATURES: Signature[] = [
   },
   {
     // [DATA-09] ADR 091: this device's label is read from its LocalState (deviceLabel), the reserved ones are named in app-info.ts;
-    // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose. An agent's label is
+    // a label written out (quoted, or as a device's value) would sign writes with a name nobody chose; `hermes`, `mac-studio`
+    // stay as the spec's example names (lesson 14). An agent's label is
     // made by agentLabel alone (ADR 250 decision 1): a literal starting `agent:` is a second copy of its prefix.
     id: 'literal-device-label',
     pattern: /(?<!=)['"](?:hermes|repair|mac-studio)['"]|(?<!=)['"`][Aa]gent:|\bdevice\s*:\s*(['"`])[^'"`]*\1\s*[,}]/,
