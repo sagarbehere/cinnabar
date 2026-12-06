@@ -4,6 +4,7 @@
 // readers, reading strictly, don't know (`NEWER_VALUES`): the step is refused before it commits, nothing written.
 import { isIsoDate, isKnownFilter, literalProblem, propertyTypeProblem } from '@cinnabar/filter';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
+import { APP_DISPLAY_NAME } from '../app-info';
 import { rowsWithIds } from '../chunks';
 import { isInstant } from '../clock';
 import type { DeepReadonly } from '../commit-hook';
@@ -22,6 +23,9 @@ import { knownChipsMode } from '../view-chips';
 import { knownLayoutOpts } from '../view-counts';
 import { hasViewJsonForm } from '../view-json';
 import { knownHierarchyMode, knownLayout } from '../view-layout';
+
+/** [AGENT-21] Decision 11's words: what a write refused by the version gate answers, newer data or a newer value. */
+export const NEWER_DATA_TEXT = `Update me: this account has data from a newer ${APP_DISPLAY_NAME}.`;
 
 /** Decision 11 (a): the `table.column`s of newer data the account holds, sorted; empty when it holds none. */
 export const accountIsNewer = (ctx: Pick<CoreContext, 'storage'>): Promise<readonly string[]> =>

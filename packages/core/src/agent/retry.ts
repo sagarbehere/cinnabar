@@ -13,20 +13,28 @@ export const ANSWER_FORM = 1;
 /** [AGENT-26] What a retry answers when its call's answer can't be read: cleared by the limits, damaged, or newer. */
 export const ALREADY_DONE = 'Already done; its answer can’t be read.';
 
-/** [AGENT-26] A write call's answer as stored (`doneRow`'s `answer`). */
-export const answerText = (value: unknown): string => JSON.stringify({ form: ANSWER_FORM, value });
+/** [AGENT-26] A write call's answer as stored (`doneRow`'s `answer`), with the tool that gave it. */
+export const answerText = (tool: string, value: unknown): string => JSON.stringify({ form: ANSWER_FORM, tool, value });
+
+/** [AGENT-26] [AGENT-27] A committed call's answer written into its done row (`doneRow`'s id), after the commit. */
+export const answerRow = (doneId: string, tool: string, value: unknown): LocalMutation => ({
+  type: 'upsert',
+  table: '_agent_done',
+  id: doneId,
+  values: { answer: answerText(tool, value) },
+});
 
 /** [AGENT-26] A retry's answer: the call's own, or one that can't be read ([`ALREADY_DONE`]), the call having been made. */
-export type StoredAnswer = { kind: 'answer'; value: unknown } | { kind: 'unreadable' };
+export type StoredAnswer = { kind: 'answer'; tool: string; value: unknown } | { kind: 'unreadable' };
 
 /** An answer's stored text as read: of a form this version knows, else unreadable (never a throw). */
 function readAnswer(stored: SqlValue): StoredAnswer {
   const read = typeof stored === 'string' ? parsedJson(stored) : null;
   const body = read?.value;
-  if (!isRecord(body) || !('value' in body)) return { kind: 'unreadable' };
+  if (!isRecord(body) || !('value' in body) || typeof body.tool !== 'string') return { kind: 'unreadable' };
   const form = body.form;
   return Number.isSafeInteger(form) && (form as number) >= 1 && (form as number) <= ANSWER_FORM
-    ? { kind: 'answer', value: body.value }
+    ? { kind: 'answer', tool: body.tool, value: body.value }
     : { kind: 'unreadable' };
 }
 

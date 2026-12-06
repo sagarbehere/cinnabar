@@ -3,6 +3,7 @@
 // it from the undo list) gives no count back, and a restart keeps it. The runner (4i) checks it before the step commits.
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
+import { plural } from '../plural';
 import { findProperty, readOptions, type Schema } from '../query';
 import { storedValues } from '../stored-values';
 import type { RowChange } from '../tx';
@@ -80,7 +81,8 @@ export async function ceilingUsed(ctx: CoreContext, token: string): Promise<numb
 
 /**
  * [AGENT-30] [AGENT-26] A committed write call's row: the tasks it counted toward `token`'s ceiling, now, and, when the
- * call gave a `request_id`, its answer for a retry (`answerText`, `retry.ts`). `token` is the token's random id, never its
+ * call gave a `request_id`, that id and its answer for a retry (`answerText`, `retry.ts`; null until the runner writes it,
+ * just after the commit). `token` is the token's random id, never its
  * name. The id is random: a lookup by request scans a token's day of rows (a few thousand), so an id derived from the request
  * would buy nothing, and would have to step around its own stale row, deleted in the commit that writes it again.
  */
@@ -88,7 +90,7 @@ export const doneRow = (
   ctx: CoreContext,
   token: string,
   tasks: number,
-  answer?: { requestId: string; text: string },
+  answer?: { requestId: string; text: string | null },
 ): Extract<LocalMutation, { type: 'upsert' }> => ({
   type: 'upsert',
   table: '_agent_done',
@@ -116,7 +118,8 @@ export interface CeilingRefusal {
 
 /**
  * [AGENT-30] Whether a step changing `step` tasks takes a token that changed `used` this hour past `ceiling`; not when the
- * person allowed this one call (`allowedOnce`), whose step still counts.
+ * person allowed this one call (`allowedOnce`), whose step still counts, nor when it changes no task (a token already
+ * past its ceiling, by an allowed call or a ceiling lowered since, can still write what changes no task).
  */
 export function ceilingRefusal(o: {
   used: number;
@@ -124,6 +127,10 @@ export function ceilingRefusal(o: {
   ceiling: number;
   allowedOnce: boolean;
 }): CeilingRefusal | null {
-  if (o.allowedOnce || o.used + o.step <= o.ceiling) return null;
+  if (o.allowedOnce || o.step === 0 || o.used + o.step <= o.ceiling) return null;
   return { wouldChange: o.step, remaining: Math.max(0, o.ceiling - o.used) };
 }
+
+/** [AGENT-30] A ceiling's refusal in words: what the step would change and what the token has left this hour. */
+export const ceilingText = (r: CeilingRefusal, ceiling: number): string =>
+  `This would change ${plural(r.wouldChange, 'task', 'tasks')}; this token can change ${r.remaining} more this hour (its ceiling is ${ceiling}).`;

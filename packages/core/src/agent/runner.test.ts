@@ -1,8 +1,26 @@
 // [AGENT-20] The agent's runner: one queue, and the repairs after each change it hears (ADR 250 decisions 11 and 16).
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
+import type { AgentStep } from '../commands/describe-step';
+import type { CoreContext } from '../context';
 import { maintenance, NO_REPAIRS } from '../maintenance';
-import { createTestCore, receivedFromNewer, writtenElsewhere, type TestCore } from '../testing';
-import { createAgentRunner } from './runner';
+import { updateTasks } from '../operations/tasks';
+import { getTask, type Schema } from '../query';
+import {
+  committedLocally,
+  createTestCore,
+  receivedFromNewer,
+  storedRows,
+  writtenElsewhere,
+  type TestCore,
+} from '../testing';
+import type { Tx } from '../tx';
+import { ceilingUsed } from './ceiling';
+import { NEWER_DATA_TEXT } from './gate';
+import { AGENT_TOOLS } from './presets';
+import { ALREADY_DONE } from './retry';
+import { createAgentRunner, type AgentToken, type StepResult } from './runner';
+import { dropStep, listSteps } from './undo-list';
 
 /** A runner over `t`'s storage, its warnings kept. */
 function runnerOn(t: TestCore) {
@@ -70,5 +88,218 @@ describe('[AGENT-20] the repairs after a change heard', () => {
     await cycleArrives(t);
     await runner.settled();
     expect(await maintenance(t.ctx)).toEqual(NO_REPAIRS);
+  });
+});
+
+const tool = (name: string) => AGENT_TOOLS.find((x) => x.name === name)!;
+const UPDATE = tool('update_task');
+const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'assistant', ceiling: 100 };
+
+/** `update_task` setting a do date on `ids`, as the tool will run it. */
+const dated =
+  (ids: readonly string[], titles: readonly string[] = ['T'], do_date: string | null = FIXTURE_TODAY) =>
+  async (tx: Tx, ctx: CoreContext, schema: Schema): Promise<AgentStep> => {
+    await updateTasks(tx, ctx, schema, { ids, patch: { do_date } });
+    return { kind: 'changed', ids, fields: ['do_date'], titles };
+  };
+
+const doDate = async (t: TestCore, id: string) => (await getTask(t.ctx, await t.schema(), id))?.do_date ?? null;
+const localRows = async (t: TestCore) =>
+  (await storedRows(t, '_agent_step')).length + (await storedRows(t, '_agent_done')).length;
+
+describe('[AGENT-27] a step', () => {
+  it('[AGENT-27] [AGENT-25] [AGENT-06] a write is one step, signed with its token, kept for undo with the label its toast shows, counted', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const ids = [await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    const r = await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated(ids, ['A', 'B']));
+    expect(r).toMatchObject({ kind: 'done', tasks: 2 });
+    if (r.kind !== 'done') return;
+    expect(await doDate(t, ids[0]!)).toBe(FIXTURE_TODAY);
+    expect((await storedRows(t, 'task', { id: ids[0]! }))[0]?.updated_by).toBe('agent:Hermes');
+    expect(r.toast).toEqual({ message: r.label, undo: true }); // the label the undo list keeps is the toast's
+    const [step] = await listSteps(t.ctx, hermes.id);
+    expect(step).toMatchObject({ id: r.stepId, kind: 'step', label: r.label });
+    expect(await ceilingUsed(t.ctx, hermes.id)).toBe(2);
+  });
+
+  it('[AGENT-27] [AGENT-06] each request has a context of its own: two tokens’ steps, decisions included, signed each with its own name', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const [a, b] = [await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    const tag =
+      (id: string) =>
+      async (tx: Tx, ctx: CoreContext, schema: Schema): Promise<AgentStep> => {
+        await updateTasks(tx, ctx, schema, { ids: [id], patch: { tags: { add: ['home'] } } }); // a tag added is a decision ([DATA-63])
+        return { kind: 'changed', ids: [id], fields: ['tags'], titles: ['A'] };
+      };
+    await runner.step(hermes, { tool: UPDATE }, tag(a));
+    await runner.step({ ...hermes, id: 'tok-claude', name: 'Claude' }, { tool: UPDATE }, tag(b));
+    expect((await storedRows(t, 'task', { id: a }))[0]?.updated_by).toBe('agent:Hermes');
+    expect((await storedRows(t, 'task', { id: b }))[0]?.updated_by).toBe('agent:Claude');
+  });
+
+  it('[AGENT-27] a step that wrote nothing is no step to undo; its request is still kept for a retry', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A', do_date: FIXTURE_TODAY });
+    const r = await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]));
+    expect(r).toMatchObject({ kind: 'done', stepId: null, tasks: 0 });
+    expect(await listSteps(t.ctx, hermes.id)).toEqual([]);
+    expect(await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]))).toMatchObject({
+      kind: 'answered',
+    });
+    await runner.step(hermes, { tool: UPDATE }, dated([id])); // no request, no task: nothing kept at all
+    expect(await storedRows(t, '_agent_done')).toHaveLength(1);
+  });
+
+  it('[AGENT-20] steps run one at a time in the order asked; an operation’s error is its caller’s, and the next runs', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A' });
+    const order: string[] = [];
+    const slow = runner.step(hermes, { tool: UPDATE }, async (tx, ctx, schema) => {
+      await new Promise((r) => setTimeout(r, 20));
+      order.push('first');
+      return dated([id])(tx, ctx, schema);
+    });
+    const failing = runner.step(hermes, { tool: UPDATE }, async () => {
+      order.push('second');
+      throw new Error('no such task');
+    });
+    const third = runner.step(hermes, { tool: UPDATE }, async (tx, ctx, schema) => {
+      order.push('third');
+      return dated([id], ['A'], null)(tx, ctx, schema);
+    });
+    await expect(failing).rejects.toThrow('no such task');
+    expect([(await slow)?.kind, (await third)?.kind]).toEqual(['done', 'done']);
+    expect(order).toEqual(['first', 'second', 'third']);
+    expect(await doDate(t, id)).toBeNull();
+    expect(await localRows(t)).toBe(4); // the two steps' rows and counts: the failed one kept nothing
+  });
+});
+
+describe('[AGENT-27] each check refuses with nothing written', () => {
+  const nothingWritten = async (t: TestCore, id: string, r: StepResult, reason: string) => {
+    expect(r).toMatchObject({ kind: 'refused', reason });
+    expect(await doDate(t, id)).toBeNull();
+    expect(await localRows(t)).toBe(0);
+  };
+
+  it('[AGENT-29] [AGENT-27] a tool outside the token’s preset', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A' });
+    const r = await runner.step({ ...hermes, preset: 'look' }, { tool: UPDATE, requestId: 'r1' }, dated([id]));
+    await nothingWritten(t, id, r, 'preset');
+    expect(r).toMatchObject({ text: 'This token’s preset, Look, doesn’t include update_task: it needs Assistant.' });
+  });
+
+  it('[AGENT-21] [AGENT-27] while the account holds newer data, every write', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A' });
+    receivedFromNewer(t, { table: 'task', id, column: 'flavour', value: 'mint' });
+    const r = await runner.step(hermes, { tool: UPDATE }, dated([id]));
+    await nothingWritten(t, id, r, 'newer');
+    expect(r).toMatchObject({ text: NEWER_DATA_TEXT });
+    expect(NEWER_DATA_TEXT).toBe('Update me: this account has data from a newer Cinnabar.');
+  });
+
+  it('[AGENT-21] [AGENT-27] a write touching a value this version can’t read; another task’s write goes through', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const [id, other] = [await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    await writtenElsewhere(t, 'task', id, { status: 'blocked' }); // a status a newer version knows
+    await nothingWritten(t, id, await runner.step(hermes, { tool: UPDATE }, dated([id])), 'newer');
+    expect(await runner.step(hermes, { tool: UPDATE }, dated([other]))).toMatchObject({ kind: 'done' });
+  });
+
+  it('[AGENT-30] [AGENT-27] past the ceiling, with its numbers; allowed once it runs and counts; a call refused keeps no answer', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const ids = [await t.task({ title: 'A' }), await t.task({ title: 'B' }), await t.task({ title: 'C' })];
+    const small = { ...hermes, ceiling: 2 };
+    const r = await runner.step(small, { tool: UPDATE, requestId: 'r1' }, dated(ids));
+    await nothingWritten(t, ids[0]!, r, 'ceiling');
+    expect(r).toMatchObject({
+      text: 'This would change 3 tasks; this token can change 2 more this hour (its ceiling is 2).',
+      ceiling: { wouldChange: 3, remaining: 2 },
+    });
+    const allowed = await runner.step(small, { tool: UPDATE, requestId: 'r1', allowedOnce: true }, dated(ids));
+    expect(allowed).toMatchObject({ kind: 'done', tasks: 3 }); // the same request, refused before, runs now
+    expect(await ceilingUsed(t.ctx, small.id)).toBe(3);
+    expect(await runner.step(small, { tool: UPDATE }, dated(ids))).toMatchObject({ kind: 'done', tasks: 0 }); // past it, changing nothing
+  });
+
+  it('[AGENT-27] the order of the checks: a preset over a stored answer, a stored answer over newer data, newer values over the ceiling', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const [id, other] = [await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]));
+    expect(
+      await runner.step({ ...hermes, preset: 'look' }, { tool: UPDATE, requestId: 'r1' }, dated([id])),
+    ).toMatchObject({ reason: 'preset' });
+    await writtenElsewhere(t, 'task', other, { status: 'blocked' });
+    expect(await runner.step({ ...hermes, ceiling: 0 }, { tool: UPDATE }, dated([other]))).toMatchObject({
+      reason: 'newer',
+    });
+    receivedFromNewer(t, { table: 'task', id, column: 'flavour', value: 'mint' });
+    expect(await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]))).toMatchObject({
+      kind: 'answered',
+    });
+  });
+});
+
+describe('[AGENT-26] [AGENT-27] a retry', () => {
+  it('[AGENT-26] [AGENT-27] the same request_id answers again and writes nothing, after an undo too; another tool’s is refused', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A' });
+    const first = await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]));
+    await writtenElsewhere(t, 'task', id, { do_date: null }); // changed since, as the person might
+    const again = await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]));
+    expect(again).toEqual({
+      kind: 'answered',
+      answer: {
+        kind: 'answer',
+        tool: 'update_task',
+        value: JSON.parse(JSON.stringify({ ...first, kind: undefined, set: undefined, tasks: undefined })) as unknown,
+      },
+    });
+    expect(await doDate(t, id)).toBeNull(); // not written again
+    if (first.kind === 'done') await committedLocally(t, dropStep(first.stepId!)); // taken back
+    expect(await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]))).toMatchObject({
+      kind: 'answered',
+    });
+    expect(await runner.step(hermes, { tool: tool('complete_task'), requestId: 'r1' }, dated([id]))).toMatchObject({
+      reason: 'request',
+      text: 'This request_id was used for update_task.',
+    });
+  });
+
+  it('[AGENT-27] an answer that couldn’t be kept: the step stands, is logged, and its retry says it was done', async () => {
+    const t = createTestCore();
+    const storage = {
+      ...t.storage,
+      // arch-exception(test-storage): the answer's write made to fail after the step's commit, as only storage can
+      mutate: (ops: Parameters<TestCore['storage']['mutate']>[0]) =>
+        ops.some(
+          (op) =>
+            op.type === 'upsert' && op.table === '_agent_done' && 'answer' in op.values && op.values.answer !== null,
+        )
+          ? Promise.reject(new Error('disk full'))
+          : t.storage.mutate(ops), // arch-exception(test-storage): as above: every other write passes through
+    } as TestCore['storage'];
+    const warnings: string[] = [];
+    const runner = createAgentRunner({ storage, clock: t.ctx.clock, logger: { warn: (m) => void warnings.push(m) } });
+    const id = await t.task({ title: 'A' });
+    expect(await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]))).toMatchObject({ kind: 'done' });
+    expect(warnings).toContain('The agent couldn’t keep a step’s answer for its retry.');
+    expect(await runner.step(hermes, { tool: UPDATE, requestId: 'r1' }, dated([id]))).toEqual({
+      kind: 'answered',
+      answer: { kind: 'unreadable' },
+    });
+    expect(ALREADY_DONE).toBe('Already done; its answer can’t be read.');
   });
 });

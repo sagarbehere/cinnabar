@@ -4,6 +4,7 @@
 // and a toggle says which way it went.
 import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type Change, type Literal } from '@cinnabar/filter';
 import { plural, sentence } from '../plural';
+import type { DeepReadonly } from '../commit-hook';
 import { BOOKKEEPING, leftAs, type ChangeSet, type RowChange, type Tx } from '../tx';
 import { parsedJson } from '../json';
 import { isLiveRow } from '../lifecycle';
@@ -93,7 +94,11 @@ function valueRow(r: RowChange, words: ToastWords): Change | 'unnamed' | null {
 const VALUE_TABLES = new Set<string>(TASK_ROW_TABLES);
 
 /** Each of `ids`' changes in the step, by task. */
-function changesByTask(set: ChangeSet, ids: ReadonlySet<string>, words: ToastWords): Map<string, TaskChanges> {
+function changesByTask(
+  set: DeepReadonly<ChangeSet>,
+  ids: ReadonlySet<string>,
+  words: ToastWords,
+): Map<string, TaskChanges> {
   const out = new Map<string, TaskChanges>();
   const of = (id: string) => {
     if (!out.has(id)) out.set(id, { changes: [], reordered: false, unnamed: false });
@@ -146,7 +151,7 @@ function withHeld(byTask: Map<string, TaskChanges>, held: HeldValues | undefined
  * words don't name (the command's own label then).
  */
 export function stepChangesText(
-  set: ChangeSet,
+  set: DeepReadonly<ChangeSet>,
   ids: readonly string[],
   words: ToastWords,
   held?: HeldValues,

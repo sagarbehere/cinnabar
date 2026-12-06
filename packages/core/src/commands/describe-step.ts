@@ -7,6 +7,7 @@ import type { Schema } from '../query';
 import type { Skipped } from '../operations/repeats';
 import type { RepeatOutcome } from '../operations/if-unchanged';
 import type { Reopened } from '../reopened-series';
+import type { DeepReadonly } from '../commit-hook';
 import type { ChangeSet } from '../tx';
 import type { View } from '../views';
 import type { CommandEvent } from './registry';
@@ -82,17 +83,20 @@ export interface StepWords {
   toast: CommandToast | null;
 }
 
-/** A step's label, and its events after `undoable`'s, made once the handle is known (none: it wrote nothing). */
+/**
+ * A step's label, and its events after `undoable`'s, made once the handle is known (none: it wrote nothing) and the step
+ * committed: an event may read what the step stored (where a new task went), the label never.
+ */
 interface Labelled {
   label: string;
-  after: (handle: UndoEntry | undefined) => (CommandEvent | undefined)[];
+  after: (handle: UndoEntry | undefined) => (CommandEvent | undefined)[] | Promise<(CommandEvent | undefined)[]>;
 }
 
 /** What a kind's words read: the core and the schema read before the step, its set, the toasts' words. */
 interface Reading {
   core: CoreContext;
   schema: Schema;
-  set: ChangeSet;
+  set: DeepReadonly<ChangeSet>;
   words: ToastWords;
 }
 
@@ -103,15 +107,17 @@ const series = (step: Parameters<typeof seriesStepEvent>[0]) => (h: UndoEntry | 
 ];
 
 /** [CMD-20] [CMD-60] ADR 229 decision 5: a new task's label, and its event with its note. */
-async function created(step: Kind<'created'>, r: Reading): Promise<Labelled> {
+function created(step: Kind<'created'>, r: Reading): Labelled {
   const label = newTaskLabel(r.set, step.id, step.title);
-  const went = step.inboxInstead
-    ? { name: await wentTo(r.core, r.schema, step.id, step.view), from: step.view?.name }
-    : undefined;
-  const note = createdNote({ label, wentTo: went, repeat: step.repeat });
   return {
     label,
-    after: () => [{ type: 'created', kind: 'task', id: step.id, ...(note === undefined ? {} : { note }) }],
+    after: async () => {
+      const went = step.inboxInstead // where the stored task went: read once it is stored
+        ? { name: await wentTo(r.core, r.schema, step.id, step.view), from: step.view?.name }
+        : undefined;
+      const note = createdNote({ label, wentTo: went, repeat: step.repeat });
+      return [{ type: 'created', kind: 'task', id: step.id, ...(note === undefined ? {} : { note }) }];
+    },
   };
 }
 
@@ -172,25 +178,47 @@ const KINDS: { [K in AgentStep['kind']]: (step: Kind<K>, r: Reading) => Labelled
   propertyEdited: () => named(EDIT_PROPERTY_LABEL),
 };
 
+/** [AGENT-24] [AGENT-27] A step's label, and its toast once the step has committed (`set` as committed). */
+export interface LabelledStep {
+  label: string;
+  toast: (set: ChangeSet) => Promise<CommandToast | null>;
+}
+
 /**
- * [AGENT-24] An agent's step in the app's words: its label and the toast the app's command shows for the same change,
- * from its kind, what its operation returned and what it wrote (`set`); `schema` read before the step, as the commands'
- * words read it. Its handle is the step itself (`{ label, set }`, the entry the agent's undo list keeps) once it wrote
- * something: the toast's words never read it, and no app's undo stack holds it.
+ * [AGENT-24] [AGENT-27] An agent's step's label, from its kind, what its operation returned and what it is about to write
+ * (`set`, as a commit hook sees it): what its undo list keeps, made before the commit. Its toast is made after the commit,
+ * from the same words and label: what the app's command shows for the same change. Its handle is the step itself
+ * (`{ label, set }`) once it wrote something: the toast's words never read it, and no app's undo stack holds it.
  */
+export async function describeLabel(
+  core: CoreContext,
+  schema: Schema,
+  step: AgentStep,
+  set: DeepReadonly<ChangeSet>,
+): Promise<LabelledStep> {
+  const words = toastWordsFor(core.clock, schema);
+  const kind = KINDS[step.kind] as (step: AgentStep, r: Reading) => Labelled | Promise<Labelled>;
+  const { label, after } = await kind(step, { core, schema, set, words });
+  return {
+    label,
+    toast: async (committed) => {
+      const handle = committed.forward.length > 0 ? { label, set: committed } : undefined; // as `UndoStack.push` records
+      const events = [
+        ...(handle ? [{ type: 'undoable', label } as const] : []),
+        ...(await after(handle)).filter((e): e is CommandEvent => e !== undefined),
+      ];
+      return toastFor(events, words);
+    },
+  };
+}
+
+/** [AGENT-24] An agent's step in the app's words, once it committed: its label and the toast (`describeLabel`). */
 export async function describeStep(
   core: CoreContext,
   schema: Schema,
   step: AgentStep,
   set: ChangeSet,
 ): Promise<StepWords> {
-  const words = toastWordsFor(core.clock, schema);
-  const kind = KINDS[step.kind] as (step: AgentStep, r: Reading) => Labelled | Promise<Labelled>;
-  const { label, after } = await kind(step, { core, schema, set, words });
-  const handle = set.forward.length > 0 ? { label, set } : undefined; // recorded, as `UndoStack.push` records a step
-  const events = [
-    ...(handle ? [{ type: 'undoable', label } as const] : []),
-    ...after(handle).filter((e): e is CommandEvent => e !== undefined),
-  ];
-  return { label, toast: toastFor(events, words) };
+  const { label, toast } = await describeLabel(core, schema, step, set);
+  return { label, toast: await toast(set) };
 }

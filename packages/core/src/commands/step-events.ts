@@ -13,6 +13,7 @@ import { SAVED_VIEWS, sidebarOrder } from '../sidebar-order';
 import type { Schema } from '../query';
 import { loadSidebarGroups, loadViews, type View } from '../views';
 import type { RepeatSet } from '../operations/repeats';
+import type { DeepReadonly } from '../commit-hook';
 import type { ChangeSet, Completion } from '../tx';
 import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
@@ -32,7 +33,7 @@ const SERIES_OUTCOMES: ReadonlySet<Completion['outcome']> = new Set(['advanced',
  * `handle` ([CMD-61], which the app's hold follows); `selection` the tasks asked for, the rest completed with them.
  */
 export function completionSeriesEvent(
-  set: ChangeSet,
+  set: DeepReadonly<ChangeSet>,
   selection: readonly string[],
   handle: UndoEntry | undefined,
 ): CommandEvent | undefined {
@@ -99,7 +100,7 @@ export function deletedLabel(
 }
 
 /** ADR 229 decision 5: a new task's step, "New subtask “X”" when the task has a parent (read from the step's row), else "New task “X”". */
-export function newTaskLabel(set: ChangeSet, id: string | undefined, title: string): string {
+export function newTaskLabel(set: DeepReadonly<ChangeSet>, id: string | undefined, title: string): string {
   const row = set.rows.find((r) => r.table === 'task' && r.id === id); // the task made, not one made with it
   return named(row?.after.parent_id ? 'New subtask' : 'New task', title);
 }
@@ -159,7 +160,7 @@ export const editedLabel = (titles: readonly string[]): string => {
 
 /** [CMD-33] A completion's step: the tasks asked for (and the open subtasks completed with them), or how many; '' for none. */
 export function completedLabel(
-  set: ChangeSet,
+  set: DeepReadonly<ChangeSet>,
   selection: readonly string[],
   titleOf: (id: string) => string | undefined,
 ): string {

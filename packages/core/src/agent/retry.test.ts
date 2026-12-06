@@ -14,7 +14,7 @@ const doneAs = (id: string, values: Record<string, SqlValue>): LocalMutation => 
   type: 'upsert',
   table: '_agent_done',
   id,
-  values: { token: 'tok', at: NOON, tasks: 1, request_id: 'r1', answer: answerText('ok'), ...values },
+  values: { token: 'tok', at: NOON, tasks: 1, request_id: 'r1', answer: answerText('create_task', 'ok'), ...values },
 });
 
 describe('[AGENT-26] an answer found by its request', () => {
@@ -23,10 +23,14 @@ describe('[AGENT-26] an answer found by its request', () => {
     const t = coreOn(createTestCore().storage, {}, clock);
     await committedLocally(
       t,
-      doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText({ said: 'Completed “A”' }) }),
+      doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText('create_task', { said: 'Completed “A”' }) }),
     );
     await committedLocally(t, doneAs('ahead', { request_id: 'r2', at: '2026-09-28T12:00:01.000Z' }));
-    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', value: { said: 'Completed “A”' } });
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({
+      kind: 'answer',
+      tool: 'create_task',
+      value: { said: 'Completed “A”' },
+    });
     expect(await storedAnswer(t.ctx, 'tok', 'r2')).toBeNull();
     expect(await storedAnswer(t.ctx, 'tok', 'never')).toBeNull();
     expect(await storedAnswer(t.ctx, 'other', 'r1')).toBeNull();
@@ -40,10 +44,14 @@ describe('[AGENT-26] an answer found by its request', () => {
     const t = createTestCore();
     const cases: [string, SqlValue][] = [
       ['cleared', null],
-      ['newer', JSON.stringify({ form: ANSWER_FORM + 1, value: 'a shape this version can’t know' })],
+      [
+        'newer',
+        JSON.stringify({ form: ANSWER_FORM + 1, tool: 'create_task', value: 'a shape this version can’t know' }),
+      ],
       ['json', '{not json'],
-      ['shape', JSON.stringify({ form: ANSWER_FORM })],
-      ['form', JSON.stringify({ form: 'one', value: 'ok' })],
+      ['shape', JSON.stringify({ form: ANSWER_FORM, tool: 'create_task' })],
+      ['form', JSON.stringify({ form: 'one', tool: 'create_task', value: 'ok' })],
+      ['tool', JSON.stringify({ form: ANSWER_FORM, value: 'ok' })],
     ];
     for (const [id, answer] of cases) await committedLocally(t, doneAs(id, { request_id: id, answer }));
     for (const [id] of cases) expect(await storedAnswer(t.ctx, 'tok', id), id).toEqual({ kind: 'unreadable' });
@@ -54,9 +62,13 @@ describe('[AGENT-26] an answer found by its request', () => {
   it('[AGENT-26] taking the step back leaves its answer', async () => {
     const t = createTestCore();
     const step = await stepRow(t.ctx, 'tok', 'body');
-    await committedLocally(t, step, doneRow(t.ctx, 'tok', 1, { requestId: 'r1', text: answerText('ok') }));
+    await committedLocally(
+      t,
+      step,
+      doneRow(t.ctx, 'tok', 1, { requestId: 'r1', text: answerText('create_task', 'ok') }),
+    );
     await committedLocally(t, dropStep(step.id));
-    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', value: 'ok' });
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', tool: 'create_task', value: 'ok' });
   });
 });
 

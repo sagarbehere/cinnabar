@@ -185,12 +185,12 @@ describe('[AGENT-25] leaving the list', () => {
     await committedLocally(t, stepAs('a', { seq: 1 }), stepAs('b', { seq: 2 }), stepAs('c', { token: 'other' }));
     await committedLocally(t, dropStep('b'));
     expect(await ids(t)).toEqual(['a']);
-    await committedLocally(t, doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText('ok') }));
-    await committedLocally(t, doneRow(t.ctx, 'other', 2, { requestId: 'r1', text: answerText('ok') }));
+    await committedLocally(t, doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText('create_task', 'ok') }));
+    await committedLocally(t, doneRow(t.ctx, 'other', 2, { requestId: 'r1', text: answerText('create_task', 'ok') }));
     await forgetToken(t.ctx, 'tok');
     expect(await ids(t)).toEqual([]);
     expect(await storedAnswer(t.ctx, 'tok', 'r1')).toBeNull();
     expect(await ids(t, 'other')).toEqual(['c']);
-    expect(await storedAnswer(t.ctx, 'other', 'r1')).toEqual({ kind: 'answer', value: 'ok' });
+    expect(await storedAnswer(t.ctx, 'other', 'r1')).toEqual({ kind: 'answer', tool: 'create_task', value: 'ok' });
   });
 });

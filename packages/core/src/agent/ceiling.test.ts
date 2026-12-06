@@ -18,7 +18,15 @@ import {
   type TestCore,
 } from '../testing';
 import { inTx, type Tx } from '../tx';
-import { ceilingRefusal, ceilingUsed, DEFAULT_CEILING, doneRow, staleDoneRows, stepTaskCount } from './ceiling';
+import {
+  ceilingRefusal,
+  ceilingText,
+  ceilingUsed,
+  DEFAULT_CEILING,
+  doneRow,
+  staleDoneRows,
+  stepTaskCount,
+} from './ceiling';
 
 /** `_agent_done` rows stored as the runner commits them, or as another version or damage left them. */
 async function done(t: TestCore, ...rows: LocalMutation[]): Promise<void> {
@@ -138,5 +146,17 @@ describe('[AGENT-30] the rolling hour', () => {
       remaining: 0,
     });
     expect(ceilingRefusal({ used: 60, step: 240, ceiling: 100, allowedOnce: true })).toBeNull();
+    expect(ceilingText({ wouldChange: 41, remaining: 40 }, 100)).toBe(
+      'This would change 41 tasks; this token can change 40 more this hour (its ceiling is 100).',
+    );
+  });
+
+  it('[AGENT-30] a step that changes no task passes past the ceiling: after an allowed call, or a ceiling lowered since', () => {
+    expect(ceilingRefusal({ used: 240, step: 0, ceiling: 100, allowedOnce: false })).toBeNull(); // allowed 240 once
+    expect(ceilingRefusal({ used: 60, step: 0, ceiling: 50, allowedOnce: false })).toBeNull(); // lowered to 50
+    expect(ceilingRefusal({ used: 60, step: 1, ceiling: 50, allowedOnce: false })).toEqual({
+      wouldChange: 1,
+      remaining: 0,
+    });
   });
 });
