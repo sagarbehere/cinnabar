@@ -3,6 +3,7 @@
 import { builtinName, type FlagField } from '@cinnabar/filter';
 import { hasSelection, notEditing, type Add } from './kit';
 import { updateSelection } from './selection-update';
+import { fieldStepLabel } from './step-events';
 
 /** [CMD-52] The palette's commands: a field, a value, and the words its title gives the value. */
 const PALETTE_FLAGS = [
@@ -49,7 +50,7 @@ export function addFlagCommands(add: Add): void {
     palette: false,
     when: hasSelection,
     // [DATA-31] The task's own value; null inherits from the parent again ([UI-44]).
-    run: (ctx, { field, value }) => updateSelection(ctx, builtinName(field), { [field]: value }),
+    run: (ctx, { field, value }) => updateSelection(ctx, fieldStepLabel(field, builtinName), { [field]: value }),
   });
   for (const [id, field, value] of PALETTE_FLAGS) {
     const title = `${builtinName(field)}: ${VALUE_WORDS[`${value}`]}`;

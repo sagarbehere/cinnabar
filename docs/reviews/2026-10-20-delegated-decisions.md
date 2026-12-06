@@ -1307,3 +1307,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** a flag compared as its value and own setting, a date as its whole group (date, time, zone, source), a property as its value with its source and a date's zone, since that is what the write replaces; the notes by FNV-1a 64 in core (a change detector, no platform crypto in core); the check bounded by what this device has heard, said in [AGENT-23] with `get_context`'s caught-up answer.
 - **Why:** an own setting changed under the same effective value is a change the person made; a write can't promise more than the replica knows, and saying so lets the agent check it has caught up first.
 
+## D197 — the agent's words where no command makes the same change (2026-12-06; [AGENT-24], [UI-72])
+
+- **Question:** the owner's answer to the unit 4 plan's question 5 is the commands' words, new ones only where none exist; some agent steps have no command: an update of several fields of several tasks, an update setting a repeat with other fields, `move_task` changing nothing (two commands disagree), a whole undo.
+- **Picked:** "Edited 3 tasks" beside the row editor's "Edited “X”"; a repeat in an `update_task` call of its own (refused with other fields: it may move a date, and its words are the repeat's); `move_task` unchanged as a drop says it, "Already there: nothing changed."; a whole undo's words left to 4g-2.
+- **Why:** each is the nearest existing sentence or keeps the agent's step to one the app words already. An update whose change the words can name only in part (a priority beside a title) keeps its fallback whole, as the app's commands do; saying the named part too would be new behaviour for the app as well, for the owner if wanted.
+

@@ -35,7 +35,8 @@ const newView = (o: { filter?: string } = {}) =>
     undefined,
   );
 const updateView = (input: Parameters<typeof updateViewIfUnchanged>[3]) => runOp(t, updateViewIfUnchanged, input);
-const updateTasks = (input: Parameters<typeof updateTasksIfUnchanged>[3]) => runOp(t, updateTasksIfUnchanged, input);
+const updateTasks = async (input: Parameters<typeof updateTasksIfUnchanged>[3]) =>
+  (await runOp(t, updateTasksIfUnchanged, input)).stale;
 
 describe('[AGENT-23] a view’s fields saved only while they read as the agent read them', () => {
   it('[AGENT-23] an unchanged field is saved alone: another device’s change to another field stays', async () => {
@@ -247,7 +248,7 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
     ).rejects.toThrow('needs the value you read for ' + b);
   });
 
-  it('[AGENT-23] a repeat compares as its phrase and state: one that can’t be read isn’t none; a repeat and a date go in separate calls', async () => {
+  it('[AGENT-23] a repeat compares as its phrase and state: one that can’t be read isn’t none; a repeat goes in a call of its own', async () => {
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     expect(
       await updateTasks({ ids: [id], set: { repeat: 'every day' }, expected: { [id]: { repeat: null } } }),
@@ -263,7 +264,7 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
         set: { repeat: 'every week', patch: { do_date: '2026-10-01' } },
         expected: { [id]: { repeat: null, do_date: null } },
       }),
-    ).rejects.toThrow('Set a repeat and a date in separate calls.');
+    ).rejects.toThrow('Set a repeat in a call of its own, without other fields.');
   });
 });
 

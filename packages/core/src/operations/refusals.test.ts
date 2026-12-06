@@ -107,7 +107,7 @@ const RULES: Record<string, string> = {
   'needs the value you read for': 'AGENT-23',
   'leave it out of expected.': 'AGENT-23',
   'A view has no field': 'AGENT-23',
-  'Set a repeat and a date in separate calls.': 'AGENT-23',
+  'Set a repeat in a call of its own, without other fields.': 'AGENT-23',
   'That task doesn’t exist.': 'no rule: an id that names no live task, from a stale target or the agent',
   'There’s no task above to indent under.': 'CMD-08',
   'The task is already at the top level.': 'CMD-08',

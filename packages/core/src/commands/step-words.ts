@@ -145,7 +145,12 @@ function withHeld(byTask: Map<string, TaskChanges>, held: HeldValues | undefined
  * "Moved" for a reorder alone, "3 tasks: …" for several; null when it changed nothing on them, or something these
  * words don't name (the command's own label then).
  */
-function stepChangesText(set: ChangeSet, ids: readonly string[], words: ToastWords, held?: HeldValues): string | null {
+export function stepChangesText(
+  set: ChangeSet,
+  ids: readonly string[],
+  words: ToastWords,
+  held?: HeldValues,
+): string | null {
   const byTask = [...withHeld(changesByTask(set, new Set(ids), words), held).values()].filter(
     (t) => t.changes.length || t.reordered,
   );

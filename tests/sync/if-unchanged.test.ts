@@ -59,7 +59,7 @@ describe('[AGENT-23] a stale edit on two devices', () => {
         set: { patch: { title: 'Trip' } },
         expected: { [id]: { title: 'Plan trip' } },
       }),
-    ).toEqual([{ id, field: 'title', current: 'Trip to Goa' }]);
+    ).toEqual({ stale: [{ id, field: 'title', current: 'Trip to Goa' }] });
     await sync.concurrently(async () => {
       await runOp(mac, updateTasksIfUnchanged, {
         ids: [id],

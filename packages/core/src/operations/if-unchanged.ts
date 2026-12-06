@@ -14,7 +14,7 @@ import { taskAsRead, type PropertyRead, type TaskAsRead } from '../task-as-read'
 import type { Tx } from '../tx';
 import { viewFieldsAsRead, type ViewField, type ViewFieldsAsRead } from '../view-as-read';
 import { getView, type ViewEdit } from '../views';
-import { removeRepeat, setRepeat } from './repeats';
+import { removeRepeat, setRepeat, type RepeatRemoved, type RepeatSet } from './repeats';
 import { checkTaskUpdate, updateTasks, type TaskUpdate } from './tasks';
 import { updateView } from './views';
 
@@ -90,6 +90,10 @@ export async function updateViewIfUnchanged(
 // ---------------------------------------------------------------------------
 // Tasks (decision 4)
 
+/** [UI-104] A repeat set or removed, as the series' words read it (`SeriesStep`'s `set` and `removed`). */
+export type RepeatOutcome =
+  { step: 'set'; typed: string; set: readonly RepeatSet[] } | { step: 'removed'; removed: readonly RepeatRemoved[] };
+
 /** [AGENT-23] What `update_task` sets on tasks: their fields (`updateTasks`' patch) and a repeat's phrase, or null to remove it. */
 export interface TaskSet {
   patch?: TaskUpdate;
@@ -161,8 +165,9 @@ function flatExpected(e: Readonly<Record<string, unknown>>): Record<string, unkn
  * [AGENT-23] ADR 250 decision 4: `update_task`'s write. Each task's `expected` (by id) carries the value read for every
  * field `set` sets, as `get_task` gave it (the notes by `notesDigest`); any task's field changed since refuses the whole
  * call, writing nothing, and returns each with its value now. Otherwise the patch goes through `updateTasks` and a repeat
- * through `setRepeat` or `removeRepeat`, which check what they always check. A repeat and dates in one call are refused:
- * a step has one writer of a date group (ADR 157).
+ * through `setRepeat` or `removeRepeat`, which check what they always check, its outcome returned for the step's words. A
+ * repeat goes in a call of its own: it may move a date (one writer of a date group a step, ADR 157), and its words are the
+ * repeat's alone ([UI-104]).
  */
 export async function updateTasksIfUnchanged(
   tx: Tx,
@@ -173,10 +178,10 @@ export async function updateTasksIfUnchanged(
     set: TaskSet;
     expected: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   },
-): Promise<StaleField[]> {
+): Promise<{ stale: readonly StaleField[]; repeat?: RepeatOutcome }> {
   const fields = setFields(schema, input.set);
-  if (input.set.repeat !== undefined && fields.some((f) => isDateField(f)))
-    throw new CoreError('Set a repeat and a date in separate calls.');
+  if (input.set.repeat !== undefined && fields.length > 1)
+    throw new CoreError('Set a repeat in a call of its own, without other fields.');
   const ids = [...new Set(input.ids)];
   checkPairs(ids, Object.keys(input.expected), 'Updating tasks');
   for (const id of ids) checkPairs(fields, Object.keys(flatExpected(input.expected[id] ?? {})), 'Updating a task');
@@ -190,9 +195,14 @@ export async function updateTasksIfUnchanged(
       canonicalTaskField,
     ),
   );
-  if (stale.length) return stale;
+  if (stale.length) return { stale };
   if (input.set.patch) await updateTasks(tx, ctx, schema, { ids, patch: input.set.patch });
-  if (typeof input.set.repeat === 'string') await setRepeat(tx, ctx, schema, { ids, phrase: input.set.repeat });
-  else if (input.set.repeat === null) await removeRepeat(tx, ctx, { ids });
-  return [];
+  const { repeat } = input.set;
+  if (typeof repeat === 'string')
+    return {
+      stale: [],
+      repeat: { step: 'set', typed: repeat, set: await setRepeat(tx, ctx, schema, { ids, phrase: repeat }) },
+    };
+  if (repeat === null) return { stale: [], repeat: { step: 'removed', removed: await removeRepeat(tx, ctx, { ids }) } };
+  return { stale: [] };
 }

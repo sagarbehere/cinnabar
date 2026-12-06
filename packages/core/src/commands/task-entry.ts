@@ -1,18 +1,15 @@
 // The task commands that make a task, from the entry row, or edit one in its row and save it ([CMD-44]). `createDefaultRegistry` adds each group where the palette lists it.
 import type { QuickValues } from '../quick-entry';
 import { createTask, editTaskInRow, type CreateTask, type CreatedTask } from '../operations/tasks';
-import { destinationName, destinationsOf } from '../destinations';
-import { builtinViewId } from '../ids';
-import { getTask, type Schema } from '../query';
-import { sidebarOrder } from '../sidebar-order';
-import { loadSidebarGroups, loadViews } from '../views';
-import { repeatsText } from '../repeat-phrase';
+import { getTask } from '../query';
 import { newTaskInputAt } from '../typed-tasks';
 import type { RowSave } from './args';
-import { named, notEditing, ui, type Add } from './kit';
+import { notEditing, ui, type Add } from './kit';
 import type { RunContext } from './registry';
 import { updateSelection } from './selection-update';
 import { undoable } from './undoable';
+import { createdNote, editedLabel, fieldStepLabel, newTaskLabel, wentTo } from './step-events';
+import { builtinName } from '@cinnabar/filter';
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -20,10 +17,12 @@ import { undoable } from './undoable';
  */
 async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<void> {
   if (!edit.values && !edit.clear)
-    return edit.title === undefined ? undefined : updateSelection(ctx, 'Rename', { title: edit.title });
+    return edit.title === undefined
+      ? undefined
+      : updateSelection(ctx, fieldStepLabel('title', builtinName), { title: edit.title });
   const schema = await ctx.schema();
   const title = edit.title ?? (await getTask(ctx.core, schema, id))?.title ?? '';
-  await undoable(ctx, named('Edited', title), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
+  await undoable(ctx, editedLabel([title]), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
 }
 
 /**
@@ -36,36 +35,15 @@ async function newTask(ctx: RunContext, input: CreateTask) {
   let step = '';
   await undoable(
     ctx,
-    (set) => {
-      const row = set.rows.find((r) => r.table === 'task' && r.id === made?.id); // the task made, not one made with it
-      step = named(row?.after.parent_id ? 'New subtask' : 'New task', input.title);
-      return step;
-    },
+    (set) => (step = newTaskLabel(set, made?.id, input.title)),
     async (tx) => {
       made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
     },
   );
   const { id, inboxInstead, repeat } = made as CreatedTask;
-  const instead = inboxInstead
-    ? `Added to ${await wentTo(ctx, schema, id)}: ${ctx.view?.name} can’t hold new tasks`
-    : undefined; // [CMD-20]
-  const note = repeat === undefined ? instead : `${instead ?? step} · ${repeatsText(repeat)}`; // [CMD-60] the note ends in its repeat
+  const went = inboxInstead ? { name: await wentTo(ctx.core, schema, id, ctx.view), from: ctx.view?.name } : undefined; // [CMD-20]
+  const note = createdNote({ label: step, wentTo: went, repeat }); // [CMD-60] the note ends in its repeat
   ctx.notify({ type: 'created', kind: 'task', id, ...(note === undefined ? {} : { note }) });
-}
-
-/**
- * [CMD-20] Where a new task the open view couldn't hold went: the Inbox when the Inbox shows it, pinned or not ([VIEW-16]);
- * else the first other view, in sidebar order, that shows it ([UI-42]).
- */
-async function wentTo(ctx: RunContext, schema: Schema, id: string): Promise<string> {
-  const saved = await loadViews(ctx.core);
-  const inboxId = builtinViewId(ctx.core, 'inbox');
-  const views = [
-    ...saved.filter((v) => v.id === inboxId),
-    ...sidebarOrder(saved, await loadSidebarGroups(ctx.core)).inOrder.filter((v) => v.id !== inboxId),
-  ];
-  const went = (await destinationsOf(ctx.core, schema, [id], { views, from: ctx.view, narrowed: false })).get(id);
-  return destinationName(went ?? { kind: 'none' });
 }
 
 /** `position`: first or last among the top-level tasks ([CMD-29]); last when not given. [VIEW-18] ADR 212 decision 5: `group`, the entry row's. */

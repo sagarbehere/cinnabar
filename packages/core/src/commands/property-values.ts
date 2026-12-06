@@ -4,6 +4,7 @@ import { changeOption, setPropertyValue, valueProperty } from '../operations/tas
 import { propertyForP, type LoadedProperties } from '../property-for-p';
 import { hasSelection, notEditing, ui, type Add } from './kit';
 import { stepLabel } from './step-words';
+import { fieldStepLabel } from './step-events';
 import { undoable } from './undoable';
 
 /** [CMD-07] `P` is offered only while a property is there for it, sets that one, and is named after it (ADR 108). */
@@ -32,7 +33,12 @@ export function addPropertyValueCommands(add: Add): void {
       // Without a value, the picker: of the property's values when it is named (a pane's field), else of properties.
       if (args === undefined || !('value' in args || 'toggle' in args)) return ui(ctx).openPicker('property', args?.id);
       const schema = await ctx.schema();
-      const label = await stepLabel(ctx, ctx.selection, `Set ${valueProperty(schema, args.id).name}`); // ADR 229; its name now (Q69)
+      const p = valueProperty(schema, args.id); // its name now (Q69)
+      const label = await stepLabel(
+        ctx,
+        ctx.selection,
+        fieldStepLabel(p.key, () => p.name),
+      ); // ADR 229
       // [CMD-25] A multi-select option: added to all, or removed from all when every one has it.
       if ('toggle' in args)
         return undoable(ctx, label, (tx) =>

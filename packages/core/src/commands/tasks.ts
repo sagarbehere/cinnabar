@@ -2,7 +2,6 @@
 // creating a task and editing one in its row are `task-entry.ts`. `createDefaultRegistry` adds each group where the
 // palette lists it.
 import { builtinName, DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar/filter';
-import { plural } from '../plural';
 import { ordersByHand } from '../sorting';
 import { drawnTimedAll } from '../drawn';
 import { isDropTarget } from '../into-view';
@@ -24,12 +23,12 @@ import {
 import { descendantsOfAll, openTaskTitles } from '../query';
 import { updateSelection } from './selection-update';
 import type { CommandContext } from './registry';
-import { hasSelection, named, notEditing, ui, viewCommand, type Add } from './kit';
+import { hasSelection, notEditing, ui, viewCommand, type Add } from './kit';
 import { completedBy, completedText, completeSubtasksQuestion, reopensAll } from './task-words';
+import { ALREADY_THERE, deletedLabel, fieldStepLabel, reopenedLabel } from './step-events';
 import { liveTaskStates } from '../live-tasks';
 import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
-import { quotedTitle } from '../title-text';
 import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
 import { sayingStep, stepLabel } from './step-words';
 import { dropChangedText } from './toasts';
@@ -133,12 +132,7 @@ function addToggleComplete(add: Add): void {
       const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // as every reader reads it (R-219); asked for one task at most
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
       if (reopensAll(tasks)) {
-        // `liveTaskStates` refused a task gone, and the command needs a selection: never none
-        const [only] = tasks;
-        const label =
-          tasks.length === 1 && only
-            ? named('Reopened', only.title)
-            : `Reopened ${plural(tasks.length, 'task', 'tasks')}`;
+        const label = reopenedLabel(tasks.map((t) => t.title));
         // [UI-104] a done occurrence reopened says its series still repeats, and its date
         return void (await undoableSeries(
           ctx,
@@ -228,7 +222,11 @@ export function addDateAndTagCommands(add: Add): void {
         if (args === undefined) return ui(ctx).openPicker(field);
         const time = args.time === undefined ? {} : { [DATE_GROUPS[field].time]: args.time }; // Q-N: only when sent
         // [DATA-47] A time alone: the group writer gives today's date only to the tasks without one.
-        await updateSelection(ctx, title, 'date' in args ? { [field]: args.date, ...time } : time);
+        await updateSelection(
+          ctx,
+          fieldStepLabel(field, builtinName),
+          'date' in args ? { [field]: args.date, ...time } : time,
+        );
       },
     });
   }
@@ -257,7 +255,7 @@ export function addNotesAndDeleteCommands(add: Add): void {
     title: 'Edit notes',
     palette: false,
     when: (ctx) => ctx.selection.length === 1,
-    run: (ctx, { notes }) => updateSelection(ctx, 'Edit notes', { notes }),
+    run: (ctx, { notes }) => updateSelection(ctx, fieldStepLabel('notes', builtinName), { notes }),
   });
 
   add({
@@ -274,12 +272,7 @@ export function addNotesAndDeleteCommands(add: Add): void {
     run: async (ctx) => {
       const schema = await ctx.schema();
       let gone = { deleted: [] as string[], subtasks: 0, repeating: 0 };
-      const label = () => {
-        const [top] = gone.deleted;
-        const title = gone.deleted.length === 1 && top ? schema.filter.tasks?.titleOf(top) : undefined;
-        const what = title === undefined ? plural(gone.deleted.length, 'task', 'tasks') : quotedTitle(title); // a title, or how many: never a word quoted as one (review F1 of bab4cd5)
-        return `Deleted ${what}${gone.subtasks ? ` and ${plural(gone.subtasks, 'subtask', 'subtasks')}` : ''}`;
-      };
+      const label = () => deletedLabel(gone, (id) => schema.filter.tasks?.titleOf(id));
       // [UI-104] a series deleted says it no longer repeats
       await undoableSeries(
         ctx,
@@ -359,7 +352,7 @@ function addDragCommands(add: Add): void {
       await sayingStep(
         ctx,
         taskIds,
-        { fallback: 'Moved', unchanged: 'Already there: nothing changed.', held: into?.property.key },
+        { fallback: 'Moved', unchanged: ALREADY_THERE, held: into?.property.key },
         async (tx) => {
           await dropTasks(tx, ctx.core, {
             ids: taskIds,
