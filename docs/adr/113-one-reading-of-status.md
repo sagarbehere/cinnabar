@@ -1,6 +1,6 @@
 # 113. One reading of a task's status, typed, with a repair (R-07's last part)
 
-- Status: **accepted (by owner, 2026-10-15, in conversation)**, as written here after the owner read it. Settled first in conversation (option (a)): a stored status other than `done` reads as `open` everywhere, by one reader in core; `TaskRow.status` is typed through the store's rows and the four components; a repair in `maintenance()` writes `open` into such rows, signed `repair`, with a two-replica test. Then accepted as proposed: the names, the SQL reader and its guard, the repair's write set (`completed_at` with `status`), and no toast. Amended by ADR 251 if accepted (the repair removed).
+- Status: **accepted (by owner, 2026-10-15, in conversation)**, as written here after the owner read it. Settled first in conversation (option (a)): a stored status other than `done` reads as `open` everywhere, by one reader in core; `TaskRow.status` is typed through the store's rows and the four components; a repair in `maintenance()` writes `open` into such rows, signed `repair`, with a two-replica test. Then accepted as proposed: the names, the SQL reader and its guard, the repair's write set (`completed_at` with `status`), and no toast. Amended by ADR 251 (the repair removed).
 - Date: 2026-10-15
 - Amends: ADR 112 (decision 5's unit 4: R-07's typing of `status` is built by this ADR, before the loading and rows move)
 

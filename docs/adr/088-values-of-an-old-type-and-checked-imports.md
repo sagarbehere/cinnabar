@@ -1,6 +1,6 @@
 # 088. Values of an old type after a type change, and imports through core's checks
 
-- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1–3 as proposed; the open questions answered below (convert a late value; refuse the whole file; a file's two-word tags are refused like any other problem, since no old data needs keeping) Amended by ADR 251 if accepted (a value of an unknown shape is left).
+- Status: **accepted (by owner, 2026-10-12, in conversation)**: decisions 1–3 as proposed; the open questions answered below (convert a late value; refuse the whole file; a file's two-word tags are refused like any other problem, since no old data needs keeping) Amended by ADR 251 (a value of an unknown shape is left).
 - Date: 2026-10-12
 - Amends: ADR 087 decision 7 (builds it); ADR 063 (an import goes through core's checks, not only its write path); [PROP-08]–[PROP-10], [EXP-02], [EXP-03]; new [DATA-41], [EXP-09] (numbered when accepted)
 

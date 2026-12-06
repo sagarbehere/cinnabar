@@ -1,6 +1,6 @@
 # 251. Repairs never rewrite a value this version can't read
 
-- Status: proposed
+- Status: **accepted (by owner, 2026-12-06, in conversation: "Accepted")**, after the plain explanation of the problem, the proposal, its trade-offs (damaged values no longer cleaned up by themselves; it protects only once older apps have updated) and the recommendation
 - Date: 2026-12-06
 - Amends: ADR 250 decision 11 (its "repairs skip them", replaced, as its *Amendment 2* item 4 says); ADR 113 (an unknown status is no longer repaired); ADR 088 (an old type's value is converted or set aside only when it reads as a known form); ADR 200 decision 6 (the instants' repair fills only a missing instant); `docs/architecture.md` §4 rule 3 (an exception)
 

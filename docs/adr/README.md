@@ -89,7 +89,7 @@
 | [085](085-checks-started-by-hand-wait-for-the-full-run.md) | Checks started by hand wait for the full run; a test name's straight apostrophe is named before the type checker | accepted; superseded by 134 |
 | [086](086-a-cycle-repairs-to-the-top-level.md) | A parent cycle is repaired by moving the lowest-id task to the top level, with a toast (R-47) | accepted; amended by 087; amended by 169, 181 |
 | [087](087-invariants-under-sync.md) | Invariants under sync: deterministic repairs, signed `repair` (R-51, R-54, N2) | accepted; amended by 090; amended by 088 |
-| [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted; amended by 251 if accepted |
+| [088](088-values-of-an-old-type-and-checked-imports.md) | Values of an old type after a type change, and imports through core's checks (R-51, ADR 087 decision 7) | accepted; amended by 251 |
 | [089](089-bringing-a-row-back-clears-the-undone-mark.md) | Bringing a row back clears the "creation undone" mark | accepted |
 | [090](090-no-code-kept-only-for-old-data.md) | No code kept only for data or files from older versions | accepted |
 | [091](091-device-label.md) | The device label: chosen per device, stored on it, never an identity (R-53, Q31, N1) | accepted; amended by 095 |
@@ -114,7 +114,7 @@
 | [110](110-visual-update-compares-changed-stories-strictly.md) | `npm run visual -- --update` compares a changed component's stories strictly | accepted; superseded by 134 |
 | [111](111-type-scale-radii-shadows.md) | One type scale, a few radii, named shadows (R-32's rest) | accepted; amended by 132; amended by 237 |
 | [112](112-app-state-in-modules.md) | The app's state in modules, each tested in Vitest (R-30) | accepted; amended by ADR 113 (unit 4's status typing), 159 |
-| [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted; amended by 251 if accepted |
+| [113](113-one-reading-of-status.md) | One reading of a task's status, typed, with a repair (R-07's last part) | accepted; amended by 251 |
 | [114](114-no-test-tools-beside-a-full-run.md) | The agent's hook refuses test tools while a full run goes | accepted; superseded by 134 |
 | [115](115-ratchet-names-spec-ids.md) | The ratchet names the spec IDs it takes off the e2e-only list | accepted; superseded by 134 |
 | [116](116-dead-code-and-drift.md) | R-33: dead code, doc drift, every component drawn in a story, ui's exports held by knip | accepted |
@@ -201,7 +201,7 @@
 | [197](197-agpl-with-an-app-store-exception.md) | AGPL-3.0 with an App Store exception | accepted |
 | [198](198-value-boxes-suggest-tags-and-options.md) | The view editor's value boxes suggest tags and options as you type | accepted |
 | [199](199-recurrence-before-the-agent.md) | Times of day, recurrence and notifications (Phase 6) and a native iOS and iPadOS build (7) before the agent (8) | accepted; amended by 202 and 207 |
-| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210; decision 45 by 214 if accepted; decision 46's planner by 224 if accepted; decisions 43 and 44's morning summary by 225; decision 6 by 251 if accepted |
+| [200](200-times-recurrence-and-notifications.md) | Phase 6's design: times of day, recurring tasks and notifications | accepted; amended by 204; decisions 20 and 39 by 210; decision 45 by 214 if accepted; decision 46's planner by 224 if accepted; decisions 43 and 44's morning summary by 225; decision 6 by 251 |
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
@@ -251,8 +251,8 @@
 | [247](247-a-free-public-relay.md) | One relay for everyone: a free public relay on the second VPS, until paid sync | proposed |
 | [248](248-counts-without-someday.md) | Counts without Someday: the heading shows both numbers, each view's badge chooses | accepted |
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
-| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251 if accepted |
-| [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | proposed |
+| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251 |
+| [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | accepted |
 
 ## Rules
 
