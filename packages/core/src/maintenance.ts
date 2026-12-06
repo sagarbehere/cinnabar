@@ -64,6 +64,8 @@ export const MAX_REPAIR_PASSES = 5;
  * [DATA-09] The context every repair writes through: signed `repair`, so every device writes the same
  * value and no repair can sign with this device by mistake (ADR 087, N2).
  */
+// A spread context keeps the original's writer of decisions, which closes over that context's device: harmless while no
+// repair records a decision (`tx.decide`); one that does needs a context made by `createContext` instead.
 const repairContext = (ctx: CoreContext): CoreContext => ({ ...ctx, device: REPAIR_DEVICE });
 
 /** One pass of every repair, in order. */

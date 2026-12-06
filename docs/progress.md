@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-06, the hundred-and-thirty-eighth session._
+_Last updated: 2026-12-06, the hundred-and-thirty-ninth session._
 
 ## Where we are
 
@@ -15,12 +15,12 @@ _Last updated: 2026-12-06, the hundred-and-thirty-eighth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D198, AGENT-20 (AGENT-22–24, 29, 30 used; 4h-2 takes AGENT-25, 26; 4i AGENT-27, 28), AGENT-31, B-247, R-641, Q152, OQ-36, ADR 252, UI-120.
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D198, AGENT-20 (AGENT-22–26, 29, 30 used; 4i takes AGENT-20, 21, 27, 28), AGENT-31, B-247, R-641, Q152, OQ-36, ADR 252, UI-120.
 
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–3 done (Evolu's issue #759 on `node:sqlite`, waiting). **Unit 4 (core), to `docs/reviews/2026-12-06-unit-4-plan.md`** (the owner's answers: ADR 250's *Amendment 2*; each part's plan in `docs/reviews/2026-12-06-unit-4*-plan.md`): 4a–4g and 4h-1 done; next 4h-2 (the undo list, retry answers), first 4h-1's review notes (a `_agent_done` row more than a day ahead of the clock is stale, [AGENT-30] says so; the tests' table type `Exclude<LocalTableName, '_ui'>`); then 4i (the runner: [AGENT-20], [AGENT-21] with its refusal's words, [AGENT-27], [AGENT-28], `undo` and its words, the notes for it in the 4h plan), then 4c-2 (**ADR 251, accepted 2026-12-06**). Each: plan reviewed, built, reviewed per commit; a full run after the R ones. **Left for unit 6:** the unit 4 plan's last section. B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–3 done (Evolu's issue #759 on `node:sqlite`, waiting). **Unit 4 (core), to `docs/reviews/2026-12-06-unit-4-plan.md`** (the owner's answers: ADR 250's *Amendment 2*; each part's plan in `docs/reviews/2026-12-06-unit-4*-plan.md`): 4a–4h done; next 4i, to `docs/reviews/2026-12-06-unit-4i-plan.md` (4i-1 the runner: [AGENT-20], [AGENT-21] with its words, [AGENT-27]; 4i-2 `undo`: [AGENT-28]), with its review's findings taken, then 4c-2 (**ADR 251, accepted 2026-12-06**). Each: plan reviewed, built, reviewed per commit; a full run after the R ones. **Left for unit 6:** the unit 4 plan's last section; `update_view` setting its section with another field refused as one call ([AGENT-23], 4i plan review 3). B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).
