@@ -82,4 +82,14 @@ describe('a view’s list (ADR 250 decision 12)', () => {
     const flat = await viewWith(t, all, { hierarchy_mode: 'flat' });
     expect(ids(await readViewList(t.ctx, s, flat))).toEqual([pack]);
   });
+
+  it('[UI-17] a lingering task stays in the list, uncounted; [CMD-29] the entry row’s parent is drawn though nothing below it matches', async () => {
+    const { t, all } = await account();
+    const [kept, parent] = [await t.task({ title: 'Kept' }), await t.task({ title: 'Trip' })];
+    const s = await t.schema();
+    const v = await viewWith(t, all, { filter: JSON.stringify({ field: 'title', op: 'eq', value: 'Nothing' }) });
+    const list = await readViewList(t.ctx, s, v, { lingering: new Map([[kept, {}]]), context: new Set([parent]) });
+    expect(ids(list)).toEqual(expect.arrayContaining([kept, parent]));
+    expect(list.kind === 'list' && list.outline.count).toBe(0);
+  });
 });

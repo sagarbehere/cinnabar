@@ -10,6 +10,14 @@ import { sortingOf } from './sorting';
 import { viewCounts, type ViewCount } from './view-counts';
 import { listNeedsRepair, viewProblems, type View } from './views';
 
+/**
+ * [VIEW-18] ADR 212 decision 17: the notice over a list shown ungrouped as its grouping alone is gone; none while the
+ * grouping reads, or while the view needs repair for more (its list isn't read). The one rule the app's notice and
+ * `readViewList` ask.
+ */
+export const groupingGoneNotice = (schema: Schema, view: View): string | undefined =>
+  listNeedsRepair(schema, view) ? undefined : goneGroupingText(view, schema);
+
 /** A view's list: why it can't be read, or its outline with the notice of a grouping gone and the view's count. */
 export type ViewList =
   | { kind: 'needsRepair'; reasons: readonly string[] }
@@ -37,7 +45,7 @@ export async function readViewList(
     ...(o.lingering ? { lingering: o.lingering } : {}),
     ...(o.context ? { context: o.context } : {}),
   }); // grouping never changes it ([FILT-15])
-  const gone = goneGroupingText(view, schema);
+  const gone = groupingGoneNotice(schema, view);
   const count = o.counted ? (await viewCounts(ctx, schema, [view]))[view.id] : undefined;
   return { kind: 'list', outline, ...(gone ? { groupingGone: gone } : {}), ...(count ? { count } : {}) };
 }

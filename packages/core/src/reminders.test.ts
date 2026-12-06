@@ -24,7 +24,7 @@ import {
 } from './reminders';
 import type { Mornings, TodayTask } from './morning-summary';
 import { DEFAULT_MORNING_TIME, MORNING_TIME_SETTING, morningTime, setSettingTx, settingProblem } from './settings';
-import { settingId } from './ids';
+import { builtinViewId, settingId } from './ids';
 import { createTestCore, fixedClock, repeatStored, writtenElsewhere } from './testing';
 import { inTx } from './tx';
 import { seedNewAccount } from './views';
@@ -504,6 +504,15 @@ describe('[UI-110] a click', () => {
       say: null,
       kind: 'task-list',
     });
+  });
+
+  it('[UI-110] [VIEW-18] a reminder’s task opens in Today when Today’s grouping alone is gone, as Today still lists it', async () => {
+    const t = createTestCore({ clock });
+    await seedNewAccount(t.ctx);
+    const listed = await t.task({ title: 'Do today', do_date: DAY, do_time: '17:00' });
+    const group_by = JSON.stringify({ by: 'field', field: 'gone_property' });
+    await writtenElsewhere(t, 'view', builtinViewId(t.ctx, 'today'), { group_by });
+    expect((await clickOutcome(t.ctx, await t.schema(), open(listed))).kind).toBe('task-today');
   });
 
   it('[UI-110] ADR 239 decision 3: the morning summary opens Today with nothing selected, its first named task open, gone or none', async () => {

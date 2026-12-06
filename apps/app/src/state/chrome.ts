@@ -1,9 +1,8 @@
 // The sidebar, the list's header and the notice above it (ADR 112): what each shows of the views,
 // their counts and keys ([UI-04], [CMD-45], [VIEW-15], [VIEW-17], [PROP-12]).
 import {
+  groupingGoneNotice,
   branchNoticeText,
-  goneGroupingText,
-  listNeedsRepair,
   badgeNumber,
   countByDefault,
   countChoice,
@@ -150,7 +149,7 @@ export function createChrome(d: ChromeDeps) {
 
   /** [VIEW-18] ADR 212 decision 17: the notice over a list shown ungrouped as its grouping alone is gone, with *Group by…*. */
   function groupingNotice(s: Schema, v: View) {
-    const gone = listNeedsRepair(s, v) ? undefined : goneGroupingText(v, s);
+    const gone = groupingGoneNotice(s, v);
     const icon: IconName = 'layers';
     return gone ? { message: gone, icon, actions: offeredOf(d.viewCommands(), ['view.groupBy']) } : null;
   }
