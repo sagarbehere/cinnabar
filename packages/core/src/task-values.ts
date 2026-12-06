@@ -41,8 +41,11 @@ export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, 
 export function knownValueShape(stored: unknown): boolean {
   if (stored === null) return true;
   const read = typeof stored === 'string' ? parsedJson(stored) : null;
-  if (!read) return false;
-  const v = read.value;
+  return read !== null && knownShape(read.value);
+}
+
+/** `knownValueShape` of a value already decoded from its JSON. */
+export function knownShape(v: unknown): boolean {
   if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return true;
   if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
   if (typeof v !== 'object' || v === null) return false;

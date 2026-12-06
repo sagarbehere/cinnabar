@@ -1,4 +1,5 @@
 import { INHERITABLE_FIELDS } from '@cinnabar/filter';
+import { taskPropId } from './ids';
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { queryTasks } from './query';
@@ -22,6 +23,14 @@ describe('what a child of a task inherits (ADR 158)', () => {
       });
       const y = await t.task({ title: 'Y', parentId: x, inbox: false, someday: true, props: { blocked: false } });
       const z = await t.task({ title: 'Z', parentId: y });
+      // [DATA-41] ADR 251: Y's own yes/no of a shape no reader here takes is no value of its own: X's shows below Y
+      const blocked = (await t.schema()).properties.find((p) => p.key === 'blocked')!.id;
+      await writtenElsewhere(t, 'task_prop', taskPropId(t.ctx, y, blocked), {
+        task_id: y,
+        property_id: blocked,
+        value: '{"rich":false}',
+        isDeleted: 0,
+      });
       await writtenElsewhere(t, 'task', y, { deadline: 'soon', due_date: '2026-11-31' }); // R-380: dates that aren't (sync can leave them): read as none, so X's show
       // [DATA-48] A fixed time passes down with its date; an instant that doesn't fit its date and time ([DATA-50]) passes none.
       await writtenElsewhere(t, 'task', x, {
@@ -87,7 +96,7 @@ describe('what a child of a task inherits (ADR 158)', () => {
         someday: true,
         due_date: '2026-10-01',
         deadline: null,
-        blocked: false,
+        blocked: true, // Y's own can't be read (ADR 251): X's shows through
       });
       expect(schema.invert.inheritedUnder(c)).toMatchObject({ inbox: false, due_date: null, deadline: null });
       expect(schema.invert.inheritedUnder(levels[MAX_DEPTH - 1] as string)).toMatchObject({ inbox: true });

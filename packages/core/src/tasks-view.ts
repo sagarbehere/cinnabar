@@ -56,7 +56,7 @@ const storedPropValue = (propertyId: PropId, a: string) =>
 /**
  * [DATA-15] [DATA-41] A scalar property's own stored value on row `a` (text, number, select, yes/no and the like): the
  * one `storedPropValue` takes, and only when its JSON is a scalar, so a value of another shape (a newer version's, or
- * damaged: ADR 251) reads as not set and an inherited value shows through.
+ * damaged: ADR 251) reads as not set and an inherited value shows through. Code reads it so in `storedValues`.
  */
 export const storedScalarValue = (propertyId: PropId, a: string) =>
   `(SELECT CASE WHEN json_type(v.value) IN ('text', 'integer', 'real', 'true', 'false') THEN v.value END FROM task_prop v WHERE v.task_id = ${a}.id AND v.property_id = ${quoteLiteral(propertyId)} AND ${notDeleted('v')} AND json_valid(v.value) ORDER BY v.id LIMIT 1)`;

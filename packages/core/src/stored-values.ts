@@ -7,6 +7,13 @@ import { parsedJson } from './json';
 import { notDeleted, taskIs } from './lifecycle';
 import { optionLists } from './task-options';
 
+/**
+ * [DATA-41] ADR 251: whether a decoded value is a scalar, the only own value a property other than a date or a
+ * multi-select has: as `storedScalarValue` (`tasks-view.ts`) takes one in SQL, by its JSON type.
+ */
+const isScalarValue = (v: unknown): boolean =>
+  typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+
 /** One task's own stored value of a property (decoded). */
 export interface StoredValue {
   task: string;
@@ -35,7 +42,8 @@ export async function storedValues(
       const read = parsedJson(r.value);
       return read ? [{ task: r.task_id, value: read.value }] : [];
     })
-    .filter((v, i, all) => i === 0 || all[i - 1]!.task !== v.task); // R-246: one per task, the lowest id's, as `tasks_v` reads it
+    .filter((v, i, all) => i === 0 || all[i - 1]!.task !== v.task) // R-246: one per task, the lowest id's, as `tasks_v` reads it
+    .filter((v) => p.type === 'date' || isScalarValue(v.value)); // [DATA-41] ADR 251: another shape is no value of its own
   if (p.type !== 'multi_select') return props;
   return [...(await optionLists(ctx, p, { where: live }))].map(([task, value]) => ({ task, value }));
 }
