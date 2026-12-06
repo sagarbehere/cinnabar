@@ -38,3 +38,16 @@ export const EVOLU_SCHEMA = {
 };
 
 export type EvoluSchema = typeof EVOLU_SCHEMA;
+
+/**
+ * Tests: the Evolu schema of a newer version, which knows `extra` too (columns of a table, or tables of their own):
+ * a replica opened with it plays a newer device (ADR 250 decision 11).
+ */
+export function newerEvoluSchema(extra: Readonly<Record<string, Readonly<Record<string, ColumnType>>>>) {
+  const tables: Record<string, Readonly<Record<string, ColumnType>>> = { ...SCHEMA };
+  for (const [name, cols] of Object.entries(extra)) tables[name] = { ...tables[name], ...cols };
+  return {
+    ...EVOLU_SCHEMA,
+    ...Object.fromEntries(Object.entries(tables).map(([name, cols]) => [name, table(name, cols)])),
+  };
+}

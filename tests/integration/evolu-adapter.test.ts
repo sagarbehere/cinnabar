@@ -16,7 +16,8 @@ import { prepareEvoluPlatform } from '../../packages/storage/src/evolu/platform'
 import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
 import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts';
 import type { LocalState } from '../../packages/storage/src/local-state';
-import { LOCAL_SCHEMA, SCHEMA } from '../../packages/storage/src/schema';
+import { LOCAL_SCHEMA, SCHEMA, SCHEMA_QUARANTINE } from '../../packages/storage/src/schema';
+import { QuarantineReason } from '@evolu/common/local-first';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { join } from 'node:path';
 import { importsOf } from '../../scripts/lib/imports';
@@ -78,6 +79,10 @@ describe('Evolu adapter', () => {
     prepareEvoluPlatform(browser, { isTauri: false });
     expect(browser.SharedWorker).toBeDefined();
     expect(typeof (Map.prototype as { getOrInsertComputed?: unknown }).getOrInsertComputed).toBe('function');
+  });
+
+  it('newer data is what Evolu sets aside for its schema: the reason code storage reads is Evolu’s (ADR 250 decision 11)', () => {
+    expect(SCHEMA_QUARANTINE).toBe(QuarantineReason.Schema);
   });
 
   it('[DATA-13] local UI state lives in the local-only _ui table, outside the synced schema', async () => {

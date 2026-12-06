@@ -2,7 +2,7 @@
 import { isSigned, OTHER_DEVICE, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import type { LocalState, LocalTableName, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import type { LocalState, LocalTableName, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
@@ -477,6 +477,17 @@ export async function storedLocally(
   values: Row,
 ): Promise<void> {
   await t.storage.mutate([{ type: 'upsert', table, id, values }]);
+}
+
+/**
+ * ADR 250 decision 11: a change a newer version's device sent, of a table or column this schema doesn't know, as the
+ * storage sets it aside on arrival (the stand-in's quarantine): for the agent's version gate.
+ */
+export function receivedFromNewer(
+  t: Pick<TestCore<SqliteAdapter>, 'storage'>,
+  change: { table: string; id: string; column: string; value: SqlValue },
+): void {
+  t.storage.receivedFromNewer(change);
 }
 
 /** [R-197] A stand-in for the UI's and the device's actions that records each call as a line in `calls`; typed, so a new action must be added here. */

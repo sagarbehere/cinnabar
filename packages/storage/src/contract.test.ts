@@ -228,6 +228,12 @@ const step = (id: string, body = '{}'): LocalMutation => ({
 const steps = async (a: StorageAdapter, id: string) =>
   a.query({ sql: 'SELECT token, body FROM _agent_step WHERE id = ?', params: [id] });
 
+describe.each(ADAPTERS)('newer data in the storage contract: %s', (_name, open) => {
+  it('a fresh database holds no data newer than this version (ADR 250 decision 11)', async () => {
+    expect(await (await open()).newerData()).toEqual([]);
+  });
+});
+
 describe.each(ADAPTERS)('local tables in the storage contract: %s', (_name, open) => {
   it('[SYNC-02] a local row and a synced row in one mutate are both stored', async () => {
     const a = await open();

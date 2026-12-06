@@ -2,11 +2,11 @@
 // forwarded, the database created; the platform files build only their run (`web.ts`, `node.ts`).
 import * as Evolu from '@evolu/common';
 import { createEvolu, type EvoluDeps } from '@evolu/common/local-first';
-import type { StorageFault, SyncStatus } from '../adapter';
+import type { Row, StorageFault, SyncStatus } from '../adapter';
 import { createEvoluStorage, evoluTransport, type EvoluStorage } from './adapter';
 import { forwardFaults, forwardRefusals } from './faults';
-import { INDEXES } from '../schema';
-import { EVOLU_SCHEMA } from './schema';
+import { INDEXES, type ColumnType } from '../schema';
+import { EVOLU_SCHEMA, newerEvoluSchema } from './schema';
 import { readSyncStatus } from './sync-status';
 
 export interface OpenEvoluOptions {
@@ -21,6 +21,8 @@ export interface OpenEvoluOptions {
   faults?: { onFault: (fault: StorageFault | null) => void; onError: (error: unknown) => void };
   /** [DATA-13] ADR 230: the app has one window on this device, so a read under the windows' lock answers from memory too. */
   oneWindow?: boolean;
+  /** Tests: a newer version's schema, beyond this one's (`newerEvoluSchema`): the database plays a newer device. */
+  newerSchema?: Readonly<Record<string, Readonly<Record<string, ColumnType>>>>;
 }
 
 export interface OpenedEvolu extends EvoluStorage {
@@ -39,6 +41,8 @@ export interface OpenedEvolu extends EvoluStorage {
   watchSyncStatus: (listener: (status: SyncStatus) => void) => () => void;
   /** ADR 176: the database's name, which names its files (`deleteDatabaseFiles`): Evolu's, per account. */
   databaseName: string;
+  /** Tests, with `newerSchema`: writes a row as the newer version would, past this version's checks; else undefined. */
+  newerWrite?: (table: string, values: Row & { id: string }) => Promise<void>;
   /**
    * Closes the database and the run behind it, and stops hearing the window's shared stores (a test that opens one
    * closes it). From its start `syncThrough` and `watchSyncStatus` do nothing: the window's timers and its
@@ -82,7 +86,8 @@ export async function openEvolu(
   // closes, and from then on what the window asks of it does nothing (R-296, R-305).
   const stops = o.faults ? [forwardFaults(run.deps.evoluError, o.faults.onFault, o.faults.onError)] : [];
   let closing = false;
-  const evolu = await run.ok(createEvolu(EVOLU_SCHEMA, evoluConfig(o, appOwner)));
+  const schema = o.newerSchema ? newerEvoluSchema(o.newerSchema) : EVOLU_SCHEMA;
+  const evolu = await run.ok(createEvolu(schema as typeof EVOLU_SCHEMA, evoluConfig(o, appOwner)));
   const refusal = {
     get: () => refusalOf(run.deps.syncState.get(), evolu.name),
     subscribe: (listener: () => void) => run.deps.syncState.subscribe(listener),
@@ -100,6 +105,15 @@ export async function openEvolu(
     mnemonic: appOwner.mnemonic,
     accountId: appOwner.id,
     databaseName: evolu.name,
+    ...(o.newerSchema
+      ? {
+          newerWrite: (table: string, values: Row & { id: string }) =>
+            new Promise<void>((done) => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a table or column this version's types don't name
+              (evolu as any).upsert(table, values, { onComplete: () => done() });
+            }),
+        }
+      : {}),
     syncThrough: (relay) =>
       closing ? () => undefined : evolu.useOwner(appOwner, [evoluTransport(relay, appOwner.id)]),
     watchSyncStatus: (listener) => {

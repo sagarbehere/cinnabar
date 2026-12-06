@@ -4,8 +4,24 @@
 // (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type { LocalMutation, LocalTableName, MutationOp, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
-import { checkMutation, createTablesSql, isLocalMutation, STORAGE_FACTS } from './schema';
+import type {
+  LocalMutation,
+  LocalTableName,
+  MutationOp,
+  Row,
+  SqlQuery,
+  SqlValue,
+  StorageAdapter,
+  TableName,
+} from './adapter';
+import {
+  checkMutation,
+  createTablesSql,
+  isLocalMutation,
+  newerDataOf,
+  SCHEMA_QUARANTINE,
+  STORAGE_FACTS,
+} from './schema';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 
@@ -23,6 +39,11 @@ export interface SqliteAdapterOptions {
 
 export interface SqliteAdapter extends StorageAdapter {
   readonly db: Database.Database;
+  /**
+   * Tests: a change a newer version's device sent, of a table or column this schema doesn't know, set aside as Evolu
+   * sets it aside (`evolu_message_quarantine`, its schema reason), for `newerData` to find.
+   */
+  receivedFromNewer: (change: { table: string; id: string; column: string; value: SqlValue }) => void;
   close: () => void;
 }
 
@@ -39,18 +60,8 @@ function preparedStatements(db: Database.Database): (sql: string) => Database.St
   };
 }
 
-export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
-  const db = options.db ?? new Database(':memory:');
-  const now = options.now ?? (() => new Date().toISOString());
-  db.pragma('journal_mode = WAL');
-  db.exec(createTablesSql());
-
-  const prepare = preparedStatements(db);
-  const run = (q: SqlQuery): Row[] => prepare(q.sql).all(...(q.params as unknown[])) as Row[];
-
-  // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
-  const listeners = new Set<() => void>();
-
+/** How the stand-in writes one row: whether it is there, a new one, and an update of some of its columns. */
+function rowWrites(prepare: (sql: string) => Database.Statement) {
   const rowExists = (table: TableName | LocalTableName, id: string) =>
     prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
@@ -76,6 +87,37 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       id,
     );
   }
+  return { rowExists, insertRow, updateRow };
+}
+
+/**
+ * Evolu's own table of changes set aside, in the columns `newerData` reads (ADR 250 decision 11), and how a test adds a
+ * newer device's change to it, as Evolu sets one aside on arrival.
+ */
+function quarantine(db: Database.Database): SqliteAdapter['receivedFromNewer'] {
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS evolu_message_quarantine ("timestamp" TEXT, "table" TEXT, "id" TEXT, "column" TEXT, "value", "reason" INTEGER, PRIMARY KEY ("timestamp", "table", "id", "column"))',
+  );
+  const insert = db.prepare(
+    'INSERT INTO evolu_message_quarantine ("timestamp", "table", "id", "column", "value", "reason") VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  let received = 0;
+  return (c) => void insert.run(String(++received), c.table, c.id, c.column, c.value, SCHEMA_QUARANTINE);
+}
+
+export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteAdapter {
+  const db = options.db ?? new Database(':memory:');
+  const now = options.now ?? (() => new Date().toISOString());
+  db.pragma('journal_mode = WAL');
+  db.exec(createTablesSql());
+
+  const prepare = preparedStatements(db);
+  const run = (q: SqlQuery): Row[] => prepare(q.sql).all(...(q.params as unknown[])) as Row[];
+
+  // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
+  const listeners = new Set<() => void>();
+
+  const { rowExists, insertRow, updateRow } = rowWrites(prepare);
 
   const apply = db.transaction((ops: readonly (MutationOp | LocalMutation)[]): void => {
     checkMutation(ops);
@@ -110,6 +152,8 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       // [SYNC-03] a write to local tables alone is no data change, as on Evolu (they keep no history)
       if (ops.some((op) => !isLocalMutation(op))) for (const listener of [...listeners]) listener();
     },
+    newerData: () => newerDataOf(async (q) => run(q)),
+    receivedFromNewer: quarantine(db),
     close: () => db.close(),
   };
 }

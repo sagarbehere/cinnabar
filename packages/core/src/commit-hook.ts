@@ -14,7 +14,8 @@ export type DeepReadonly<T> = T extends readonly (infer U)[]
  * Given what a step is about to commit, the local rows to commit with it in the same transaction ([SYNC-02]); or a
  * throw, which refuses the step: nothing of it is written and the error is the caller's. It runs once the step's writes
  * are final (after the completions' and decisions' writers), and only local rows can join them, so it can't add a synced
- * write past `Tx`'s rules. It never waits on a person: holding the queue would widen the gap between the step's reads
- * and its commit (a ceiling's "allow once" is a refusal, then a fresh step).
+ * write past `Tx`'s rules. What it reads is the commit's own data, kept from change by its readonly type alone. It
+ * never waits on a person: holding the queue would widen the gap between the step's reads and its commit (a ceiling's
+ * "allow once" is a refusal, then a fresh step).
  */
 export type CommitWith<S> = (seen: DeepReadonly<S>) => Promise<readonly LocalMutation[]> | readonly LocalMutation[];

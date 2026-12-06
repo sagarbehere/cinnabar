@@ -147,6 +147,12 @@ export interface StorageAdapter {
    * reports the write failed.
    */
   mutate: (ops: readonly (MutationOp | LocalMutation)[]) => Promise<void>;
+  /**
+   * ADR 250 decision 11: the `table.column`s of synced data this version's schema doesn't know, sorted: changes storage
+   * set aside as unknown (a newer version's columns or tables, received by sync), and columns or tables a newer build
+   * added to this database when it opened it. Empty when the account holds nothing newer.
+   */
+  newerData: () => Promise<readonly string[]>;
 }
 
 /**

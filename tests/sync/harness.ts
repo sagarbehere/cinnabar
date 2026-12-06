@@ -14,6 +14,9 @@ import {
   type TestCore,
 } from '../../packages/core/src/testing';
 import { openTestEvolu } from '../../packages/storage/src/testing';
+import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
+import type { Row } from '../../packages/storage/src/adapter';
+import { SCHEMA, type ColumnType } from '../../packages/storage/src/schema';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
@@ -42,6 +45,8 @@ export interface Replicas {
   offline: (name: string) => void;
   /** Opens the device's connection again, as the app does when sync resumes. */
   online: (name: string) => void;
+  /** Writes a row on a device opened with a newer version's schema (`ReplicaOptions.newer`), as that version would. */
+  newerWrite: (name: string, table: string, values: Row & { id: string }) => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -49,10 +54,18 @@ const POLL_MS = 20;
 /** How long the relay must have been silent before replicas count as settled (review F2). */
 const QUIET_MS = 100;
 
-/** Every stored row of every table, as two devices that have synced must hold them. */
+/** A row's columns this version knows (a device with a newer schema holds more), but the owner's. */
+const knownColumns = (table: (typeof SYNCED_TABLES)[number], row: Row): Row =>
+  Object.fromEntries(
+    Object.entries(row).filter(
+      ([c]) => c !== 'ownerId' && (c in SCHEMA[table] || ['id', 'isDeleted', 'createdAt', 'updatedAt'].includes(c)),
+    ),
+  );
+
+/** Every stored row of every table, as two devices that have synced must hold them, in the columns this version knows. */
 async function snapshot(t: TestCore): Promise<string> {
   const tables = await Promise.all(SYNCED_TABLES.map(async (table) => [table, await storedRows(t, table)] as const));
-  return JSON.stringify(tables.map(([table, rows]) => [table, rows.map(({ ownerId: _owner, ...row }) => row)]));
+  return JSON.stringify(tables.map(([table, rows]) => [table, rows.map((row) => knownColumns(table, row))]));
 }
 
 /** A device's clock on `day` in `zone`, its now moving a second at each read (as `testClock`'s), from 09:00 there (R-448). */
@@ -71,6 +84,8 @@ export interface ReplicaOptions {
   files?: Readonly<Record<string, { dir: string; appName: string }>>;
   /** The account's phrase, for devices of an account an earlier set of replicas made; else the first device makes one. */
   mnemonic?: string;
+  /** Devices that play a newer version, by name: the columns and tables its schema has beyond this one's. */
+  newer?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, ColumnType>>>>>>;
 }
 
 async function createReplicas(names: readonly string[], o: ReplicaOptions = {}): Promise<Replicas> {
@@ -83,12 +98,14 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
   let mnemonic = o.mnemonic;
   const opened: { dispose: () => Promise<void> }[] = [];
   const connections: Record<string, { connect: () => void; stop?: () => void }> = {};
+  const newerWrites: Record<string, NonNullable<OpenedEvolu['newerWrite']>> = {};
   const open = async (name: string): Promise<TestCore> => {
     const file = o.files?.[name];
     const replica = await openTestEvolu(file?.appName ?? `sync-${name}`, {
       isolated: true,
       ...(file ? { dir: file.dir, memoryOnly: false } : {}),
       ...(mnemonic ? { mnemonic } : {}),
+      ...(o.newer?.[name] ? { newerSchema: o.newer[name] } : {}),
       faults: {
         onFault: (f) => void (f && errors.push(`${name}: ${JSON.stringify(f.detail)}`)),
         onError: (e) => void errors.push(`${name}: ${JSON.stringify(e)}`),
@@ -101,6 +118,7 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
     connection.connect();
     connections[name] = connection;
     opened.push(replica);
+    if (replica.newerWrite) newerWrites[name] = replica.newerWrite;
     mnemonic ??= replica.mnemonic;
     return (devices[name] = coreOn(replica.adapter, { device: name }, o.clocks?.[name] ?? clock));
   };
@@ -161,6 +179,11 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
       const connection = connections[name];
       if (!connection || connection.stop) throw new Error(`${name} isn't offline`);
       connection.connect();
+    },
+    newerWrite: (name, table, values) => {
+      const write = newerWrites[name];
+      if (!write) throw new Error(`${name} wasn't opened with a newer schema`);
+      return write(table, values);
     },
     close: async () => {
       for (const replica of opened) await replica.dispose(); // R-118: each device's database and run

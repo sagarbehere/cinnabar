@@ -7,6 +7,7 @@ import {
   type LocalMutation,
   type LocalTableName,
   type MutationOp,
+  type Row,
   type StorageColumns,
   type TableName,
 } from './adapter';
@@ -219,3 +220,35 @@ export const INDEXES: readonly IndexDef[] = [
   // arch-exception(task-option-table): the physical schema's own index on the table, no read or write of its rows
   { name: 'task_option_task', table: 'task_option', columns: ['task_id', 'property_id'] },
 ];
+
+/** Evolu's code for a change set aside because the schema doesn't know its table or column (`QuarantineReason.Schema`). */
+export const SCHEMA_QUARANTINE = 0;
+
+/**
+ * ADR 250 decision 11: what a database holds of synced data `SCHEMA` doesn't know, as `table.column`s, sorted. Read
+ * through `query`, so both adapters answer the same: changes set aside as unknown (`evolu_message_quarantine`, its
+ * schema reason only, never drift; a local table's row is no newer data), and the tables and columns a newer build
+ * created in this database. A storage's own columns, and its own and local tables, aren't counted.
+ */
+export async function newerDataOf(query: (q: { sql: string; params: readonly unknown[] }) => Promise<Row[]>) {
+  const known = (table: string) => (SCHEMA as Readonly<Record<string, Readonly<Record<string, ColumnType>>>>)[table];
+  const own = new Set(['id', 'isDeleted', ...STORAGE_COLUMNS.managed]);
+  const synced = (table: string) => !/^(_|evolu_|sqlite_)/.test(table);
+  const quarantined = await query({
+    sql: `SELECT DISTINCT "table" AS t, "column" AS c FROM evolu_message_quarantine WHERE "reason" = ${SCHEMA_QUARANTINE}`,
+    params: [],
+  });
+  const tables = await query({ sql: "SELECT name AS t FROM sqlite_master WHERE type = 'table'", params: [] });
+  const created = await Promise.all(
+    tables
+      .map((r) => String(r.t))
+      .filter(synced)
+      .map(async (t) =>
+        (await query({ sql: 'SELECT name AS c FROM pragma_table_info(?)', params: [t] })).map((r) => ({ t, c: r.c })),
+      ),
+  );
+  const newer = [...quarantined, ...created.flat()]
+    .map((r) => ({ t: String(r.t), c: String(r.c) }))
+    .filter(({ t, c }) => synced(t) && !own.has(c) && !(c in (known(t) ?? {})));
+  return [...new Set(newer.map(({ t, c }) => `${t}.${c}`))].sort();
+}

@@ -220,6 +220,7 @@ async function rowsKept(ctx: CoreContext, set: ChangeSet, fits: (r: RowChange) =
 /**
  * [CMD-15] Undoes a change set, as one transaction: each row that still holds what the step left is
  * put back (a created row removed for good, at the time of the undo); the rows `rowsKept` names stay as they are.
+ * `commitWith` adds local rows to the undo's commit (alone when every row is kept), or refuses it, undoing nothing.
  */
 export async function revert(
   ctx: CoreContext,
@@ -239,7 +240,7 @@ export async function revert(
       continue;
     }
     const values = undoValues(ctx, r, at);
-    ops.push({ type: 'update', table: r.table, id: r.id, values: { ...values } }); // the op's own copy: a hook reads `undone`
+    ops.push({ type: 'update', table: r.table, id: r.id, values });
     undone.push({ change: r, wrote: values });
     applied.push(r);
   }

@@ -12,7 +12,7 @@ import {
   type StorageAdapter,
 } from '../adapter';
 import type { LocalState } from '../local-state';
-import { checkMutation, STORAGE_FACTS } from '../schema';
+import { checkMutation, newerDataOf, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
 import { EVOLU_SCHEMA, type EvoluSchema } from './schema';
 import { keptCopy, keptValue } from './kept-copy';
@@ -152,6 +152,7 @@ export function createEvoluStorage(
     // local write's onComplete, so before `mutate` resolves.
     onChange: (listener) => onRowsChange(evolu, changeCounter, (rows) => rows[0]?.n, listener),
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
+    newerData: () => newerDataOf(query),
     mutate: async (ops: readonly (MutationOp | LocalMutation)[]) => {
       if (ops.length === 0) return;
       // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
