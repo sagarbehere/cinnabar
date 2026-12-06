@@ -100,6 +100,10 @@ Unit 4's plan found decisions whose words don't fit the code; the owner took eac
 4. **Decision 11's repairs:** replaced by a principle for every device, in an ADR of its own (proposed, then built as unit 4's last part): a repair rewrites only values this version reads and knows to be inconsistent; a value its readers can't read, newer or damaged, is never rewritten or set aside, and readers tolerate it.
 5. A step stored by a newer agent is refused by `undo` ("written by a newer version"); the describer's words for views, tags, options and restores are the app's commands', which call it; no signature keeps the local table inside `core/agent/` (the types do); a view field's `expected` is compared after core decodes both sides; the presets and the ceiling's rule live in core; every app's schema carries the agent's local table, empty (one schema, ADR 153).
 
+## As built
+
+- **Decision 16 (unit 4, sub-unit 4a):** core's `serial-queue.ts` holds the queue, its holding of jobs a dispatch queues (`within`), and `oneWaiting`; `change-tracker.ts` holds `trackChanges`. Replaying a key typed ahead in its field (`runKey`, the dispatch it hands `within`), the busy timing and the click guard stay the app's (`apps/app/src/runner.ts`, `changes.ts` wrap core's).
+
 ## The tools, by name
 
 | Tool | Preset | Core |

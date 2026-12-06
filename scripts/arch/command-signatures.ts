@@ -102,22 +102,22 @@ function callArguments(line: string, start: number): { first: string; orderStart
 }
 
 export const COMMAND_SIGNATURES: Signature[] = [
-  // R-481: "at most one of these waiting": a flag set to true, then a job posted on the next two lines (both copies' form).
+  // "At most one of these waiting": a flag set to true, then a job posted on the next two lines (both copies' form).
   {
     id: 'hand-made-one-waiting',
     pattern: /^\s*[A-Za-z_$][\w$]*\s*=\s*true\s*;?\s*$/,
     context: (lines, i) => lines.slice(i + 1, i + 3).some((l) => /\bpost\(/.test(l)),
     scope: PRODUCT,
-    allowed: ['apps/app/src/runner.ts'],
-    owner: 'oneWaiting() in apps/app/src/runner.ts (R-481)',
+    allowed: ['packages/core/src/serial-queue.ts'],
+    owner: 'oneWaiting() in packages/core/src/serial-queue.ts',
   },
   // ADR 053: one serial queue. A promise chain reassigned to itself (`queue = queue.then(…)`) is a second one.
   {
     id: 'hand-made-queue',
     pattern: /(?<![\w$.])([A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*)\s*=\s*\1\.then\(/,
     scope: PRODUCT,
-    allowed: ['apps/app/src/runner.ts'],
-    owner: 'enqueue() in apps/app/src/runner.ts (ADR 053)',
+    allowed: ['packages/core/src/serial-queue.ts'],
+    owner: 'enqueue() in packages/core/src/serial-queue.ts (ADR 053, ADR 250 decision 16)',
   },
   {
     // A list of ids, or (ADR 134) one id compared (`id === 'task.delete'`, either side): behaviour keyed by a command's id.

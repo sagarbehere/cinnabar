@@ -1733,7 +1733,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('scripts/lib/git.ts', sig)).toEqual([]);
   });
 
-  it('work is queued only through runner.ts (ADR 053): a chain reassigned to itself is caught, other .then calls are not', () => {
+  it('work is queued only through core’s serial queue (ADR 053): a chain reassigned to itself is caught, other .then calls are not', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-made-queue');
     const text = [
       'queue = queue.then(() => runNow(id));', // caught
@@ -1748,7 +1748,8 @@ describe('ownership signatures (ADR 046)', () => {
       'x.queue = queue.then(f);', // a different chain: let through
     ].join('\n');
     expect(scanFile('apps/app/src/store.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 7, 8]);
-    expect(signaturesFor('apps/app/src/runner.ts', sig)).toEqual([]);
+    expect(signaturesFor('packages/core/src/serial-queue.ts', sig)).toEqual([]);
+    expect(signaturesFor('apps/app/src/runner.ts', sig)).toEqual(sig);
   });
 
   it('core, filter, ui and the app never name the storage’s own columns (ADR 057); the domain’s created_at is fine', () => {
