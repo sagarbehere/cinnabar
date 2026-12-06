@@ -72,11 +72,15 @@ describe('a write SQLite fails to store, on Evolu (R-141)', () => {
 describe('local and synced rows in one transaction, on Evolu (ADR 250 decision 15)', () => {
   it('[SYNC-02] when storing the synced row fails after the local row is written, neither is stored', async () => {
     let failing = false;
+    const written: string[] = []; // the write statements of the failing batch, in order
     opened = await openTestEvolu('local-and-synced-test', {
       isolated: true,
       // Evolu writes a batch's local rows in its loop and its synced rows after it (`handleMutation`): failing the
       // synced row's history write fails it once the local row is in, so only the shared transaction undoes both.
-      failWrites: (sql) => failing && sql.includes('evolu_history'),
+      failWrites: (sql) => {
+        if (failing) written.push(sql);
+        return failing && sql.includes('evolu_history');
+      },
       faults: { onFault: () => undefined, onError: () => undefined },
     });
     const { adapter } = opened;
@@ -94,6 +98,11 @@ describe('local and synced rows in one transaction, on Evolu (ADR 250 decision 1
     ]);
     await expect(both).rejects.toBeInstanceOf(StorageWriteError);
     failing = false;
+    // the local row was written first, so only the transaction can have taken it back
+    const localWrite = written.findIndex((sql) => sql.includes('"_agent_step"'));
+    const failed = written.findIndex((sql) => sql.includes('evolu_history'));
+    expect(localWrite).toBeGreaterThanOrEqual(0);
+    expect(localWrite).toBeLessThan(failed);
     expect(await adapter.query({ sql: 'SELECT id FROM _agent_step WHERE id = ?', params: [local] })).toEqual([]);
     expect(await adapter.query({ sql: 'SELECT id FROM task WHERE id = ?', params: [synced] })).toEqual([]);
   });

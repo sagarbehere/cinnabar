@@ -4,6 +4,7 @@
 // kept as it is. Columns that move together are compared together (`docs/architecture.md` §4 rule 6).
 import type { MutationOp, Row, TableName } from '@cinnabar/storage/adapter';
 import { inChunks, rowsWithIds } from './chunks';
+import type { CommitWith, DeepReadonly } from './commit-hook';
 import type { CoreContext } from './context';
 import { isSigned, TASK_ROW_TABLES } from './tables';
 import { notDeleted, removedForGood, revivedCreation, taskIs } from './lifecycle';
@@ -220,7 +221,11 @@ async function rowsKept(ctx: CoreContext, set: ChangeSet, fits: (r: RowChange) =
  * [CMD-15] Undoes a change set, as one transaction: each row that still holds what the step left is
  * put back (a created row removed for good, at the time of the undo); the rows `rowsKept` names stay as they are.
  */
-export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutcome> {
+export async function revert(
+  ctx: CoreContext,
+  set: ChangeSet,
+  o: { commitWith?: CommitWith<UndoOutcome> } = {},
+): Promise<UndoOutcome> {
   const now = await storedNow(ctx, set.rows);
   const keep = await rowsKept(ctx, set, (r) => unchanged(ctx, r, now.get(keyOf(r)), r.after));
   const at = ctx.clock.now();
@@ -234,13 +239,16 @@ export async function revert(ctx: CoreContext, set: ChangeSet): Promise<UndoOutc
       continue;
     }
     const values = undoValues(ctx, r, at);
-    ops.push({ type: 'update', table: r.table, id: r.id, values });
+    ops.push({ type: 'update', table: r.table, id: r.id, values: { ...values } }); // the op's own copy: a hook reads `undone`
     undone.push({ change: r, wrote: values });
     applied.push(r);
   }
-  if (ops.length) await ctx.storage.mutate(ops);
   // newest first above (each row's undo before the rows it was written after); in the step's own order below
-  return { applied: only(set, applied.reverse()), undone: undone.reverse(), kept: kept.reverse() };
+  const outcome = { applied: only(set, applied.reverse()), undone: undone.reverse(), kept: kept.reverse() };
+  // [SYNC-02] what the hook adds commits with the undo's writes, alone when every row is kept; its refusal writes nothing
+  const local = o.commitWith ? await o.commitWith(outcome as DeepReadonly<UndoOutcome>) : [];
+  if (ops.length || local.length) await ctx.storage.mutate([...ops, ...local]);
+  return outcome;
 }
 
 /**

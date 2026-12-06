@@ -15,6 +15,7 @@ import { DATE_FIELDS, DATE_GROUPS, type Change, type IsoDate } from '@cinnabar/f
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
+import type { CommitWith, DeepReadonly } from './commit-hook';
 import { CoreError } from './errors';
 import { canonicalJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
@@ -186,6 +187,8 @@ export class Tx {
 
   /** The step's one time (`time`), read from the clock once. */
   private at: string | undefined;
+  /** Set once the step's change set is built: a write after it would be in no commit, so it throws. */
+  private sealed = false;
 
   constructor(private readonly ctx: StepContext) {}
 
@@ -257,6 +260,8 @@ export class Tx {
    * different value means two writers each decided it from their own read, and one of them would be lost.
    */
   private write(op: MutationOp, o: WriteOptions = {}) {
+    if (this.sealed)
+      throw new Error(`A write to ${op.table} after the step's change set was built (ADR 250 decision 15).`);
     if (Object.keys(op.values).length === 0) return;
     let rows = this.pending.get(op.table);
     if (!rows) this.pending.set(op.table, (rows = new Map()));
@@ -418,18 +423,26 @@ export class Tx {
       }));
   }
 
-  async commit(completions: readonly Completion[]): Promise<ChangeSet> {
+  /** Builds the step's change set, seals the step, and commits the set's writes with what `commitWith` adds to them. */
+  async commit(completions: readonly Completion[], commitWith?: CommitWith<ChangeSet>): Promise<ChangeSet> {
+    this.sealed = true;
     const set: ChangeSet = { forward: [...this.forward], rows: this.rows(), completions };
-    if (set.forward.length) await this.ctx.storage.mutate(set.forward);
+    const local = commitWith ? await commitWith(set as DeepReadonly<ChangeSet>) : [];
+    if (set.forward.length || local.length) await this.ctx.storage.mutate([...set.forward, ...local]);
     return set;
   }
 }
 
 /**
  * Runs `fn` in a transaction, then the writer of completions over what it recorded ([DATA-58]) and the writer of
- * decisions ([DATA-63]), and commits it as one change set. A recorded completion the writer didn't write fails the step (E-08).
+ * decisions ([DATA-63]), and commits it as one change set, with the local rows `commitWith` adds, or none of it when
+ * `commitWith` refuses. A recorded completion the writer didn't write fails the step (E-08).
  */
-export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Promise<ChangeSet> {
+export async function inTx(
+  ctx: StepContext,
+  fn: (tx: Tx) => Promise<void>,
+  o: { commitWith?: CommitWith<ChangeSet> } = {},
+): Promise<ChangeSet> {
   const tx = new Tx(ctx);
   await fn(tx);
   const completions = tx.completing.length ? await ctx.writeCompletions(tx, ctx) : [];
@@ -438,5 +451,5 @@ export async function inTx(ctx: StepContext, fn: (tx: Tx) => Promise<void>): Pro
   if (unwritten.length)
     throw new Error(`The step recorded completions nothing wrote: ${unwritten.join(', ')} (ADR 200 decision 26).`);
   if (tx.deciding.size) await ctx.writeDecisions(tx); // after the completions: a column they wrote stands
-  return tx.commit(completions);
+  return tx.commit(completions, o.commitWith);
 }
