@@ -65,4 +65,4 @@ A throwaway user agent (`~/Library/LaunchAgents/app.cinnabar.agent-spike.plist`:
 
 ## 8. Still to do
 
-1. **Evolu about Windows builds** (section 1): the owner posts the message drafted 2026-12-06, or asks for it to be posted.
+1. **Evolu about Windows** (section 1): Evolu's own issue, evoluhq/evolu#759 ("Support Windows in @evolu/nodejs", opened by its maintainer 2026-10-27), scopes the C addon's Windows work and welcomes pull requests. The owner commented there 2026-12-06 (https://github.com/evoluhq/evolu/issues/759#issuecomment-7453692008), offering the `node:sqlite` driver as a one-time effort and asking whether the route is sound and whether it belongs in `@evolu/nodejs` or a separate package of his. Waiting on the answer.
