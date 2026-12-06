@@ -1,8 +1,8 @@
 // [SYNC-03] When what is shown is read again (ADR 057): the storage's change signal is the one trigger. A step's own
 // write is signalled before its `mutate` resolves, so the job that made it catches up at its end, and a job queued
 // behind it sees the new state. A change from elsewhere (sync) posts a job of its own, which first runs the repairs
-// (`maintenance`, never inside a refresh), then catches up if nothing has yet. The app and the agent both track this way
-// (ADR 250 decision 16).
+// (`maintenance`, never inside a refresh), then catches up if nothing has yet. In core so the agent can track changes
+// as the app does (ADR 250 decision 16).
 import { oneWaiting, type SerialQueue } from './serial-queue';
 
 export interface ChangeTracker {

@@ -1,5 +1,13 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { ChangeTooBigError, type MutationOp, type Row, type StorageAdapter, type TableName } from './adapter';
+import {
+  ChangeTooBigError,
+  UnknownColumnError,
+  type LocalMutation,
+  type MutationOp,
+  type Row,
+  type StorageAdapter,
+  type TableName,
+} from './adapter';
 import { openTestEvolu } from './testing';
 import { SCHEMA } from './schema';
 import { createSqliteAdapter } from './sqlite-adapter';
@@ -207,5 +215,70 @@ describe.each(ADAPTERS)('storage contract: %s', (_name, open) => {
     const id = a.createId();
     await a.mutate([create(id)]);
     expect(await read(a, id)).toMatchObject({ title: id });
+  });
+});
+
+/** A step of an agent's undo list, as core's runner writes one: a local row. */
+const step = (id: string, body = '{}'): LocalMutation => ({
+  type: 'upsert',
+  table: '_agent_step',
+  id,
+  values: { token: 'token-1', at: '2026-12-06T10:00:00.000Z', body },
+});
+const steps = async (a: StorageAdapter, id: string) =>
+  a.query({ sql: 'SELECT token, body FROM _agent_step WHERE id = ?', params: [id] });
+
+describe.each(ADAPTERS)('local tables in the storage contract: %s', (_name, open) => {
+  it('[SYNC-02] a local row and a synced row in one mutate are both stored', async () => {
+    const a = await open();
+    const [task, local] = [a.createId(), a.createId()];
+    await a.mutate([create(task), step(local)]);
+    expect(await read(a, task)).toMatchObject({ title: task });
+    expect(await steps(a, local)).toEqual([{ token: 'token-1', body: '{}' }]);
+  });
+
+  it('[SYNC-02] a local column the table doesn’t have, or an isDeleted, refuses the whole mutation', async () => {
+    const a = await open();
+    const [task, local] = [a.createId(), a.createId()];
+    const unknown: LocalMutation = { type: 'upsert', table: '_agent_step', id: local, values: { tokens: 'x' } };
+    await expect(a.mutate([create(task), unknown])).rejects.toBeInstanceOf(UnknownColumnError);
+    const deleted: LocalMutation = { type: 'upsert', table: '_agent_step', id: local, values: { isDeleted: 1 } };
+    await expect(a.mutate([create(task), deleted])).rejects.toBeInstanceOf(UnknownColumnError);
+    expect(await read(a, task)).toBeUndefined();
+    expect(await steps(a, local)).toEqual([]);
+  });
+
+  it('[SYNC-02] a local row over the sync limit is stored: a local table never syncs', async () => {
+    const a = await open();
+    const local = a.createId();
+    await a.mutate([step(local, JSON.stringify('!'.repeat(700_000)))]);
+    expect(await steps(a, local)).toHaveLength(1);
+  });
+
+  it('[DATA-13] a local delete removes the row', async () => {
+    const a = await open();
+    const [kept, gone] = [a.createId(), a.createId()];
+    await a.mutate([step(kept), step(gone)]);
+    await a.mutate([{ type: 'delete', table: '_agent_step', id: gone }]);
+    const rows = await a.query({ sql: 'SELECT id FROM _agent_step WHERE id IN (?, ?)', params: [kept, gone] });
+    expect(rows).toEqual([{ id: kept }]);
+  });
+
+  it('[SYNC-03] a write to local tables alone calls no onChange listener; one with a synced op does', async () => {
+    const a = await open();
+    let heard = 0;
+    const stop = a.onChange(() => heard++);
+    await a.mutate([step(a.createId())]);
+    await a.mutate([{ type: 'delete', table: '_agent_step', id: a.createId() }]);
+    expect(heard).toBe(0);
+    await a.mutate([step(a.createId()), create(a.createId())]);
+    expect(heard).toBeGreaterThan(0);
+    stop();
+  });
+
+  it('[DATA-13] `_ui` is `LocalState`’s alone: a mutation can’t name it', () => {
+    // @ts-expect-error `_ui` is no LocalMutation's table
+    const ui: LocalMutation = { type: 'upsert', table: '_ui', id: 'x', values: { value: '1' } };
+    expect(ui.table).toBe('_ui');
   });
 });

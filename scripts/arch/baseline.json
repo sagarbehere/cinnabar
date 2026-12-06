@@ -380,7 +380,7 @@
     "packages/storage/src/evolu/delete.ts": 3,
     "packages/storage/src/evolu/faults.test.ts": 2,
     "packages/storage/src/evolu/node.test.ts": 2,
-    "packages/storage/src/evolu/node.ts": 3,
+    "packages/storage/src/evolu/node.ts": 2,
     "packages/storage/src/evolu/open.test.ts": 2,
     "packages/storage/src/evolu/open.ts": 5,
     "packages/storage/src/evolu/size.test.ts": 1,

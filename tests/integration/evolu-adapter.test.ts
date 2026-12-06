@@ -16,7 +16,7 @@ import { prepareEvoluPlatform } from '../../packages/storage/src/evolu/platform'
 import { EVOLU_SCHEMA } from '../../packages/storage/src/evolu/schema';
 import { splitAtPlaceholders } from '../../packages/storage/src/evolu/sql-parts';
 import type { LocalState } from '../../packages/storage/src/local-state';
-import { SCHEMA } from '../../packages/storage/src/schema';
+import { LOCAL_SCHEMA, SCHEMA } from '../../packages/storage/src/schema';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { join } from 'node:path';
 import { importsOf } from '../../scripts/lib/imports';
@@ -81,7 +81,8 @@ describe('Evolu adapter', () => {
   });
 
   it('[DATA-13] local UI state lives in the local-only _ui table, outside the synced schema', async () => {
-    expect(Object.keys(EVOLU_SCHEMA).filter((t) => t.startsWith('_'))).toEqual(['_ui']);
+    expect(Object.keys(EVOLU_SCHEMA).filter((t) => t.startsWith('_'))).toEqual(Object.keys(LOCAL_SCHEMA));
+    expect(Object.keys(LOCAL_SCHEMA).every((t) => t.startsWith('_'))).toBe(true);
     expect(Object.keys(SCHEMA).some((t) => t.startsWith('_'))).toBe(false);
     expect(await localState.get('paneWidth')).toBeUndefined();
     await localState.set('paneWidth', 420);

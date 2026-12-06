@@ -2,7 +2,7 @@
 import { isSigned, OTHER_DEVICE, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import type { LocalState, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import type { LocalState, LocalTableName, Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
@@ -450,12 +450,12 @@ export async function storedAs(
  * Stored rows, deleted ones included, ordered by id: only for the rules that are about rows
  * themselves ([DATA-20]–[DATA-25]: one row per value or tag, derived row ids, reuse; the write rules
  * of docs/architecture.md §4: row identity, lifecycle columns, convergence; and stored columns no read
- * exposes, such as [PROP-10]'s `orphaned`), which no read can show. The
+ * exposes, such as [PROP-10]'s `orphaned`; a local table's rows, [DATA-13]), which no read can show. The
  * owner's choice, 2026-10-02 (ADR 049). Every other check reads through core.
  */
 export async function storedRows(
   t: Pick<TestCore, 'storage'>,
-  table: TableName,
+  table: TableName | LocalTableName,
   where: Partial<Record<'id' | 'task_id' | 'property_id', string>> = {},
 ): Promise<Row[]> {
   const keys = Object.keys(where) as (keyof typeof where)[];
@@ -464,6 +464,19 @@ export async function storedRows(
     sql: `SELECT * FROM ${table}${clause} ORDER BY id`,
     params: keys.map((k) => where[k] as string),
   });
+}
+
+/**
+ * [DATA-13] A row of a local table, as core's agent runner writes one (ADR 250 decision 15): for the rules about local
+ * tables themselves, that they stay on the device and out of an export.
+ */
+export async function storedLocally(
+  t: Pick<TestCore, 'storage'>,
+  table: Exclude<LocalTableName, '_ui'>,
+  id: string,
+  values: Row,
+): Promise<void> {
+  await t.storage.mutate([{ type: 'upsert', table, id, values }]);
 }
 
 /** [R-197] A stand-in for the UI's and the device's actions that records each call as a line in `calls`; typed, so a new action must be added here. */

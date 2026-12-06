@@ -1,5 +1,5 @@
 // [CMD-47] ADR 053, ADR 250 decision 16: everything that reads or changes the account's state runs through one serial
-// queue, so what was asked first is done first; the app's runner and the agent's steps both wrap this one.
+// queue, so what was asked first is done first. The app's runner wraps it; it is in core so the agent's steps can too.
 import type { CommandId } from './commands/args';
 import type { CodeWords } from './log-detail';
 

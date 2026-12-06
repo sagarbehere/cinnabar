@@ -87,5 +87,13 @@
     "key": "text",
     "value": "json",
     "creation_undone": "boolean"
+  },
+  "_ui": {
+    "value": "json"
+  },
+  "_agent_step": {
+    "token": "text",
+    "at": "text",
+    "body": "json"
   }
 }

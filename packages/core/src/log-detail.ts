@@ -3,7 +3,7 @@
 // failure's type (`FailureKind`), so an app module can't write free text into the log, as `Changed<T>` is made only by
 // its two diffs. This module isn't among core's exports: nothing outside core can import `logDetail`. The
 // makers' few string inputs are the code's own words: a job's name and what it waited on are typed `CodeWords` where
-// the app names them (the runner's `JobName`, the measure's `timed`), so a title can't be passed; Evolu's events are
+// the app names them (the serial queue's `JobName`, the measure's `timed`), so a title can't be passed; Evolu's events are
 // its own names.
 import type { WakeStep } from './wake-steps';
 

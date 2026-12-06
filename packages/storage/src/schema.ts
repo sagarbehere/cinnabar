@@ -1,7 +1,15 @@
 // The physical schema shared by every adapter (docs/spec/data-model.md). Column names follow the
 // spec, except the system columns, which use Evolu's names: createdAt, updatedAt, isDeleted.
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
-import { ChangeTooBigError, UnknownColumnError, type MutationOp, type StorageColumns, type TableName } from './adapter';
+import {
+  ChangeTooBigError,
+  UnknownColumnError,
+  type LocalMutation,
+  type LocalTableName,
+  type MutationOp,
+  type StorageColumns,
+  type TableName,
+} from './adapter';
 import { changeOverLimit, MAX_CHANGE_BYTES } from './evolu/size';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
@@ -125,20 +133,41 @@ const SQL_TYPE: Record<ColumnType, string> = {
 };
 
 /**
+ * [DATA-13] The tables on this device only, never synced (names starting with `_`); append-only like `SCHEMA`
+ * ([DATA-23]). `_ui`: what the device keeps, JSON by key (`LocalState`). `_agent_step`: an agent's step, for its undo
+ * list (ADR 250 decision 15): the token's id, when, and the step as core writes it. Every app carries them, empty
+ * where no agent runs (one schema, ADR 153).
+ */
+export const LOCAL_SCHEMA: Readonly<Record<LocalTableName, Readonly<Record<string, ColumnType>>>> = {
+  _ui: { value: 'json' },
+  _agent_step: { token: 'text', at: 'text', body: 'json' },
+};
+
+/** Whether `op` writes a local table: the one test of the two kinds, which share `upsert`. */
+export const isLocalMutation = (op: MutationOp | LocalMutation): op is LocalMutation => op.table.startsWith('_');
+
+/** The columns `op` names that its table doesn't have, as `table.column`; a local op may not name `isDeleted` (it deletes by `type`). */
+function unknownColumns(op: MutationOp | LocalMutation): string[] {
+  if (op.type === 'delete') return [];
+  const columns: Readonly<Record<string, ColumnType>> = isLocalMutation(op) ? LOCAL_SCHEMA[op.table] : SCHEMA[op.table];
+  const system = isLocalMutation(op) ? ['id'] : ['id', 'isDeleted'];
+  return Object.keys(op.values)
+    .filter((c) => !system.includes(c) && !(c in columns))
+    .map((c) => `${op.table}.${c}`);
+}
+
+/**
  * Checks a whole mutation before any of it is written, on every adapter (ADR 049, [SYNC-02]):
  * columns the schema doesn't have are refused with `UnknownColumnError` (the owner's choice,
  * 2026-10-02: Evolu would quarantine the value without a word), and so is a value storage can't hold
  * or a change too big to sync (Evolu would throw halfway through the batch).
  */
-export function checkMutation(ops: readonly MutationOp[]): void {
+export function checkMutation(ops: readonly (MutationOp | LocalMutation)[]): void {
   // Unknown columns first: a file from a newer version should say so ([EXP-08]), whatever its values.
-  const unknown = ops.flatMap((op) =>
-    Object.keys(op.values)
-      .filter((c) => c !== 'id' && c !== 'isDeleted' && !(c in SCHEMA[op.table]))
-      .map((c) => `${op.table}.${c}`),
-  );
+  const unknown = ops.flatMap(unknownColumns);
   if (unknown.length) throw new UnknownColumnError([...new Set(unknown)]);
   for (const op of ops) {
+    if (op.type === 'delete') continue;
     for (const [c, v] of Object.entries(op.values)) {
       const storable = v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
       if (!storable)
@@ -146,6 +175,7 @@ export function checkMutation(ops: readonly MutationOp[]): void {
     }
   }
   for (const op of ops) {
+    if (isLocalMutation(op)) continue; // [SYNC-02] a local table never syncs, so has no size limit
     const bytes = changeOverLimit(op.table, op.values);
     if (bytes !== null) throw new ChangeTooBigError(op.table, op.id, bytes, MAX_CHANGE_BYTES);
   }
@@ -153,7 +183,7 @@ export function checkMutation(ops: readonly MutationOp[]): void {
 
 /** CREATE TABLE statements for a plain SQLite database (the SQLite adapter). */
 export function createTablesSql(): string {
-  const tables = Object.entries(SCHEMA).map(([table, columns]) => {
+  const tables = Object.entries({ ...SCHEMA, ...LOCAL_SCHEMA }).map(([table, columns]) => {
     const cols = [
       'id TEXT PRIMARY KEY',
       ...Object.entries(columns).map(([name, type]) => `${name} ${SQL_TYPE[type]}`),

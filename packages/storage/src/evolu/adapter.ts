@@ -3,7 +3,14 @@
 import * as Evolu from '@evolu/common';
 import { kyselySql } from '@evolu/common';
 import type { Evolu as EvoluInstance } from '@evolu/common/local-first';
-import { StorageWriteError, type MutationOp, type Row, type SqlQuery, type StorageAdapter } from '../adapter';
+import {
+  StorageWriteError,
+  type LocalMutation,
+  type MutationOp,
+  type Row,
+  type SqlQuery,
+  type StorageAdapter,
+} from '../adapter';
 import type { LocalState } from '../local-state';
 import { checkMutation, STORAGE_FACTS } from '../schema';
 import type { ErrorStore } from './faults';
@@ -145,14 +152,16 @@ export function createEvoluStorage(
     // local write's onComplete, so before `mutate` resolves.
     onChange: (listener) => onRowsChange(evolu, changeCounter, (rows) => rows[0]?.n, listener),
     // All ops are issued in one microtask, which Evolu applies as one batch ([SYNC-02]).
-    mutate: async (ops: readonly MutationOp[]) => {
+    mutate: async (ops: readonly (MutationOp | LocalMutation)[]) => {
       if (ops.length === 0) return;
       // Every op is checked before any is issued, so a refused op leaves nothing half-written ([SYNC-02]).
       checkMutation(ops);
       return written<void>((done) => {
         ops.forEach((op, i) => {
           const options = i === ops.length - 1 ? { onComplete: () => done() } : undefined;
-          if (op.type === 'update') e.update(op.table, { ...op.values, id: op.id }, options);
+          // [DATA-13] a local table's delete: Evolu removes the row (it keeps no history of local tables)
+          if (op.type === 'delete') e.update(op.table, { id: op.id, isDeleted: 1 }, options);
+          else if (op.type === 'update') e.update(op.table, { ...op.values, id: op.id }, options);
           else e.upsert(op.table, { ...op.values, id: op.id }, options);
         });
       });

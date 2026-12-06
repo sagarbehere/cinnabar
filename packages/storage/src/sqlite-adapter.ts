@@ -4,8 +4,8 @@
 // (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type { MutationOp, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
-import { checkMutation, createTablesSql, STORAGE_FACTS } from './schema';
+import type { LocalMutation, LocalTableName, MutationOp, Row, SqlQuery, StorageAdapter, TableName } from './adapter';
+import { checkMutation, createTablesSql, isLocalMutation, STORAGE_FACTS } from './schema';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 
@@ -51,14 +51,14 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
   // [SYNC-03] Every write that changes something tells the listeners, before `mutate` resolves (ADR 057).
   const listeners = new Set<() => void>();
 
-  const rowExists = (table: TableName, id: string) =>
+  const rowExists = (table: TableName | LocalTableName, id: string) =>
     prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;
 
   /**
    * A new row. Like Evolu 8.23 (ADR 049): createdAt is the time of the row's first change, whichever
    * op made it (an update or a synced change too), and updatedAt stays null until its second.
    */
-  function insertRow(table: TableName, id: string, values: Row, createdAt: string) {
+  function insertRow(table: TableName | LocalTableName, id: string, values: Row, createdAt: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
     const names = ['id', ...cols, 'createdAt'];
     prepare(`INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(
@@ -67,7 +67,7 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
       createdAt,
     );
   }
-  function updateRow(table: TableName, id: string, values: Row, stamp: string) {
+  function updateRow(table: TableName | LocalTableName, id: string, values: Row, stamp: string) {
     const cols = Object.keys(values).filter((c) => c !== 'id');
     if (cols.length === 0) return;
     prepare(`UPDATE ${table} SET ${[...cols.map((c) => `${c} = ?`), 'updatedAt = ?'].join(', ')} WHERE id = ?`).run(
@@ -77,11 +77,16 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     );
   }
 
-  const apply = db.transaction((ops: readonly MutationOp[]): void => {
+  const apply = db.transaction((ops: readonly (MutationOp | LocalMutation)[]): void => {
     checkMutation(ops);
     for (const op of ops) {
       const stamp = now();
       const { id } = op;
+      // [DATA-13] As Evolu does: a local row's delete removes it, its space reused.
+      if (op.type === 'delete') {
+        prepare(`DELETE FROM ${op.table} WHERE id = ?`).run(id);
+        continue;
+      }
       const values: Row = { ...op.values };
       delete values.id;
       // Like Evolu (ADR 049): every op is an upsert.
@@ -102,7 +107,8 @@ export function createSqliteAdapter(options: SqliteAdapterOptions = {}): SqliteA
     },
     mutate: async (ops) => {
       apply(ops);
-      if (ops.length) for (const listener of [...listeners]) listener();
+      // [SYNC-03] a write to local tables alone is no data change, as on Evolu (they keep no history)
+      if (ops.some((op) => !isLocalMutation(op))) for (const listener of [...listeners]) listener();
     },
     close: () => db.close(),
   };

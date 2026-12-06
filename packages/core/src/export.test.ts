@@ -16,6 +16,7 @@ import {
   createTestCore,
   liveTasks,
   optionId,
+  storedLocally,
   storedRows,
   testClock,
   writtenElsewhere,
@@ -63,8 +64,10 @@ describe('export and import', () => {
     return t;
   }
 
-  it('[EXP-01] exports every synced table as versioned JSON', async () => {
+  it('[EXP-01] [DATA-13] exports every synced table as versioned JSON, and no local one', async () => {
     const t = await populated();
+    const step = { token: 't', at: '2026-12-06T10:00:00.000Z', body: '{}' };
+    await storedLocally(t, '_agent_step', t.storage.createId(), step);
     const file = await exportData(t.ctx);
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: 1 });
     expect(Object.keys(file.tables).sort()).toEqual([

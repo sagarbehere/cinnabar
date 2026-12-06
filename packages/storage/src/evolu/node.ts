@@ -45,12 +45,13 @@ import { prepareEvoluPlatform } from './platform';
 const readsOnly = (sql: string): boolean => /^\s*(select|with|pragma)\b/i.test(sql);
 
 /**
- * `failWrites` (tests): while it says so, every statement that doesn't only read fails, as on a full disk (R-141). A
- * statement prepared once and run many times (Evolu 8.24's `prepare`) is checked at each run.
+ * `failWrites` (tests): while it says so, every statement that doesn't only read fails, as on a full disk. It is given
+ * the statement, so a test can fail one write of a batch and not the others. A statement prepared once and run many
+ * times (Evolu 8.24's `prepare`) is checked at each run.
  */
-function failingWrites(driver: SqliteDriver, failWrites: () => boolean): SqliteDriver {
+function failingWrites(driver: SqliteDriver, failWrites: (sql: string) => boolean): SqliteDriver {
   const check = (sql: string) => {
-    if (!readsOnly(sql) && failWrites())
+    if (!readsOnly(sql) && failWrites(sql))
       throw new Error('SQLITE_FULL: database or disk is full (a test made this write fail)');
   };
   return {
@@ -88,7 +89,7 @@ export const deleteNodeDatabaseFiles =
  * is encrypted when Evolu asks (as the web and the relay do; better-sqlite3 ignored it), so plain SQLite tools can't read it.
  */
 const createNodeSqliteDriver =
-  (dir: string, failWrites?: () => boolean): CreateSqliteDriver =>
+  (dir: string, failWrites?: (sql: string) => boolean): CreateSqliteDriver =>
   (name, options) => {
     const open = createNodeJsSqliteDriver(join(dir, name) as Name, options);
     return async (run) => {
@@ -134,7 +135,7 @@ function namedApart(isolated: boolean): {
  */
 export function createNodeEvoluDeps(
   dir: string,
-  o: { isolated?: boolean; failWrites?: () => boolean; reportDefect?: (defect: unknown) => void } = {},
+  o: { isolated?: boolean; failWrites?: (sql: string) => boolean; reportDefect?: (defect: unknown) => void } = {},
 ): EvoluDeps {
   const { lockManager, broadcastChannel } = namedApart(o.isolated ?? false);
   const createWorkerRun = () => {
@@ -194,7 +195,7 @@ export interface OpenEvoluNodeOptions extends OpenEvoluOptions {
   /** Its own shared worker: another device, not another tab of this process (sync tests). */
   isolated?: boolean;
   /** Tests: while it says so, SQLite's writes fail, as on a full disk (R-141). */
-  failWrites?: () => boolean;
+  failWrites?: (sql: string) => boolean;
   /** Tests: where a worker's defect goes, such as a database that couldn't start; by default Evolu throws it from a microtask. */
   reportDefect?: (defect: unknown) => void;
 }

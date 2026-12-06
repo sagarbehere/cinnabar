@@ -21,6 +21,20 @@ export type MutationOp =
   | { type: 'upsert'; table: TableName; id: string; values: Row };
 
 /**
+ * [DATA-13] A table on this device only (a name starting with `_`): never synced, exported or imported. `_ui` is
+ * `LocalState`'s; the others are written by core's agent runner (ADR 250 decision 15).
+ */
+export type LocalTableName = '_ui' | '_agent_step';
+
+/**
+ * [SYNC-02] A write to a local table, in the same transaction as the synced ops beside it. `_ui` is left out: its one
+ * writer is `LocalState`, which keeps its lock and its copy in memory. A delete removes the row, its space reused.
+ */
+export type LocalMutation =
+  | { type: 'upsert'; table: Exclude<LocalTableName, '_ui'>; id: string; values: Row }
+  | { type: 'delete'; table: Exclude<LocalTableName, '_ui'>; id: string };
+
+/**
  * A mutation names columns the schema doesn't have, such as a newer version's (ADR 049). Nothing of
  * the mutation was written. `columns` are `table.column`.
  */
@@ -119,7 +133,8 @@ export interface StorageAdapter {
   /**
    * [SYNC-03] Calls `listener` whenever data changes, locally or by sync, whatever time the change
    * was made (ADR 057): driven by a counter of applied changes, never by compared values. For this
-   * device's own writes it fires before `mutate` resolves. Returns an unsubscribe function.
+   * device's own writes it fires before `mutate` resolves. A write to local tables alone is no data change: it calls
+   * no listener. Returns an unsubscribe function.
    */
   onChange: (listener: () => void) => () => void;
   /** The storage's own columns, so core never names them (ADR 057). */
@@ -127,10 +142,11 @@ export interface StorageAdapter {
   /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
   isJson: (table: TableName, column: string) => boolean;
   /**
-   * Applies all ops in one transaction: all persist or none do ([SYNC-02]). Rejects with `UnknownColumnError` or
-   * `ChangeTooBigError` before anything is written, or with `StorageWriteError` when storage reports the write failed.
+   * Applies all ops, synced and local, in one transaction: all persist or none do ([SYNC-02]). Rejects with
+   * `UnknownColumnError` or `ChangeTooBigError` before anything is written, or with `StorageWriteError` when storage
+   * reports the write failed.
    */
-  mutate: (ops: readonly MutationOp[]) => Promise<void>;
+  mutate: (ops: readonly (MutationOp | LocalMutation)[]) => Promise<void>;
 }
 
 /**
