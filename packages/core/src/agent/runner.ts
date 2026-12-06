@@ -2,7 +2,9 @@
 // app does: one serial queue for everything that reads or changes the account ([CMD-47]), and after each change it hears,
 // its own or sync's, the repairs in a job of their own ([SYNC-03]), with core's queue and change tracker. While the
 // account holds data from a newer version, it repairs nothing (decision 11 a).
+import type { LocalMutation } from '@cinnabar/storage/adapter';
 import { REPAIR_DEVICE } from '../app-info';
+import type { DeepReadonly } from '../commit-hook';
 import { trackChanges } from '../change-tracker';
 import { describeLabel, type AgentStep, type LabelledStep } from '../commands/describe-step';
 import type { CommandToast } from '../commands/toast-words';
@@ -23,7 +25,7 @@ import {
   type CeilingRefusal,
 } from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
-import { presetRefusal, type AgentTool } from './presets';
+import { AGENT_TOOLS, presetRefusal, type AgentTool } from './presets';
 import { answerRow, answersPastLimits, answerText, storedAnswer, type StoredAnswer } from './retry';
 import { undoSteps } from './undo';
 import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
@@ -61,7 +63,7 @@ interface StepAnswer {
 /** [AGENT-27] Why a call wrote nothing: a check refused it, in words for the model and the person. */
 interface StepRefusal {
   kind: 'refused';
-  reason: 'preset' | 'request' | 'newer' | 'ceiling';
+  reason: 'preset' | 'request' | 'input' | 'newer' | 'ceiling';
   text: string;
   ceiling?: CeilingRefusal;
 }
@@ -71,6 +73,9 @@ export type StepResult =
   | ({ kind: 'done'; set: ChangeSet; tasks: number } & StepAnswer)
   | { kind: 'answered'; answer: StoredAnswer }
   | StepRefusal;
+
+/** [AGENT-28] The `undo` tool, which `runner.undo` always checks the preset for. */
+const UNDO = AGENT_TOOLS.find((t) => t.name === 'undo') as AgentTool;
 
 /** A refusal thrown from the commit hook, so the step writes nothing (`CommitWith`). */
 class Refused extends Error {
@@ -103,7 +108,11 @@ export interface AgentRunner {
    * [AGENT-28] `undo`: takes back the token's last `n` steps (`undoSteps`), or, with `dryRun`, lists them without
    * writing. Checked for its preset and a retry's answer, never for newer data: it writes back only what the agent wrote.
    */
-  undo: (token: AgentToken, request: AgentRequest, o?: { n?: number; dryRun?: boolean }) => Promise<UndoResult>;
+  undo: (
+    token: AgentToken,
+    request: Omit<AgentRequest, 'tool' | 'allowedOnce'>,
+    o?: { n?: number; dryRun?: boolean },
+  ) => Promise<UndoResult>;
 }
 
 /** [AGENT-28] What an `undo` call did: a line per step it reached; the steps it would take back; answered; refused. */
@@ -142,7 +151,7 @@ export function createAgentRunner(o: Omit<CoreOptions, 'device' | 'ids'>): Agent
       ),
     undo: (token, request, u = {}) =>
       queue.enqueueOrThrow(
-        () => runUndo(createContext({ ...o, device: agentLabel(token.name) }), token, request, u),
+        () => runUndo(createContext({ ...o, device: agentLabel(token.name) }), token, { ...request, tool: UNDO }, u),
         'An agent’s undo',
       ),
   };
@@ -155,32 +164,36 @@ async function runUndo(
   request: AgentRequest,
   o: { n?: number; dryRun?: boolean },
 ): Promise<UndoResult> {
-  const stop = await before(ctx, token, request, { gated: false });
-  if (stop) return stop as UndoResult;
   const n = o.n ?? 1;
-  if (o.dryRun)
-    return {
-      kind: 'preview',
-      steps: (await listSteps(ctx, token.id, n)).map((s) => ({
-        label: s.kind === 'step' ? s.label : null,
-        kind: s.kind,
-      })),
-    };
+  if (!Number.isSafeInteger(n) || n < 1) return refused('input', 'n must be a whole number of 1 or more.');
+  const stop = await answeredOrRefused(ctx, token, request);
+  if (stop) return stop;
+  if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, token.id, n)) };
   const { lines, doneId } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
   if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: request.tool.name }, { lines });
   return { kind: 'undone', lines };
 }
 
 /**
- * [AGENT-27] A step's checks before its operation, cheapest first, each refusing with nothing written: the preset, a
- * retry's stored answer, data from a newer version. Null: run it.
+ * [AGENT-28] What `dry_run` lists: the steps the call would reach, newest first, ending at the first it would stop at
+ * (a newer step, or one that can't be read).
  */
-async function before(
+function wouldUndo(steps: readonly StoredStep[]): { label: string | null; kind: StoredStep['kind'] }[] {
+  const end = steps.findIndex((s) => s.kind !== 'step');
+  return steps
+    .slice(0, end < 0 ? steps.length : end + 1)
+    .map((s) => ({ label: s.kind === 'step' ? s.label : null, kind: s.kind }));
+}
+
+/**
+ * [AGENT-27] [AGENT-28] A write call's first checks, each refusing with nothing written: the token's preset, then a
+ * retry's stored answer (another tool's `request_id` refused). Null: go on.
+ */
+async function answeredOrRefused(
   ctx: CoreContext,
   token: AgentToken,
   request: AgentRequest,
-  o: { gated: boolean } = { gated: true },
-): Promise<StepResult | null> {
+): Promise<StepRefusal | { kind: 'answered'; answer: StoredAnswer } | null> {
   const preset = presetRefusal(token.preset, request.tool);
   if (preset !== null) return refused('preset', preset);
   if (request.requestId !== undefined) {
@@ -189,7 +202,32 @@ async function before(
       return refused('request', `This request_id was used for ${answer.tool}.`);
     if (answer) return { kind: 'answered', answer };
   }
-  return o.gated && (await accountIsNewer(ctx)).length ? refused('newer', NEWER_DATA_TEXT) : null;
+  return null;
+}
+
+/**
+ * [AGENT-25] [AGENT-26] [AGENT-30] The local rows a step's commit carries: its row in the undo list and the list's
+ * pruning, when it wrote; the stale counts' pruning; its count and `request_id` (its answer comes after the commit),
+ * unless it changed no task and gave no `request_id`.
+ */
+async function localRows(
+  ctx: CoreContext,
+  s: { token: AgentToken; request: AgentRequest; label: string; tasks: number },
+  seen: DeepReadonly<ChangeSet>,
+): Promise<{ rows: LocalMutation[]; stepId: string | null; doneId: string | null }> {
+  const rows: LocalMutation[] = [];
+  let stepId: string | null = null;
+  if (seen.forward.length) {
+    const body = stepBody(s.label, seen);
+    const row = await stepRow(ctx, s.token.id, body);
+    stepId = row.id;
+    rows.push(row, ...(await pruneSteps(ctx, s.token.id, body)));
+  }
+  rows.push(...(await staleDoneRows(ctx)));
+  const { requestId } = s.request;
+  if (!s.tasks && requestId === undefined) return { rows, stepId, doneId: null };
+  const done = doneRow(ctx, s.token.id, s.tasks, requestId === undefined ? undefined : { requestId, text: null });
+  return { rows: [...rows, done], stepId, doneId: done.id };
 }
 
 /**
@@ -204,8 +242,9 @@ async function runStep(
   request: AgentRequest,
   op: (tx: Tx, ctx: CoreContext, schema: Schema) => Promise<AgentStep>,
 ): Promise<StepResult> {
-  const stop = await before(ctx, token, request);
+  const stop = await answeredOrRefused(ctx, token, request);
   if (stop) return stop;
+  if ((await accountIsNewer(ctx)).length) return refused('newer', NEWER_DATA_TEXT); // [AGENT-21], before the operation
   const schema = await loadSchema(ctx);
   let made: AgentStep | undefined;
   let words: LabelledStep | undefined;
@@ -223,25 +262,9 @@ async function runStep(
         const over = ceilingRefusal({ used, step: tasks, ceiling: token.ceiling, allowedOnce: !!request.allowedOnce });
         if (over) throw new Refused(refused('ceiling', ceilingText(over, token.ceiling), over));
         words = await describeLabel(ctx, schema, made as AgentStep, seen); // `op` has run: the hook follows it
-        const rows = [];
-        if (seen.forward.length) {
-          const body = stepBody(words.label, seen);
-          const row = await stepRow(ctx, token.id, body);
-          stepId = row.id;
-          rows.push(row, ...(await pruneSteps(ctx, token.id, body)));
-        }
-        rows.push(...(await staleDoneRows(ctx)));
-        if (tasks || request.requestId !== undefined) {
-          const done = doneRow(
-            ctx,
-            token.id,
-            tasks,
-            request.requestId === undefined ? undefined : { requestId: request.requestId, text: null },
-          );
-          doneId = done.id;
-          rows.push(done);
-        }
-        return rows;
+        const local = await localRows(ctx, { token, request, label: words.label, tasks }, seen);
+        ({ stepId, doneId } = local);
+        return local.rows;
       },
     });
   } catch (e) {

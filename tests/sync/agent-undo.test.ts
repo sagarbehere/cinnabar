@@ -31,7 +31,7 @@ describe('the agent’s undo under sync', () => {
     });
     await sync.settled();
 
-    expect(await runner.undo(token, { tool: tool('undo') })).toMatchObject({
+    expect(await runner.undo(token, {})).toMatchObject({
       kind: 'undone',
       lines: [expect.stringMatching(/: undone, except 1 task that changed since\.$/)],
     });

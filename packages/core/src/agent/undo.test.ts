@@ -37,7 +37,7 @@ const rename =
   };
 
 const titleOf = async (t: TestCore, id: string) => (await getTask(t.ctx, await t.schema(), id))?.title;
-const undo = { tool: tools.undo! };
+const undo = {};
 
 /** Three steps renaming one task A → B → C → D. */
 async function threeSteps(s: ReturnType<typeof setUp>) {
@@ -83,13 +83,9 @@ describe('[AGENT-28] undo', () => {
     });
     expect(await s.runner.undo(token, undo, { n: 3, dryRun: true })).toEqual({
       kind: 'preview',
-      steps: [
-        { label: null, kind: 'newer' },
-        { label: expect.any(String) as unknown as string, kind: 'step' },
-        { label: expect.any(String) as unknown as string, kind: 'step' },
-      ],
+      steps: [{ label: null, kind: 'newer' }], // where the call stops: the steps after it are never reached
     });
-    expect(await s.runner.undo(token, { ...undo, requestId: 'r1' }, { n: 3 })).toEqual({
+    expect(await s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).toEqual({
       kind: 'undone',
       lines: [NEWER_STEP],
     });
@@ -100,16 +96,31 @@ describe('[AGENT-28] undo', () => {
     expect((await listSteps(s.t.ctx, token.id)).map((x) => x.id)[0]).toBe(middle!.id);
   });
 
+  it('[AGENT-28] a dry run lists what the call would take back and writes nothing; n must be 1 or more', async () => {
+    const s = setUp();
+    const id = await threeSteps(s);
+    const before = [(await storedRows(s.t, '_agent_step')).length, (await storedRows(s.t, '_agent_done')).length];
+    const preview = await s.runner.undo(token, { requestId: 'r1' }, { n: 2, dryRun: true });
+    expect(preview).toMatchObject({ kind: 'preview', steps: [{ kind: 'step' }, { kind: 'step' }] });
+    expect([(await storedRows(s.t, '_agent_step')).length, (await storedRows(s.t, '_agent_done')).length]).toEqual(
+      before,
+    );
+    expect(await titleOf(s.t, id)).toBe('D');
+    for (const n of [0, -1, 1.5])
+      expect(await s.runner.undo(token, undo, { n })).toMatchObject({ kind: 'refused', reason: 'input' });
+    expect(await titleOf(s.t, id)).toBe('D');
+  });
+
   it('[AGENT-28] a retry writes nothing more, after part of the call too; nothing to undo keeps no answer', async () => {
     const s = setUp();
-    expect(await s.runner.undo(token, { ...undo, requestId: 'r0' })).toEqual({
+    expect(await s.runner.undo(token, { requestId: 'r0' })).toEqual({
       kind: 'undone',
       lines: [NOTHING_TO_UNDO],
     });
     expect(await storedRows(s.t, '_agent_done')).toHaveLength(0);
     const id = await threeSteps(s);
-    await s.runner.undo(token, { ...undo, requestId: 'r1' });
-    expect(await s.runner.undo(token, { ...undo, requestId: 'r1' })).toMatchObject({ kind: 'answered' });
+    await s.runner.undo(token, { requestId: 'r1' });
+    expect(await s.runner.undo(token, { requestId: 'r1' })).toMatchObject({ kind: 'answered' });
     expect(await titleOf(s.t, id)).toBe('C');
   });
 
@@ -147,10 +158,10 @@ describe('[AGENT-28] undo', () => {
     } as TestCore['storage'];
     const s = { t, runner: createAgentRunner({ storage, clock: t.ctx.clock, logger: { warn: () => {} } }) };
     const id = await threeSteps(s);
-    await expect(s.runner.undo(token, { ...undo, requestId: 'r1' }, { n: 3 })).rejects.toThrow('the agent stopped');
+    await expect(s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).rejects.toThrow('the agent stopped');
     expect(await titleOf(t, id)).toBe('C');
     expect((await listSteps(t.ctx, token.id)).length).toBe(2);
-    expect(await s.runner.undo(token, { ...undo, requestId: 'r1' }, { n: 3 })).toEqual({
+    expect(await s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).toEqual({
       kind: 'answered',
       answer: { kind: 'unreadable' },
     });

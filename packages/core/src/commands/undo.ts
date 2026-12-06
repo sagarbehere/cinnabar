@@ -21,7 +21,8 @@ export interface StepResult {
   kept: { tasks: number; other: boolean } | null;
 }
 
-const resultOf = (label: string, out: UndoOutcome | RedoOutcome): StepResult => ({
+/** [CMD-46] What an undo or redo of the step `label` did, from its outcome: the app's history and the agent's `undo` read it. */
+export const resultOf = (label: string, out: UndoOutcome | RedoOutcome): StepResult => ({
   label,
   applied: out.applied.rows.length > 0,
   kept: out.kept.length ? keptSummary(out.kept) : null,

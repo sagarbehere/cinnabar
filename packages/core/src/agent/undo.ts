@@ -6,7 +6,8 @@
 import { APP_DISPLAY_NAME } from '../app-info';
 import { undoneText } from '../commands/toasts';
 import type { CoreContext } from '../context';
-import { keptSummary, revert } from '../undo-rows';
+import { resultOf } from '../commands/undo';
+import { revert } from '../undo-rows';
 import { doneRow } from './ceiling';
 import { dropStep, listSteps } from './undo-list';
 import type { LocalMutation } from '@cinnabar/storage/adapter';
@@ -57,9 +58,9 @@ export async function undoSteps(
       break;
     }
     const out = await revert(ctx, step.set, { commitWith: () => [dropStep(step.id), ...firstCommit()] });
-    const applied = out.applied.rows.length > 0;
-    lines.push(undoneText({ label: step.label, applied, kept: out.kept.length ? keptSummary(out.kept) : null }));
-    if (!applied) break; // it couldn't be taken back at all: it left the list, and the call ends there ([CMD-46])
+    const result = resultOf(step.label, out);
+    lines.push(undoneText(result));
+    if (!result.applied) break; // it couldn't be taken back at all: it left the list, and the call ends there ([CMD-46])
   }
   return { lines, doneId };
 }
