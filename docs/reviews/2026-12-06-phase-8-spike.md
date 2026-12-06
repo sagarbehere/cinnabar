@@ -51,9 +51,18 @@ A spike tool, `change_many(n)`, asked the person past 100 ("Claude wants to chan
 - **What the service must do for that:** the SDK serves a 2025-era client **statelessly by default** (one server per request), which forgets the client's capabilities, so a pushed question fails ("Client does not support form elicitation"). **A 2025-era client needs a session of its own** (the SDK's `WebStandardStreamableHTTPServerTransport` with a session id, routed by `isLegacyRequest`), bound to the token that opened it (another token's request on it is refused). With it, both revisions asked, on the Mac and with Hermes. A modern-only service (`legacy: 'reject'`) moves Hermes to 2026-07-28, where it can't be asked: so the service keeps the 2025 route, with sessions, until Hermes handles *input required*.
 - **A client that declares no elicitation** gets a refusal it can read ("Cannot request input … the request's client capabilities do not declare the required capability"): decision 8's "a client that can't ask is refused" comes free.
 
-## 6. Still to do, with the owner
+## 6. claude.ai's connector through a tunnel, on the web and the iPhone (decisions 8, 21)
 
-1. **The connector through the tunnel** (a temporary Cloudflare quick tunnel to a spike server on the VPS, not the relay's tunnel): a public name on the tunnel to a spike server on the VPS, a claude.ai custom connector with a fixed `Authorization` header, then: which `Host` and `Origin` arrive, whether the iPhone app uses it, whether claude.ai asks elicitation. Needs the owner's tunnel route and claude.ai account (outward-facing).
-2. ~~Elicitation with Claude Code and Hermes~~: done, section 5.
-3. **The Mac's launchd agent:** installing a throwaway `~/Library/LaunchAgents` service and removing it (a change to the owner's Mac).
-4. **Evolu about Windows builds** (section 1): whether to ask.
+A spike server on the VPS behind a temporary Cloudflare quick tunnel (`cloudflared tunnel --url`, as `dev`, no account; not the relay's tunnel), its public name listed, a token marked remote; removed afterwards.
+- **Adding it:** claude.ai's *Add custom connector* probed the URL without a token (401s) and offered *Sign-in method: API key (Detected)*, sent as `Authorization: Bearer <key>`. The key is the token; nothing else is needed.
+- **What arrives:** `Host` is the public name, **no `Origin`**, `User-Agent: Claude-User`, from Anthropic's cloud. Decision 21's checks pass it as designed: a listed host, a token marked remote; the same request with a token not marked remote is refused (403).
+- **Asking past the ceiling:** claude.ai answers 2026-07-28's *input required* with its own card ("Cinnabar Spike requests your input … Don't enter passwords or verification codes here", *Decline* or *Submit*). *Allow* went through; the model saw no question. **A decline arrives as `action: decline` with no content:** the service must take it as a refusal, never ask again (the spike's first version, reading only accepted answers, asked again on every decline).
+- **The iPhone:** the connector added on the web appears in the Claude app on the iPhone; there too the question appeared and a decline was refused. Its requests are the same (`Claude-User`, from Anthropic's cloud, no `Origin`): a connector is the account's, in every Claude app.
+
+## 7. The Mac's launchd agent (decision 20)
+
+A throwaway user agent (`~/Library/LaunchAgents/app.cinnabar.agent-spike.plist`: `RunAtLoad`, `KeepAlive`, `ThrottleInterval` 5 s, logs to files) running a localhost Node server: `launchctl bootstrap gui/<uid>` started it at once; killed with `kill -9`, launchd started it again within 5 s; `launchctl bootout` and deleting the file removed it. No `sudo` at any step. The spike ran Homebrew's Node; the install copies its own pinned Node (decision 20), so an upgrade can't break it.
+
+## 8. Still to do
+
+1. **Evolu about Windows builds** (section 1): the owner posts the message drafted 2026-12-06, or asks for it to be posted.
