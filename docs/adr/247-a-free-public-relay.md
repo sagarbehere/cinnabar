@@ -1,7 +1,7 @@
 # 247. One relay for everyone: a free public relay on the second VPS, until paid sync
 
 - Status: **proposed** (the owner, 2026-12-04: "I don't yet know if I want to implement this right now", written down so the thinking is kept; built only after the owner settles the open points and accepts it)
-- Date: 2026-12-04
+- Date: 2026-12-04; a one-click option written down 2026-12-06 (not decided)
 - Relates to: ADR 135 (the relay on the VPS), ADR 137 (sync on a device), ADR 152 (deleting an account's data from the relay, deferred), ADR 153 (one Evolu protocol across the running copies), [SYNC-19], [SYNC-20]
 
 ## Context
@@ -67,6 +67,45 @@ None for the data: the free relay is Evolu's relay with a gate, as the owner's i
 - **G.** SSD Nodes' rule past the monthly traffic allowance (slowed, or charged): checked before launch; if charged, a cap well under the allowance.
 - **H.** Whether a public build names the free relay as a default (B-38) or people type its address.
 - **I.** When the list would outgrow sending by hand, and which sending service then. Recommendation: a few hundred addresses, or the first notice that bounces in bulk; Resend or Brevo, set up with cinnabar.app's SPF and DKIM.
+
+## Considered, not decided: one-click free sync (2026-12-06)
+
+The owner asked (2026-12-06) whether the free relay could be as simple as choosing "Use the free sync server" when setting up sync, with nothing else to do. Written down as an option to weigh; nothing here is decided, and decisions 4, 5, 7 and 8 stand until the owner chooses.
+
+**What the person would see.** *Set up sync* ([UI-23]) asks first where to sync: **the free sync server** (a line saying it is best effort, without guarantees, and *Learn more* linking to a page on the website about why it is offered) or **my own server** (today's address field). The recovery phrase and *Start syncing* follow as now. A second device joins as now: *Add a device*'s code carries the relay, so it makes no choice. "No sync" is not an option in the list: it is the state before sync is set up, which Settings → Sync already shows. A paid option is added the day it exists, never shown beforehand as "coming soon". The recovery phrase step stays: it is the key, and the person has to keep it; nothing else needs typing.
+
+**What the app needs.** Small: B-38's default relay (offered when sync is set up, never used unasked), its address (`sync.cinnabar.app`, say) in the official release's settings rather than in the code's defaults, so a fork offers it only if someone puts it there deliberately (the rule that the code names none of the owner's machines holds).
+
+**What changes on the relay.** One click means the relay admits **any owner id that connects**, replacing decision 4's code and `/admit`. Owner ids cost nothing to make, so a limit per owner no longer bounds the whole: the relay would need, besides decision 6's limits,
+- a cap on new owners a day per IP address (the tunnel passes the client's) and overall;
+- a total storage cap, past which it admits no new owners and keeps serving those it has;
+- the setting that stops new admissions at once (decision 4's, kept);
+- last seen per owner and the deletion of owners unseen for the set time (decision 6, open point C).
+Abuse of an obscure, encrypted, size-limited relay is judged unlikely; the limits are insurance, built before launch.
+
+**How people are told of changes, with no addresses.** One-click sync collects no email, so decision 7's notice by email can't be sent. Instead the relay serves a short notice (closing on a date, what to do), which the app shows in Settings → Sync for an account that syncs through it: private, and reaching exactly the people using it. Part of the first version, as it is what makes "best effort" honest. The website's sign-up list would then serve only news of paid sync, if any.
+
+How the notice reaches people who never open Settings (the owner's question, 2026-12-06), in calm layers:
+- **A banner when the app opens**, in the manner of the web app's new-version banner ([UI-81]): across the top, covering nothing, a calm tint, *Learn more* and *Dismiss*; dismissed, it stays away until the next milestone.
+- **Again as the date nears:** at about 30 days, 7 days and the last day; three or four times over the 60 days, never more.
+- **One system notification** in the native apps, which already send reminders, when a notice first arrives, for people who seldom open the app; once only. A browser can't send one.
+- **Settings → Sync** keeps the full text and what to do.
+- **Outside the app:** the optional email list (the website's sign-up form, reworded, offered on the *Learn more* page: "email me about changes to free sync"), a page on the website, the release notes.
+- **After it closes:** the app keeps the closing date it was told, so when the free relay can't be reached past that date, the sync status says "The free sync server has closed", with a link, rather than [UI-76]'s bare "Can't reach the relay". Nothing is lost: every device holds its data, and the person chooses another relay.
+
+Reading the notice needs one deliberate exception to the native apps' policy ([SYNC-18], [SYNC-22]), which today allows a relay only over `wss:`: plain HTTPS requests to the free relay's own host, in official builds only, made when sync connects and at most daily.
+
+**Forks and unofficial builds.** Whether only official builds could use the free relay, by a signature or a secret in the app: not reliably. Anything a client holds can be taken from it, the web app above all (plain code in a browser, and the only app on Android, Windows and Linux), and a gate is as strong as its weakest client. Apple's App Attest proves a genuine App Store build on iPhone and iPad, but covers no other client, so the weaker path would remain for forks to use. Judged not worth pursuing: the relay's limits protect it whatever connects (a script needs no fork), and the AGPL covers the code, not an obligation to serve. Cheap measures instead:
+- the address only in official builds' settings (above);
+- the app sends its version and that it is an official build: not security, but it shows what connects and lets a misbehaving client be refused by name;
+- browser connections accepted only from the web app's own origin (a browser sends it and a page can't change it), so a copy of the web app hosted elsewhere can't use the relay from a browser;
+- the terms: the free relay is for the official apps, and clients that misuse it may be blocked.
+
+**Paid sync.** The owner's worry: would free sync lose paying customers? The judgement given (2026-12-06): little to lose. Sync for a to-do app is cheap to run and widely expected to come with the app (Things includes it), and anyone can run their own relay; people pay for sync where the data is large or there is no other way. Money, if ever, more likely comes from the native apps, a supporter option or the agent. To keep paid sync possible without committing to it: the terms say free, best effort, that paid options may come, and at least 60 days' notice before anything changes for a person; never "free forever". A paid tier would most likely be a code bought on the website and pasted in the app, admitting the owner id to higher limits, keeping decision 5's separation of address and account; a merchant of record (Paddle, Lemon Squeezy) would handle payment and tax; Apple's rules on selling a service to an iPhone app are checked then, not now.
+
+**What it would change in this ADR, if chosen:** decision 4 (admission by code) replaced by open admission with the caps above; decision 7's notice by email replaced by the relay's notice in the app; decision 8 dropped; open point H settled (official builds offer the free relay). The homepage's "Why Cinnabar" video's line on sync (now "sync needs a small server you run yourself") would name the free server instead.
+
+**Its own open points:** J. the caps' numbers (new owners a day per IP and overall; the total storage); K. the notice's form (where the relay serves it, its words, the banner's milestones, the one notification) and the policy exception it needs; L. the *Learn more* page's content (the owner's reasons for offering it); M. whether the owner's accounts still move to the free relay with admission open (the judgement given: yes, every device holds its data, so the worst case is a pause in sync).
 
 ## Not chosen
 
