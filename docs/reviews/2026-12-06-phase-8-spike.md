@@ -43,9 +43,17 @@ Read in Evolu 8.27's source: mutations made in one tick are batched (`createMicr
 - **claude.ai's custom connectors:** a fixed credential is supported as a request header ("Claude sends the value exactly as you enter it"; header names from an approved list, `authorization` among them), on a public URL, port 443 only: decision 21's tunnel shape works. **Not stated:** whether a connector added on claude.ai works in the iPhone app, and whether claude.ai answers elicitation. Until it does, the ceiling refuses there, as decision 8 says.
 - **What `Host` and `Origin` the connectors send:** not documented; seen only by a real connector through the tunnel (below).
 
-## 5. Still to do, with the owner
+## 5. Asking the person past the ceiling, with the real clients (decision 8)
 
-1. **The connector through the tunnel:** a public name on the tunnel to a spike server on the VPS, a claude.ai custom connector with a fixed `Authorization` header, then: which `Host` and `Origin` arrive, whether the iPhone app uses it, whether claude.ai asks elicitation. Needs the owner's tunnel route and claude.ai account (outward-facing).
-2. **Elicitation with Claude Code and Hermes** on a real call: adding the spike server to Claude Code's and Hermes's configuration (the owner's configuration).
+A spike tool, `change_many(n)`, asked the person past 100 ("Claude wants to change 240 tasks; its ceiling is 100 an hour. Allow this once?") in the way each protocol revision has: **2026-07-28**, the tool returns *input required*, and the client asks and retries the same call with the answer (`inputRequired`, `acceptedContent`); **2025-11-25**, the tool pushes the question during the call (`elicitInput`).
+- **Claude Code** (2.1.337, the owner's Mac): 2026-07-28; the question appeared, *allow* went through, *decline* (and an unticked box) refused. It sends no `Origin`, and `Host: 127.0.0.1:<port>`.
+- **Hermes** (`hermes-agent` at f7e2898, the VPS, Python `mcp` 2.3.0): it opens with the 2025 handshake by default, and **can't answer the 2026-07-28 *input required*** (its client never retries with the answer; not in Hermes's main either, 2026-12-06). With the 2025 handshake it answers a pushed question on its own question card, in the owner's chat surface, **never shown to the model** (its reply said it saw no question), so the model can't answer for the person, as decision 8 needs. Both answers arrived (allow, then not).
+- **What the service must do for that:** the SDK serves a 2025-era client **statelessly by default** (one server per request), which forgets the client's capabilities, so a pushed question fails ("Client does not support form elicitation"). **A 2025-era client needs a session of its own** (the SDK's `WebStandardStreamableHTTPServerTransport` with a session id, routed by `isLegacyRequest`), bound to the token that opened it (another token's request on it is refused). With it, both revisions asked, on the Mac and with Hermes. A modern-only service (`legacy: 'reject'`) moves Hermes to 2026-07-28, where it can't be asked: so the service keeps the 2025 route, with sessions, until Hermes handles *input required*.
+- **A client that declares no elicitation** gets a refusal it can read ("Cannot request input … the request's client capabilities do not declare the required capability"): decision 8's "a client that can't ask is refused" comes free.
+
+## 6. Still to do, with the owner
+
+1. **The connector through the tunnel** (a temporary Cloudflare quick tunnel to a spike server on the VPS, not the relay's tunnel): a public name on the tunnel to a spike server on the VPS, a claude.ai custom connector with a fixed `Authorization` header, then: which `Host` and `Origin` arrive, whether the iPhone app uses it, whether claude.ai asks elicitation. Needs the owner's tunnel route and claude.ai account (outward-facing).
+2. ~~Elicitation with Claude Code and Hermes~~: done, section 5.
 3. **The Mac's launchd agent:** installing a throwaway `~/Library/LaunchAgents` service and removing it (a change to the owner's Mac).
 4. **Evolu about Windows builds** (section 1): whether to ask.
