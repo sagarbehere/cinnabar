@@ -34,6 +34,11 @@ import { branchNoticeText, viewBranch } from './view-branch';
 /** [VIEW-07] How a view is shown: a list, the only layout; a later one widens this with its control (R-526). */
 type Layout = 'list';
 
+/** ADR 250 decision 11: the layouts and the hierarchy modes this version has; absent reads as the default. */
+export const knownLayout = (stored: unknown): boolean => stored === null || stored === ('list' satisfies Layout);
+export const knownHierarchyMode = (stored: unknown): boolean =>
+  stored === null || stored === 'context' || stored === 'flat';
+
 export interface View {
   id: string;
   name: string;

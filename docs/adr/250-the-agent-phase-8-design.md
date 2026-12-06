@@ -103,6 +103,7 @@ Unit 4's plan found decisions whose words don't fit the code; the owner took eac
 ## As built
 
 - **Decision 16 (unit 4, sub-unit 4a):** core's `serial-queue.ts` holds the queue, its holding of jobs a dispatch queues (`within`), and `oneWaiting`; `change-tracker.ts` holds `trackChanges`. Replaying a key typed ahead in its field (`runKey`, the dispatch it hands `within`), the busy timing and the click guard stay the app's (`apps/app/src/runner.ts`, `changes.ts` wrap core's).
+- **Decision 11 (a) (sub-unit 4c-1):** storage's newer data is what Evolu set aside for its schema and also the columns or tables a newer build created in this database when it opened it (Evolu then applies such changes instead of setting them aside), so an agent rolled back after an update still sees them (`newerDataOf`, `packages/storage/src/schema.ts`).
 
 ## The tools, by name
 

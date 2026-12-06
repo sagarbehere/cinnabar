@@ -31,6 +31,24 @@ export function valueProblem(p: Pick<PropertyDef, 'name' | 'type' | 'options'>, 
   return problem ? `${p.name} needs ${problem}.` : null;
 }
 
+/**
+ * ADR 250 decision 11, ADR 251: whether a property's stored value (`task_prop.value`, JSON text) has a shape some type's
+ * reader takes: none; text, a number, a yes/no, a list of option ids; or [PROP-27]'s date with a time, with no key
+ * beyond its writer's (`dateValue` rebuilds it without any other). Whether it fits its property's type is another
+ * question ([DATA-41]): a value of an old type is a known shape.
+ */
+export function knownValueShape(stored: unknown): boolean {
+  if (stored === null) return true;
+  const read = typeof stored === 'string' ? parsedJson(stored) : null;
+  if (!read) return false;
+  const v = read.value;
+  if (typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return true;
+  if (Array.isArray(v)) return v.every((x) => typeof x === 'string');
+  if (typeof v !== 'object' || v === null) return false;
+  const keys = Object.keys(v);
+  return keys.includes('date') && keys.every((k) => ['date', 'time', 'zone', 'at'].includes(k));
+}
+
 function encodePropertyValue(p: PropertyDef, value: unknown): SqlValue {
   if (value === null || value === undefined) return null;
   const problem = valueProblem(p, value);

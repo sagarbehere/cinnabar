@@ -76,6 +76,23 @@ export const recurrenceText = (rule: string, from: string, anchor: string): stri
 const isCount = (stored: unknown): stored is number =>
   typeof stored === 'number' && Number.isSafeInteger(stored) && stored >= 0;
 
+/**
+ * ADR 250 decision 11: whether a stored repeat is wholly of a form this version reads: none, or one `readRecurrence` reads
+ * with no key beyond `storedRecurrence`'s (which rebuilds the value without any other, so a rewrite would lose it).
+ */
+export function knownRecurrence(stored: unknown): boolean {
+  if (stored === null || stored === undefined) return true;
+  const value = typeof stored === 'string' ? parsedJson(stored)?.value : stored;
+  return (
+    readRecurrence(stored) !== 'unreadable' &&
+    isRecord(value) &&
+    Object.keys(value).every((k) => ['v', 'rule', 'from', 'anchor'].includes(k))
+  );
+}
+
+/** ADR 250 decision 11: whether a stored count of repeats reads: absent, or a count. */
+export const knownRepeatDone = (stored: unknown): boolean => stored === null || isCount(stored);
+
 /** [DATA-51] The occurrences a series has completed or skipped, as stored: 0 unless it reads. */
 export const repeatDoneOf = (stored: unknown): number => (isCount(stored) ? stored : 0);
 

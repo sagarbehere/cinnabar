@@ -19,3 +19,6 @@ export const strayStatus = (alias?: string): string => `${col(alias)} IS NULL OR
 
 /** A raw row's status, as read. */
 export const statusOf = (stored: unknown): Status => (stored === 'done' ? 'done' : 'open');
+
+/** ADR 250 decision 11: whether a stored status is one this version knows; absent (NULL) reads as open, as always. */
+export const knownStatus = (stored: unknown): boolean => stored === null || stored === 'open' || stored === 'done';

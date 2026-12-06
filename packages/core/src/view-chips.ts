@@ -12,6 +12,10 @@ export type ChipsMode = 'default' | 'chosen';
 /** [PROP-14] What a stored `chips` value means: anything but `chosen` is the default chips (a tolerant reader). */
 export const chipsModeOf = (stored: unknown): ChipsMode => (stored === 'chosen' ? 'chosen' : 'default');
 
+/** ADR 250 decision 11: whether a stored `chips` is one this version knows; absent reads as the default chips. */
+export const knownChipsMode = (stored: unknown): boolean =>
+  stored === null || stored === 'default' || stored === 'chosen';
+
 /**
  * [PROP-13] The default chips: the built-ins marked, then the properties marked "Show as a chip by default", in Settings
  * order (ADR 190 decision 3); the dates last, in the catalogue's order, Do, Due, Deadline (ADR 201 decision 3).

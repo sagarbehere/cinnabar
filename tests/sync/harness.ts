@@ -16,7 +16,7 @@ import {
 import { openTestEvolu } from '../../packages/storage/src/testing';
 import type { OpenedEvolu } from '../../packages/storage/src/evolu/open';
 import type { Row } from '../../packages/storage/src/adapter';
-import { SCHEMA, type ColumnType } from '../../packages/storage/src/schema';
+import { SCHEMA, STORAGE_FACTS, type ColumnType } from '../../packages/storage/src/schema';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { startTestRelay, type TestRelay } from './relay';
@@ -58,7 +58,9 @@ const QUIET_MS = 100;
 const knownColumns = (table: (typeof SYNCED_TABLES)[number], row: Row): Row =>
   Object.fromEntries(
     Object.entries(row).filter(
-      ([c]) => c !== 'ownerId' && (c in SCHEMA[table] || ['id', 'isDeleted', 'createdAt', 'updatedAt'].includes(c)),
+      ([c]) =>
+        !STORAGE_FACTS.columns.localOnly.includes(c) &&
+        (c in SCHEMA[table] || ['id', 'isDeleted', ...STORAGE_FACTS.columns.managed].includes(c)),
     ),
   );
 

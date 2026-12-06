@@ -6,6 +6,7 @@ import {
   findField,
   hasRawSql,
   invertFilter,
+  isRecord,
   isRelDate,
   isRelValue,
   literalProblem,
@@ -39,6 +40,30 @@ const ACTION_LABELS: Record<DropAction, string> = {
   remove: 'remove',
   clear: 'clear',
 };
+/**
+ * ADR 250 decision 11: whether stored drop rules are wholly of forms this version reads: each a field, an action this
+ * version has, and a value that is none, a literal, or a relative date, with no key beyond those. A field that names
+ * nothing now is a known form (`ruleProblem`'s, "needs repair").
+ */
+export function knownRules(stored: unknown): boolean {
+  const literal = (v: unknown) =>
+    ['string', 'boolean'].includes(typeof v) || (typeof v === 'number' && Number.isFinite(v));
+  const value = (v: unknown) =>
+    v === undefined || literal(v) || (isRecord(v) && Object.keys(v).length === 1 && isRelDate(v.rel));
+  return (
+    Array.isArray(stored) &&
+    stored.every(
+      (r) =>
+        isRecord(r) &&
+        Object.keys(r).every((k) => ['field', 'action', 'value'].includes(k)) &&
+        typeof r.field === 'string' &&
+        typeof r.action === 'string' &&
+        r.action in ACTION_LABELS &&
+        value(r.value),
+    )
+  );
+}
+
 /** [UI-21] An action in words, as the view editor shows it. */
 export const ruleActionLabel = (a: DropAction) => ACTION_LABELS[a];
 

@@ -241,6 +241,33 @@ const RANGE_KEYS = ['nextDays', 'pastDays', 'nextHours', 'pastHours'];
 export const movesWithNow = (v: Value | undefined): boolean =>
   isRelValue(v) && (isRelNow(v.rel) || (isRelRange(v.rel) && isHourRange(v.rel)));
 
+/** ADR 250 decision 11: a relative value of a form this version reads, whole numbers where it counts. */
+const isKnownRel = (rel: unknown): boolean =>
+  isRelDate(rel) ||
+  isRelNow(rel) ||
+  (NAMED_REL_RANGES as readonly unknown[]).includes(rel) ||
+  (oneKey(rel, RANGE_KEYS) && Object.values(rel as Record<string, unknown>).every(Number.isInteger)) ||
+  isUnitRange(rel) ||
+  isDateRange(rel);
+const isKnownValue = (v: unknown): boolean =>
+  isLiteral(v) || (Array.isArray(v) && v.every(isLiteral)) || (keysAre(v, ['rel']) && isKnownRel(v.rel));
+const keysWithin = (v: object, keys: readonly string[]) => Object.keys(v).every((k) => keys.includes(k));
+
+/**
+ * ADR 250 decision 11: whether a stored filter is wholly of forms this version reads, strictly: `isFilter`'s form with no
+ * key, operator, relative date or unit beyond them at any node (`isFilter` lets a newer one through, and a rewrite of the
+ * filter would lose it). A field it names that is gone is a known form, read as "needs repair"; `validateFilter`'s question.
+ */
+export function isKnownFilter(v: unknown): boolean {
+  if (!isFilter(v)) return false;
+  if (isAll(v)) return v.all.every(isKnownFilter);
+  if (isAny(v)) return v.any.every(isKnownFilter);
+  if (isNot(v)) return isKnownFilter(v.not);
+  if (isSql(v)) return true;
+  if (isUnder(v)) return keysWithin(v, ['under', 'includeSelf']);
+  return keysWithin(v, ['field', 'op', 'value']) && (v.value === undefined || isKnownValue(v.value));
+}
+
 /** [FILT-19] The parameters a raw SQL fragment may use: the named relative dates, and `:now` ([FILT-22]). */
 export const SQL_PARAM_NAMES = [...NAMED_REL_DATES, 'now'] as const;
 

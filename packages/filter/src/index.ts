@@ -10,6 +10,7 @@ export {
   isAny,
   isCondition,
   isFilter,
+  isKnownFilter,
   isRelDate,
   isRelValue,
   isRecord,

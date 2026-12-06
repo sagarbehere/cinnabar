@@ -81,6 +81,21 @@ function groupOrderIn(stored: StoredGroupBy): GroupOrder {
   };
 }
 
+/**
+ * ADR 250 decision 11: whether a stored grouping is wholly of a form this version reads: none (JSON `null`, an ungrouped
+ * view), by top-level task, or by a field, with no key, order or place for empty groups beyond those. A field that names
+ * nothing now is a known form (`goneGroupingText`).
+ */
+export function knownGrouping(stored: StoredGroupBy): boolean {
+  if (stored === null || stored === undefined) return true;
+  if (!isRecord(stored) || !Object.keys(stored).every((k) => ['by', 'field', 'dir', 'empty'].includes(k))) return false;
+  const by = stored.by === 'root' || (stored.by === 'field' && typeof stored.field === 'string');
+  const { dir, empty } = stored;
+  return (
+    by && [undefined, 'asc', 'desc'].includes(dir as string) && [undefined, 'first', 'last'].includes(empty as string)
+  );
+}
+
 /** The field a stored grouping names, any text, whether or not a view may be grouped by it: what renaming a key and a view's fields read. */
 export function storedGroupField(stored: StoredGroupBy): string | undefined {
   return isRecord(stored) && stored.by === 'field' && typeof stored.field === 'string' ? stored.field : undefined;

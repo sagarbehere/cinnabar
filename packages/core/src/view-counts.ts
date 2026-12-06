@@ -42,6 +42,20 @@ export const countChoice = (layoutOpts: Readonly<Record<string, unknown>>, byDef
 export const storedCount = (choice: CountChoice): boolean | 'excluding' =>
   choice === 'off' ? false : choice === 'including' ? true : 'excluding';
 
+/**
+ * ADR 250 decision 11: the keys a view's `layout_opts` may hold: those this version reads (`count`) and those older
+ * versions wrote that nothing reads now (`completed_children`). Another is a newer version's.
+ */
+const LAYOUT_OPTS_KEYS = ['count', 'completed_children'] as const;
+
+/** ADR 250 decision 11: whether stored layout options are wholly of forms this version reads, `count` as `storedCount` writes it. */
+export const knownLayoutOpts = (stored: unknown): boolean =>
+  typeof stored === 'object' &&
+  stored !== null &&
+  !Array.isArray(stored) &&
+  Object.keys(stored).every((k) => (LAYOUT_OPTS_KEYS as readonly string[]).includes(k)) &&
+  [undefined, true, false, 'excluding'].includes((stored as { count?: unknown }).count as string);
+
 /** [UI-04] ADR 248: all a count's tasks, those in Someday and the rest. */
 export const countTotal = (c: ViewCount): number => c.rest + c.someday;
 

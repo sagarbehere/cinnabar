@@ -104,6 +104,15 @@ async function liveProperties(ctx: CoreContext): Promise<{ shown: PropertyDef[];
 const isOption = (o: unknown): o is SelectOptionDef =>
   isRecord(o) && typeof o.id === 'string' && typeof o.label === 'string';
 /**
+ * ADR 250 decision 11: whether a property's stored options are wholly of a form this version reads: none, or options
+ * `readOptions` takes with no key beyond `{id, label, color}` (changing a property rebuilds each option without any other).
+ */
+export const knownOptions = (stored: unknown): boolean => {
+  if (stored === null || stored === '') return true;
+  const read = typeof stored === 'string' ? readOptions(stored) : { problem: '' };
+  return 'value' in read && read.value.every((o) => Object.keys(o).every((k) => ['id', 'label', 'color'].includes(k)));
+};
+/**
  * [DATA-12] ADR 124 decision 7: a property's stored options as its readers can take them, or why not: text that
  * isn't JSON, or JSON that isn't a list of options. The property's reader and an import's check both ask it (B-04).
  */

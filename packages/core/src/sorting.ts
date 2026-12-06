@@ -49,6 +49,18 @@ function readSort(stored: StoredSort): ViewSort | null {
   };
 }
 
+/**
+ * ADR 250 decision 11: whether a stored sort is wholly of a form this version reads: `readSort`'s, with no key beyond
+ * its forms' at any level (a rewrite of the sort would lose one).
+ */
+export function knownSort(stored: StoredSort): boolean {
+  if (readSort(stored) === null) return false;
+  const s = stored as Record<string, unknown>;
+  const within = (o: object, keys: readonly string[]) => Object.keys(o).every((k) => keys.includes(k));
+  if (s.kind === 'manual') return within(s, ['kind', 'times']);
+  return within(s, ['kind', 'fields', 'subtasks']) && (s.fields as object[]).every((f) => within(f, ['field', 'dir']));
+}
+
 /** [VIEW-11] A view's sort; manual when this version can't read it (Q45). */
 export const sortingOf = (view: Sorted): ViewSort => readSort(view.sort) ?? MANUAL;
 
