@@ -15,7 +15,15 @@ import {
   type DateWord,
   type IsoDate,
 } from '@cinnabar/filter';
-import { formatInstantTime, instantMs, localIsoDate, minuteStart, zonedInstant, type TimeFormat } from './clock';
+import {
+  DAY_MS,
+  formatInstantTime,
+  instantMs,
+  localIsoDate,
+  minuteStart,
+  zonedInstant,
+  type TimeFormat,
+} from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { localValue } from './local-value';
@@ -115,7 +123,6 @@ export const notifySwitchOn = (on: boolean, permission: NotifyPermission | null)
 export const SCHEDULE_LEAD_MS = 5_000;
 /** [UI-108] How far ahead the planner looks, in days; a morning summary for each of them at most. */
 export const PLANNED_DAYS = 7;
-const DAY_MS = 86_400_000;
 /** [UI-105] How many tasks the morning summary names before "and N more". */
 const SUMMARY_NAMES = 3;
 

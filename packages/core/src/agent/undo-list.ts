@@ -76,32 +76,33 @@ const isRowChange = (v: unknown): v is RowChange =>
   typeof v.created === 'boolean' &&
   isRow(v.after) &&
   isRow(v.original);
+/** A forward write as `revert`'s outcome filters it (`only`, by table and id). */
+const isForward = (v: unknown): v is ChangeSet['forward'][number] =>
+  isRecord(v) && typeof v.table === 'string' && typeof v.id === 'string';
 const isCompletion = (v: unknown): v is Completion =>
   isRecord(v) && typeof v.id === 'string' && typeof v.outcome === 'string';
+
+/** A stored change set as read, `forward` none when absent (only an undo's outcome reads it); else null. */
+function readSet(v: unknown): ChangeSet | null {
+  if (!isRecord(v) || !Array.isArray(v.rows) || !Array.isArray(v.completions)) return null;
+  const forward = v.forward ?? [];
+  return v.rows.every(isRowChange) &&
+    v.completions.every(isCompletion) &&
+    Array.isArray(forward) &&
+    forward.every(isForward)
+    ? { forward, rows: v.rows, completions: v.completions }
+    : null;
+}
 
 /** A step's body as read: a step of a form this version knows, one of a newer form, or one it can't read (never a throw). */
 function readBody(stored: SqlValue): DistributiveOmit<StoredStep, 'id' | 'seq' | 'at'> {
   const body = typeof stored === 'string' ? parsedJson(stored)?.value : null;
   if (!isRecord(body) || !Number.isSafeInteger(body.form) || (body.form as number) < 1) return { kind: 'unreadable' };
   if ((body.form as number) > STEP_FORM) return { kind: 'newer' };
-  const set = body.set;
-  if (
-    typeof body.version !== 'string' ||
-    typeof body.label !== 'string' ||
-    !isRecord(set) ||
-    !Array.isArray(set.rows) ||
-    !set.rows.every(isRowChange) ||
-    !Array.isArray(set.completions) ||
-    !set.completions.every(isCompletion)
-  )
-    return { kind: 'unreadable' };
-  const forward = Array.isArray(set.forward) ? (set.forward as ChangeSet['forward']) : []; // kept, never read by revert
-  return {
-    kind: 'step',
-    version: body.version,
-    label: body.label,
-    set: { forward, rows: set.rows, completions: set.completions },
-  };
+  const set = readSet(body.set);
+  return set && typeof body.version === 'string' && typeof body.label === 'string'
+    ? { kind: 'step', version: body.version, label: body.label, set }
+    : { kind: 'unreadable' };
 }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;

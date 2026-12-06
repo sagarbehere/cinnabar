@@ -4,7 +4,7 @@
 // ask too.
 import { isRecord } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
-import { msBetween } from './clock';
+import { DAY_MS, msBetween } from './clock';
 import type { CoreContext } from './context';
 import { localValue, updateLocal } from './local-value';
 import type { EntryPlace } from './placement';
@@ -12,7 +12,6 @@ import { liveTaskOrNull } from './live-tasks';
 
 /** [UI-90] Kept text older than this is dropped, not restored. */
 export const KEPT_TYPING_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * What is kept: the window it was typed in (each window of the app keeps its own: ADR 167 shares LocalState between

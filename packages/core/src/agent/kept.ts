@@ -1,10 +1,7 @@
 // ADR 250 decisions 8, 9 and 10 (Amendment 2 point 1): how long, and how much, the agent keeps of its own local rows:
 // a step for its undo list, a step's count toward the ceiling, a write call's answer for its retry.
 import type { SqlValue } from '@cinnabar/storage/adapter';
-import { isInstant, msBetween } from '../clock';
-
-export const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
+import { DAY_MS, isInstant, msBetween } from '../clock';
 
 /** [AGENT-25] A token keeps up to this many steps, and as many answers ([AGENT-26]). */
 export const STEPS_KEPT = 2500;

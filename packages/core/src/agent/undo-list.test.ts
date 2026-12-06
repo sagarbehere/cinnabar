@@ -59,6 +59,11 @@ describe('[AGENT-25] a step kept and read back', () => {
       label: 'Completed “Water plants”',
     });
     expect(step!.kind === 'step' && step!.set).toEqual(JSON.parse(JSON.stringify(set)) as ChangeSet);
+    const shape = { set: Object.keys(set).sort(), row: Object.keys(set.rows[0]!).sort() };
+    expect(shape, 'the stored set’s shape changed: raise STEP_FORM in undo-list.ts and read the old form too').toEqual({
+      set: ['completions', 'forward', 'rows'],
+      row: ['after', 'created', 'id', 'original', 'table'],
+    });
   });
 
   it('[AGENT-25] newest first by place, never by id or time; the next step goes above the highest; tokens apart', async () => {
@@ -122,7 +127,9 @@ describe('[AGENT-25] a step kept and read back', () => {
     const row = { table: 'task', id: 't', created: false, after: { title: 'A' }, original: { title: 'B' } };
     const cases: [string, SqlValue, string][] = [
       ['newer', body({ form: STEP_FORM + 1, set: 'a shape this version can’t know' }), 'newer'],
-      ['ok', body({ set: { forward: 'odd', rows: [row], completions: [{ id: 't', outcome: 'done' }] } }), 'step'],
+      ['ok', body({ set: { rows: [row], completions: [{ id: 't', outcome: 'done' }] } }), 'step'],
+      ['forward', body({ set: { forward: 'odd', rows: [], completions: [] } }), 'unreadable'],
+      ['write', body({ set: { forward: [null], rows: [], completions: [] } }), 'unreadable'],
       ['json', '{not json', 'unreadable'],
       ['null', null, 'unreadable'],
       ['form', body({ form: 0 }), 'unreadable'],
@@ -138,7 +145,7 @@ describe('[AGENT-25] a step kept and read back', () => {
       await committedLocally(t, stepAs(id, { body: b, seq: cases.findIndex((c) => c[0] === id) + 1 }));
     const read = await listSteps(t.ctx, 'tok');
     expect(read.map((s) => [s.id, s.kind])).toEqual(cases.map(([id, , kind]) => [id, kind]).reverse());
-    expect(read.find((s) => s.id === 'ok')).toMatchObject({ set: { forward: [], rows: [row] } }); // forward kept only as an array
+    expect(read.find((s) => s.id === 'ok')).toMatchObject({ set: { forward: [], rows: [row] } }); // no forward: none
   });
 
   it('[AGENT-25] the synced schema has the step form it was recorded with: a schema change raises STEP_FORM', () => {

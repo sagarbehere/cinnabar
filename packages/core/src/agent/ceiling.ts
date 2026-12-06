@@ -7,7 +7,8 @@ import { findProperty, readOptions, type Schema } from '../query';
 import { storedValues } from '../stored-values';
 import type { RowChange } from '../tx';
 import { taskOf } from '../undo-rows';
-import { HOUR_MS, keptAge } from './kept';
+import { HOUR_MS } from '../clock';
+import { keptAge } from './kept';
 
 /** [AGENT-30] A token's ceiling unless the person sets another: tasks changed in a rolling hour. */
 export const DEFAULT_CEILING = 100;
@@ -80,7 +81,8 @@ export async function ceilingUsed(ctx: CoreContext, token: string): Promise<numb
 /**
  * [AGENT-30] [AGENT-26] A committed write call's row: the tasks it counted toward `token`'s ceiling, now, and, when the
  * call gave a `request_id`, its answer for a retry (`answerText`, `retry.ts`). `token` is the token's random id, never its
- * name. The id is random: Evolu's ids are of its own form, and a token's day is a few thousand rows to scan by request.
+ * name. The id is random: a lookup by request scans a token's day of rows (a few thousand), so an id derived from the request
+ * would buy nothing, and would have to step around its own stale row, deleted in the commit that writes it again.
  */
 export const doneRow = (
   ctx: CoreContext,

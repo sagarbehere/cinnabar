@@ -104,8 +104,9 @@ export const formatInstantTime = (instant: string, timeZone: string, format: Tim
  */
 export const dayStartIn = (date: IsoDate, timeZone: string): string => zonedInstant(date, '00:00', timeZone);
 
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
+/** An hour and a day of instants, in milliseconds (a calendar day may be longer or shorter: `dayStartIn`). */
+export const HOUR_MS = 3_600_000;
+export const DAY_MS = 86_400_000;
 
 /**
  * [DATA-49] The instant a date and time of day (`HH:MM`) name in a zone (ADR 200 decision 5). A time in a spring-forward
