@@ -2,14 +2,14 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-05, the hundred-and-thirty-fifth session (later)._
+_Last updated: 2026-12-06, the hundred-and-thirty-fifth session's end._
 
 ## Where we are
 
 | Phase (ADR 136) | State |
 |---|---|
 | 0–7 | Done; Phase 7's exit recorded 2026-12-04 by the owner (ADR 207's *As built*). |
-| 8 — the agent | Decided, not started (ADR 196): the owner discusses whether and what first; `docs/status.json` stays `{"phase": 7}` until he starts it. |
+| 8 — the agent | **Started by the owner 2026-12-06** ("no reason to hold off"), to ADR 250's build order; the first session bumps `docs/status.json` to `{"phase": 8}`. |
 
 **Working under the owner's delegation** (2026-10-20): choices not settled by `docs/reviews/2026-10-20-decisions.md` go in `docs/reviews/2026-10-20-delegated-decisions.md`; an ADR under it says "accepted (by owner's delegation, 2026-10-20)". Stop for anything destructive or outward-facing, and for the owner's checks.
 
@@ -27,6 +27,8 @@ _Last updated: 2026-12-05, the hundred-and-thirty-fifth session (later)._
 7. **On the iPhone:** ADR 243's lines (the account line's storage estimate waits for a check on the iPhone and the Mac, decision 13); a tap not swallowed.
 
 **Due, held by the owner's rule** (scoped reviews wait for findings and week-of-use items): a scoped review and `perf:sweep` (6 product commits since a08d227).
+
+**Phase 8 now (ADR 250's build order):** unit 1, the documents and the `agent:` label caught up, with its sweep; unit 2, the home time zone, timed to ship with 0.10.2 (a new synced setting needs a native release); then the spike (decision 26) before any core work. Each unit's plan reviewed by a fresh reviewer before code (the owner's rule).
 
 **Then:** Phase 8, designed and accepted as ADR 250 (2026-12-05: the agent a device with guard rails; 24 tools; build order: spec catch-up, home time zone, spike, core, `apps/agent`, writes, installs, rollout); built when the owner starts it. It ships as per-system downloads, macOS and Linux, Windows through WSL (amended 2026-12-06; the spike tries a `node:sqlite` driver for a native Windows agent); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
