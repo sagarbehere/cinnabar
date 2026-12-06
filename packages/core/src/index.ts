@@ -1,7 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-/* eslint max-lines: ["error", { "max": 446, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (446: ADR 243's line-makers and repeat rule; a leaving task's kept place, `KeptPlace` and `keptPlaces`, its export now written a name a line; ADR 250 decision 16's queue and change tracker; decision 12's view list), not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 439, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (439: ADR 243's line-makers and repeat rule; a leaving task's kept place, `KeptPlace` and `keptPlaces`, its export now written a name a line; ADR 250 decision 16's queue and change tracker; decision 12's view list; decision 13's flags as read, `inheritedFrom` leaving as nothing outside core reads it), not a disable, so a line more fails and is judged again */
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
@@ -266,15 +266,7 @@ export {
 } from './quick-entry';
 export { type CompletionItem, completionItems, type ValueBox, valueBoxCompletion } from './completion';
 export { previewRowEdit, type RowEdit } from './row-edit';
-export {
-  followParentText,
-  holdsOwn,
-  inheritedFrom,
-  inheritedLists,
-  ownValues,
-  parentFlags,
-  type OwnValues,
-} from './own-values';
+export { followParentText, holdsOwn, inheritedLists, ownValues, parentFlags, type OwnValues } from './own-values';
 export { rowEditTakesRepeat } from './recurrence';
 export { selectionSummary, type SelectionSummary } from './selection-summary';
 export { dueState, isOverdue } from './overdue';
@@ -337,6 +329,7 @@ export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { createSerialQueue, oneWaiting, type JobName, type SerialQueue } from './serial-queue'; // ADR 250 decision 16
 export { trackChanges, type ChangeTracker } from './change-tracker';
 export { groupingGoneNotice, readViewList } from './view-list'; // ADR 250 decision 12
+export { dateSources, flagsAsRead } from './task-as-read'; // ADR 250 decision 13: the pane's reading; the agent's reads join with unit 5
 export { groupBy } from './group-by';
 export { optionInUseText, previewTypeChange, propertyUsage, type CodeSentence } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';

@@ -59,7 +59,8 @@ export const storedPropValue = (propertyId: PropId, a: string) =>
  */
 const isStoredDateSql = (v: string) =>
   `${v} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND ${v} >= '0100' AND date(${v}) = ${v}`;
-const storedDate = (column: string, a: string) =>
+/** [DATA-45] A stored date column of row `a` as every reader reads it: the date, or NULL when it isn't one. */
+export const storedDateSql = (column: string, a: string) =>
   `(CASE WHEN ${isStoredDateSql(`${a}.${column}`)} THEN ${a}.${column} END)`;
 const isTimeSql = (v: string) => `${v} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${v} < '24'`;
 
@@ -105,12 +106,12 @@ function propertyGroupSql(v: string): { time: string; zone: string; at: string }
 /** [DATA-45] A date's follower on row `a`, read only with its date: the do time, or a fixed time's instant. */
 function storedFollower(f: DateField, a: string): string {
   const g: DateGroupColumns = DATE_GROUPS[f];
-  const date = storedDate(f, a);
+  const date = storedDateSql(f, a);
   if (!('at' in g)) return `(CASE WHEN ${date} IS NOT NULL AND ${isTimeSql(`${a}.${g.time}`)} THEN ${a}.${g.time} END)`;
   return `(CASE WHEN ${date} IS NOT NULL THEN ${storedInstantSql({ date: `${a}.${f}`, time: `${a}.${g.time}`, zone: `${a}.${g.zone}`, at: `${a}.${g.at}` })} END)`;
 }
 /** An inheritable built-in's own stored value on row `a`, as read ([DATA-43]). */
-const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDate(f, a) : `${a}.${f}`);
+const ownBuiltin = (f: string, a: string) => (isDateField(f) ? storedDateSql(f, a) : `${a}.${f}`);
 
 /** A `task_prop` value of `p` on row `a`. */
 const propValue = (p: PropertyColumn, a: string) => storedPropValue(p.id, a);
@@ -305,7 +306,7 @@ function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
 const repeatViewColumns = (): string[] => [
   `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN t.repeat_done ELSE 0 END AS repeat_done`,
   `CASE WHEN typeof(t.repeat_of) = 'text' THEN t.repeat_of END AS repeat_of`,
-  `${storedDate('repeat_date', 't')} AS repeat_date`,
+  `${storedDateSql('repeat_date', 't')} AS repeat_date`,
   `CASE WHEN typeof(t.copy_of) = 'text' THEN t.copy_of END AS copy_of`,
 ];
 

@@ -2,9 +2,9 @@
 // can't be read) and on a done occurrence, with the words its tooltip and a screen reader say; and the detail pane's Repeat
 // row. Read from the row, not the `repeats` field: a done occurrence keeps no repeat ([DATA-57]), so its `repeats` is no
 // while it still shows ↻.
-import { builtinName, formatDayDate } from '@cinnabar/filter';
+import { builtinName, formatDayDate, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
-import { ANCHOR_FIELD, hasRepeat, readRecurrence } from './recurrence';
+import { ANCHOR_FIELD, hasRepeat, readRecurrence, type StoredRepeat } from './recurrence';
 import { repeatLabel } from './repeat-choices';
 import { formatRepeat, repeatsText } from './repeat-phrase';
 import type { Weekdays } from './repeat-rule';
@@ -80,6 +80,37 @@ export function repeatText(task: ViewRow, workdays: Weekdays): string | null {
 const UNREADABLE = 'This repeat can’t be read';
 
 /**
+ * [UI-103] [AGENT-22] What a task's repeat is, as the pane and the agent read it: a done occurrence of a series (`series`,
+ * its id), none, one that can't be read, or `seriesState`'s inert, last or moving one (`next`: the date completing it
+ * would move to, only while the task is open: a done task says only what reopening it would bring back).
+ */
+export type RepeatAsRead =
+  | { kind: 'occurrence'; series: string }
+  | { kind: 'none'; done: boolean }
+  | { kind: 'unreadable'; done: boolean }
+  | { kind: 'inert'; repeat: StoredRepeat; done: boolean }
+  | { kind: 'last'; repeat: StoredRepeat; done: boolean }
+  | { kind: 'moves'; repeat: StoredRepeat; done: false; next: IsoDate }
+  | { kind: 'moves'; repeat: StoredRepeat; done: true };
+
+/** [UI-103] [AGENT-22] A task's repeat as read, from its `tasks_v` row, its dates as of the clock's today. */
+export function repeatAsRead(task: ViewRow, clock: Pick<Clock, 'now' | 'today'>): RepeatAsRead {
+  const series = occurrenceSeries(task);
+  if (series !== undefined) return { kind: 'occurrence', series };
+  const done = statusOf(task.status) === 'done';
+  const state = seriesState(subjectOfView(task), clock);
+  if (state.kind === 'none') return { kind: 'none', done };
+  if (state.kind === 'unreadable') return { kind: 'unreadable', done };
+  if (state.kind === 'moves')
+    return done
+      ? { kind: 'moves', repeat: state.repeat, done }
+      : { kind: 'moves', repeat: state.repeat, done, next: state.next };
+  return state.kind === 'last'
+    ? { kind: 'last', repeat: state.repeat, done }
+    : { kind: 'inert', repeat: state.repeat, done };
+}
+
+/**
  * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`
  * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
  */
@@ -92,26 +123,24 @@ export function repeatRow(
     workdays: Weekdays;
   },
 ): RepeatRow {
-  const done = statusOf(task.status) === 'done';
-  const series = occurrenceSeries(task);
-  if (series !== undefined) {
-    const title = o.seriesTitle(series);
+  const read = repeatAsRead(task, o.clock);
+  const { picks } = o;
+  if (read.kind === 'occurrence') {
+    const title = o.seriesTitle(read.series);
     return row(
       title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`,
-      { picks: false, series: title === undefined ? null : series },
+      { picks: false, series: title === undefined ? null : read.series },
     );
   }
-  const state = seriesState(subjectOfView(task), o.clock);
-  const { picks } = o;
-  if (state.kind === 'none') return row(done ? 'None' : 'Add repeat', { empty: true, picks });
-  if (state.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks });
-  const text = repeatLabel(formatRepeat(state.repeat, o.workdays));
-  if (done) return row(text, { picks, note: state.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
-  if (state.kind === 'last') return row(text, { note: 'This is the last one', picks });
-  if (state.kind === 'inert')
+  if (read.kind === 'none') return row(read.done ? 'None' : 'Add repeat', { empty: true, picks });
+  if (read.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks });
+  const text = repeatLabel(formatRepeat(read.repeat, o.workdays));
+  if (read.done) return row(text, { picks, note: read.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
+  if (read.kind === 'last') return row(text, { note: 'This is the last one', picks });
+  if (read.kind === 'inert')
     return row(text, {
-      note: `Set a ${builtinName(ANCHOR_FIELD[state.repeat.anchor]).toLowerCase()} of its own to repeat`,
+      note: `Set a ${builtinName(ANCHOR_FIELD[read.repeat.anchor]).toLowerCase()} of its own to repeat`,
       picks,
     });
-  return row(text, { note: `Next after this: ${formatDayDate(state.next, o.clock.today())}`, picks });
+  return row(text, { note: `Next after this: ${formatDayDate(read.next, o.clock.today())}`, picks });
 }

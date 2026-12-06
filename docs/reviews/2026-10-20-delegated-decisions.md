@@ -1292,3 +1292,11 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Options:** a native list of about 420 zones in Settings beside the palette's picker (two lists, the native one matching only first letters); Settings opening the palette's picker; the zones named as the platform names them, or by a table of current names.
 - **Picked:** one picker for both, as *Change theme…*'s: Settings shows the zone ("Not set" while none is) and the command's button; the picker lists this device's zone first, marked "(this device)", then the current one if the platform's list lacks it, then the platform's zones, the current one ticked, typed text narrowing it. Names as the platform gives them, underscores as spaces. The note under the row: "The zone an AI agent uses for “today”; each device keeps its own." A device whose reported zone the setting refuses starts the account unset, with a warning in the log.
 - **Why:** one list to search by typing, on the keyboard and the phone alike; the platform's names need no list kept by hand (Chromium's old names: B-246).
+
+## D195 — what `get_task` lists beside the task (2026-12-06; [AGENT-22], ADR 250 decision 13)
+
+- **Question:** decision 13 and [AGENT-03]'s table name "its open subtasks" and "its recent done copies" without saying how many or how deep, nor what a task not live answers.
+- **Options:** every open task below it, or its open children with their counts; a number of occurrences or a time window; properties without a value listed or left out; an error or an answer for a task not live.
+- **Picked:** its open children, each with how many are open below it (the agent reads further with `get_task`); the last 10 done occurrences; only properties it has a value for (a yes/no's no is none, as its chip); a task in the Trash or gone answers which.
+- **Why:** the list's shape (a task and its open count, [UI-10]), small answers the model can act on, and the chip's rule for what has a value, so the agent and the list agree.
+

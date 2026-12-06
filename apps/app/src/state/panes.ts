@@ -2,14 +2,13 @@
 // shows anything ([CMD-50]), opening and closing it, and Filter syntax in its place ([UI-60]).
 import {
   bulkRepeatRow,
+  dateSources,
+  flagsAsRead,
   followParentText,
-  inheritedFrom,
   isLiveTask,
   repeatRow,
   localIsoDate,
   namesUnknownOption,
-  ownValues,
-  parentFlags,
   propertyForP,
   shownDate,
   taskFooterText,
@@ -106,29 +105,20 @@ function bulkPane(d: PaneDeps) {
   });
 }
 
-/** [UI-44] Where a task's inherited dates and flags come from, and each flag's own setting. */
+/** [UI-44] Where a task's inherited dates and flags come from, and each flag's own setting: core's reading, titled. */
 function inheritance(t: DecodedTask, s: Schema) {
-  const own = ownValues(t, s);
-  const { fields: sources } = inheritedFrom(t, s);
-  const parents = parentFlags(t);
-  const sourceTitle = (f: DateField | FlagField) => {
-    const from = sources[f];
-    return from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
-  };
+  const titleOf = (from: string | undefined) => from && (s.filter.tasks?.titleOf(from) ?? 'a parent task');
+  const sources = dateSources(t, s);
+  const flags = flagsAsRead(t, s);
   return {
     // [UI-44] where inherited values come from
-    inherited: Object.fromEntries(
-      DATE_FIELDS.flatMap((f) => {
-        const from = sourceTitle(f);
-        return from ? [[f, from]] : [];
-      }),
-    ),
+    inherited: Object.fromEntries(DATE_FIELDS.flatMap((f) => (sources[f] ? [[f, titleOf(sources[f])]] : []))),
     // [UI-44] ADR 151: `follow` names what following the parent gives, also while the task holds its own value.
     flags: Object.fromEntries(
-      FLAG_FIELDS.map((f) => [
-        f,
-        { own: own[f] ?? null, effective: t[f] === true, from: sourceTitle(f), follow: followParentText(parents[f]) },
-      ]),
+      FLAG_FIELDS.map((f) => {
+        const { own, value, from, parent } = flags[f];
+        return [f, { own, effective: value, from: titleOf(from), follow: followParentText(parent) }];
+      }),
     ) as Record<FlagField, { own: boolean | null; effective: boolean; from?: string; follow: string }>,
   };
 }
