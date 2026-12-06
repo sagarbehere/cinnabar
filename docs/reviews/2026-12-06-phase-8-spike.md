@@ -1,0 +1,51 @@
+# Phase 8's spike (ADR 250 decision 26 and its amendment), 2026-12-06
+
+Run on the owner's Mac (macOS, Apple Silicon, Node 24.21.0) and the VPS (Ubuntu 24.04, x86-64, Node 24.21.0), in throwaway folders outside the repository, before any of Phase 8's core work. Nothing here touched an account, the relay or the tunnel. What still needs the owner is listed at the end.
+
+## 1. A native Windows agent: an Evolu driver over `node:sqlite`
+
+**The question** (the amendment): Evolu's Node driver, `@evolu/nodejs`, ships its own SQLite addon for macOS and Linux only. Could a driver over Node's built-in `node:sqlite`, which runs on Windows, replace it there?
+
+**What the addon holds** (read from Evolu's own source, `packages/sqlite-core`, MIT): unmodified SQLite; an encryption codec, which the agent doesn't need (its database is plain, as the relay's is: [SYNC-13]); XChaCha20-Poly1305 for sync messages, which `@evolu/common` already has in JavaScript; and **five SQL functions sync can't work without**, `evolu_skiplist_insert`, `_size`, `_fingerprints`, `_lower_bound`, `_timestamp_at` (810 lines of C), over the `evolu_timestamp` table. They replaced recursive SQL Evolu ran before; their format is fully specified in `evolu_skiplist.h`, and Evolu keeps a recorded fixture of what they must leave and answer (`test/skiplist-fixture.json`). Its README says: "Nothing has run on Windows yet."
+
+**What was tried:**
+- `node:sqlite` in Node 24.21 loads with no experimental warning, bundles SQLite 3.53.4, and has what a driver needs: custom functions, `serialize` (Evolu's export), `loadExtension`.
+- A custom function can run statements, writes included, on its own connection inside the caller's transaction, as Evolu's C functions do. Checked on both machines.
+- **The five functions written in JavaScript from the header's description alone** (simply: each insert recomputes the owner's nodes, so it is slow by design), replayed against Evolu's fixture: 219 inserts across 4 owners. **Every stored row (192, each node's fingerprint, count and level) and every answer (sizes, each timestamp by index, lower bounds, fingerprint ranges) matches, byte for byte, on the Mac and the VPS.** The format is reproducible outside Evolu's C.
+
+**Answer: yes, a `node:sqlite` driver could give a native Windows agent.** What it would take:
+1. The five functions ported efficiently (walking levels as the C does; the spike's version rewrites every node on each insert), tested against Evolu's fixture.
+2. The driver: Evolu's `NativeSqlite` contract over `node:sqlite` (open a file, one connection per file, prepare and run, rows, export, delete the files, random bytes, XChaCha20-Poly1305 from `@evolu/common`).
+3. A run on Windows itself: a GitHub Windows runner (ADR 246 removed the workflows, so a manual one would need the owner's yes) or the owner's Windows machine.
+
+About 2–3 units. **The risks:** a second implementation of Evolu's sync storage to keep in step: Evolu promises a published function never changes meaning (a change gets a new name), so a new Evolu could fail loudly with "no such function" until ported, never silently differ; the fixture test would run on every Evolu upgrade. And JavaScript functions on a large account's first sync, to measure at 10,000 tasks before shipping.
+
+**The cheaper path first:** ask Evolu whether Windows builds of `@evolu/nodejs` are planned (an issue on their repository; outward-facing, the owner's call). If they are, the agent needs no driver of its own.
+
+**Recommendation:** keep the amendment's order: macOS and Linux, Windows through WSL. Ask Evolu about Windows builds now. Propose the `node:sqlite` driver as a unit after the rollout only if Windows users without WSL matter by then, or Evolu says no.
+
+## 2. The service: the MCP SDK's version 2, tokens, Host and Origin (decisions 1, 6, 21)
+
+A spike server on `@modelcontextprotocol/server` 2.4.0 (the SDK's v2, the 2026-07-28 revision), plain `node:http` on 127.0.0.1, one server object per request (`createMcpHandler`), each token's own tool list:
+- **Both revisions served:** a 2026-07-28 client (pinned) and a 2025-11-25 one (the client SDK's default) list tools and call them.
+- **A token sees only its preset's tools:** a Look token lists `get_context` alone, and its call to `create_task` is refused ("not found"); a Capture token sees both. The token's name reaches the handler (`agent:<name>`).
+- **Refusals:** no token or an unknown one, 401; a `Host` that isn't localhost or listed, 421; an `Origin` that isn't listed, 403; a listed public host with a token not marked remote, 403.
+- Same results on the Mac and the VPS.
+
+## 3. Evolu's local table in the same commit as a synced change (decision 15)
+
+Read in Evolu 8.27's source: mutations made in one tick are batched (`createMicrotaskBatch`) and applied in one SQLite transaction (`handleMutation`), local-only tables (names starting with `_`) among them. Core's adapter issues a step's writes in one tick (`mutate`), so the undo list's row can join the step's commit. Unit 4 holds it with a test (a write failed partway leaves both or neither).
+
+## 4. The clients (decisions 8, 21, 22), from their documentation
+
+- **Claude Code:** takes the service over HTTP with a fixed header, the token read at connect time by `headersHelper` (a command printing the headers; run on each connection) or `${VAR}` in `.mcp.json` (decision 22 holds). It supports elicitation, form and URL, on 2026-07-28 connections and on servers in the person's own configuration (v2.1.287 and later), so the ceiling's question (decision 8) works there.
+- **The Claude desktop app:** its configuration file takes stdio commands only, as documented; its connectors are reached from Anthropic's cloud, so a localhost URL can't be one. **So decision 22's stdio bridge is needed** (or a desktop extension, `.mcpb`): a small bridge shipped with the agent, its token in the Keychain.
+- **claude.ai's custom connectors:** a fixed credential is supported as a request header ("Claude sends the value exactly as you enter it"; header names from an approved list, `authorization` among them), on a public URL, port 443 only: decision 21's tunnel shape works. **Not stated:** whether a connector added on claude.ai works in the iPhone app, and whether claude.ai answers elicitation. Until it does, the ceiling refuses there, as decision 8 says.
+- **What `Host` and `Origin` the connectors send:** not documented; seen only by a real connector through the tunnel (below).
+
+## 5. Still to do, with the owner
+
+1. **The connector through the tunnel:** a public name on the tunnel to a spike server on the VPS, a claude.ai custom connector with a fixed `Authorization` header, then: which `Host` and `Origin` arrive, whether the iPhone app uses it, whether claude.ai asks elicitation. Needs the owner's tunnel route and claude.ai account (outward-facing).
+2. **Elicitation with Claude Code and Hermes** on a real call: adding the spike server to Claude Code's and Hermes's configuration (the owner's configuration).
+3. **The Mac's launchd agent:** installing a throwaway `~/Library/LaunchAgents` service and removing it (a change to the owner's Mac).
+4. **Evolu about Windows builds** (section 1): whether to ask.
