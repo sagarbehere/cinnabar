@@ -2,7 +2,15 @@
 import { isSigned, OTHER_DEVICE, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import type { LocalState, LocalTableName, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
+import type {
+  LocalMutation,
+  LocalState,
+  LocalTableName,
+  Row,
+  SqlValue,
+  StorageAdapter,
+  TableName,
+} from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
@@ -52,6 +60,12 @@ export const fixedClock = (today: string = FIXTURE_TODAY, timeZone = 'UTC'): Clo
   timeZone,
   dayStart: (d) => dayStartIn(d, timeZone),
 });
+
+/** A clock on `FIXTURE_TODAY` whose instant stays at `at` until `set` moves it: ages of stored rows, by the clock. */
+export function movableClock(at: string): Clock & { set: (iso: string) => void } {
+  let now = at;
+  return { ...fixedClock(), now: () => now, set: (iso) => void (now = iso) };
+}
 
 /** `fixedClock()`'s day and instant (`FIXTURE_TODAY`, 9:00 UTC) to start with; each `now()` call advances one second. */
 export function testClock(start = Date.parse(fixedClock().now())): Clock {
@@ -477,6 +491,11 @@ export async function storedLocally(
   values: Row,
 ): Promise<void> {
   await t.storage.mutate([{ type: 'upsert', table, id, values }]);
+}
+
+/** The agent's local rows committed as its runner commits them (an upsert or a delete), in one commit. */
+export async function committedLocally(t: Pick<TestCore, 'storage'>, ...ops: LocalMutation[]): Promise<void> {
+  await t.storage.mutate(ops);
 }
 
 /**

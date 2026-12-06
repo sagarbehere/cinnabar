@@ -35,7 +35,7 @@ Sync uses Evolu (ADR 004). All Phase 0 spike gates passed (ADR 014), so the fall
 Encryption, key derivation and the mnemonic are Evolu's.
 
 - **[SYNC-08]** The relay only ever receives ciphertext. (manual: inspect relay storage and traffic for plaintext task data)
-- **[SYNC-09]** The agent never logs decrypted task data: its audit log ([AGENT-07]) and its own diagnostic lines (version, sync, repairs, the version gate) hold no task text. Its undo list does, in change sets, inside the replica's own database, for 24 hours (ADR 250 decisions 9, 15 and 24). (manual: review agent log output after an end-to-end run) (phase 8)
+- **[SYNC-09]** The agent never logs decrypted task data: its audit log ([AGENT-07]) and its own diagnostic lines (version, sync, repairs, the version gate) hold no task text. Its undo list and its retry answers do, in change sets and answers, inside the replica's own database, for 24 hours (ADR 250 decisions 9, 10, 15 and 24; [AGENT-25], [AGENT-26]). (manual: review agent log output after an end-to-end run) (phase 8)
 
 ## Relay
 

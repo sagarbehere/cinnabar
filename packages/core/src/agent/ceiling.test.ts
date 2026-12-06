@@ -1,7 +1,6 @@
 // [AGENT-30] A token's task ceiling per rolling hour (ADR 250 decision 8, Amendment 2 point 3).
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import type { Clock } from '../clock';
 import { completeTasks, deleteTasks, updateTasks } from '../operations/tasks';
 import { renameTag } from '../operations/tags';
 import { updateProperty } from '../operations/properties';
@@ -12,7 +11,7 @@ import {
   coreOn,
   storedLocally,
   createTestCore,
-  fixedClock,
+  movableClock,
   optionId,
   repeatStored,
   runOp,
@@ -24,12 +23,6 @@ import { ceilingRefusal, ceilingUsed, DEFAULT_CEILING, doneRow, staleDoneRows, s
 /** `_agent_done` rows stored as the runner commits them, or as another version or damage left them. */
 async function done(t: TestCore, ...rows: LocalMutation[]): Promise<void> {
   for (const r of rows) if (r.type === 'upsert') await storedLocally(t, '_agent_done', r.id, r.values);
-}
-
-/** A clock at `at`, moved by `set`. */
-function movableClock(at: string): Clock & { set: (iso: string) => void } {
-  let now = at;
-  return { ...fixedClock(FIXTURE_TODAY), now: () => now, set: (iso) => void (now = iso) };
 }
 
 /** The tasks a step changed, counted as the runner counts them, before its rows are written. */

@@ -2,18 +2,15 @@
 // tasks it changed; the count is kept in `_agent_done`, apart from the step itself, so taking a step back (which removes
 // it from the undo list) gives no count back, and a restart keeps it. The runner (4i) checks it before the step commits.
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
-import { isInstant, msBetween } from '../clock';
 import type { CoreContext } from '../context';
 import { findProperty, readOptions, type Schema } from '../query';
 import { storedValues } from '../stored-values';
 import type { RowChange } from '../tx';
 import { taskOf } from '../undo-rows';
+import { HOUR_MS, keptAge } from './kept';
 
 /** [AGENT-30] A token's ceiling unless the person sets another: tasks changed in a rolling hour. */
 export const DEFAULT_CEILING = 100;
-
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
 
 /** The option ids of a stored `options` column whose label or place differ between two of its forms (a relabel or a reorder). */
 function movedOptions(was: unknown, now: unknown): string[] {
@@ -64,17 +61,6 @@ export async function stepTaskCount(
 const tasksOf = (v: SqlValue): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
 
 /**
- * [AGENT-30] A `_agent_done` row's age at `now` (negative ahead of the clock), or null when it is past keeping: its time
- * can't be read, it is older than a day, or it is more than a day ahead of the clock (written while the clock was far
- * ahead, then set right: kept, it would hold the ceiling for as long as the clock had been wrong).
- */
-function keptAge(at: SqlValue, now: string): number | null {
-  if (!isInstant(at)) return null;
-  const age = msBetween(at, now);
-  return Math.abs(age) > DAY_MS ? null : age;
-}
-
-/**
  * [AGENT-30] The tasks a token's steps changed in the rolling hour before `ctx.clock.now()`: its `_agent_done` rows dated
  * after then, a row dated ahead of the clock too, up to a day (a clock set back doesn't free the ceiling). A stale row
  * (`keptAge`) counts for nothing and is pruned (`staleDoneRows`).
@@ -91,12 +77,21 @@ export async function ceilingUsed(ctx: CoreContext, token: string): Promise<numb
   }, 0);
 }
 
-/** [AGENT-30] A committed step's row: the tasks it counted toward `token`'s ceiling, now (its answer joins it in 4h-2). */
-export const doneRow = (ctx: CoreContext, token: string, tasks: number): LocalMutation => ({
+/**
+ * [AGENT-30] [AGENT-26] A committed write call's row: the tasks it counted toward `token`'s ceiling, now, and, when the
+ * call gave a `request_id`, its answer for a retry (`answerText`, `retry.ts`). `token` is the token's random id, never its
+ * name. The id is random: Evolu's ids are of its own form, and a token's day is a few thousand rows to scan by request.
+ */
+export const doneRow = (
+  ctx: CoreContext,
+  token: string,
+  tasks: number,
+  answer?: { requestId: string; text: string },
+): Extract<LocalMutation, { type: 'upsert' }> => ({
   type: 'upsert',
   table: '_agent_done',
   id: ctx.ids(),
-  values: { token, at: ctx.clock.now(), tasks },
+  values: { token, at: ctx.clock.now(), tasks, request_id: answer?.requestId ?? null, answer: answer?.text ?? null },
 });
 
 /** [AGENT-30] Every token's `_agent_done` rows past keeping (`keptAge`): deleted with the next step. */

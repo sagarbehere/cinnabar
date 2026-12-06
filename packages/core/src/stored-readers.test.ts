@@ -19,7 +19,18 @@ import { LOCAL_STATE } from './local-state';
 import { readLocal, writeLocal } from './local-value';
 import { readRecurrence, recurrenceText, repeatDoneOf } from './recurrence';
 import { inTx } from './tx';
-import { addMockProperties, createTestCore, runOp, storedAs, writtenElsewhere, type TestCore } from './testing';
+import {
+  addMockProperties,
+  createTestCore,
+  runOp,
+  storedAs,
+  storedLocally,
+  writtenElsewhere,
+  type TestCore,
+} from './testing';
+import { ceilingUsed } from './agent/ceiling';
+import { storedAnswer } from './agent/retry';
+import { listSteps, pruneSteps } from './agent/undo-list';
 import { loadSidebarGroups, loadViews, seedNewAccount, viewNeedsRepair } from './views';
 import { readViewJson, type ViewJsonColumn } from './view-json';
 import { isTestCode } from '../../../scripts/lib/paths'; // D11: the path classes' one owner
@@ -537,5 +548,43 @@ describe("a task's stored title, one reading (R-219, lesson 6)", () => {
     const repaired = await maintenance(t.ctx);
     expect(repaired.cycles.map((r) => r.title)).toEqual(['']);
     expect(repaired.orphans.map((r) => [r.title, r.parentTitle])).toEqual([['', '']]);
+  });
+});
+
+describe('the agent’s rows kept on its device (ADR 250 decisions 8–10, lesson 6)', () => {
+  // Another version, damage or a hand edit may leave anything a column can hold; every reader takes it without throwing.
+  const stored = fc.oneof(
+    fc.constant(null),
+    fc.string(),
+    fc.double({ noNaN: true, noDefaultInfinity: true }),
+    fc.integer(),
+    fc.json(),
+    fc.constant('2026-09-27T12:00:00.000Z'),
+  );
+  it('[AGENT-25] [AGENT-26] [AGENT-30] any stored step, count or answer reads as a step, newer, unreadable or none, never a throw', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        stored,
+        stored,
+        stored,
+        stored,
+        stored,
+        stored,
+        async (body, seq, at, tasks, request, answer) => {
+          const t = createTestCore();
+          await storedLocally(t, '_agent_step', 's', { token: 'tok', body, seq, at });
+          await storedLocally(t, '_agent_done', 'd', { token: 'tok', at, tasks, request_id: request, answer });
+          for (const step of await listSteps(t.ctx, 'tok'))
+            expect(['step', 'newer', 'unreadable']).toContain(step.kind);
+          await pruneSteps(t.ctx, 'tok', 'x');
+          expect(await ceilingUsed(t.ctx, 'tok')).toBeGreaterThanOrEqual(0);
+          if (typeof request === 'string') {
+            const found = await storedAnswer(t.ctx, 'tok', request);
+            expect(found === null || ['answer', 'unreadable'].includes(found.kind)).toBe(true);
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

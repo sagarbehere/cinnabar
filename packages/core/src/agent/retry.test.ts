@@ -1,0 +1,99 @@
+// [AGENT-26] A write call's answer kept for its retry (ADR 250 decision 10).
+import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
+import { describe, expect, it } from 'vitest';
+import { coreOn, createTestCore, movableClock, committedLocally } from '../testing';
+import { ceilingUsed, doneRow } from './ceiling';
+import { BYTES_KEPT, STEPS_KEPT } from './kept';
+import { ALREADY_DONE, ANSWER_FORM, answersPastLimits, answerText, storedAnswer } from './retry';
+import { dropStep, stepRow } from './undo-list';
+
+const NOON = '2026-09-27T12:00:00.000Z';
+
+/** A `_agent_done` row as another version, damage or the runner left it. */
+const doneAs = (id: string, values: Record<string, SqlValue>): LocalMutation => ({
+  type: 'upsert',
+  table: '_agent_done',
+  id,
+  values: { token: 'tok', at: NOON, tasks: 1, request_id: 'r1', answer: answerText('ok'), ...values },
+});
+
+describe('[AGENT-26] an answer found by its request', () => {
+  it('[AGENT-26] found within the day by the token and its id; none after a day, more than a day ahead, for another id or token', async () => {
+    const clock = movableClock(NOON);
+    const t = coreOn(createTestCore().storage, {}, clock);
+    await committedLocally(
+      t,
+      doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText({ said: 'Completed “A”' }) }),
+    );
+    await committedLocally(t, doneAs('ahead', { request_id: 'r2', at: '2026-09-28T12:00:01.000Z' }));
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', value: { said: 'Completed “A”' } });
+    expect(await storedAnswer(t.ctx, 'tok', 'r2')).toBeNull();
+    expect(await storedAnswer(t.ctx, 'tok', 'never')).toBeNull();
+    expect(await storedAnswer(t.ctx, 'other', 'r1')).toBeNull();
+    clock.set('2026-09-28T12:00:00.000Z');
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toMatchObject({ kind: 'answer' }); // a day: still kept
+    clock.set('2026-09-28T12:00:01.000Z');
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toBeNull();
+  });
+
+  it('[AGENT-26] one cleared, newer or damaged is found as made but unreadable; a call with no request keeps no answer', async () => {
+    const t = createTestCore();
+    const cases: [string, SqlValue][] = [
+      ['cleared', null],
+      ['newer', JSON.stringify({ form: ANSWER_FORM + 1, value: 'a shape this version can’t know' })],
+      ['json', '{not json'],
+      ['shape', JSON.stringify({ form: ANSWER_FORM })],
+      ['form', JSON.stringify({ form: 'one', value: 'ok' })],
+    ];
+    for (const [id, answer] of cases) await committedLocally(t, doneAs(id, { request_id: id, answer }));
+    for (const [id] of cases) expect(await storedAnswer(t.ctx, 'tok', id), id).toEqual({ kind: 'unreadable' });
+    expect(ALREADY_DONE).toBe('Already done; its answer can’t be read.');
+    expect(doneRow(t.ctx, 'tok', 0).values).toMatchObject({ request_id: null, answer: null });
+  });
+
+  it('[AGENT-26] taking the step back leaves its answer', async () => {
+    const t = createTestCore();
+    const step = await stepRow(t.ctx, 'tok', 'body');
+    await committedLocally(t, step, doneRow(t.ctx, 'tok', 1, { requestId: 'r1', text: answerText('ok') }));
+    await committedLocally(t, dropStep(step.id));
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', value: 'ok' });
+  });
+});
+
+describe('[AGENT-26] the answers’ limits', () => {
+  const cleared = (id: string): LocalMutation => ({
+    type: 'upsert',
+    table: '_agent_done',
+    id,
+    values: { answer: null },
+  });
+
+  it('[AGENT-26] 2,500 answers with the new one: at 2,499 all stay, at 2,500 the oldest is cleared, its call and count kept', async () => {
+    const clock = movableClock(NOON);
+    const t = coreOn(createTestCore().storage, {}, clock);
+    // in order of time, and ids running against it, so the order is by time
+    const at = (n: number) => new Date(Date.parse(NOON) - (STEPS_KEPT - n) * 1000).toISOString();
+    for (let n = 1; n < STEPS_KEPT; n++)
+      await committedLocally(t, doneAs(`z${STEPS_KEPT - n}`, { at: at(n), request_id: `r${n}` }));
+    await committedLocally(t, doneAs('quiet', { answer: null, request_id: null }), doneAs('else', { token: 'other' }));
+    expect(await answersPastLimits(t.ctx, 'tok', 'x')).toEqual([]);
+    await committedLocally(t, doneAs('newest', { at: at(STEPS_KEPT), request_id: `r${STEPS_KEPT}` }));
+    const past = await answersPastLimits(t.ctx, 'tok', 'x');
+    expect(past).toEqual([cleared(`z${STEPS_KEPT - 1}`)]);
+    const used = await ceilingUsed(t.ctx, 'tok');
+    await committedLocally(t, ...past);
+    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'unreadable' });
+    expect(await ceilingUsed(t.ctx, 'tok')).toBe(used);
+    expect(await answersPastLimits(t.ctx, 'tok', 'x')).toEqual([]); // a cleared answer counts no more
+  });
+
+  it('[AGENT-26] 100 MB of answers in UTF-8 bytes with the new one: at the limit all stay, a byte past it the oldest is cleared', async () => {
+    const t = createTestCore();
+    const quarter = BYTES_KEPT / 4; // each 'é' is two bytes, one character
+    await committedLocally(t, doneAs('oldest', { at: '2026-09-27T11:00:00.000Z', answer: 'é'.repeat(quarter / 2) }));
+    await committedLocally(t, doneAs('older', { at: '2026-09-27T11:30:00.000Z', answer: 'é'.repeat(quarter) }));
+    const adding = 'é'.repeat(quarter / 2);
+    expect(await answersPastLimits(t.ctx, 'tok', adding)).toEqual([]);
+    expect(await answersPastLimits(t.ctx, 'tok', `${adding}a`)).toEqual([cleared('oldest')]);
+  });
+});

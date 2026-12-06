@@ -30,7 +30,11 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
     files: ['packages/core/src/completions.ts', 'packages/core/src/tx.ts', 'packages/core/src/wiring.ts'],
   },
   // `completedBy`: the label's and the series toast's one split
-  'the step’s completions read': { pattern: /\.completions\b/, files: ['packages/core/src/commands/task-words.ts'] },
+  // the toast's words, and the agent's undo list reading a stored step's change set back whole (ADR 250 decision 9)
+  'the step’s completions read': {
+    pattern: /\.completions\b/,
+    files: ['packages/core/src/commands/task-words.ts', 'packages/core/src/agent/undo-list.ts'],
+  },
   // Review F1 of 1f287bd: a task's status column written, in any form (a literal, a variable, the shorthand), by a step under
   // any name (review 5's N1). Not seen here: a new task's insert, which carries it in its fields (born done in a view that
   // completes, E-13); an import's `upsertKnown` of a file's row and undo's revert and reapply, which write a row's columns
