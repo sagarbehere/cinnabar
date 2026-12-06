@@ -24,7 +24,7 @@ export type MutationOp =
  * [DATA-13] A table on this device only (a name starting with `_`): never synced, exported or imported. `_ui` is
  * `LocalState`'s; the others are written by core's agent runner (ADR 250 decision 15).
  */
-export type LocalTableName = '_ui' | '_agent_step';
+export type LocalTableName = '_ui' | '_agent_step' | '_agent_done';
 
 /**
  * [SYNC-02] A write to a local table, in the same transaction as the synced ops beside it. `_ui` is left out: its one

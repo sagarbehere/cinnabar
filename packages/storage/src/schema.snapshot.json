@@ -94,6 +94,14 @@
   "_agent_step": {
     "token": "text",
     "at": "text",
-    "body": "json"
+    "body": "json",
+    "seq": "integer"
+  },
+  "_agent_done": {
+    "token": "text",
+    "at": "text",
+    "tasks": "integer",
+    "request_id": "text",
+    "answer": "json"
   }
 }

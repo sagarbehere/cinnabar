@@ -1,4 +1,5 @@
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { LOCAL_SCHEMA } from '@cinnabar/storage';
 import { describe, expect, it } from 'vitest';
 import { EXPORT_FORMAT } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
@@ -50,6 +51,8 @@ const undoOn = (ctx: CoreContext, undo: UndoStack, id: 'edit.undo' | 'edit.redo'
   registry.run(id, commandContext({ ctx }, { undo }).ctx, undefined);
 const tasksIn = async (ctx: CoreContext) => (await queryTasks(ctx, await loadSchema(ctx))).map((r) => r.title).sort();
 
+/** The agent's local tables, from the catalogue: every one stays out of an export. */
+const AGENT_TABLES = Object.keys(LOCAL_SCHEMA).filter((n): n is '_agent_step' | '_agent_done' => n !== '_ui');
 describe('export and import', () => {
   async function populated() {
     const t = createTestCore();
@@ -66,8 +69,7 @@ describe('export and import', () => {
 
   it('[EXP-01] [DATA-13] exports every synced table as versioned JSON, and no local one', async () => {
     const t = await populated();
-    const step = { token: 't', at: '2026-12-06T10:00:00.000Z', body: '{}' };
-    await storedLocally(t, '_agent_step', t.storage.createId(), step);
+    for (const table of AGENT_TABLES) await storedLocally(t, table, t.storage.createId(), { token: 't' }); // a row in each
     const file = await exportData(t.ctx);
     expect(file).toMatchObject({ format: EXPORT_FORMAT, version: 1 });
     expect(Object.keys(file.tables).sort()).toEqual([

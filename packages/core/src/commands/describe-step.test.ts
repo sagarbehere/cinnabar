@@ -18,6 +18,7 @@ import { updateTasksIfUnchanged, updateViewIfUnchanged } from '../operations/if-
 import { viewFieldsAsRead } from '../view-as-read';
 import { asChanged } from '../changed';
 import { tagStepCount } from './step-events';
+import { AGENT_TOOLS } from '../agent/presets';
 import { loadSchema, type Schema } from '../query';
 import { commandContext, createTestCore, repeatStored, runOp, sidebarGroup, type TestCore } from '../testing';
 import { inTx, type Tx } from '../tx';
@@ -92,7 +93,7 @@ async function agentWords(c: Case) {
 const view = (t: TestCore, key: 'today' | 'logbook') => getView(t.ctx, builtinViewId(t.ctx, key));
 const titlesOf = (schema: Schema, ids: readonly string[]) => ids.map((id) => schema.filter.tasks?.titleOf(id) ?? '');
 
-/** The agent's write tools that change tasks (4g-1), each with the app's command for the same change. */
+/** The agent's write tools but `undo`, each with the app's command for the same change (a case named by its tool first). */
 const CASES: Readonly<Record<string, Case>> = {
   'create_task in Today': {
     app: async (_, t) => ['task.new', { title: 'Call the plumber' }, { view: await view(t, 'today') }],
@@ -305,6 +306,8 @@ const CASES: Readonly<Record<string, Case>> = {
     },
   },
   rename_tag: {
+    before: async (t) =>
+      runOp(t, deleteTasks, { ids: [(await t.schema()).filter.tasks?.idsByTitle('Fix the tap')[0] as string] }), // a carrier in the Trash
     app: async () => ['tag.rename', { from: 'home', to: 'house' }, {}],
     agent: async (tx, ctx) => {
       const tasks = await tagStepCount(ctx, 'home');
@@ -394,6 +397,11 @@ const CASES: Readonly<Record<string, Case>> = {
 };
 
 describe('[AGENT-24] an agent’s step says what the app says for the same change', () => {
+  it('[AGENT-24] every tool whose call is a step has a case', () => {
+    const named = new Set(Object.keys(CASES).map((name) => name.split(/[ ,]/)[0]));
+    expect(AGENT_TOOLS.filter((t) => t.step && !named.has(t.name)).map((t) => t.name)).toEqual([]);
+  });
+
   for (const [name, c] of Object.entries(CASES))
     it(`[AGENT-24] [UI-72] [UI-104] ${name}`, async () => {
       const [app, agent] = [await appWords(c), await agentWords(c)];

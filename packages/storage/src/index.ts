@@ -2,4 +2,4 @@
 // The Node-only SQLite adapter is at `@cinnabar/storage/sqlite`.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
 export type { Row, StorageAdapter } from './adapter';
-export { SCHEMA } from './schema';
+export { LOCAL_SCHEMA, SCHEMA } from './schema';

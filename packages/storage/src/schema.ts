@@ -136,12 +136,15 @@ const SQL_TYPE: Record<ColumnType, string> = {
 /**
  * [DATA-13] The tables on this device only, never synced (names starting with `_`); append-only like `SCHEMA`
  * ([DATA-23]). `_ui`: what the device keeps, JSON by key (`LocalState`). `_agent_step`: an agent's step, for its undo
- * list (ADR 250 decision 15): the token's id, when, and the step as core writes it. Every app carries them, empty
- * where no agent runs (one schema, ADR 153).
+ * list (ADR 250 decision 15): the token's id, when, its place among the token's steps (`seq`), and the step as core
+ * writes it. `_agent_done`: what a committed step leaves that taking it back doesn't remove (decisions 8 and 10): the
+ * tasks it counted toward the token's ceiling and its answer by `request_id`. Every app carries them, empty where no
+ * agent runs (one schema, ADR 153).
  */
 export const LOCAL_SCHEMA: Readonly<Record<LocalTableName, Readonly<Record<string, ColumnType>>>> = {
   _ui: { value: 'json' },
-  _agent_step: { token: 'text', at: 'text', body: 'json' },
+  _agent_step: { token: 'text', at: 'text', body: 'json', seq: 'integer' },
+  _agent_done: { token: 'text', at: 'text', tasks: 'integer', request_id: 'text', answer: 'json' },
 };
 
 /** Whether `op` writes a local table: the one test of the two kinds, which share `upsert`. */
