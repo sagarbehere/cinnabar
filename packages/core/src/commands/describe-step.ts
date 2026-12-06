@@ -77,12 +77,6 @@ export type AgentStep =
   /** `update_property`: a select's options added, relabelled or reordered. */
   | { kind: 'propertyEdited' };
 
-/** [AGENT-24] A step's words: its label, and the toast the app shows for the same change (none when it shows none). */
-export interface StepWords {
-  label: string;
-  toast: CommandToast | null;
-}
-
 /**
  * A step's label, and its events after `undoable`'s, made once the handle is known (none: it wrote nothing) and the step
  * committed: an event may read what the step stored (where a new task went), the label never.
@@ -210,15 +204,4 @@ export async function describeLabel(
       return toastFor(events, words);
     },
   };
-}
-
-/** [AGENT-24] An agent's step in the app's words, once it committed: its label and the toast (`describeLabel`). */
-export async function describeStep(
-  core: CoreContext,
-  schema: Schema,
-  step: AgentStep,
-  set: ChangeSet,
-): Promise<StepWords> {
-  const { label, toast } = await describeLabel(core, schema, step, set);
-  return { label, toast: await toast(set) };
 }

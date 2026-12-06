@@ -21,15 +21,21 @@ import { tagStepCount } from './step-events';
 import { AGENT_TOOLS } from '../agent/presets';
 import { loadSchema, type Schema } from '../query';
 import { commandContext, createTestCore, repeatStored, runOp, sidebarGroup, type TestCore } from '../testing';
-import { inTx, type Tx } from '../tx';
+import { inTx, type ChangeSet, type Tx } from '../tx';
 import { getView, loadSidebarGroups, seedNewAccount, type View } from '../views';
 import type { ArgsOf, CommandId } from './args';
 import { createDefaultRegistry } from './defaults';
-import { describeStep, type AgentStep } from './describe-step';
+import { describeLabel, type AgentStep } from './describe-step';
 import { notesDigest } from '../task-as-read';
 import type { CommandContext } from './registry';
 import { toastFor } from './toasts';
 import { toastWordsFor } from './toast-words';
+
+/** [AGENT-24] A step's words as the runner makes them: its label before the commit, its toast after. */
+async function describeStep(core: TestCore['ctx'], schema: Schema, step: AgentStep, set: ChangeSet) {
+  const { label, toast } = await describeLabel(core, schema, step, set);
+  return { label, toast: await toast(set) };
+}
 
 const registry = createDefaultRegistry();
 

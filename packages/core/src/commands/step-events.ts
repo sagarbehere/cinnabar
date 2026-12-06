@@ -1,7 +1,7 @@
 // ADR 229, ADR 250 decision 5: what a step says, made once for the app's commands and the agent's steps. The events a
 // step emits (`CommandEvent`, which `toastFor` words) and the labels the undo history keeps, from what the operation
 // returned and what the step wrote, never from a command's context: `undoable` and the commands emit them as they ran,
-// the agent's step composes the same (`describeStep`).
+// the agent's step composes the same (`describeLabel`).
 import type { CoreContext } from '../context';
 import { destinationName, destinationsOf } from '../destinations';
 import { builtinViewId } from '../ids';

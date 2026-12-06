@@ -4,10 +4,14 @@ import { describe, expect, it } from 'vitest';
 import type { AgentStep } from '../commands/describe-step';
 import type { CoreContext } from '../context';
 import { maintenance, NO_REPAIRS } from '../maintenance';
-import { updateTasks } from '../operations/tasks';
+import { parseFilter } from '@cinnabar/filter';
+import { createTask, updateTasks } from '../operations/tasks';
+import { createView } from '../operations/views';
+import { getView, seedNewAccount } from '../views';
 import { getTask, type Schema } from '../query';
 import {
   committedLocally,
+  runOp,
   createTestCore,
   receivedFromNewer,
   storedRows,
@@ -153,6 +157,24 @@ describe('[AGENT-27] a step', () => {
     expect(await storedRows(t, '_agent_done')).toHaveLength(1);
   });
 
+  it('[AGENT-27] [AGENT-24] its toast is made after the commit: a new task a view can’t hold names where it went', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx); // the Inbox, where it goes instead
+    const { runner } = runnerOn(t);
+    const filter = parseFilter('open & title contains "bank"', { properties: [] });
+    if (!filter.ok) throw new Error(filter.error.message);
+    const bank = await runOp(t, createView, { pinned: true, name: 'Mentions the bank', filter: filter.filter });
+    const r = await runner.step(hermes, { tool: tool('create_task') }, async (tx, ctx, schema) => {
+      const v = await getView(ctx, bank);
+      const made = await createTask(tx, ctx, schema, { title: 'Call the plumber', viewId: v.id });
+      return { kind: 'created', id: made.id, title: 'Call the plumber', inboxInstead: made.inboxInstead, view: v };
+    });
+    expect(r).toMatchObject({
+      kind: 'done',
+      toast: { message: 'Added to Inbox: Mentions the bank can’t hold new tasks' },
+    });
+  });
+
   it('[AGENT-20] steps run one at a time in the order asked; an operation’s error is its caller’s, and the next runs', async () => {
     const t = createTestCore();
     const { runner } = runnerOn(t);
@@ -213,6 +235,18 @@ describe('[AGENT-27] each check refuses with nothing written', () => {
     await writtenElsewhere(t, 'task', id, { status: 'blocked' }); // a status a newer version knows
     await nothingWritten(t, id, await runner.step(hermes, { tool: UPDATE }, dated([id])), 'newer');
     expect(await runner.step(hermes, { tool: UPDATE }, dated([other]))).toMatchObject({ kind: 'done' });
+  });
+
+  it('[AGENT-21] [AGENT-27] newer data that arrives while the operation runs: refused at the commit', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    const id = await t.task({ title: 'A' });
+    const r = await runner.step(hermes, { tool: UPDATE }, async (tx, ctx, schema) => {
+      const step = await dated([id])(tx, ctx, schema);
+      receivedFromNewer(t, { table: 'task', id, column: 'flavour', value: 'mint' }); // sync, during the step
+      return step;
+    });
+    await nothingWritten(t, id, r, 'newer');
   });
 
   it('[AGENT-30] [AGENT-27] past the ceiling, with its numbers; allowed once it runs and counts; a call refused keeps no answer', async () => {

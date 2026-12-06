@@ -22,7 +22,7 @@ Imports are checked by dependency-cruiser; these contracts say what a layer's co
 
 | Job | The way | Not |
 |---|---|---|
-| Change data | a command calling a core operation inside `undoable()` | a `…Tx` or `storage.mutate` from the app or UI |
+| Change data | a command calling a core operation inside `undoable()`; the agent, a tool's operation through its runner's `step` (`agent/runner.ts`) | a `…Tx` or `storage.mutate` from the app or UI |
 | Complete a task | `setStatusesTx` records it (`tx.complete`); the step's end writes it (`writeCompletionsTx`, [DATA-58]); a toast reads `set.completions`; a task created done is no completion (`createTaskTx` writes its row whole) | writing `status: 'done'` or a `completed_at` (`completion-write`); a label closing over an operation's result |
 | Change UI state | a store action, or a `ui.*` command | assigning to `store.state` |
 | Run work that reads or changes list state | core's serial queue (`serial-queue.ts`; the app's runner wraps it): `enqueue`/`post` at the store's entry points, the target pinned when queued; a key typed ahead replayed in its field through the runner's `within` (ADR 053's amendment) | `queue.then(…)` by hand; `enqueue` inside a job; reading `state.selection`, `state.activeId` or the open view, or calling `now()` outside `runKey` and the entry row, inside a job; selecting synchronously from a click |
