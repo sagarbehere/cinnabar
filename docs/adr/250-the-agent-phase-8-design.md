@@ -1,6 +1,6 @@
 # 250. The agent (Phase 8): a device with guard rails, its tools, and the service
 
-- Status: **accepted (by owner, 2026-12-05, in conversation: "Mark ADR 250 as accepted")**, after his answers to its seven questions the same day (question 1: no cap on remote tokens; 2–7 as recommended) and his direction that shaped it ("an agent is just another device", but one that "has the ability for large scale destruction and quickly"); written at his request after three investigations and four critique rounds (`docs/reviews/2026-12-05-phase-8-design.md`). Built when the owner starts Phase 8, its spec catch-up (build unit 1) first; decision 9's two revert fixes built ahead of it (ADR 080's amendment).
+- Status: **accepted (by owner, 2026-12-05, in conversation: "Mark ADR 250 as accepted")**, after his answers to its seven questions the same day (question 1: no cap on remote tokens; 2–7 as recommended) and his direction that shaped it ("an agent is just another device", but one that "has the ability for large scale destruction and quickly"); written at his request after three investigations and four critique rounds (`docs/reviews/2026-12-05-phase-8-design.md`). Built when the owner starts Phase 8, its spec catch-up (build unit 1) first; decision 9's two revert fixes built ahead of it (ADR 080's amendment). Amended 2026-12-06 by the owner, in conversation: how the agent ships (*Amendment*).
 - Date: 2026-12-05
 - Amends: ADR 196 (decisions 1–4), ADR 129 (the tool list), ADR 010, ADR 240 (the agent in the release set), [DATA-60] (revert's two fixes); settles B-222, B-223, B-227 and B-228 (for the last 24 hours) as their "Phase 8's first ADR"
 - Relates to: ADR 035 and ADR 128 (the home time zone), ADR 153 (one Evolu protocol), ADR 200 (repeats and done copies), ADR 216 (Inbox and Someday), ADR 218 (sidebar groups), ADR 229 (one describer of a change), ADR 235 and ADR 240 (versions and stored forms), ADR 247 (the free relay)
@@ -84,8 +84,12 @@ The owner settled the shape (2026-12-05): **the agent is a device of the account
 
 ### Before and after the build
 
-26. **A spike first,** on the owner's Mac and VPS: the SDK's version-2 server with a token and the host and origin checks; a Claude connector reaching it through the tunnel (which `Host` and `Origin` arrive; whether it then works in the iPhone app); whether the desktop app's configuration takes a URL; elicitation with each client; an Evolu local table written in the same commit as a synced change; the Mac launchd service.
+26. **A spike first,** on the owner's Mac and VPS: the SDK's version-2 server with a token and the host and origin checks; a Claude connector reaching it through the tunnel (which `Host` and `Origin` arrive; whether it then works in the iPhone app); whether the desktop app's configuration takes a URL; elicitation with each client; an Evolu local table written in the same commit as a synced change; the Mac launchd service; an Evolu driver over `node:sqlite` (the *Amendment*).
 27. **To the real account** only after a week on a throwaway account with the owner's own clients, the chaos test passing with the agent as a third replica, and an export of the real account taken first.
+
+## Amendment (2026-12-06, the owner, in conversation)
+
+**How the agent ships** (decisions 11 and 20): one download per system and processor, macOS (Apple Silicon and Intel) and Linux (x86 and ARM), each holding the agent, its pinned Node and its install script, attached to every release. **Windows:** the agent runs under WSL (Linux), as its README says, because Evolu's Node driver ships no Windows build (ADR 196). Not chosen: the agent inside a web view on Windows (a Tauri app holding Evolu in its web view, a Rust server passing MCP requests to it): a windowed app rather than a service, a hidden web view's timers slowed so sync lags, and a second architecture for one system. The spike (decision 26) also tries an Evolu driver over Node's built-in `node:sqlite`, which runs on Windows: if it holds (its stability in the pinned Node, the SQLite features Evolu's own driver carries), a native Windows download is proposed to the owner then.
 
 ## The tools, by name
 

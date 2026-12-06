@@ -28,7 +28,7 @@ _Last updated: 2026-12-05, the hundred-and-thirty-fifth session (later)._
 
 **Due, held by the owner's rule** (scoped reviews wait for findings and week-of-use items): a scoped review and `perf:sweep` (6 product commits since a08d227).
 
-**Then:** Phase 8, designed and accepted as ADR 250 (2026-12-05: the agent a device with guard rails; 24 tools; build order: spec catch-up, home time zone, spike, core, `apps/agent`, writes, installs, rollout); built when the owner starts it. Open: whether ADR 250 says how the agent ships (per-system downloads, macOS and Linux; Windows through WSL until Evolu's Node driver runs there); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
+**Then:** Phase 8, designed and accepted as ADR 250 (2026-12-05: the agent a device with guard rails; 24 tools; build order: spec catch-up, home time zone, spike, core, `apps/agent`, writes, installs, rollout); built when the owner starts it. It ships as per-system downloads, macOS and Linux, Windows through WSL (amended 2026-12-06; the spike tries a `node:sqlite` driver for a native Windows agent); background wakes from the owner's *Diagnostics* (ADR 231); the stall's trigger (ADR 224); ADR 213 if wakes rarely end up to date; B-173, B-174; B-158 to watch; ADR 247 (a free public relay, proposed) when the owner decides.
 
 ## Waiting on the owner
 
