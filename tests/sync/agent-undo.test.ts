@@ -7,7 +7,7 @@ import { doneCopyId } from '../../packages/core/src/ids';
 import { completeTasks, updateTasks } from '../../packages/core/src/operations/tasks';
 import {
   committedLocally,
-  agentRunnerOn,
+  startedAgentRunner,
   readTask,
   repeatStored,
   storedRows,
@@ -40,7 +40,7 @@ describe('the agent’s undo under sync', () => {
   it('[AGENT-28] [CMD-15] an agent’s step undone keeps what another device changed since, and takes back the rest there too', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = await agentRunnerOn(mac);
+    const runner = await startedAgentRunner(mac);
     const [kept, back] = [await mac.task({ title: 'Plan trip' }), await mac.task({ title: 'Call mum' })];
     await stepped(
       runner.step(
@@ -70,7 +70,7 @@ describe('the agent’s undo under sync', () => {
   it('[AGENT-28] an undo racing the person’s edit of the same task: both devices end alike, column by column', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = await agentRunnerOn(mac);
+    const runner = await startedAgentRunner(mac);
     const id = await mac.task({ title: 'Call mum' });
     await stepped(
       runner.step(
@@ -93,7 +93,7 @@ describe('the agent’s undo under sync', () => {
   it('[AGENT-28] [DATA-57] a completion undone after the phone completed the series’ next occurrence: the person’s stays', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = await agentRunnerOn(mac);
+    const runner = await startedAgentRunner(mac);
     const id = await mac.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     await repeatStored(mac, id, 'FREQ=DAILY');
     await stepped(runner.step(hermes, { tool: 'complete_task' }, { tasks: [{ id, occurrence: FIXTURE_TODAY }] }));
@@ -108,13 +108,23 @@ describe('the agent’s undo under sync', () => {
         await storedRows(device, 'task', { id: doneCopyId(device.ctx, id, addDays(FIXTURE_TODAY, 1)) }),
       ).toMatchObject([{ status: 'done', isDeleted: 0 }]);
     }
-    expect(undone).toMatchObject({ kind: 'undone', lines: [expect.stringContaining('changed since')] });
+    expect(undone).toEqual({
+      kind: 'undone',
+      lines: ['Completed “Water plants”: can’t be undone, it changed since.'],
+      changed: { tasks: [], views: [] },
+    });
+    // the series and its done copy go back together or not at all: the series moved on, so the agent's copy stays,
+    // today's occurrence still done
+    for (const device of [mac, phone])
+      expect(await storedRows(device, 'task', { id: doneCopyId(device.ctx, id, FIXTURE_TODAY) })).toMatchObject([
+        { isDeleted: 0, status: 'done' },
+      ]);
   });
 
   it('[AGENT-28] a creation the person tagged since is kept whole, and the answer says so', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = await agentRunnerOn(mac);
+    const runner = await startedAgentRunner(mac);
     const [id] = await stepped(runner.step(hermes, { tool: 'create_task' }, { title: 'Book train' }));
     await sync.settled();
     await onPhone(phone, id!, { tags: { add: ['travel'] } });
@@ -131,7 +141,7 @@ describe('the agent’s undo under sync', () => {
   it('[AGENT-28] [AGENT-25] a step an older version kept is undone as any, on both devices', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = await agentRunnerOn(mac);
+    const runner = await startedAgentRunner(mac);
     const [id] = await stepped(runner.step(hermes, { tool: 'create_task' }, { title: 'Book train' }));
     const [step] = await listSteps(mac.ctx, hermes.id);
     const [row] = await storedRows(mac, '_agent_step', { id: step!.id });

@@ -46,7 +46,10 @@ function runnerOn(t: TestCore) {
 /** [AGENT-15] A runner over `t` whose account has a home time zone, started, so its steps may write. */
 async function steppingOn(t: TestCore) {
   const warnings: string[] = [];
-  const runner = await startedAgentRunner(t, { warn: (m, data) => void warnings.push(`${m} ${JSON.stringify(data)}`) });
+  const runner = await startedAgentRunner(t, {
+    steps: TEST_STEPS,
+    warn: (m, data) => void warnings.push(`${m} ${JSON.stringify(data)}`),
+  });
   return { runner, warnings };
 }
 
@@ -393,7 +396,7 @@ describe('[AGENT-26] [AGENT-27] a retry', () => {
           : t.storage.mutate(ops), // arch-exception(test-storage): as above: every other write passes through
     } as TestCore['storage'];
     const warnings: string[] = [];
-    const runner = await startedAgentRunner(t, { storage, warn: (m) => void warnings.push(m) });
+    const runner = await startedAgentRunner(t, { steps: TEST_STEPS, storage, warn: (m) => void warnings.push(m) });
     const id = await t.task({ title: 'A' });
     expect(await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]))).toMatchObject({
       kind: 'done',

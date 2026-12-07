@@ -41,7 +41,7 @@ import { BOOKKEEPING, type Tx, inTx } from './tx';
 import type { AgentStep } from './commands/describe-step';
 import type { StepRefusal } from './agent/checks';
 import { AGENT_TOOLS } from './agent/presets';
-import type { AgentStepOf } from './agent/steps';
+import type { AGENT_STEPS, AgentStepOf, StepTable } from './agent/steps';
 import { createAgentRunner, type AgentRunner } from './agent/runner';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { TEXT_SIZES } from './commands/text-size';
@@ -709,32 +709,29 @@ export const TEST_STEPS: Readonly<Record<string, AgentStepOf<TestOp>>> = Object.
 export async function agentAccount() {
   const t = createTestCore({ clock: fixedClock(FIXTURE_TODAY, 'Europe/Berlin') });
   await seedNewAccount(t.ctx);
-  return { t, runner: await agentRunnerOn(t) };
-}
-
-/** [AGENT-27] The agent's runner, core's own steps, on `t`'s replica, its account given the home time zone Europe/Berlin. */
-export async function agentRunnerOn(t: Pick<TestCore, 'ctx' | 'storage'>): Promise<AgentRunner> {
-  await homeZoneSet(t, 'Europe/Berlin');
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
-  return runner;
+  return { t, runner: await startedAgentRunner(t) };
 }
 
 /**
- * [AGENT-15] [AGENT-27] An agent's runner over `t` (or `o.storage` in its place) whose account has a home time zone,
- * started and settled, with `TEST_STEPS`, so its steps may write.
+ * [AGENT-15] [AGENT-27] The agent's runner over `t` (or `o.storage` in its place), started and settled: core's own steps
+ * unless `o.steps` (`TEST_STEPS`, a test's), its account's home time zone set to `o.zone` (Europe/Berlin unless given;
+ * null leaves the account's as it is).
  */
-export async function startedAgentRunner(
+export async function startedAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
   t: Pick<TestCore, 'ctx' | 'storage'>,
-  o: { storage?: StorageAdapter; warn?: (message: string, data?: unknown) => void } = {},
-) {
-  await homeZoneSet(t, 'Europe/Berlin');
-  const runner = createAgentRunner({
+  o: {
+    storage?: StorageAdapter;
+    warn?: (message: string, data?: unknown) => void;
+    steps?: S;
+    zone?: string | null;
+  } = {},
+): Promise<AgentRunner<S>> {
+  if (o.zone !== null) await homeZoneSet(t, o.zone ?? 'Europe/Berlin');
+  const runner = createAgentRunner<S>({
     storage: o.storage ?? t.storage,
     clock: t.ctx.clock,
     logger: { warn: o.warn ?? (() => {}) },
-    steps: TEST_STEPS,
+    ...(o.steps ? { steps: o.steps } : {}),
   });
   runner.start();
   await runner.settled();

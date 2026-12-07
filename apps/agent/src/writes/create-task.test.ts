@@ -1,8 +1,15 @@
 // [AGENT-10] `create_task` as the service serves it: its schema held to core's input both ways, what it read in every
 // answer, a dry run writing nothing, a retry answering again.
 import { seedNewAccount } from '@cinnabar/core';
-import { createAgentRunner, type CreateTaskInput } from '@cinnabar/core/agent';
-import { addMockProperties, createTestCore, fixedClock, readTask, storedRows } from '@cinnabar/core/testing';
+import { type CreateTaskInput } from '@cinnabar/core/agent';
+import {
+  addMockProperties,
+  createTestCore,
+  fixedClock,
+  readTask,
+  storedRows,
+  startedAgentRunner,
+} from '@cinnabar/core/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import type { TokenEntry } from '../settings';
@@ -24,9 +31,7 @@ async function setUp() {
   const t = createTestCore({ clock: fixedClock() });
   await seedNewAccount(t.ctx); // seeds the creating device's zone as the home time zone
   await addMockProperties(t);
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const runner = await startedAgentRunner(t, { zone: null }); // the seeded zone
   const served = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
     (s) => s.definition.tool.name === 'create_task',
   )!;

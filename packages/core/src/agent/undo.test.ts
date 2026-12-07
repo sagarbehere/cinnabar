@@ -12,6 +12,7 @@ import {
   writtenElsewhere,
   type TestCore,
   startedAgentRunner,
+  TEST_STEPS,
 } from '../testing';
 import type { Tx } from '../tx';
 import { ceilingUsed } from './ceiling';
@@ -24,7 +25,7 @@ const token = { ...ada, preset: 'assistant' };
 
 /** A runner over `t`'s storage and `t` itself, its storage's writes counted. */
 async function setUp(t = createTestCore()) {
-  return { t, runner: await startedAgentRunner(t) };
+  return { t, runner: await startedAgentRunner(t, { steps: TEST_STEPS }) };
 }
 
 /** `update_task` renaming `id`, as the tool will run it: one step whose label is "Edited “<title>”". */
@@ -169,7 +170,7 @@ describe('[AGENT-28] undo', () => {
           ? Promise.reject(new Error('the agent stopped'))
           : t.storage.mutate(ops), // arch-exception(test-storage): as above: every other write passes through
     } as TestCore['storage'];
-    const s = { t, runner: await startedAgentRunner(t, { storage }) };
+    const s = { t, runner: await startedAgentRunner(t, { steps: TEST_STEPS, storage }) };
     const id = await threeSteps(s);
     await expect(s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).rejects.toThrow('the agent stopped');
     expect(await titleOf(t, id)).toBe('C');

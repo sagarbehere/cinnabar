@@ -5,6 +5,7 @@ import {
   readTask,
   renameStep,
   startedAgentRunner,
+  TEST_STEPS,
   asServedRunner,
   committedLocally,
   storedRows,
@@ -33,7 +34,7 @@ const hermes = entry('Hermes', 'assistant');
 async function setUp() {
   const t = createTestCore({ clock: fixedClock() });
   await seedNewAccount(t.ctx);
-  const runner = await startedAgentRunner(t);
+  const runner = await startedAgentRunner(t, { steps: TEST_STEPS });
   const undo = servedTools({ runner: asServedRunner(runner), sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
     (s) => s.definition.tool.name === 'undo',
   )!;
@@ -139,7 +140,7 @@ describe('[AGENT-17] [AGENT-27] a write’s errors and refusals', () => {
       mutate: (ops: Parameters<TestCore['storage']['mutate']>[0]) =>
         failing ? Promise.reject(new StorageWriteError(new Error('disk full'))) : t.storage.mutate(ops), // arch-exception(test-storage): as above: every other write passes through
     } as TestCore['storage'];
-    const runner = await startedAgentRunner(t, { storage });
+    const runner = await startedAgentRunner(t, { steps: TEST_STEPS, storage });
     const id = await t.task({ title: 'Plan trip' });
     await runner.step(agentTokenOf(hermes), { tool: 'update_task' }, renameStep(id, 'Go'));
     const undo = servedTools({

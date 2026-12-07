@@ -10,13 +10,13 @@ import { readTaskAsRead } from '../../task-as-read';
 import {
   addMockProperties,
   createTestCore,
-  homeZoneSet,
+  startedAgentRunner,
   readTask,
   runOp,
   storedRows,
   type TestCore,
 } from '../../testing';
-import { createAgentRunner, type AgentToken } from '../runner';
+import type { AgentToken } from '../runner';
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'capture', ceiling: 100 };
 
@@ -25,10 +25,7 @@ async function setUp() {
   const t = createTestCore();
   await seedNewAccount(t.ctx);
   await addMockProperties(t);
-  await homeZoneSet(t, 'Europe/Berlin');
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const runner = await startedAgentRunner(t);
   const create = (input: Parameters<typeof runner.step<'create_task'>>[2]) =>
     runner.step(hermes, { tool: 'create_task' }, input);
   return { t, runner, create };

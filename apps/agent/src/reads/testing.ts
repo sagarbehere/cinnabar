@@ -1,9 +1,15 @@
 // The read tools' tests: an account on core's test storage, its runner started, and each tool called as the service
 // calls it, its structured result held to its output schema.
-import { createAgentRunner } from '@cinnabar/core/agent';
 import { seedNewAccount } from '@cinnabar/core';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { addMockProperties, createTestCore, fixedClock, homeZoneSet, type TestCore } from '@cinnabar/core/testing';
+import {
+  addMockProperties,
+  createTestCore,
+  fixedClock,
+  homeZoneSet,
+  type TestCore,
+  startedAgentRunner,
+} from '@cinnabar/core/testing';
 import type { TokenEntry } from '../settings';
 import { servedTools } from '../tools';
 import type { ToolAnswer } from '../service';
@@ -31,9 +37,7 @@ export async function account(zone: string | null = 'Europe/Berlin'): Promise<{ 
     await homeZoneSet(t, zone);
   }
   await addMockProperties(t);
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const runner = await startedAgentRunner(t, { zone: null }); // the zone set above, or none
   const tools = servedTools({ runner, sync: () => sync });
   const call: Call = async (name, args = {}) => {
     const served = tools.find((s) => s.definition.tool.name === name)!;

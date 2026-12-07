@@ -10,13 +10,13 @@ import {
   addMockProperties,
   createTestCore,
   fixedClock,
-  homeZoneSet,
+  startedAgentRunner,
   optionId,
   readTask,
   storedRows,
   writtenElsewhere,
 } from '../../testing';
-import { createAgentRunner, type AgentToken } from '../runner';
+import type { AgentToken } from '../runner';
 import type { UpdateTaskInput } from './update-task';
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'assistant', ceiling: 100 };
@@ -25,10 +25,7 @@ async function setUp() {
   const t = createTestCore({ clock: fixedClock(FIXTURE_TODAY, 'Europe/Berlin') }); // the home zone's, as get_task reads
   await seedNewAccount(t.ctx);
   await addMockProperties(t);
-  await homeZoneSet(t, 'Europe/Berlin');
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const runner = await startedAgentRunner(t);
   const update = (input: UpdateTaskInput, requestId?: string) =>
     runner.step(hermes, { tool: 'update_task', ...(requestId === undefined ? {} : { requestId }) }, input);
   /** A field of a task as `get_task` reads it: what the model echoes as expected. */

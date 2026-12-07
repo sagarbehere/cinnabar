@@ -2,8 +2,7 @@
 // the client, a yes lets the call through (and counts), a no writes nothing, and a client that can't ask is told how the
 // person raises the ceiling.
 import { seedNewAccount } from '@cinnabar/core';
-import { createAgentRunner } from '@cinnabar/core/agent';
-import { createTestCore, fixedClock, storedRows } from '@cinnabar/core/testing';
+import { createTestCore, fixedClock, storedRows, startedAgentRunner } from '@cinnabar/core/testing';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startService, type ServedTool, type ServiceEvent } from '../service';
@@ -45,9 +44,7 @@ const done = {
 async function service() {
   const t = createTestCore({ clock: fixedClock() });
   await seedNewAccount(t.ctx);
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const runner = await startedAgentRunner(t, { zone: null }); // the seeded zone
   const settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [hermesToken] };
   const events: ServiceEvent[] = [];
   const s = await startService({

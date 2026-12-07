@@ -12,7 +12,7 @@ import { propertyByKey } from '../../packages/core/src/query';
 import { asChanged } from '../../packages/core/src/changed';
 import {
   addMockProperties,
-  agentRunnerOn,
+  startedAgentRunner,
   readTask,
   repeatStored,
   storedRows,
@@ -309,7 +309,7 @@ describe('the agent’s write paths under sync', () => {
   for (const [tool, row] of Object.entries(ROWS))
     it(`[AGENT-27] [AGENT-06] ${tool}: the agent’s step and the phone’s edit both kept, signed by the token, its own rows on its replica`, async () => {
       sync = await twoReplicas();
-      const agent = await agentRunnerOn(sync.mac);
+      const agent = await startedAgentRunner(sync.mac);
       await sync.settled();
       await row(sync, agent);
       expect(await storedRows(sync.phone, '_agent_step')).toEqual([]);
