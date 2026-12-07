@@ -222,3 +222,4 @@ export function openEvoluNode(o: OpenEvoluNodeOptions): Promise<OpenedEvolu> {
     o,
   );
 }
+export { isRecoveryPhrase, type OpenedEvolu } from './open';

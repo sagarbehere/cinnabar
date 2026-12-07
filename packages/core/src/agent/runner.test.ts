@@ -9,6 +9,9 @@ import { createTask, updateTasks } from '../operations/tasks';
 import { createView } from '../operations/views';
 import { getView, seedNewAccount } from '../views';
 import { getTask, type Schema } from '../query';
+import { localIsoDate } from '../clock';
+import { HOME_TIME_ZONE_SETTING } from '../settings';
+import { settingId } from '../ids';
 import {
   committedLocally,
   runOp,
@@ -335,5 +338,77 @@ describe('[AGENT-26] [AGENT-27] a retry', () => {
       answer: { kind: 'unreadable' },
     });
     expect(ALREADY_DONE).toBe('Already done; its answer can’t be read.');
+  });
+});
+
+describe('[AGENT-15] the agent’s clock', () => {
+  /** The home time zone as another device sets it: a synced setting row, its value JSON. */
+  const zoneArrives = (t: TestCore, zone: string) =>
+    writtenElsewhere(t, 'setting', settingId(t.ctx, HOME_TIME_ZONE_SETTING), {
+      key: HOME_TIME_ZONE_SETTING,
+      value: JSON.stringify(zone),
+      isDeleted: 0,
+    });
+
+  it('[AGENT-15] is in the machine’s zone while the account has no home time zone', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    runner.start();
+    await runner.settled();
+    expect(runner.zone()).toBeNull();
+    expect(await runner.read(async (ctx) => ctx.clock.timeZone, 'Read the zone')).toBe(t.ctx.clock.timeZone);
+  });
+
+  it('[AGENT-15] is in the home time zone from the start, read before the start’s repairs', async () => {
+    const t = createTestCore();
+    await zoneArrives(t, 'Asia/Kolkata');
+    const zones: string[] = [];
+    const { runner } = runnerOn({
+      ...t,
+      storage: {
+        ...t.storage,
+        // arch-exception(test-storage): which zone the start's repairs read the account in, seen at their first read
+        query: (q) => (/FROM task\b/.test(q.sql) && zones.push(clockZone()), t.storage.query(q)),
+      } as TestCore['storage'],
+    });
+    const clockZone = () => runner.zone() ?? 'none';
+    runner.start();
+    await runner.settled();
+    expect(runner.zone()).toBe('Asia/Kolkata');
+    expect(zones[0]).toBe('Asia/Kolkata');
+  });
+
+  it('[AGENT-15] moves to a home time zone set on another device, before that change’s repairs', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    runner.start();
+    await runner.settled();
+    await zoneArrives(t, 'America/Los_Angeles');
+    await runner.settled();
+    expect(await runner.read(async (ctx) => [ctx.clock.timeZone, ctx.clock.today()], 'Read the zone')).toEqual([
+      'America/Los_Angeles',
+      localIsoDate(t.ctx.clock.now(), 'America/Los_Angeles'),
+    ]);
+  });
+});
+
+describe('[AGENT-20] a read in the agent’s queue', () => {
+  it('[AGENT-20] runs after the repair a change queued before it, so it never sees one half done', async () => {
+    const t = createTestCore();
+    const { runner } = runnerOn(t);
+    runner.start();
+    await runner.settled();
+    await cycleArrives(t); // its repair is queued now
+    const left = await runner.read(async (ctx) => (await maintenance(ctx)).cycles.length, 'Read the cycles');
+    expect(left).toBe(0);
+  });
+
+  it('[AGENT-20] passes its error to its caller, and the queue goes on', async () => {
+    const t = createTestCore();
+    const { runner, warnings } = runnerOn(t);
+    runner.start();
+    await expect(runner.read(() => Promise.reject(new Error('no')), 'Read nothing')).rejects.toThrow('no');
+    expect(await runner.read(async () => 1, 'Read one')).toBe(1);
+    expect(warnings.filter((w) => w.includes('Read nothing'))).toEqual([]);
   });
 });

@@ -8,12 +8,14 @@ import type { DeepReadonly } from '../commit-hook';
 import { trackChanges } from '../change-tracker';
 import { describeLabel, type AgentStep, type LabelledStep } from '../commands/describe-step';
 import type { CommandToast } from '../commands/toast-words';
+import { deviceClock } from '../clock';
 import type { CoreContext, CoreOptions } from '../context';
 import { agentLabel } from '../device';
 import { maintenance, NO_REPAIRS, type MaintenanceReport } from '../maintenance';
 import { loadSchema, type Schema } from '../query';
-import { createSerialQueue } from '../serial-queue';
+import { createSerialQueue, type JobName } from '../serial-queue';
 import { inTx, type ChangeSet, type Tx } from '../tx';
+import { homeTimeZone } from '../settings';
 import { createContext } from '../wiring';
 import {
   ceilingRefusal,
@@ -91,8 +93,15 @@ const refused = (reason: StepRefusal['reason'], text: string, ceiling?: CeilingR
 });
 
 export interface AgentRunner {
-  /** [AGENT-20] Hears every change from here on, and queues the start's repairs (ADR 181); the service calls it once. */
+  /**
+   * [AGENT-20] Hears every change from here on, and queues the start's repairs (ADR 181) behind a read of the home time
+   * zone ([AGENT-15]); the service calls it once.
+   */
   start: () => void;
+  /** [AGENT-15] The home time zone the agent's clock is in, as last read; null while the account has none. */
+  zone: () => string | null;
+  /** [AGENT-20] Runs a read in its turn on the agent's queue (`name` for a failure's report), so it never sees a repair half done. */
+  read: <T, N extends string>(job: (ctx: CoreContext) => Promise<T>, name: JobName<N>) => Promise<T>;
   /** Resolves once every job queued so far, and those they posted, has settled. */
   settled: () => Promise<void>;
   /**
@@ -126,8 +135,13 @@ type UndoResult =
  * [AGENT-20] The agent's runner over `o.storage`: its queue, with failed jobs reported through the logger by their code
  * words, and its change tracker. Its own context writes only repairs, which sign `repair` (`maintenance`).
  */
-export function createAgentRunner(o: Omit<CoreOptions, 'device' | 'ids'>): AgentRunner {
+export function createAgentRunner(machine: Omit<CoreOptions, 'device' | 'ids'>): AgentRunner {
+  let home: string | null = null;
+  // [AGENT-15] the agent's clock: the home time zone's once the account has one, else the machine's (its repairs only:
+  // every tool reading tasks refuses until one is set), with the machine's now
+  const o = { ...machine, clock: deviceClock(() => home ?? machine.clock.timeZone, machine.clock.now) };
   const base = createContext({ ...o, device: REPAIR_DEVICE });
+  const readZone = async () => void (home = await homeTimeZone(base));
   const queue = createSerialQueue({
     // code words only: an error's message may hold task text, which the agent never logs ([SYNC-09])
     report: (error, job) =>
@@ -139,9 +153,19 @@ export function createAgentRunner(o: Omit<CoreOptions, 'device' | 'ids'>): Agent
     post: queue.post,
     refresh: async () => {}, // the agent shows nothing: a change is only repaired after
     maintenance: () => agentRepairs(base),
+    // [AGENT-15] a change may bring the home time zone: read before its repairs, which run in it
+    wrap: async (job) => {
+      await readZone();
+      await job();
+    },
   });
   return {
-    start: () => tracker.start((listener) => o.storage.onChange(listener)),
+    start: () => {
+      queue.post(readZone, 'Read the home time zone');
+      tracker.start((listener) => o.storage.onChange(listener));
+    },
+    zone: () => home,
+    read: (job, name) => queue.enqueueOrThrow(() => job(base), name),
     settled: queue.settled,
     step: (token, request, op) =>
       // a context per request, made whole: its writer of decisions signs with this token's label ([AGENT-06])

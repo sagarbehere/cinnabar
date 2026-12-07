@@ -1,6 +1,7 @@
 // [DATA-13] Every value kept on this device only, never synced (R-142, ADR 160): the catalogue its reader test and a
 // join's carry are derived from. A new local value is a `localValue(…)` beside its owner and a line here.
 import type { LocalState } from '@cinnabar/storage/adapter';
+import { AGENT_CAUGHT_UP } from './agent/caught-up';
 import { TEXT_SIZE } from './commands/text-size';
 import { THEME } from './commands/theme';
 import { DEVICE_LABEL } from './device';
@@ -33,6 +34,7 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   REMINDER_KEYS,
   REMINDER_NEXT,
   DETAILED_TIMING,
+  AGENT_CAUGHT_UP,
 ];
 
 /** [UI-23] [CMD-53] What is this device's rather than its account's (every value scoped `device`), which a join and an erase carry (ADR 140). */

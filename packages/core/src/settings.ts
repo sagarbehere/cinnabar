@@ -177,6 +177,9 @@ export async function timeFormat(ctx: CoreContext): Promise<TimeFormat> {
   return (await readSetting(ctx, TIME_FORMAT_SETTING)) ?? DEFAULT_TIME_FORMAT;
 }
 
+/** [AGENT-15] What the agent answers, and `join` says, while the account has no home time zone. */
+export const HOME_ZONE_NEEDED_TEXT = 'Set a home time zone in Settings → General first.';
+
 /** [DATA-42] The home time zone, or null when never set or not usable here: no default (ADR 128 decision 5). */
 export async function homeTimeZone(ctx: CoreContext): Promise<string | null> {
   return (await readSetting(ctx, HOME_TIME_ZONE_SETTING)) ?? null;
