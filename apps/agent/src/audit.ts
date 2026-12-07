@@ -7,6 +7,7 @@ import { isIsoDate } from '@cinnabar/filter';
 import { AGENT_TOOLS } from '@cinnabar/core/agent';
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { failureKind } from '@cinnabar/storage/failure-words';
 import type { AccessRefusal } from './access';
 import type { ServiceEvent } from './service';
 
@@ -79,10 +80,15 @@ export function createRecorder(dir: string, log: DiagnosticLog, now: () => strin
     if (event.kind === 'refused') return refused(event.refusal);
     if (event.kind === 'failed') return log.warn('A request couldn’t be answered.', { error: event.error });
     const at = now();
-    if (fileOfDay(at) !== day) {
-      day = fileOfDay(at);
-      prune();
+    try {
+      if (fileOfDay(at) !== day) {
+        day = fileOfDay(at);
+        prune();
+      }
+      appendFileSync(join(dir, day), `${auditLine(event, at)}\n`, { mode: 0o600 });
+    } catch (error) {
+      // reported, never thrown: the call it records is done, and answering it an error would have it done again
+      log.warn('A call couldn’t be written to the audit log.', { error: failureKind(error) });
     }
-    appendFileSync(join(dir, day), `${auditLine(event, at)}\n`, { mode: 0o600 });
   };
 }

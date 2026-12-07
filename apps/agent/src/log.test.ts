@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { createAgentLog } from './log';
+import { coreLogger, createAgentLog } from './log';
 
 const AT = '2026-12-07T10:00:00.000Z';
 function folder(): string {
@@ -32,5 +32,17 @@ describe('[AGENT-34] the diagnostic lines', () => {
     expect(readdirSync(dir).sort()).toEqual(['agent.log', 'agent.log.1']);
     expect(readFileSync(join(dir, 'agent.log.1'), 'utf8')).not.toContain('the oldest');
     expect(readFileSync(path, 'utf8')).toContain('Line 4');
+  });
+});
+
+describe('[AGENT-34] [SYNC-09] core’s warnings in the agent’s log', () => {
+  it('[AGENT-34] keep neither their words nor their data, which may quote task text', () => {
+    const path = join(folder(), 'agent.log');
+    coreLogger(createAgentLog(path, () => AT)).warn('Moved “Pick up the cinnamon” to the Trash.', {
+      title: 'cinnamon',
+    });
+    expect(readFileSync(path, 'utf8')).toBe(
+      '2026-12-07T10:00:00.000Z Core reported a warning; its words aren’t kept, as they may quote task text.\n',
+    );
   });
 });

@@ -20,3 +20,16 @@ export function createAgentLog(path: string, now: () => string = systemClock.now
   };
   return { warn: write, info: write };
 }
+
+/**
+ * [AGENT-34] [SYNC-09] The logger the agent gives core: core's warnings may quote task text (a repair names the task it
+ * moved, a property's key), so their words and data are never kept, only that one came. Core's runner reports a failed
+ * job by its name through `jobFailed` instead ([AGENT-20]).
+ */
+export const coreLogger = (log: {
+  warn: (message: string, data?: unknown) => void;
+}): {
+  warn: (message: string, data?: unknown) => void;
+} => ({
+  warn: () => log.warn('Core reported a warning; its words aren’t kept, as they may quote task text.'),
+});

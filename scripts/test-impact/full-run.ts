@@ -116,6 +116,7 @@ export const runStep = (
       if (problem) appendFileSync(o.file, `\nverify:commit: ${step} didn't start: ${problem}\n`);
       done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
     };
+    if (halted) return finish(false, 'the full run was stopped before it (ADR 252)');
     const [command, args] = o.command ?? ['npm', ['run', step]];
     // ADR 252 decision 3: a process group of its own, so stopping it stops its browsers and workers too
     const child = spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env, detached: true });
@@ -130,6 +131,14 @@ export const runStep = (
 
 /** ADR 252: the process groups of the steps running now, each led by its step's process. */
 const runningGroups = new Set<number>();
+/** ADR 252 decision 3: once the full run is stopped, no step starts (a later stage, a judged step's retry). */
+let halted = false;
+
+/** ADR 252 decision 3: stops the running steps and keeps any other from starting. Returns how many it stopped. */
+export function haltSteps(signal: NodeJS.Signals = 'SIGTERM'): number {
+  halted = true;
+  return stopRunningSteps(signal);
+}
 
 /**
  * ADR 252 decisions 3 and 4: stops every running step's whole process group (its browsers and workers with it), as when

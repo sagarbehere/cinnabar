@@ -31,9 +31,11 @@ const MAX_BODY_BYTES = 1024 * 1024;
 /** A tool as the service serves it: its definition and what answers a call. */
 export interface ServedTool {
   definition: ToolDefinition;
-  answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<CallToolResult>;
-  /** [AGENT-07] The ids a call names (a view's, a task's), for the audit log; never its text. */
-  idsOf?: (args: Record<string, unknown>) => string[];
+  /**
+   * The call's answer, and [AGENT-07] the ids of the rows it found and touched (a view's, a task's), for the audit log:
+   * only ids the account holds, never what the client sent, which may be any text.
+   */
+  answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<{ result: CallToolResult; ids?: string[] }>;
 }
 
 /** [AGENT-07] [AGENT-34] What the service tells about each request it decided: the audit log's and the diagnostic lines' (`audit.ts`). */
@@ -108,19 +110,20 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
       },
       async (args: Record<string, unknown>) => {
         const tool = definition.tool.name;
-        const ids = served.idsOf?.(args) ?? [];
         if (!o.caughtUp()) {
-          o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids });
+          o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids: [] });
           return refusedResult(CATCHING_UP_TEXT);
         }
+        let answered: Awaited<ReturnType<ServedTool['answer']>>;
         try {
-          const result = await served.answer(args, token);
-          o.record({ kind: 'call', token, tool, outcome: 'ok', ids });
-          return result;
+          answered = await served.answer(args, token);
         } catch (error) {
-          o.record({ kind: 'call', token, tool, outcome: 'error', ids });
+          o.record({ kind: 'call', token, tool, outcome: 'error', ids: [] });
           throw error;
         }
+        // recorded after the tool's work, outside its failure: a record that fails never turns work done into an error
+        o.record({ kind: 'call', token, tool, outcome: 'ok', ids: answered.ids ?? [] });
+        return answered.result;
       },
     );
   }

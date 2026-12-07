@@ -44,6 +44,7 @@ import {
   mergeStepLogs,
   runJudgedStep,
   runStages,
+  haltSteps,
   runStep,
   stopRunningSteps,
 } from './test-impact/full-run';
@@ -97,7 +98,9 @@ const memoryNow = () => {
   if (free === null) throw new Error('verify:commit: the free memory could not be read (ADR 252)');
   return { free, largest: largestProcesses(execFileSync('ps', ['-axo', 'rss=,pid=,comm='], { encoding: 'utf8' })) };
 };
-// ADR 252 decision 1: never started on a machine already short of memory.
+// ADR 065: one full run at a time, and `verify:fast` waits while one runs.
+await acquireFullRunLock(sha);
+// ADR 252 decision 1: never started on a machine already short of memory, read once the lock is held (its wait can be long).
 const atStart = memoryNow();
 const tooLittle = startProblem(atStart.free, atStart.largest);
 if (tooLittle) {
@@ -105,8 +108,6 @@ if (tooLittle) {
   process.exit(1);
 }
 
-// ADR 065: one full run at a time, and `verify:fast` waits while one runs.
-await acquireFullRunLock(sha);
 // ADR 092: test processes of either checkout already running now, named beside the timing; never stopped.
 const strays = strayTestProcesses(execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8' }), [
   here,
@@ -167,20 +168,26 @@ writeFileSync(memoryLog, `${memoryLine(new Date(), atStart.free, atStart.largest
 console.log(`verify:commit: memory recorded in ${memoryLog}`);
 let stoppedFor: string | null = null;
 const watch = setInterval(() => {
-  const now = memoryNow();
-  const line = memoryLine(new Date(), now.free, now.largest);
-  appendFileSync(memoryLog, `${line}\n`);
-  if (stoppedFor === null && mustStop(now.free)) {
-    stoppedFor = line;
-    console.log(
-      `verify:commit: STOPPED: free memory ran low (${line}); ${stopRunningSteps()} step(s) stopped (ADR 252)`,
-    );
+  try {
+    const now = memoryNow();
+    const line = memoryLine(new Date(), now.free, now.largest);
+    appendFileSync(memoryLog, `${line}\n`);
+    if (stoppedFor === null && mustStop(now.free)) {
+      stoppedFor = line;
+      console.log(`verify:commit: STOPPED: free memory ran low (${line}); ${haltSteps()} step(s) stopped (ADR 252)`);
+    }
+  } catch (error) {
+    // a sample that failed is reported and the next one tried: the run goes on, its watch with it
+    console.log(`verify:commit: a memory sample failed (${error instanceof Error ? error.message : String(error)})`);
   }
 }, MEMORY_SAMPLE_MS);
+// ADR 252 decision 4: however the full run ends, its steps' process groups end with it: a signal stops them (and keeps
+// any other from starting), then kills what is left; any exit kills what is left.
+process.on('exit', () => stopRunningSteps('SIGKILL'));
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
   process.once(signal, () => {
-    stopRunningSteps();
-    process.exit(1);
+    haltSteps('SIGTERM');
+    setTimeout(() => process.exit(1), 5_000).unref();
   });
 const timed = await runStages(
   stages,

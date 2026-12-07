@@ -9,7 +9,7 @@ import { createRecorder } from './audit';
 import { createAgentLog } from './log';
 import { settingsSource, startService, type ServedTool, type ServiceEvent } from './service';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { chmodSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashSecret } from './tokens';
 
@@ -34,7 +34,7 @@ const tool = (name: string): ServedTool => ({
   },
   answer: async (args, t) => {
     const said = `${String(args['say'] ?? '')} to ${t.name}`;
-    return { content: [{ type: 'text', text: said }], structuredContent: { said } };
+    return { result: { content: [{ type: 'text', text: said }], structuredContent: { said } }, ids: ['view-1'] };
   },
 });
 
@@ -265,7 +265,6 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
     const failing: ServedTool = {
       ...tool('get_context'),
       answer: () => Promise.reject(new Error(`could not read “${MARKER}”`)),
-      idsOf: () => ['view-1'],
     };
     settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token('looker', 'look')] };
     const s = await startService({
@@ -280,6 +279,7 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
     await client.callTool({ name: 'get_context', arguments: { say: MARKER } }).catch(() => undefined);
     await client.callTool({ name: MARKER, arguments: { say: MARKER } }).catch(() => undefined);
     await client.callTool({ name: 'create_task', arguments: { title: MARKER } });
+    await client.callTool({ name: 'list_tags', arguments: { say: MARKER } }); // its ids are those it found, not what it was sent
     const raw = (headers: Record<string, string>, body: string) =>
       new Promise<void>((resolve) => {
         const req = request({ host: '127.0.0.1', port: s.port, path: '/mcp', method: 'POST', headers }, (res) => {
@@ -302,5 +302,31 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
       '"tool":"create_task","token":{"id":"id-looker","name":"looker"},"outcome":"refused:preset"',
     );
     expect(kept.toLowerCase()).not.toContain('cinnamon');
+  });
+});
+
+describe('[AGENT-07] a record that can’t be written', () => {
+  it('[AGENT-07] never turns a call’s work into an error: the call answers, the failure is a diagnostic line', async () => {
+    const dir = tempDir('agent-records');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const lines: string[] = [];
+    const audit = join(dir.path, 'audit');
+    const record = createRecorder(audit, { warn: (m) => void lines.push(m) });
+    rmSync(audit, { recursive: true });
+    writeFileSync(audit, ''); // a file where the audit folder was: every write fails
+    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token('looker', 'look')] };
+    const s = await startService({
+      port: 0,
+      settings: () => settings,
+      tools: [tool('get_context')],
+      caughtUp: () => true,
+      record,
+    });
+    onTestFinished(() => s.close());
+    const client = await connect(s.port, 'cin_looker', 'modern');
+    expect(await client.callTool({ name: 'get_context', arguments: { say: 'hi' } })).toMatchObject({
+      structuredContent: { said: 'hi to looker' },
+    });
+    expect(lines).toEqual(['A call couldn’t be written to the audit log.']);
   });
 });

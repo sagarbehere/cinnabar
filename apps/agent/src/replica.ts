@@ -5,9 +5,10 @@
 import type { Clock } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import { createAgentRunner, hasCaughtUp, noteCaughtUp, type AgentRunner } from '@cinnabar/core/agent';
-import type { SyncStatus } from '@cinnabar/storage/adapter';
+import type { StorageAdapter, SyncStatus } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { failureKind } from '@cinnabar/storage/failure-words';
+import { coreLogger } from './log';
 
 /** Where the replica's diagnostic lines go: code words and failure kinds only, never task text ([SYNC-09]). */
 export interface AgentLogger {
@@ -24,6 +25,21 @@ export interface Replica {
   /** Resolves once it has caught up, or after `ms`, whichever is first: with whether it has. */
   whenCaughtUp: (ms: number) => Promise<boolean>;
   close: () => Promise<void>;
+}
+
+/**
+ * [AGENT-20] [AGENT-34] The agent's runner over the replica, started: core's warnings kept without their words, a failed
+ * job by its name.
+ */
+function runnerOver(storage: StorageAdapter, clock: Clock, logger: AgentLogger): AgentRunner {
+  const runner = createAgentRunner({
+    storage,
+    clock,
+    logger: coreLogger(logger),
+    jobFailed: (job, error) => logger.warn('An agent job failed.', { job, error }),
+  });
+  runner.start();
+  return runner;
 }
 
 /**
@@ -50,8 +66,7 @@ export async function openReplica(o: {
       onError: (error) => o.logger.warn('The replica reported an error.', { error: failureKind(error) }),
     },
   });
-  const runner = createAgentRunner({ storage: storage.adapter, clock: o.clock, logger: o.logger });
-  runner.start();
+  const runner = runnerOver(storage.adapter, o.clock, o.logger);
   let caught = await hasCaughtUp(storage.localState);
   let status: SyncStatus = { state: 'none' };
   const waiting = new Set<() => void>();

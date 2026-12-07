@@ -135,7 +135,12 @@ type UndoResult =
  * [AGENT-20] The agent's runner over `o.storage`: its queue, with failed jobs reported through the logger by their code
  * words, and its change tracker. Its own context writes only repairs, which sign `repair` (`maintenance`).
  */
-export function createAgentRunner(machine: Omit<CoreOptions, 'device' | 'ids'>): AgentRunner {
+export function createAgentRunner(
+  machine: Omit<CoreOptions, 'device' | 'ids'> & {
+    /** [AGENT-20] Where a failed job is reported, by its name (code words) and its error's kind, apart from core's logger. */
+    jobFailed?: (job: string, error: string) => void;
+  },
+): AgentRunner {
   let home: string | null = null;
   // [AGENT-15] the agent's clock: the home time zone's once the account has one, else the machine's (its repairs only:
   // every tool reading tasks refuses until one is set), with the machine's now
@@ -144,10 +149,11 @@ export function createAgentRunner(machine: Omit<CoreOptions, 'device' | 'ids'>):
   const readZone = async () => void (home = await homeTimeZone(base));
   const queue = createSerialQueue({
     // code words only: an error's message may hold task text, which the agent never logs ([SYNC-09])
-    report: (error, job) =>
-      base.logger.warn(`The agent’s job “${job}” failed.`, {
-        error: error instanceof Error ? error.name : typeof error,
-      }),
+    report: (error, job) => {
+      const kind = error instanceof Error ? error.name : typeof error;
+      if (machine.jobFailed) machine.jobFailed(job, kind);
+      else base.logger.warn(`The agent’s job “${job}” failed.`, { error: kind });
+    },
   });
   const tracker = trackChanges({
     post: queue.post,
