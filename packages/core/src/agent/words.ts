@@ -54,3 +54,11 @@ export const UNDO_PREVIEW_TEXT = 'An undo would reach these steps, newest first 
 
 /** [AGENT-10] A `dry_run`'s own line: what the call would read, nothing written. */
 export const DRY_RUN_TEXT = 'A dry run: this is what the call would read; nothing was written.';
+
+/** [AGENT-23] A stale edit's words: nothing written; each field changed since it was read follows, with its value now. */
+export const STALE_TEXT =
+  'Changed since you read it, so nothing was written: each field’s value now is below. Read again before calling again.';
+
+/** [AGENT-12] `update_task` takes no status: completing and reopening are their own tools. */
+export const NO_STATUS_TEXT =
+  'update_task takes no status: complete_task completes a task, and reopen_task reopens one.';

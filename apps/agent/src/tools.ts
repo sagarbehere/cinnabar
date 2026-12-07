@@ -8,6 +8,7 @@ import { GET_TASK, QUERY, RUN_VIEW } from './reads/tasks';
 import type { ServedTool } from './service';
 import { CREATE_TASK } from './writes/create-task';
 import { UNDO } from './writes/undo';
+import { UPDATE_TASK } from './writes/update-task';
 import { servedWrite, type WriteTool } from './writes/write-tool';
 import type { z } from 'zod';
 
@@ -26,6 +27,7 @@ const BUILT = [
   })),
   write(CREATE_TASK),
   write(UNDO),
+  write(UPDATE_TASK),
 ];
 
 /** [AGENT-03] The tools, in core's order. */

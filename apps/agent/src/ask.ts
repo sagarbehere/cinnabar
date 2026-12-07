@@ -1,8 +1,8 @@
-// [AGENT-30] ADR 250 decision 8, the spike's §5 and §6: past a token's ceiling, the person is asked
-// through the client, never the model. The call answers *input required* with one yes/no question; the client asks the
-// person and calls again with the answer (on a 2025-era session the SDK asks with a pushed question and calls again
-// itself). The question's state is signed with a key made at start (a restart asks afresh), and bound to the token, the
-// tool, the call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
+// [AGENT-30] ADR 250 decision 8, the spike's §5 and §6: past a token's ceiling, the person is asked through the client,
+// never the model. The call answers *input required* with one yes/no question; the client asks the person and calls
+// again with the answer (on a 2025-era session the SDK asks with a pushed question and calls again itself). The
+// question's state is signed with a key made at start (a restart asks afresh), and bound to the token, the tool, the
+// call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
 // another call or token, or stretched to more tasks. Every failure is the call's refusal, recorded as any is.
 import {
   ALLOW_FIELD_TEXT,

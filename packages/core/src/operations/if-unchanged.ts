@@ -9,7 +9,7 @@ import { asChanged } from '../changed';
 import type { CoreContext } from '../context';
 import { CoreError } from '../errors';
 import { sameJson } from '../json';
-import { decodedTasksOf, propertyByKey, type Schema } from '../query';
+import { decodedTasksOf, getTask, propertyByKey, type Schema } from '../query';
 import { taskAsRead, type PropertyRead, type TaskAsRead } from '../task-as-read';
 import type { Tx } from '../tx';
 import { viewFieldsAsRead, type ViewField, type ViewFieldsAsRead } from '../view-as-read';
@@ -94,10 +94,26 @@ export async function updateViewIfUnchanged(
 export type RepeatOutcome =
   { step: 'set'; typed: string; set: readonly RepeatSet[] } | { step: 'removed'; removed: readonly RepeatRemoved[] };
 
-/** [AGENT-23] What `update_task` sets on tasks: their fields (`updateTasks`' patch) and a repeat's phrase, or null to remove it. */
+/**
+ * [AGENT-23] What `update_task` sets on tasks: their fields (`updateTasks`' patch), a repeat's phrase or null to remove it,
+ * and text added after each task's notes (`notesAppend`, which carries no expected value).
+ */
 export interface TaskSet {
   patch?: TaskUpdate;
   repeat?: string | null;
+  notesAppend?: string;
+}
+
+/** [AGENT-23] Notes added after what a task has, on a line of their own. */
+const appended = (notes: string | null | undefined, text: string): string =>
+  !notes ? text : notes.endsWith('\n') ? `${notes}${text}` : `${notes}\n${text}`;
+
+/** [AGENT-23] Text added after each task's notes as stored now; a task not live is refused by the update, as any. */
+async function appendNotes(tx: Tx, ctx: CoreContext, schema: Schema, append: { ids: readonly string[]; text: string }) {
+  for (const id of append.ids) {
+    const notes = (await getTask(ctx, schema, id))?.notes;
+    await updateTasks(tx, ctx, schema, { ids: [id], patch: { notes: appended(notes, append.text) } });
+  }
 }
 
 /**
@@ -180,9 +196,12 @@ export async function updateTasksIfUnchanged(
   },
 ): Promise<{ stale: readonly StaleField[]; repeat?: RepeatOutcome }> {
   const fields = setFields(schema, input.set);
-  const patched = Object.values(input.set.patch ?? {}).some((v) => v !== undefined); // tags and options too, which carry no expected value
-  if (input.set.repeat !== undefined && patched)
-    throw new CoreError('Set a repeat in a call of its own, without other fields.');
+  const { patch, repeat, notesAppend } = input.set;
+  if (notesAppend !== undefined && patch?.notes !== undefined)
+    throw new CoreError('Give notes or notes_append, one of them.');
+  // tags, options and appended notes too, which carry no expected value
+  const patched = notesAppend !== undefined || Object.values(patch ?? {}).some((v) => v !== undefined);
+  if (repeat !== undefined && patched) throw new CoreError('Set a repeat in a call of its own, without other fields.');
   const ids = [...new Set(input.ids)];
   checkPairs(ids, Object.keys(input.expected), 'Updating tasks');
   for (const id of ids) checkPairs(fields, Object.keys(flatExpected(input.expected[id] ?? {})), 'Updating a task');
@@ -197,8 +216,8 @@ export async function updateTasksIfUnchanged(
     ),
   );
   if (stale.length) return { stale };
-  if (input.set.patch) await updateTasks(tx, ctx, schema, { ids, patch: input.set.patch });
-  const { repeat } = input.set;
+  if (patch) await updateTasks(tx, ctx, schema, { ids, patch });
+  if (notesAppend !== undefined) await appendNotes(tx, ctx, schema, { ids, text: notesAppend });
   if (typeof repeat === 'string')
     return {
       stale: [],

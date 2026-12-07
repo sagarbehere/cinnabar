@@ -577,7 +577,7 @@ describe('[AGENT-37] a session, further', () => {
     await expect.poll(() => openSessions()).toBe(0);
   });
 
-  it('[AGENT-37] [AGENT-19] a tool called in a session acts as its request’s token, recorded as it reads now', async () => {
+  it('[AGENT-37] [AGENT-19] a tool called in a session acts as its request’s token, recorded as its token', async () => {
     const port = await service();
     const capturer = await connect(port, 'cin_capturer', 'legacy');
     expect(await capturer.callTool({ name: 'get_context', arguments: { say: 'hi' } })).toMatchObject({

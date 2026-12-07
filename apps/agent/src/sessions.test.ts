@@ -74,6 +74,6 @@ describe('[AGENT-37] the session route', () => {
     expect(sessions.count()).toBe(1);
     sessions.start(() => [], 10); // its token gone: the sweep closes the session, whose server won't close
     await expect.poll(() => failed.length).toBeGreaterThan(0);
-    await sessions.closeAll().catch(() => {}); // the test's own end: the same refusal to close, already reported
+    await sessions.closeAll(); // the sweep closed its one session already: nothing left to close
   });
 });

@@ -2291,3 +2291,272 @@ Output:
   "additionalProperties": false
 }
 ```
+
+## `update_task`: Change tasks
+
+Preset: Assistant. Hints: `destructiveHint`.
+
+Change fields of one or several tasks. Read each with get_task first and give, in expected, each field you set as you read it: if any changed since, nothing is written and the answer gives each one’s value now. Dates as phrases, tags and a multi-select’s options as additions and removals, a repeat in a call of its own. To complete or reopen a task, use complete_task or reopen_task. Due dates and deadlines are set in the home time zone.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The tasks to change: every field set is set on each."
+    },
+    "title": {
+      "type": "string"
+    },
+    "notes": {
+      "description": "The notes whole, replacing them; null clears them.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes_append": {
+      "description": "Text added on a line of its own after each task’s notes; needs no expected value. Not with notes.",
+      "type": "string"
+    },
+    "do_date": {
+      "description": "The day to do it as a phrase, as the app’s date picker reads one: “fri” (keeps its time), “5pm” (keeps its day), “fri 5pm”; null clears it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "due_date": {
+      "description": "The due date as a phrase, as the app’s date picker reads one: “fri” (keeps its time), “5pm” (keeps its day), “fri 5pm”; null clears it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "deadline": {
+      "description": "The deadline as a phrase, as the app’s date picker reads one: “fri” (keeps its time), “5pm” (keeps its day), “fri 5pm”; null clears it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inbox": {
+      "description": "Yes or no; null follows the parent again.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "someday": {
+      "description": "Yes or no; null follows the parent again.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "tags": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "add": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Tags to add and remove, { add, remove }; null clears them. Never a whole list."
+    },
+    "props": {
+      "description": "By property key (list_properties): a value as the app’s editor takes it, a select’s option by its label; null clears it; a multi-select’s options as { add, remove } by label.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "add": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "remove": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Options, by label, to add and remove, { add, remove }; null clears them. Never a whole list."
+          }
+        ]
+      }
+    },
+    "repeat": {
+      "description": "A repeat phrase (“every week”), or null to remove the repeat: alone in its call, with no other field.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected": {
+      "description": "By task id: for each field set, its value exactly as get_task returned it (the notes by notes_digest; a date by its whole entry; a flag as { value, own }; a property under props by key; the repeat as { phrase, state }). Tags, a multi-select’s additions and removals, and notes_append need none.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "status": {
+      "description": "update_task takes no status: complete_task completes a task, and reopen_task reopens one.",
+      "not": {}
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```

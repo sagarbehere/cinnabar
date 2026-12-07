@@ -58,6 +58,27 @@ const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Prom
       expect((await readTask(device, parent)).title).toBe('The trip');
     }
   },
+  update_task: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call the bank', tags: ['home'] });
+    await s.settled();
+    await s.concurrently(async () => {
+      const r = await agent.step(
+        hermes,
+        { tool: 'update_task' },
+        { ids: [id], due_date: 'fri 9am', tags: { add: ['money'] }, expected: { [id]: { due_date: null } } },
+      );
+      if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+      await inTx(phone.ctx, async (tx) => {
+        const patch = { title: 'Call the bank about the loan', tags: { add: ['urgent'] } };
+        await updateTasks(tx, phone.ctx, await phone.schema(), { ids: [id], patch });
+      }); // the person's rename and tag meanwhile
+    });
+    for (const device of [mac, phone]) {
+      const task = await readTask(device, id);
+      expect(task).toMatchObject({ title: 'Call the bank about the loan', due_date: '2026-10-02', due_time: '09:00' });
+      expect([...task.tags].sort()).toEqual(['home', 'money', 'urgent']); // each device's addition kept ([AGENT-16])
+    }
+  },
   undo: async ({ mac, phone, ...s }, agent) => {
     const made = async (title: string) => {
       const r = await agent.step(hermes, { tool: 'create_task' }, { title });

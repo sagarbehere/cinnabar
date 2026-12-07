@@ -125,9 +125,10 @@ export interface CeilingRefusal {
 }
 
 /**
- * [AGENT-30] Whether a step changing `step` tasks takes a token that changed `used` this hour past `ceiling`; not when the
- * person allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still counts, nor when it changes no task (a token already
- * past its ceiling, by an allowed call or a ceiling lowered since, can still write what changes no task).
+ * [AGENT-30] Whether a step changing `step` tasks takes a token that changed `used` this hour past `ceiling`; not when
+ * the person allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still
+ * counts, nor when it changes no task (a token already past its ceiling, by an allowed call or a ceiling lowered since,
+ * can still write what changes no task).
  */
 export function ceilingRefusal(o: {
   used: number;

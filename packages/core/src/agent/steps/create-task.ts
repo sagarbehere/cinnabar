@@ -3,10 +3,9 @@
 // entry's (`readRepeatPhrase`), a property's value by its editor's (`parseValue`: a select by its option's label), so a
 // title is never read for fields. Or one whole quick-entry `line`, read as the entry row reads it. Either way the answer
 // says what was read, field by field (`newTaskRead`), and a `dry_run` reads without writing.
-import { DATE_FIELDS, DATE_GROUPS, type DateField } from '@cinnabar/filter';
+import { DATE_FIELDS } from '@cinnabar/filter';
 import type { AgentStep, NewTaskRead } from '../../commands/describe-step';
 import type { CoreContext } from '../../context';
-import { parseDateTimeInput } from '../../dates';
 import type { Position } from '../../ordering';
 import { createTask } from '../../operations/tasks';
 import { propertyByKey, type Schema } from '../../query';
@@ -15,10 +14,11 @@ import { readRepeatPhrase } from '../../quick-repeat';
 import { weekStart } from '../../settings';
 import type { Tx } from '../../tx';
 import type { CreateTask } from '../../typed-tasks';
-import { formatValue, parseValue } from '../../values';
+import { formatValue } from '../../values';
 import { getView, loadViews } from '../../views';
 import { liveTaskOrNull } from '../../live-tasks';
 import { refused, type StepRefusal } from '../checks';
+import { newTaskDate, readValue } from './fields';
 
 /** [AGENT-10] `create_task`'s input, as its schema takes it: a title with fields, or a quick-entry line. */
 export interface CreateTaskInput {
@@ -46,24 +46,6 @@ export interface CreateTaskInput {
 /** What a call may give beside a line: where the task goes. Every other field is the line's own to hold. */
 const BESIDE_A_LINE: ReadonlySet<string> = new Set(['line', 'parent_id', 'view_id', 'after', 'before']);
 
-/** [AGENT-10] A date's phrase as its picker reads it, with its time: its fields, or why it can't be read. */
-function readDate(field: DateField, phrase: string, today: string, start: number): Record<string, string> | string {
-  const typed = parseDateTimeInput(phrase, today, start);
-  if (!typed) return `“${phrase}” isn’t a date for ${field}.`;
-  if (!typed.dated) return `“${phrase}” names no day for ${field}: give one with the time, as “today ${phrase}”.`;
-  return { [field]: typed.date, ...(typed.time === null ? {} : { [DATE_GROUPS[field].time]: typed.time }) };
-}
-
-/** [AGENT-10] [PROP-20] A property's value as its editor reads it: a select by its option's label, each of a list alike. */
-function readProp(schema: Schema, key: string, value: string | readonly string[], zone: string): unknown {
-  const p = propertyByKey(schema, key, { flagged: false });
-  if (typeof value !== 'string') {
-    const ids = value.map((v) => parseValue({ type: 'select', options: p.options ?? [] }, v));
-    return p.type === 'multi_select' && ids.every((id) => id !== undefined) ? ids : undefined;
-  }
-  return parseValue(p, value, zone);
-}
-
 /** [AGENT-10] A title and its fields, each read by its own reader; or the first that can't be read. */
 async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInput): Promise<CreateTask | StepRefusal> {
   const today = ctx.clock.today();
@@ -72,7 +54,7 @@ async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInp
   for (const field of DATE_FIELDS) {
     const phrase = input[field];
     if (phrase === undefined) continue;
-    const read = readDate(field, phrase, today, start);
+    const read = newTaskDate(field, phrase, { today, weekStart: start });
     if (typeof read === 'string') return refused('input', read);
     Object.assign(task, read);
   }
@@ -83,7 +65,7 @@ async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInp
   }
   const props: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input.props ?? {})) {
-    const read = readProp(schema, key, value, ctx.clock.timeZone);
+    const read = readValue(schema, key, value, ctx.clock.timeZone);
     if (read === undefined) return refused('input', `“${String(value)}” isn’t a value ${key} can hold.`);
     props[key] = read;
   }

@@ -12,12 +12,7 @@ import { normalizeTagOrThrow, tagsOfAll, writeTagsTx } from '../task-tags';
 import { setPropertyValueTx, setPropertyValuesTx } from '../task-values';
 import type { Tx } from '../tx';
 import { knownOptions } from '../values';
-
-/** [AGENT-16] A change to a list as a delta: what to add and what to remove, applied together (§4 rule 2). */
-export interface ListDelta {
-  add?: readonly string[] | undefined;
-  remove?: readonly string[] | undefined;
-}
+import { wholeListText, type ListDelta } from '../list-delta';
 
 /**
  * A change to a list of tags or of a multi-select's options ([CMD-25], [CMD-34], [AGENT-16]): a delta, or one
@@ -159,9 +154,7 @@ export function listDelta(value: unknown, what: string): ListDelta {
   const d = value as ListDelta | null;
   const isList = (x: unknown) => x === undefined || (Array.isArray(x) && x.every((s) => typeof s === 'string'));
   if (typeof d !== 'object' || d === null || Array.isArray(d) || !isList(d.add) || !isList(d.remove)) {
-    throw new CoreError(
-      `Change ${what} with { add, remove }: a whole list would undo a change another device made meanwhile.`,
-    );
+    throw new CoreError(wholeListText(what));
   }
   return d;
 }

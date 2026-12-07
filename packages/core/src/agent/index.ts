@@ -25,6 +25,8 @@ export {
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
 export { type CreateTaskInput } from './steps/create-task';
+export { type UpdateTaskInput } from './steps/update-task';
+export { wholeListText } from '../list-delta';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
 export {
@@ -34,6 +36,7 @@ export {
   countLine,
   MAY_NOT_BE_STORED_TEXT,
   moreText,
+  NO_STATUS_TEXT,
   PERSON_DATA_TEXT,
   STALE_CURSOR_TEXT,
   stepDoneText,

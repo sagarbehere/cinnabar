@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
 import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
+import { updateTaskStep } from './steps/update-task';
 
 /**
  * [AGENT-27] A tool's step: its operation in the step's `Tx`, returning what its words need, or a refusal (a choice
@@ -21,6 +22,7 @@ export type StepTable = Readonly<Record<string, AgentStepOf<never>>>;
 /** [AGENT-03] The write tools' steps, by name; each arrives with its tool. */
 export const AGENT_STEPS = {
   create_task: createTaskStep,
+  update_task: updateTaskStep,
 } satisfies StepTable;
 
 /** A tool's input, as its step takes it. */

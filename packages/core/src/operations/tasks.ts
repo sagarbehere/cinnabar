@@ -27,7 +27,8 @@ import { liveRowsAheadTx, liveTask, liveTaskStates, liveTasks } from '../live-ta
 import { setTagsTx, tagsOfAll, writeTagsTx } from '../task-tags';
 import { taskTagId } from '../ids';
 import { readAheadTx } from '../chunks';
-import { changeOption, changeTags, listDelta, type ListDelta } from './task-lists';
+import type { ListDelta } from '../list-delta';
+import { changeOption, changeTags, listDelta } from './task-lists';
 import { setPropertyValueTx, setPropertyValuesTx } from '../task-values';
 export type { CompletionChoice, SubtaskChoice } from '../tasks';
 import { movingBlock, siblingsOf, type Position } from '../ordering';
