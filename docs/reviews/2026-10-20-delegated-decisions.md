@@ -1313,3 +1313,15 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** "Edited 3 tasks" beside the row editor's "Edited “X”"; a repeat in an `update_task` call of its own (refused with other fields: it may move a date, and its words are the repeat's); `move_task` unchanged as a drop says it, "Already there: nothing changed."; a whole undo's words left to 4g-2.
 - **Why:** each is the nearest existing sentence or keeps the agent's step to one the app words already. An update whose change the words can name only in part (a priority beside a title) keeps its fallback whole, as the app's commands do; saying the named part too would be new behaviour for the app as well, for the owner if wanted.
 
+
+## D198 — removing an agent's token (2026-12-07; [AGENT-25], ADR 250 decisions 1 and 9)
+
+- **Question:** the unit 5 plan's review (S1): removing a token, the person's first move when one leaks or misbehaves, would delete its undo list, the one thing that repairs what it did.
+- **Picked:** removing a token revokes it and nothing else: its steps, ceiling counts and answers stay and age out with the day, and the command line can still undo its steps; only `forget` (the whole installation) removes them.
+- **Why:** principle 4 ("nothing an agent does is beyond undoing for a day") holds even for a token taken away; it also removes the purge and its races with calls already accepted.
+
+## D199 — reading tasks with no home time zone (2026-12-07; [AGENT-15], ADR 128)
+
+- **Question:** the unit 5 plan's review (S9): [AGENT-15] refuses "a tool that needs today" without a home zone; deciding per filter whether it reads today has no owner, and every task's dates read in a zone anyway.
+- **Picked:** without a home zone every tool reading tasks or counts (`list_views`, `run_view`, `query`, `get_task`, `list_trash`) refuses with [AGENT-15]'s words; `get_context`, `list_properties` and `list_tags` answer. Repairs run in the host's zone until one is set.
+- **Why:** one simple rule, no reader of the host's zone behind the person's back; setting the zone is one choice in Settings, made once.
