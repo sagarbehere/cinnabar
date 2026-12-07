@@ -2,10 +2,20 @@
 // one quick-entry line; refusals write nothing; a dry run reads without writing.
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
+import { parseFilter } from '@cinnabar/filter';
 import { builtinViewId } from '../../ids';
+import { createView } from '../../operations/views';
 import { seedNewAccount } from '../../views';
 import { readTaskAsRead } from '../../task-as-read';
-import { addMockProperties, createTestCore, homeZoneSet, readTask, storedRows, type TestCore } from '../../testing';
+import {
+  addMockProperties,
+  createTestCore,
+  homeZoneSet,
+  readTask,
+  runOp,
+  storedRows,
+  type TestCore,
+} from '../../testing';
 import { createAgentRunner, type AgentToken } from '../runner';
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'capture', ceiling: 100 };
@@ -95,6 +105,75 @@ describe('[AGENT-10] create_task', () => {
     expect((await readTask(t, plain.changed.tasks[0]!)).inbox).toBe(true);
     expect((await readTask(t, outside.changed.tasks[0]!)).inbox).toBe(false);
     expect((await readTask(t, today.changed.tasks[0]!)).do_date).toBe(FIXTURE_TODAY);
+  });
+});
+
+describe('[AGENT-10] create_task’s fields and places', () => {
+  it('[AGENT-10] reads each date by its picker’s reader; every kind of property value by its editor’s, said back as its editor shows it', async () => {
+    const { t, create } = await setUp();
+    const r = await create({
+      title: 'Pack',
+      do_date: 'tomorrow',
+      deadline: 'oct 5 9:30am',
+      props: { context: ['Laptop', 'Phone'], waiting_on: 'Sam', urgent: 'yes', priority: 'P3' },
+    });
+    if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+    expect(await readTask(t, r.changed.tasks[0]!)).toMatchObject({
+      do_date: '2026-09-28',
+      deadline: '2026-10-05',
+      deadline_time: '09:30',
+    });
+    expect(r.made).toMatchObject({
+      read: { fields: { props: { context: 'Laptop, Phone', waiting_on: 'Sam', urgent: 'yes', priority: 'P3' } } },
+    });
+  });
+
+  it('[AGENT-10] [VIEW-13] under a parent it inherits; placed after or before a sibling; a place that isn’t there refused', async () => {
+    const { t, create } = await setUp();
+    const parent = await t.task({ title: 'Trip', tags: ['travel'] });
+    const [a, b] = [await t.task({ title: 'A' }), await t.task({ title: 'B' })];
+    const sub = await create({ title: 'Book train', parent_id: parent });
+    if (sub.kind !== 'done') throw new Error('refused');
+    expect(await readTask(t, sub.changed.tasks[0]!)).toMatchObject({ parent_id: parent });
+    const between = await create({ title: 'Between', after: a, inbox: false });
+    if (between.kind !== 'done') throw new Error('refused');
+    const key = async (id: string) => (await readTask(t, id)).order_key as string;
+    const at = await key(between.changed.tasks[0]!);
+    expect(at > (await key(a)) && at < (await key(b))).toBe(true);
+    const before = await tasks(t);
+    for (const input of [
+      { title: 'X', after: a, before: b },
+      { title: 'X', parent_id: 'no-such-task' },
+      { title: 'X', view_id: 'no-such-view' },
+    ])
+      expect(await create(input)).toMatchObject({ kind: 'refused', reason: 'input' });
+    expect(await tasks(t)).toBe(before);
+  });
+
+  it('[AGENT-10] [CMD-20] in a view that can’t hold tasks it goes to the Inbox instead, as the app’s entry row sends it', async () => {
+    const { t, create } = await setUp();
+    const parsed = parseFilter('open & title contains "bank"', { properties: [] }); // no rule a new task can be made to meet
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const bank = await runOp(t, createView, { name: 'Mentions the bank', filter: parsed.filter, pinned: false });
+    const r = await create({ title: 'Call the plumber', view_id: bank });
+    if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+    expect(r.made).toMatchObject({ kind: 'created', inboxInstead: true });
+    expect((await readTask(t, r.changed.tasks[0]!)).inbox).toBe(true);
+  });
+
+  it('[AGENT-10] [CMD-36] a line may go under a parent; a line that leaves no title makes nothing', async () => {
+    const { t, create } = await setUp();
+    const parent = await t.task({ title: 'Trip' });
+    const r = await create({ line: 'Book train fri', parent_id: parent });
+    if (r.kind !== 'done') throw new Error('refused');
+    expect(await readTask(t, r.changed.tasks[0]!)).toMatchObject({
+      title: 'Book train',
+      parent_id: parent,
+      do_date: '2026-10-02',
+    });
+    const before = await tasks(t);
+    expect(await create({ line: 'tomorrow #home' })).toMatchObject({ kind: 'refused', reason: 'input' });
+    expect(await tasks(t)).toBe(before);
   });
 });
 

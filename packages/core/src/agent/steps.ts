@@ -39,6 +39,6 @@ export function touchedIds(set: { rows: readonly { table: string; id: string }[]
 export const AGENT_PREVIEWS = {
   create_task: async (ctx: CoreContext, schema: Schema, input: StepInput<typeof AGENT_STEPS, 'create_task'>) => {
     const task = await readNewTask(ctx, schema, input);
-    return 'kind' in task ? task : newTaskRead(task);
+    return 'kind' in task ? task : newTaskRead(task, schema);
   },
 } satisfies Readonly<Record<string, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;

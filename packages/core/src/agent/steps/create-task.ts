@@ -15,8 +15,9 @@ import { readRepeatPhrase } from '../../quick-repeat';
 import { weekStart } from '../../settings';
 import type { Tx } from '../../tx';
 import type { CreateTask } from '../../typed-tasks';
-import { parseValue } from '../../values';
-import { getView } from '../../views';
+import { formatValue, parseValue } from '../../values';
+import { getView, loadViews } from '../../views';
+import { liveTaskOrNull } from '../../live-tasks';
 import { refused, type StepRefusal } from '../checks';
 
 /** [AGENT-10] `create_task`'s input, as its schema takes it: a title with fields, or a quick-entry line. */
@@ -118,9 +119,14 @@ export async function readNewTask(
       today: ctx.clock.today(),
       weekStart: await weekStart(ctx),
     });
+    // [CMD-36] a line whose every word was read as a field leaves no title: quick entry makes nothing of it
+    if (!entry.title)
+      return refused('input', 'The line leaves no title once its fields are read: put the title in it.');
     task = { title: entry.title, ...quickTaskFields(entry.values) };
   } else task = await readFields(ctx, schema, input);
   if ('kind' in task) return task;
+  const place = await placeProblem(ctx, input);
+  if (place !== null) return refused('input', place);
   const position: Position | undefined =
     input.after !== undefined
       ? { after: input.after }
@@ -135,13 +141,36 @@ export async function readNewTask(
   };
 }
 
-/** [AGENT-10] What was read, as the answer says it: the title, and each field as the task will be made from it. */
-export function newTaskRead(task: CreateTask): NewTaskRead {
-  const { title, parentId, viewId, ...fields } = task;
+/**
+ * [AGENT-10] Where the call puts the task, each checked as it is read, so a dry run refuses what the call would: a view
+ * no live view has, a parent or a sibling no live task is. Null when each is there.
+ */
+async function placeProblem(ctx: CoreContext, input: CreateTaskInput): Promise<string | null> {
+  if (input.view_id !== undefined && !(await loadViews(ctx)).some((v) => v.id === input.view_id))
+    return `There is no view ${input.view_id}: list_views gives each one’s id.`;
+  for (const field of ['parent_id', 'after', 'before'] as const) {
+    const id = input[field];
+    if (id !== undefined && !(await liveTaskOrNull(ctx, id)))
+      return `There is no task ${id} (for ${field}) outside the Trash.`;
+  }
+  return null;
+}
+
+/**
+ * [AGENT-10] What was read, as the answer says it, in the person's terms: the title, and each field as the task will be
+ * made from it, a property's value as its editor shows it (a select's option by its label).
+ */
+export function newTaskRead(task: CreateTask, schema: Schema): NewTaskRead {
+  const { title, parentId, viewId, props, ...fields } = task;
+  const shown = Object.entries(props ?? {}).map(([key, v]) => [
+    key,
+    formatValue(propertyByKey(schema, key, { flagged: false }), v, 'edit'),
+  ]);
   return {
     title,
     fields: {
       ...fields,
+      ...(shown.length ? { props: Object.fromEntries(shown) } : {}),
       ...(parentId === undefined ? {} : { parent_id: parentId }),
       ...(viewId === undefined ? {} : { view_id: viewId }),
     },
@@ -166,6 +195,6 @@ export async function createTaskStep(
     inboxInstead: made.inboxInstead,
     repeat: made.repeat,
     view,
-    read: newTaskRead(task),
+    read: newTaskRead(task, schema),
   };
 }
