@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { replicaTimeoutMs } from '../../../scripts/lib/load-limits';
@@ -53,26 +53,40 @@ describe('[AGENT-33] one process holds the replica', () => {
   });
 
   it(
-    '[AGENT-33] of several processes starting at once over a stale lock, exactly one takes it',
+    '[AGENT-33] of several processes taking a stale lock at the same instant, exactly one takes it, round after round',
     async () => {
-      const { path } = lockIn();
-      writeFileSync(path, JSON.stringify({ pid: endedPid(), started: 'Mon Dec  7 07:00:00 2026' }));
       const lock = fileURLToPath(new URL('./lock.ts', import.meta.url));
-      const script = `const { takeLock } = await import(${JSON.stringify(lock)});
-      try { takeLock(${JSON.stringify(path)}); console.log('took'); await new Promise((r) => setTimeout(r, 1500)); }
-      catch (e) { console.log('refused'); }`;
-      const outcomes = await Promise.all(
-        Array.from({ length: 4 }, () => {
-          const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
-          let out = '';
-          child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-          return new Promise<string>((resolve) => child.on('close', () => resolve(out.trim())));
-        }),
-      );
-      expect(outcomes.sort()).toEqual(['refused', 'refused', 'refused', 'took']);
+      for (let round = 0; round < 3; round++) {
+        const { path } = lockIn();
+        writeFileSync(path, JSON.stringify({ pid: endedPid(), started: 'Mon Dec  7 07:00:00 2026' }));
+        const at = Date.now() + 3000; // every child loaded by then, so all take at once
+        const script = `const { takeLock } = await import(${JSON.stringify(lock)});
+        while (Date.now() < ${at}) {}
+        try { takeLock(${JSON.stringify(path)}); console.log('took'); await new Promise((r) => setTimeout(r, 1000)); }
+        catch { console.log('refused'); }`;
+        const outcomes = await Promise.all(
+          Array.from({ length: 6 }, () => {
+            const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
+            let out = '';
+            child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+            return new Promise<string>((resolve) => child.on('close', () => resolve(out.trim())));
+          }),
+        );
+        expect(
+          outcomes.filter((o) => o === 'took'),
+          `round ${round}: ${outcomes.join(', ')}`,
+        ).toEqual(['took']);
+      }
     },
-    replicaTimeoutMs(),
-  ); // four Node processes, each loading tsx: as long as a test of replicas
+    3 * replicaTimeoutMs(),
+  ); // three rounds of six Node processes, each loading tsx
+
+  it('[AGENT-33] letting go of a lock already gone is no error', () => {
+    const { path } = lockIn();
+    const release = takeLock(path);
+    rmSync(path);
+    expect(release).not.toThrow();
+  });
 
   it('[AGENT-33] a process that has ended has no start', () => {
     expect(processStart(endedPid())).toBeNull();

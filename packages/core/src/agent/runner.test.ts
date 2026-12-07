@@ -380,11 +380,21 @@ describe('[AGENT-15] the agent’s clock', () => {
 
   it('[AGENT-15] moves to a home time zone set on another device, before that change’s repairs', async () => {
     const t = createTestCore();
-    const { runner } = runnerOn(t);
+    const zones: string[] = [];
+    const { runner } = runnerOn({
+      ...t,
+      storage: {
+        ...t.storage,
+        // arch-exception(test-storage): which zone each repair reads the account in, seen at its first read of the tasks
+        query: (q) => (/FROM task\b/.test(q.sql) && zones.push(runner.zone() ?? 'none'), t.storage.query(q)),
+      } as TestCore['storage'],
+    });
     runner.start();
     await runner.settled();
+    zones.length = 0;
     await zoneArrives(t, 'America/Los_Angeles');
     await runner.settled();
+    expect(zones[0]).toBe('America/Los_Angeles'); // the change's repairs already in it
     expect(await runner.read(async (ctx) => [ctx.clock.timeZone, ctx.clock.today()], 'Read the zone')).toEqual([
       'America/Los_Angeles',
       localIsoDate(t.ctx.clock.now(), 'America/Los_Angeles'),

@@ -3,11 +3,11 @@
 // while the service holds the replica (`lock.ts`).
 import { joinPlan, type Clock } from '@cinnabar/core';
 import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
-import { isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
+import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { prepareFolder, writePrivateFile } from './folder';
-import { lockProblem, takeLock } from './lock';
+import { takeLock } from './lock';
 import { openReplica, type AgentLogger } from './replica';
 import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './settings';
 
@@ -54,52 +54,79 @@ export async function joinAccount(
 ): Promise<Joined> {
   prepareFolder(asked.dir, o.uid);
   const files = installationFiles(asked.dir);
-  if (existsSync(files.phrase)) throw new Error(ALREADY_JOINED);
   const plan = joinPlan({ phrase: asked.phrase, relay: asked.relay, current: '' }, isRecoveryPhrase);
   const nameProblem = labelProblem(asked.name);
   if (nameProblem) throw new Error(nameProblem);
-  const settings = loadSettings(asked.dir);
-  if ('problem' in settings) throw new Error(settings.problem);
   const release = takeLock(files.lock);
   try {
+    // under the lock: a second join at the same moment finds the first's phrase
+    if (existsSync(files.phrase)) throw new Error(ALREADY_JOINED);
+    const settings = loadSettings(asked.dir);
+    if ('problem' in settings) throw new Error(settings.problem);
+    const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
     writePrivateFile(files.phrase, `${plan.phrase}\n`);
     writePrivateFile(files.settings, settingsText({ ...settings.stored, name: asked.name.trim(), relay: plan.relay }));
-    const replica = await openReplica({
-      dir: asked.dir,
-      phrase: plan.phrase,
-      relay: plan.relay,
-      logger: o.logger,
-      clock: o.clock,
-      ...(o.isolated ? { isolated: true } : {}),
-    });
-    const caughtUp = await replica.whenCaughtUp(o.waitMs);
-    await replica.runner.settled(); // the home time zone is read in the change's job, before its repairs
-    const zone = replica.runner.zone();
-    await replica.close();
-    const lines = [`Joined the account as “${asked.name.trim()}”.`];
-    if (!caughtUp) lines.push('Still catching up with it: the service finishes that when it starts.');
-    else if (zone === null) lines.push(`This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`);
-    return { caughtUp, lines };
+    try {
+      return await joined(asked, plan, o);
+    } catch (error) {
+      // not joined after all: as it was before, so `join` can be tried again
+      rmSync(files.phrase, { force: true });
+      if (before === null) rmSync(files.settings, { force: true });
+      else writePrivateFile(files.settings, before);
+      throw error;
+    }
   } finally {
     release();
   }
 }
 
-/** The database's own files: `<name>.db` and the journal or log SQLite keeps beside it. */
-const DATABASE_FILE = /\.db(?:-journal|-wal|-shm)?$/;
+/** [AGENT-33] Opens the joined replica, waits for it to catch up, and words what it found; closes it whatever happens. */
+async function joined(
+  asked: JoinAsked,
+  plan: { phrase: string; relay: string },
+  o: { clock: Clock; logger: AgentLogger; waitMs: number; isolated?: boolean },
+): Promise<Joined> {
+  const replica = await openReplica({
+    dir: asked.dir,
+    phrase: plan.phrase,
+    relay: plan.relay,
+    logger: o.logger,
+    clock: o.clock,
+    ...(o.isolated ? { isolated: true } : {}),
+  });
+  try {
+    const caughtUp = await replica.whenCaughtUp(o.waitMs);
+    await replica.runner.settled(); // the home time zone is read in the change's job, before its repairs
+    const zone = replica.runner.zone();
+    const lines = [`Joined the account as “${asked.name.trim()}”.`];
+    if (!caughtUp) lines.push('Still catching up with it: the service finishes that when it starts.');
+    else if (zone === null) lines.push(`This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`);
+    return { caughtUp, lines };
+  } finally {
+    await replica.close();
+  }
+}
+
+/** The database's own files, as storage names them (`<name>.db` and the journal or log beside it). */
+const isDatabaseFile = (name: string) => DATABASE_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 
 /**
  * [AGENT-33] Removes everything the installation keeps: the replica (its undo lists, answers and counts with it), the
- * phrase, the settings and tokens, the logs. Refused while the service runs. Returns the names removed.
+ * phrase, the settings and tokens, the logs. Holds the lock while it does, so no service starts on a replica going away;
+ * refused while the service runs. Returns the names removed.
  */
 export function forgetInstallation(dir: string): string[] {
   const files = installationFiles(dir);
-  const problem = lockProblem(files.lock);
-  if (problem) throw new Error(problem);
-  const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
-  const removed = (existsSync(dir) ? readdirSync(dir) : []).filter(
-    (name) => kept.has(name) || DATABASE_FILE.test(name) || /^agent\.log\.\d+$/.test(name),
-  );
-  for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
-  return removed.sort();
+  if (!existsSync(dir)) return [];
+  const release = takeLock(files.lock);
+  try {
+    const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
+    const removed = readdirSync(dir).filter(
+      (name) => (kept.has(name) && name !== 'service.lock') || isDatabaseFile(name) || /^agent\.log\.\d+$/.test(name),
+    );
+    for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
+    return [...removed, 'service.lock'].sort();
+  } finally {
+    release();
+  }
 }

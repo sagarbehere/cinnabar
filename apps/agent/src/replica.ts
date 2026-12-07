@@ -6,7 +6,7 @@ import type { Clock } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
 import { createAgentRunner, hasCaughtUp, noteCaughtUp, type AgentRunner } from '@cinnabar/core/agent';
 import type { SyncStatus } from '@cinnabar/storage/adapter';
-import { openEvoluNode, type OpenedEvolu } from '@cinnabar/storage/evolu/node';
+import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { failureKind } from '@cinnabar/storage/failure-words';
 
 /** Where the replica's diagnostic lines go: code words and failure kinds only, never task text ([SYNC-09]). */
@@ -14,8 +14,8 @@ export interface AgentLogger {
   warn: (message: string, data?: unknown) => void;
 }
 
+/** The replica as the service holds it: everything it reads or writes goes through `runner` (no storage of its own). */
 export interface Replica {
-  storage: OpenedEvolu;
   runner: AgentRunner;
   /** [AGENT-36] Whether it has caught up with the account once (kept on the device, so true across restarts). */
   caughtUp: () => boolean;
@@ -68,7 +68,6 @@ export async function openReplica(o: {
   });
   const stopSync = storage.syncThrough(o.relay);
   return {
-    storage,
     runner,
     caughtUp: () => caught,
     syncStatus: () => status,

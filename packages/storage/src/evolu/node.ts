@@ -68,6 +68,9 @@ function failingWrites(driver: SqliteDriver, failWrites: (sql: string) => boolea
 /** A file on disk persists; Evolu says NotPersisted for memory only. */
 const getDevicePersistence = () => Promise.resolve('Persisted' as const);
 
+/** The files of a database `<name>` in Node: `<name>.db` and the journal or log SQLite keeps beside it. */
+export const DATABASE_FILE_SUFFIXES = ['.db', '.db-journal', '.db-wal', '.db-shm'] as const;
+
 /**
  * Evolu 8.26's `DeleteDatabaseFiles` in Node: the file `@evolu/nodejs` opens for `name` (`<dir>/<name>.db`, resolved as
  * it resolves it) and its journal; one that doesn't exist counts as deleted. A failure is Evolu's `UnknownError`.
@@ -77,7 +80,7 @@ export const deleteNodeDatabaseFiles =
   (name) =>
   () => {
     try {
-      for (const suffix of ['.db', '.db-journal']) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
+      for (const suffix of DATABASE_FILE_SUFFIXES) rmSync(resolve(`${join(dir, name)}${suffix}`), { force: true });
       return Promise.resolve(Evolu.ok());
     } catch (error) {
       return Promise.resolve(Evolu.err(Evolu.createUnknownError(error)));

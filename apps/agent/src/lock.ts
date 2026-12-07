@@ -2,7 +2,7 @@
 // process id and when that process started, so a lock left by a process that ended (or whose id another process now has,
 // after a reboot) is told apart from a live one. Taken by linking a whole file into place, which fails if one is there.
 import { execFileSync } from 'node:child_process';
-import { linkSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { closeSync, linkSync, openSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { writePrivateFile } from './folder';
 
@@ -26,31 +26,80 @@ export function processStart(pid: number): string | null {
   }
 }
 
-const readHolder = (path: string): Holder | null => {
+/** The holder a lock's text names; a lock half written or damaged is held by no one. */
+function holderIn(text: string): Holder {
   try {
-    const held = JSON.parse(readFileSync(path, 'utf8')) as Partial<Holder>;
-    return typeof held.pid === 'number' && typeof held.started === 'string'
-      ? { pid: held.pid, started: held.started }
-      : null;
+    const held = JSON.parse(text) as Partial<Holder>;
+    if (typeof held.pid === 'number' && typeof held.started === 'string')
+      return { pid: held.pid, started: held.started };
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  return { pid: -1, started: '' };
+}
+
+/** A file's text, or null when it is gone. */
+function readIfThere(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    if (error instanceof SyntaxError) return { pid: -1, started: '' }; // a lock half written or damaged: held by no one
     throw error;
   }
-};
+}
 
 /** Whether the process a lock names is still running: the same id, started at the same time. */
 const isLive = (holder: Holder): boolean => holder.pid > 0 && processStart(holder.pid) === holder.started;
 
 /** [AGENT-33] Why the replica can't be used now (a live service holds it), or null. */
 export function lockProblem(path: string): string | null {
-  const holder = readHolder(path);
-  return holder && isLive(holder) ? `The agent’s service is running (process ${holder.pid}): stop it first.` : null;
+  const text = readIfThere(path);
+  return text === null ? null : liveProblem(holderIn(text));
+}
+
+const liveProblem = (holder: Holder): string | null =>
+  isLive(holder) ? `The agent’s service is running (process ${holder.pid}): stop it first.` : null;
+
+/** A takeover file older than this was left by a taker that ended mid-way: a takeover takes milliseconds. */
+const TAKEOVER_STALE_MS = 10_000;
+
+/**
+ * Runs `job` as the one process setting a stale lock aside, holding `<lock>.takeover` (made exclusively) meanwhile; null
+ * when another process is doing so now. A takeover file left by a taker that ended is removed first.
+ */
+function asTheOneTakingOver<T>(path: string, job: () => T): T | null {
+  const takeover = `${path}.takeover`;
+  const left = statSync(takeover, { throwIfNoEntry: false });
+  // arch-exception(clock-now): a file's age, by the file system's own clock (its mtime), not a time of the account's
+  if (left && Date.now() - left.mtimeMs > TAKEOVER_STALE_MS) rmSync(takeover, { force: true });
+  try {
+    closeSync(openSync(takeover, 'wx', 0o600));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return null;
+    throw error;
+  }
+  try {
+    return job();
+  } finally {
+    rmSync(takeover, { force: true });
+  }
+}
+
+/** Links `ours` into place as the lock: false when a lock is already there. */
+function linked(ours: string, path: string): boolean {
+  try {
+    linkSync(ours, path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  }
 }
 
 /**
- * [AGENT-33] Takes the lock for this process, or throws why it can't: a live process holds it. A lock left by one that
- * ended is set aside first. Returns how to let it go.
+ * [AGENT-33] Takes the lock for this process, or throws why it can't: a live process holds it, or another is taking it
+ * at the same moment. A lock left by a process that ended is set aside by one taker at a time (`asTheOneTakingOver`),
+ * which removes it only while it still names that process. Returns how to let it go.
  */
 export function takeLock(path: string, pid = process.pid): () => void {
   const started = processStart(pid);
@@ -58,27 +107,22 @@ export function takeLock(path: string, pid = process.pid): () => void {
   const mine = JSON.stringify({ pid, started });
   const ours = `${path}.${randomBytes(6).toString('hex')}.new`;
   writePrivateFile(ours, mine);
+  const letGo = () => {
+    if (readIfThere(path) === mine) rmSync(path, { force: true });
+  };
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        linkSync(ours, path);
-        return () => {
-          if (readFileSync(path, 'utf8') === mine) rmSync(path, { force: true });
-        };
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      }
-      const problem = lockProblem(path);
-      if (problem) throw new Error(problem);
-      // left by a process that ended: moved aside (only one taker can move it; another's ENOENT tries again), then taken
-      const stale = `${path}.${randomBytes(6).toString('hex')}.stale`;
-      try {
-        renameSync(path, stale);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
-      rmSync(stale, { force: true });
-    }
+    if (linked(ours, path)) return letGo;
+    // judged and compared by one reading: the lock as read here is the one found stale, and the one removed
+    const seen = readIfThere(path);
+    const problem = seen === null ? null : liveProblem(holderIn(seen));
+    if (problem) throw new Error(problem);
+    const took = asTheOneTakingOver(path, () => {
+      // still the lock judged stale above? Another taker may have taken it meanwhile
+      if (readIfThere(path) !== seen) return false;
+      rmSync(path, { force: true });
+      return linked(ours, path);
+    });
+    if (took) return letGo;
     throw new Error('Another process took the agent’s lock at the same moment: try again.');
   } finally {
     rmSync(ours, { force: true });
