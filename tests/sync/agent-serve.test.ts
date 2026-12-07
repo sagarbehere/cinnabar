@@ -57,7 +57,7 @@ function serveProcess(dir: string): Promise<{ output: () => string; stop: () => 
     child.stdout.on('data', () => {
       if (printed.includes('Serving at')) resolve({ output: () => printed, stop });
     });
-    void ended.then((code) => reject(new Error(`serve ended (${code}): ${printed}`)));
+    child.on('exit', (code) => reject(new Error(`serve ended (${code}): ${printed}`))); // after it said where: no effect
   });
 }
 
