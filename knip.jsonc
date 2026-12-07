@@ -1,7 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // macOS's speech and audio tools and Homebrew's ffmpeg, which the video scripts run (scripts/video/): not npm packages
-  "ignoreBinaries": ["say", "afinfo", "ffmpeg"],
+  // and macOS's `memory_pressure`, which the full run reads free memory from (ADR 252)
+  "ignoreBinaries": ["say", "afinfo", "ffmpeg", "memory_pressure"],
   "workspaces": {
     ".": {
       "entry": [

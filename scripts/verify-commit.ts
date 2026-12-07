@@ -15,7 +15,7 @@
  * no total time budget). The end-to-end, phone and snapshot tests run only here (ADR 205).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { scopedReview } from './arch/periodic';
@@ -45,7 +45,17 @@ import {
   runJudgedStep,
   runStages,
   runStep,
+  stopRunningSteps,
 } from './test-impact/full-run';
+import {
+  freeFromMeminfo,
+  freeFromMemoryPressure,
+  largestProcesses,
+  MEMORY_SAMPLE_MS,
+  memoryLine,
+  mustStop,
+  startProblem,
+} from './test-impact/memory';
 import { judgedStepName, machineJudge, verdictNote } from './test-impact/load-judge';
 import { fullRunOutputs, SLOWER_FACTOR, SLOWER_MIN_MS } from './test-impact/paths';
 import { appendRun, readRuns, resultsFromFile, type RunRecord } from './test-impact/runlog';
@@ -77,6 +87,23 @@ if (plan === 'unit')
   console.log(
     `verify:commit: only docs changed since ${since?.slice(0, 7)}, docs/spec among them: the unit tests and the spec and docs checks`,
   );
+
+// ADR 252: the machine's free memory and its largest processes, now.
+const memoryNow = () => {
+  const free =
+    process.platform === 'darwin'
+      ? freeFromMemoryPressure(execFileSync('memory_pressure', ['-Q'], { encoding: 'utf8' }))
+      : freeFromMeminfo(readFileSync('/proc/meminfo', 'utf8'));
+  if (free === null) throw new Error('verify:commit: the free memory could not be read (ADR 252)');
+  return { free, largest: largestProcesses(execFileSync('ps', ['-axo', 'rss=,pid=,comm='], { encoding: 'utf8' })) };
+};
+// ADR 252 decision 1: never started on a machine already short of memory.
+const atStart = memoryNow();
+const tooLittle = startProblem(atStart.free, atStart.largest);
+if (tooLittle) {
+  console.log(`verify:commit: not started: ${tooLittle}. Run it again once the machine has room.`);
+  process.exit(1);
+}
 
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);
@@ -133,6 +160,28 @@ const judge = machineJudge((load) =>
     `verify:commit: a budget failed at a load of ${load.toFixed(1)}; the machine is quiet now, so it runs again`,
   ),
 );
+// ADR 252 decisions 2–4: free memory recorded every 30 s; below the line, the run's own steps stopped; and stopped too
+// when the full run itself is, so no browser or worker outlives it.
+const memoryLog = join(dir, `memory-${sha.slice(0, 7)}.log`);
+writeFileSync(memoryLog, `${memoryLine(new Date(), atStart.free, atStart.largest)}\n`);
+console.log(`verify:commit: memory recorded in ${memoryLog}`);
+let stoppedFor: string | null = null;
+const watch = setInterval(() => {
+  const now = memoryNow();
+  const line = memoryLine(new Date(), now.free, now.largest);
+  appendFileSync(memoryLog, `${line}\n`);
+  if (stoppedFor === null && mustStop(now.free)) {
+    stoppedFor = line;
+    console.log(
+      `verify:commit: STOPPED: free memory ran low (${line}); ${stopRunningSteps()} step(s) stopped (ADR 252)`,
+    );
+  }
+}, MEMORY_SAMPLE_MS);
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+  process.once(signal, () => {
+    stopRunningSteps();
+    process.exit(1);
+  });
 const timed = await runStages(
   stages,
   (step) =>
@@ -141,6 +190,7 @@ const timed = await runStages(
       : runStep(step, { cwd: dir, env, file: stepLog(step) }),
   (stage) => mergeStepLogs(log, stage, stepLog),
 );
+clearInterval(watch);
 for (const s of timed) {
   const note = s.verdict && verdictNote(s.name, s.verdict, judge.busy);
   if (note) console.log(`verify:commit: ${note}`);
@@ -150,7 +200,10 @@ const outcome = (name: string) => ({ passed: timed.some((s) => s.name === name &
 const results = resultsFromFile(json, outcome('e2e'));
 const visualResults = resultsFromFile(visualJson, outcome('visual'), VISUAL_DIR);
 // ADR 048, Q35: a step that failed only because tests needed their retry is named so.
-const stepNames = fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults });
+const stepNames = [
+  ...(stoppedFor ? ['memory'] : []),
+  ...fullRunFailures({ browsersFailed: browserProblem !== null, failedSteps, results, visualResults }),
+];
 const seconds = Math.round((Date.now() - started) / 1000);
 const minutes = (seconds / 60).toFixed(1);
 const passed = stepNames.length === 0;

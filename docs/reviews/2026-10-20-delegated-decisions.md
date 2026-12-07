@@ -1325,3 +1325,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the unit 5 plan's review (S9): [AGENT-15] refuses "a tool that needs today" without a home zone; deciding per filter whether it reads today has no owner, and every task's dates read in a zone anyway.
 - **Picked:** without a home zone every tool reading tasks or counts (`list_views`, `run_view`, `query`, `get_task`, `list_trash`) refuses with [AGENT-15]'s words; `get_context`, `list_properties` and `list_tags` answer. Repairs run in the host's zone until one is set.
 - **Why:** one simple rule, no reader of the host's zone behind the person's back; setting the zone is one choice in Settings, made once.
+
+## D200 — the full run's memory thresholds (2026-12-07; ADR 252)
+
+- **Question:** the owner accepted that the full run checks free memory before it starts and stops its own steps when memory runs low; the thresholds were left to the author.
+- **Picked:** start only at 35% free or more; stop below 10%; a sample every 30 s.
+- **Why:** on the 48 GB Mac, 35% leaves the run about 16 GB before the 10% line, more than its dozen browsers were seen to need; 10% is above where macOS starts ending its own services. A first calibration: the memory record of the next runs says whether they hold.

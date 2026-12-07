@@ -66,7 +66,7 @@
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted; superseded by 134; amended by 205 |
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted; amended by 080; amended by 090; amended by 088 |
 | [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted; amended by 102 |
-| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134; decision 3 by 170 |
+| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134; decision 3 by 170; amended by 252 |
 | [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078; superseded by 134 |
 | [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted; superseded by 134 |
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted; amended by 102; amended by 218 |
@@ -218,7 +218,7 @@
 | [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
 | [216](216-a-decision-takes-a-task-out-of-the-inbox-and-someday.md) | A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other | accepted |
-| [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted |
+| [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted; amended by 252 |
 | [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | accepted |
 | [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | accepted; amended 2026-11-27 (a direct download first, then the store or the self-updater) |
 | [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
@@ -253,6 +253,7 @@
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
 | [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251 |
 | [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | accepted |
+| [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted |
 
 ## Rules
 

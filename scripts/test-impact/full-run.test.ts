@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
+import { isRunning } from '../lib/temp-dir';
 import {
   browserNeeds,
   FULL_RUN_PORTS,
@@ -12,6 +13,7 @@ import {
   lockHash,
   mergeStepLogs,
   runStages,
+  stopRunningSteps,
   retryOf,
   runJudgedStep,
   runStep,
@@ -136,6 +138,27 @@ describe('a step of the full run, and its log (R-314)', () => {
     await new Promise((resolve) => setTimeout(resolve, 50)); // Node reports both 'error' and 'close': without the guard, the second would close the file again and throw here
     expect(steps.map((s) => [s.name, s.ok])).toEqual([['nothing', false]]);
     expect(readFileSync(file, 'utf8')).toMatch(/verify:commit: nothing didn't start: .*ENOENT/);
+  });
+
+  it('ADR 252: stopping the running steps ends each step’s whole process group, its children with it', async () => {
+    const dir = testDir('full-run-stop');
+    const child = join(dir, 'child.pid');
+    // the step starts a child that would outlive it by an hour, and writes the child's pid
+    const script = `const { spawn } = require('node:child_process'); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 3600000)'], { stdio: 'ignore' }); require('node:fs').writeFileSync(${JSON.stringify(child)}, String(c.pid)); setTimeout(() => {}, 3600000);`;
+    const running = runStep('long', {
+      cwd: dir,
+      env: process.env,
+      file: join(dir, 'long.log'),
+      command: [process.execPath, ['-e', script]],
+    });
+    while (!existsSync(child) || readFileSync(child, 'utf8') === '') await new Promise((r) => setTimeout(r, 20));
+    const childPid = Number(readFileSync(child, 'utf8'));
+    expect(stopRunningSteps()).toBe(1);
+    expect((await running).ok).toBe(false);
+    const alive = () => isRunning(childPid);
+    for (let i = 0; i < 100 && alive(); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(alive()).toBe(false);
+    expect(stopRunningSteps()).toBe(0); // none left running
   });
 
   it('a failing command’s output reaches the log under its heading, in the plan’s order, and its file goes', async () => {

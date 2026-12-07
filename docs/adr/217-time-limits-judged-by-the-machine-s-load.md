@@ -1,6 +1,6 @@
 # 217. Test time limits: a wait catches a hang, a budget is judged only on a quiet machine
 
-- Status: **accepted (by owner, 2026-11-22, in conversation: "Yes. But make sure these limits are tunable if they prove too suffocating", to the three values as put to him: busy above half the cores, a wait of about 10 minutes, correctness timeouts about 5× their need)**
+- Status: **accepted (by owner, 2026-11-22, in conversation: "Yes. But make sure these limits are tunable if they prove too suffocating", to the three values as put to him: busy above half the cores, a wait of about 10 minutes, correctness timeouts about 5× their need)**; amended by ADR 252 (the load doesn't measure memory: the full run also watches free memory)
 - Date: 2026-11-22
 - Changes: the habit in `docs/progress.md` "a timing-only failure is rerun alone first", and B-156's "a reasoned longer timeout on them (not a global one)"
 

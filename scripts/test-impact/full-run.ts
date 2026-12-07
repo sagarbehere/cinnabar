@@ -117,10 +117,36 @@ export const runStep = (
       done({ name: step, seconds: Math.round((Date.now() - at) / 1000), ok });
     };
     const [command, args] = o.command ?? ['npm', ['run', step]];
-    spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env })
+    // ADR 252 decision 3: a process group of its own, so stopping it stops its browsers and workers too
+    const child = spawn(command, [...args], { cwd: o.cwd, stdio: ['ignore', fd, fd], env: o.env, detached: true });
+    if (child.pid !== undefined) runningGroups.add(child.pid);
+    child
       .on('error', (e) => finish(false, e.message))
-      .on('close', (code) => finish(code === 0));
+      .on('close', (code) => {
+        if (child.pid !== undefined) runningGroups.delete(child.pid);
+        finish(code === 0);
+      });
   });
+
+/** ADR 252: the process groups of the steps running now, each led by its step's process. */
+const runningGroups = new Set<number>();
+
+/**
+ * ADR 252 decisions 3 and 4: stops every running step's whole process group (its browsers and workers with it), as when
+ * free memory runs low or the full run itself is stopped. Returns how many it stopped. A group already gone is skipped.
+ */
+export function stopRunningSteps(signal: NodeJS.Signals = 'SIGTERM'): number {
+  let stopped = 0;
+  for (const leader of runningGroups) {
+    try {
+      process.kill(-leader, signal);
+      stopped++;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; // ESRCH: it ended meanwhile
+    }
+  }
+  return stopped;
+}
 
 type Command = readonly [string, readonly string[]];
 
