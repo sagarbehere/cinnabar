@@ -1,0 +1,189 @@
+import { AGENT_TOOLS } from '@cinnabar/core/agent';
+import { APP_VERSION } from '@cinnabar/core/app-info';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { request } from 'node:http';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { z } from 'zod';
+import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
+import { settingsSource, startService, type ServedTool, type ServiceEvent } from './service';
+import { tempDir } from '../../../scripts/lib/temp-dir';
+import { renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { hashSecret } from './tokens';
+
+const token = (name: string, preset: string): TokenEntry => ({
+  id: `id-${name}`,
+  name,
+  preset,
+  ceiling: 100,
+  remote: false,
+  hash: hashSecret(`cin_${name}`),
+  created: '2026-12-07T10:00:00.000Z',
+  removed: null,
+});
+const tool = (name: string): ServedTool => ({
+  definition: {
+    tool: AGENT_TOOLS.find((t) => t.name === name)!,
+    title: name,
+    description: `The test's ${name}.`,
+    input: z.object({ say: z.string().optional() }),
+    output: z.object({ said: z.string() }),
+    hints: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  answer: async (args, t) => {
+    const said = `${String(args['say'] ?? '')} to ${t.name}`;
+    return { content: [{ type: 'text', text: said }], structuredContent: { said } };
+  },
+});
+
+let settings: AgentSettings | null;
+let caughtUp: boolean;
+let events: ServiceEvent[];
+let stop: (() => Promise<void>) | undefined;
+const clients: Client[] = [];
+afterEach(async () => {
+  for (const c of clients.splice(0)) await c.close();
+  await stop?.();
+  stop = undefined;
+});
+
+async function service(): Promise<number> {
+  settings = {
+    ...(readSettings('{}') as SettingsFile).read,
+    tokens: [token('looker', 'look'), token('capturer', 'capture')],
+  };
+  caughtUp = true;
+  events = [];
+  const s = await startService({
+    port: 0,
+    settings: () => settings,
+    tools: [tool('get_context'), tool('create_task')],
+    caughtUp: () => caughtUp,
+    record: (e) => void events.push(e),
+  });
+  stop = s.close;
+  return s.port;
+}
+
+async function connect(port: number, secret: string, era: 'modern' | 'legacy'): Promise<Client> {
+  const client = new Client(
+    { name: 'test', version: '1' },
+    era === 'modern' ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {},
+  );
+  const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
+    requestInit: { headers: { authorization: `Bearer ${secret}` } },
+  });
+  await client.connect(transport);
+  clients.push(client);
+  return client;
+}
+
+describe.each(['modern', 'legacy'] as const)('[AGENT-01] the service, %s clients', (era) => {
+  it('[AGENT-02] [AGENT-29] a token is shown its preset’s tools alone, by a server named cinnabar', async () => {
+    const port = await service();
+    const looker = await connect(port, 'cin_looker', era);
+    expect((await looker.listTools()).tools.map((t) => t.name)).toEqual(['get_context']);
+    expect(looker.getServerVersion()).toMatchObject({ name: 'cinnabar', version: APP_VERSION });
+    const capturer = await connect(port, 'cin_capturer', era);
+    expect((await capturer.listTools()).tools.map((t) => t.name)).toEqual(['get_context', 'create_task']);
+  });
+
+  it('[AGENT-29] a call outside the preset is refused naming the preset it needs, and recorded', async () => {
+    const port = await service();
+    const looker = await connect(port, 'cin_looker', era);
+    const result = await looker.callTool({ name: 'create_task', arguments: {} });
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: 'This token’s preset, Look, doesn’t include create_task: it needs Capture.' }],
+    });
+    expect(events.at(-1)).toMatchObject({ kind: 'call', tool: 'create_task', outcome: 'refused:preset' });
+  });
+
+  it('[AGENT-19] a call acts as its token, and is recorded', async () => {
+    const port = await service();
+    const capturer = await connect(port, 'cin_capturer', era);
+    const result = await capturer.callTool({ name: 'get_context', arguments: { say: 'hello' } });
+    expect(result).toMatchObject({ structuredContent: { said: 'hello to capturer' } });
+    expect(events.at(-1)).toMatchObject({ kind: 'call', tool: 'get_context', outcome: 'ok' });
+  });
+
+  it('[AGENT-36] every tool answers that it is still catching up until the replica has once', async () => {
+    const port = await service();
+    caughtUp = false;
+    const looker = await connect(port, 'cin_looker', era);
+    expect(await looker.callTool({ name: 'get_context', arguments: {} })).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: 'Still catching up with the account: try again in a minute.' }],
+    });
+  });
+});
+
+describe('[AGENT-19] the service’s door', () => {
+  /** A POST with any headers, `Host` included (which `fetch` won't send as given): its status. */
+  const post = (port: number, headers: Record<string, string>, body = '{}') =>
+    new Promise<{ status: number }>((resolve, reject) => {
+      const req = request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/mcp',
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+        },
+        (res) => {
+          res.resume();
+          resolve({ status: res.statusCode ?? 0 });
+        },
+      );
+      req.on('error', reject);
+      req.end(body);
+    });
+
+  it('[AGENT-19] refuses no token, a host it doesn’t answer, an origin not listed, each recorded without the secret', async () => {
+    const port = await service();
+    expect((await post(port, {})).status).toBe(401);
+    expect((await post(port, { authorization: 'Bearer cin_looker', host: `evil.example:${port}` })).status).toBe(421);
+    expect((await post(port, { authorization: 'Bearer cin_looker', origin: 'https://evil.example' })).status).toBe(403);
+    expect(events.map((e) => (e.kind === 'refused' ? e.refusal.reason : e.kind))).toEqual(['token', 'host', 'origin']);
+    expect(JSON.stringify(events)).not.toContain('cin_looker');
+  });
+
+  it('[AGENT-19] refuses a body over 1 MB, and a path that isn’t /mcp', async () => {
+    const port = await service();
+    expect((await post(port, { authorization: 'Bearer cin_looker' }, 'x'.repeat(1024 * 1024 + 1))).status).toBe(413);
+    const other = await fetch(`http://127.0.0.1:${port}/`, { headers: { authorization: 'Bearer cin_looker' } });
+    expect(other.status).toBe(404);
+  });
+
+  it('[AGENT-31] [AGENT-19] a token removed takes effect at once, and unreadable settings refuse everything', async () => {
+    const port = await service();
+    const looker = await connect(port, 'cin_looker', 'modern');
+    expect((await looker.listTools()).tools).toHaveLength(1);
+    settings = { ...settings!, tokens: [] };
+    expect((await post(port, { authorization: 'Bearer cin_looker' })).status).toBe(401);
+    settings = null;
+    expect((await post(port, { authorization: 'Bearer cin_capturer' })).status).toBe(503);
+  });
+});
+
+describe('[AGENT-31] the settings the service reads', () => {
+  it('[AGENT-31] are read again when the file is replaced, and refuse everything while they can’t be read', () => {
+    const dir = tempDir('agent-settings');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const path = join(dir.path, 'settings.json');
+    const problems: string[] = [];
+    const current = settingsSource(path, (p) => void problems.push(p));
+    expect(current()).toBeNull();
+    const put = (text: string) => {
+      writeFileSync(`${path}.new`, text);
+      renameSync(`${path}.new`, path); // as the command line writes it: a new file put in place
+    };
+    put(JSON.stringify({ name: 'Studio agent' }));
+    expect(current()?.name).toBe('Studio agent');
+    put(JSON.stringify({ name: 'Renamed' }));
+    expect(current()?.name).toBe('Renamed');
+    put('{ damaged');
+    expect([current(), current()]).toEqual([null, null]);
+    expect(problems).toEqual(['settings.json is missing.', 'settings.json isn’t JSON (SyntaxError).']);
+  });
+});

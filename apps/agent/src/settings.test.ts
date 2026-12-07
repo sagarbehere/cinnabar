@@ -4,6 +4,7 @@ import {
   NEW_SETTINGS,
   readSettings,
   settingsText,
+  withListed,
   withoutOldRemoved,
   withTokenAdded,
   withTokenChanged,
@@ -100,5 +101,16 @@ describe('[AGENT-31] the settings file', () => {
     const unreadable = { ...token(), ceiling: 'lots' };
     const stored = { tokens: [unreadable, token()] };
     expect(withTokenChanged(stored, 't1', { ceiling: 5 })['tokens']).toEqual([unreadable, token({ ceiling: 5 })]);
+  });
+});
+
+describe('[AGENT-19] the listed hosts and origins', () => {
+  it('[AGENT-19] a host is added once, in lower case, and removed; whatever else the list holds is kept', () => {
+    const stored = { hosts: ['a.example.com', 42] };
+    const added = withListed(stored, 'hosts', 'Agent.Example.com', true);
+    expect(added['hosts']).toEqual(['a.example.com', 42, 'agent.example.com']);
+    expect(withListed(added, 'hosts', 'agent.example.com', true)['hosts']).toEqual(added['hosts']);
+    expect(withListed(added, 'hosts', 'AGENT.example.com', false)['hosts']).toEqual(['a.example.com', 42]);
+    expect(withListed({}, 'origins', 'https://claude.ai', true)).toEqual({ origins: ['https://claude.ai'] });
   });
 });

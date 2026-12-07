@@ -141,3 +141,19 @@ export const withoutOldRemoved = (
     return !(age > keepMs);
   }),
 });
+
+/**
+ * [AGENT-19] `stored` with `value` added to or removed from its listed hosts or origins (checked by `hostProblem` or
+ * `originProblem` before), a host in lower case; whatever else the list holds is kept as found.
+ */
+export function withListed(
+  stored: Readonly<Record<string, unknown>>,
+  list: 'hosts' | 'origins',
+  value: string,
+  listed: boolean,
+): Readonly<Record<string, unknown>> {
+  const entry = list === 'hosts' ? value.toLowerCase() : value;
+  const found = Array.isArray(stored[list]) ? (stored[list] as unknown[]) : [];
+  const others = found.filter((v) => v !== entry);
+  return { ...stored, [list]: listed ? [...others, entry] : others };
+}

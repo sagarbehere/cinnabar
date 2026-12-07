@@ -8,6 +8,9 @@ export const AGENT_CAUGHT_UP = localValue<string>('agentCaughtUp', 'account', (v
   typeof v === 'string' ? v : undefined,
 );
 
+/** [AGENT-36] What every tool answers until then. */
+export const CATCHING_UP_TEXT = 'Still catching up with the account: try again in a minute.';
+
 /** [AGENT-36] Whether the replica has caught up with the account once. */
 export const hasCaughtUp = async (local: Pick<LocalState, 'get'>): Promise<boolean> =>
   (await readLocal(local, AGENT_CAUGHT_UP)) !== undefined;
