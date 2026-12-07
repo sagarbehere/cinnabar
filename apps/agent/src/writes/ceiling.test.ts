@@ -6,7 +6,8 @@ import { createAgentRunner } from '@cinnabar/core/agent';
 import { createTestCore, fixedClock, storedRows } from '@cinnabar/core/testing';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { startService, type ServiceEvent } from '../service';
+import { startService, type ServedTool, type ServiceEvent } from '../service';
+import { CREATE_TASK } from './create-task';
 import { readSettings, type SettingsFile } from '../settings';
 import { hashSecret } from '../tokens';
 import { servedTools } from '../tools';
@@ -19,6 +20,27 @@ afterEach(async () => {
   stop = undefined;
 });
 
+const hermesToken = {
+  id: 'id-hermes',
+  name: 'Hermes',
+  preset: 'capture',
+  ceiling: 1,
+  remote: false,
+  hash: hashSecret('cin_hermes'),
+  created: '2026-12-07T10:00:00.000Z',
+  removed: null,
+};
+/** A step's answer, as the output schema takes it. */
+const done = {
+  step_id: null,
+  label: null,
+  toast: null,
+  changed: { tasks: [], views: [], more: 0 },
+  again: false,
+  read: null,
+  dry_run: false,
+};
+
 /** The service over a seeded account, its one token's ceiling 1 an hour. */
 async function service() {
   const t = createTestCore({ clock: fixedClock() });
@@ -26,17 +48,7 @@ async function service() {
   const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
   runner.start();
   await runner.settled();
-  const token = {
-    id: 'id-hermes',
-    name: 'Hermes',
-    preset: 'capture',
-    ceiling: 1,
-    remote: false,
-    hash: hashSecret('cin_hermes'),
-    created: '2026-12-07T10:00:00.000Z',
-    removed: null,
-  };
-  const settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token] };
+  const settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [hermesToken] };
   const events: ServiceEvent[] = [];
   const s = await startService({
     port: 0,
@@ -82,7 +94,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-30] past the ceiling, %s cl
     const r = await c.callTool({ name: 'create_task', arguments: { title: 'Second' } });
     expect(r.isError).toBeFalsy();
     expect(asked).toEqual([
-      'Hermes wants to change 1 task; its ceiling is 1 an hour, and 0 are left. Allow this once?',
+      'Hermes wants to change 1 task (New task “Second”); its ceiling is 1 an hour, and 0 are left. Allow this once?',
     ]);
     expect(await s.titled('Second')).toBe(1);
     expect(s.events.filter((e) => e.kind === 'call').map((e) => (e as { outcome: string }).outcome)).toEqual([
@@ -103,6 +115,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-30] past the ceiling, %s cl
     });
     expect(asked).toHaveLength(1);
     expect(await s.titled('Second')).toBe(0);
+    expect(s.events.at(-1)).toMatchObject({ kind: 'call', tool: 'create_task', outcome: 'refused:not-allowed' });
   });
 
   it('[AGENT-30] a client that can’t ask is refused, told how the person raises the ceiling', async () => {
@@ -113,5 +126,41 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-30] past the ceiling, %s cl
     expect(r.isError).toBe(true);
     expect(JSON.stringify(r.content)).toContain('cinnabar-agent token set Hermes --ceiling <n>');
     expect(await s.titled('Second')).toBe(0);
+  });
+});
+
+describe('[AGENT-30] a yes for fewer tasks than the call then changes', () => {
+  it('[AGENT-30] is asked about again with the new count; the next yes lets it through', async () => {
+    const runs: (number | undefined)[] = [];
+    const growing: ServedTool = {
+      definition: CREATE_TASK.definition,
+      // a step that changes 3 tasks, then 5 once allowed 3: as when the account changed between the question and the call
+      answer: async (_args, _token, o = {}) => {
+        runs.push(o.allowed);
+        const wouldChange = o.allowed === undefined ? 3 : 5;
+        if (o.allowed !== undefined && o.allowed >= 5)
+          return { result: { content: [{ type: 'text', text: 'done' }], structuredContent: done } };
+        return {
+          result: { content: [{ type: 'text', text: 'over' }], isError: true },
+          refused: 'ceiling',
+          ceiling: { wouldChange, remaining: 0 },
+        };
+      },
+    };
+    const token = { ...hermesToken, ceiling: 1 };
+    const settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token] };
+    const s = await startService({
+      port: 0,
+      settings: () => settings,
+      tools: [growing],
+      caughtUp: () => true,
+      record: () => {},
+    });
+    stop = s.close;
+    const { c, asked } = await client(s.port, 'modern', { action: 'accept', content: { allow: true } });
+    const r = await c.callTool({ name: 'create_task', arguments: { title: 'Many' } });
+    expect(r.isError).toBeFalsy();
+    expect(asked.map((q) => q.match(/change (\d+) tasks/)?.[1])).toEqual(['3', '5']);
+    expect(runs).toEqual([undefined, 3, 5]);
   });
 });

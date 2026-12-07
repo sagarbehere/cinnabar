@@ -2,7 +2,7 @@
 // through the client, never the model. The call answers *input required* with one yes/no question; the client asks the
 // person and calls again with the answer (on a 2025-era session the SDK asks with a pushed question and calls again
 // itself). The question's state is signed with a key made at start (a restart asks afresh), and bound to the token, the
-// call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
+// tool, the call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
 // another call or token, or stretched to more tasks. Every failure is the call's refusal, recorded as any is.
 import {
   ALLOW_FIELD_TEXT,
@@ -34,6 +34,7 @@ const ANSWER_TTL_SECONDS = 10 * 60;
 /** What the question's signed state binds the answer to. */
 interface Asked {
   token: string;
+  tool: string;
   args: string;
   count: number;
   nonce: string;
@@ -77,7 +78,11 @@ export function createAsker(o: { now: () => number }) {
 
   return {
     /** [AGENT-30] The person's answer this call carries, checked against everything its question was bound to. */
-    answerOf: async (ctx: ServerContext, token: TokenEntry, args: Record<string, unknown>): Promise<Answer> => {
+    answerOf: async (
+      ctx: ServerContext,
+      call: { token: TokenEntry; tool: string; args: Record<string, unknown> },
+    ): Promise<Answer> => {
+      const { token, tool, args } = call;
       const state = ctx.mcpReq.requestState<string>();
       if (state === undefined) return { kind: 'none' };
       let asked: Asked;
@@ -87,7 +92,7 @@ export function createAsker(o: { now: () => number }) {
         return { kind: 'refused', text: ANSWER_NOT_THIS_CALL_TEXT }; // altered, too old or malformed: its reason unsaid
       }
       forget();
-      if (asked.token !== token.id || asked.args !== digestOf(args) || used.has(asked.nonce))
+      if (asked.token !== token.id || asked.tool !== tool || asked.args !== digestOf(args) || used.has(asked.nonce))
         return { kind: 'refused', text: ANSWER_NOT_THIS_CALL_TEXT };
       used.set(asked.nonce, o.now() + ANSWER_TTL_SECONDS * 1000);
       const said = acceptedContent(ctx.mcpReq.inputResponses, ALLOW, ALLOW_SCHEMA);
@@ -103,6 +108,7 @@ export function createAsker(o: { now: () => number }) {
       ctx: ServerContext,
       call: {
         token: TokenEntry;
+        tool: string;
         args: Record<string, unknown>;
         over: CeilingRefusal;
         declared: ClientCapabilities | undefined;
@@ -111,6 +117,7 @@ export function createAsker(o: { now: () => number }) {
       if (!canAsk(ctx, call.declared)) return { kind: 'cannot', text: ceilingRaiseText(call.token.name) };
       const asked: Asked = {
         token: call.token.id,
+        tool: call.tool,
         args: digestOf(call.args),
         count: call.over.wouldChange,
         nonce: randomUUID(),

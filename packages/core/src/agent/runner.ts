@@ -44,7 +44,7 @@ export type { AgentToken, StepRefusal } from './checks';
 interface AgentRequest<T extends string = string> {
   tool: T;
   requestId?: string | undefined;
-  /** [AGENT-30] The tasks the person allowed this call to change past the ceiling, as they were asked. */
+  /** [AGENT-30] How many tasks the person allowed this call to change past the ceiling: the count they were asked about. */
   allowed?: number | undefined;
 }
 
@@ -302,14 +302,13 @@ async function runStep(
             throw new Refused(refused('newer', NEWER_DATA_TEXT)); // decision 11: a newer change may have come meanwhile
           tasks = await stepTaskCount(ctx, schema, seen);
           const used = await ceilingUsed(ctx, token.id);
-          const over = ceilingRefusal({
-            used,
-            step: tasks,
-            ceiling: token.ceiling,
-            allowed: request.allowed,
-          });
-          if (over) throw new Refused(refused('ceiling', ceilingText(over, token.ceiling), { ceiling: over }));
+          const over = ceilingRefusal({ used, step: tasks, ceiling: token.ceiling, allowed: request.allowed });
           words = await describeLabel(ctx, schema, made as AgentStep, seen); // `op` has run: the hook follows it
+          // [AGENT-30] the label goes with the refusal: the person's question names what they would allow
+          if (over)
+            throw new Refused(
+              refused('ceiling', ceilingText(over, token.ceiling), { ceiling: { ...over, label: words.label } }),
+            );
           const local = await localRows(ctx, { token, request, label: words.label, tasks }, seen);
           ({ stepId, doneId } = local);
           return local.rows;

@@ -120,12 +120,13 @@ export async function staleDoneRows(ctx: CoreContext): Promise<LocalMutation[]> 
 export interface CeilingRefusal {
   wouldChange: number;
   remaining: number;
+  /** The step's label, when the step was made: what the person's question names. */
+  label?: string | undefined;
 }
 
 /**
  * [AGENT-30] Whether a step changing `step` tasks takes a token that changed `used` this hour past `ceiling`; not when the
- * person allowed this one call for as many tasks as it changes or fewer (`allowed`, the count they were asked about), whose
- * step still counts, nor when it changes no task (a token already
+ * person allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still counts, nor when it changes no task (a token already
  * past its ceiling, by an allowed call or a ceiling lowered since, can still write what changes no task).
  */
 export function ceilingRefusal(o: {
@@ -145,7 +146,7 @@ export const ceilingText = (r: CeilingRefusal, ceiling: number): string =>
 
 /** [AGENT-30] The question to the person past a token's ceiling (ADR 250 decision 8): its numbers, and one call allowed. */
 export const ceilingQuestion = (name: string, r: CeilingRefusal, ceiling: number): string =>
-  `${name} wants to change ${plural(r.wouldChange, 'task', 'tasks')}; its ceiling is ${ceiling} an hour, and ${r.remaining} ${r.remaining === 1 ? 'is' : 'are'} left. Allow this once?`;
+  `${name} wants to change ${plural(r.wouldChange, 'task', 'tasks')}${r.label ? ` (${r.label})` : ''}; its ceiling is ${ceiling} an hour, and ${r.remaining} ${r.remaining === 1 ? 'is' : 'are'} left. Allow this once?`;
 
 /** [AGENT-30] What the question's one field says. */
 export const ALLOW_FIELD_TEXT = 'Allow this one call';

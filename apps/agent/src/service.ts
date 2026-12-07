@@ -184,7 +184,7 @@ async function callTool(
     record('refused:catching-up');
     return refusalOf(CATCHING_UP_TEXT);
   }
-  const said = await o.asker.answerOf(ctx, token, args);
+  const said = await o.asker.answerOf(ctx, { token, tool, args });
   if (said.kind === 'refused') {
     record('refused:not-allowed');
     return refusalOf(said.text);
@@ -198,7 +198,7 @@ async function callTool(
   }
   if (answered.refused === 'ceiling' && answered.ceiling) {
     const declared = o.server.server.getClientCapabilities();
-    const question = await o.asker.ask(ctx, { token, args, over: answered.ceiling, declared });
+    const question = await o.asker.ask(ctx, { token, tool, args, over: answered.ceiling, declared });
     if (question.kind === 'question') {
       record('asked:ceiling', answered);
       return question.result;
