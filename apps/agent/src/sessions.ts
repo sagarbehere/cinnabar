@@ -138,7 +138,7 @@ export class Sessions {
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (id) => void this.sessions.set(id, { token, transport, server, lastUsed: this.o.now() }),
-        onsessionclosed: (id) => void this.close(id), // the client's DELETE: its server closed with it
+        onsessionclosed: (id) => this.close(id), // the client's DELETE: its server closed with it
       });
       await server.connect(transport);
       const response = await transport.handleRequest(request, { parsedBody: call.body, authInfo: call.authInfo });

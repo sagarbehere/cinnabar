@@ -92,7 +92,12 @@ export function refusalAnswer(r: Omit<StepRefusal, 'reason'> & { reason: WriteRe
     ...(r.stale ? { stale: r.stale.map((s) => ({ ...s })) } : {}),
     ...(r.ceiling ? { ceiling: r.ceiling } : {}),
   };
-  return { result: { ...answerOf([r.text], data), isError: true }, refused: r.reason, ids: [...(r.ids ?? [])] };
+  return {
+    result: { ...answerOf([r.text], data), isError: true },
+    refused: r.reason,
+    ids: [...(r.ids ?? [])],
+    ...(r.ceiling ? { ceiling: r.ceiling } : {}),
+  };
 }
 
 /** [AGENT-26] A retry's answer: the first call's (`kept`, as core reads it back), or "already done" when it can't be read. */
@@ -156,7 +161,8 @@ export const writeHints = (destructive: boolean) =>
 /** [AGENT-27] A write tool: its definition, and its call through core's runner given the arguments its schema took. */
 export interface WriteTool<I extends z.ZodObject> {
   definition: ToolDefinition & { input: I };
-  write: (args: z.infer<I>, call: { token: TokenEntry; runner: AgentRunner }) => Promise<ToolAnswer>;
+  /** `allowed`: the tasks the person allowed this call to change past the ceiling, when they were asked ([AGENT-30]). */
+  write: (args: z.infer<I>, call: { token: TokenEntry; runner: AgentRunner; allowed?: number }) => Promise<ToolAnswer>;
 }
 
 /** [AGENT-03] A write tool as the service serves it, over the replica's runner; its errors answered (`answered`). */
@@ -164,6 +170,13 @@ export function servedWrite<I extends z.ZodObject>(tool: WriteTool<I>, deps: { r
   return {
     definition: tool.definition,
     // the service checked the arguments against `input`
-    answer: (args, token) => answered(() => tool.write(args as z.infer<I>, { token, runner: deps.runner })),
+    answer: (args, token, o = {}) =>
+      answered(() =>
+        tool.write(args as z.infer<I>, {
+          token,
+          runner: deps.runner,
+          ...(o.allowed === undefined ? {} : { allowed: o.allowed }),
+        }),
+      ),
   };
 }

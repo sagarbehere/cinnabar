@@ -137,25 +137,30 @@ describe('[AGENT-30] the rolling hour', () => {
 
   it('[AGENT-30] a step past the ceiling is refused with what it would change and what is left; allowed once, it passes', () => {
     expect(DEFAULT_CEILING).toBe(100); // a token's unless the person sets another
-    expect(ceilingRefusal({ used: 60, step: 40, ceiling: DEFAULT_CEILING, allowedOnce: false })).toBeNull();
-    expect(ceilingRefusal({ used: 60, step: 41, ceiling: 100, allowedOnce: false })).toEqual({
+    expect(ceilingRefusal({ used: 60, step: 40, ceiling: DEFAULT_CEILING })).toBeNull();
+    expect(ceilingRefusal({ used: 60, step: 41, ceiling: 100 })).toEqual({
       wouldChange: 41,
       remaining: 40,
     });
-    expect(ceilingRefusal({ used: 130, step: 1, ceiling: 100, allowedOnce: false })).toEqual({
+    expect(ceilingRefusal({ used: 130, step: 1, ceiling: 100 })).toEqual({
       wouldChange: 1,
       remaining: 0,
     });
-    expect(ceilingRefusal({ used: 60, step: 240, ceiling: 100, allowedOnce: true })).toBeNull();
+    expect(ceilingRefusal({ used: 60, step: 240, ceiling: 100, allowed: 240 })).toBeNull();
+    expect(ceilingRefusal({ used: 60, step: 200, ceiling: 100, allowed: 240 })).toBeNull(); // fewer than allowed
+    expect(ceilingRefusal({ used: 60, step: 241, ceiling: 100, allowed: 240 })).toEqual({
+      wouldChange: 241,
+      remaining: 40,
+    }); // more: asked again
     expect(ceilingText({ wouldChange: 41, remaining: 40 }, 100)).toBe(
       'This would change 41 tasks; this token can change 40 more this hour (its ceiling is 100).',
     );
   });
 
   it('[AGENT-30] a step that changes no task passes past the ceiling: after an allowed call, or a ceiling lowered since', () => {
-    expect(ceilingRefusal({ used: 240, step: 0, ceiling: 100, allowedOnce: false })).toBeNull(); // allowed 240 once
-    expect(ceilingRefusal({ used: 60, step: 0, ceiling: 50, allowedOnce: false })).toBeNull(); // lowered to 50
-    expect(ceilingRefusal({ used: 60, step: 1, ceiling: 50, allowedOnce: false })).toEqual({
+    expect(ceilingRefusal({ used: 240, step: 0, ceiling: 100 })).toBeNull(); // allowed 240 once
+    expect(ceilingRefusal({ used: 60, step: 0, ceiling: 50 })).toBeNull(); // lowered to 50
+    expect(ceilingRefusal({ used: 60, step: 1, ceiling: 50 })).toEqual({
       wouldChange: 1,
       remaining: 0,
     });

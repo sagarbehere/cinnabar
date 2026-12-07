@@ -330,7 +330,7 @@ describe('[AGENT-27] each check refuses with nothing written', () => {
       text: 'This would change 3 tasks; this token can change 2 more this hour (its ceiling is 2).',
       ceiling: { wouldChange: 3, remaining: 2 },
     });
-    const allowed = await runner.step(small, { tool: 'update_task', requestId: 'r1', allowedOnce: true }, dated(ids));
+    const allowed = await runner.step(small, { tool: 'update_task', requestId: 'r1', allowed: 1000 }, dated(ids));
     expect(allowed).toMatchObject({ kind: 'done', tasks: 3 }); // the same request, refused before, runs now
     expect(await ceilingUsed(t.ctx, small.id)).toBe(3);
     expect(await runner.step(small, { tool: 'update_task' }, dated(ids))).toMatchObject({ kind: 'done', tasks: 0 }); // past it, changing nothing

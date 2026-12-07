@@ -11,6 +11,7 @@ import {
   toolsOf,
   readPreset,
   type AgentTool,
+  type CeilingRefusal,
   type RefusalReason,
 } from '@cinnabar/core/agent';
 import {
@@ -19,7 +20,10 @@ import {
   McpServer,
   type AuthInfo,
   type CallToolResult,
+  type InputRequiredResult,
+  type ServerContext,
 } from '@modelcontextprotocol/server';
+import { createAsker, type Asker } from './ask';
 import { Sessions } from './sessions';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { statSync, readFileSync } from 'node:fs';
@@ -44,14 +48,19 @@ export interface ServedTool {
    * The call's answer, and [AGENT-07] the ids of the rows it found and touched (a view's, a task's), for the audit log:
    * only ids the account holds, never what the client sent, which may be any text.
    */
-  answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<ToolAnswer>;
+  answer: (args: Record<string, unknown>, token: TokenEntry, o?: { allowed?: number }) => Promise<ToolAnswer>;
 }
 
 /** [AGENT-07] Why a call was refused, as the audit log keeps it: a check's or step's reason (core's), or the service's. */
-type CallRefusal = RefusalReason | 'storage' | 'catching-up';
+type CallRefusal = RefusalReason | 'storage' | 'catching-up' | 'not-allowed';
+
+/** [AGENT-07] A call's outcome as the audit log keeps it: done, asked the person (past the ceiling), refused, or failed. */
+type CallOutcome = 'ok' | 'asked:ceiling' | `refused:${CallRefusal}` | 'error';
 
 /** A call's answer: its result, the ids it found or wrote ([AGENT-07]), the step it made, and why it refused, when it did. */
 export interface ToolAnswer {
+  /** [AGENT-30] Past the ceiling: its numbers, for the person's question. */
+  ceiling?: CeilingRefusal;
   result: CallToolResult;
   ids?: string[];
   /** [AGENT-07] The step a write made; null when it wrote nothing; none for a read. */
@@ -66,7 +75,7 @@ export type ServiceEvent =
       kind: 'call';
       token: TokenEntry;
       tool: string;
-      outcome: 'ok' | `refused:${CallRefusal}` | 'error';
+      outcome: CallOutcome;
       /** [AGENT-07] The ids the call named or touched. */
       ids: string[];
       /** [AGENT-07] The step a write made (unit 6); none for a read. */
@@ -126,7 +135,7 @@ const authInfoOf = (token: TokenEntry): AuthInfo => ({
  * [AGENT-29] [AGENT-36] The MCP server for a token (one request's, or a 2025-era session's): the token's preset's tools among those served, each answering
  * "still catching up" until the replica has caught up once.
  */
-function serverFor(listed: TokenEntry, o: ServiceOptions): McpServer {
+function serverFor(listed: TokenEntry, o: Serving): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: APP_VERSION });
   const preset = readPreset(listed.preset);
   const allowed = preset ? toolsOf(preset) : [];
@@ -142,36 +151,63 @@ function serverFor(listed: TokenEntry, o: ServiceOptions): McpServer {
         outputSchema: definition.output,
         annotations: { title: definition.title, ...definition.hints },
       },
-      async (args: Record<string, unknown>, ctx: { http?: { authInfo?: AuthInfo } }) => {
-        const tool = definition.tool.name;
-        // [AGENT-37] the token as this request's access check read it, never as it was when a session opened
-        const token = callerOf(ctx.http?.authInfo);
-        if (!o.caughtUp()) {
-          o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids: [] });
-          return refusalOf(CATCHING_UP_TEXT);
-        }
-        let answered: ToolAnswer;
-        try {
-          answered = await served.answer(args, token);
-        } catch (error) {
-          o.record({ kind: 'call', token, tool, outcome: 'error', ids: [] });
-          throw error;
-        }
-        // recorded after the tool's work, outside its failure: a record that fails never turns work done into an error
-        const outcome = answered.refused === undefined ? 'ok' : (`refused:${answered.refused}` as const);
-        o.record({
-          kind: 'call',
-          token,
-          tool,
-          outcome,
-          ids: answered.ids ?? [],
-          ...(answered.step === undefined ? {} : { step: answered.step }),
-        });
-        return answered.result;
-      },
+      (args: Record<string, unknown>, ctx: ServerContext) => callTool(served, args, ctx, { ...o, server }),
     );
   }
   return server;
+}
+
+/**
+ * [AGENT-36] [AGENT-30] [AGENT-07] One tool call, as its request's token: "still catching up" until the replica has; the
+ * person's answer it carries, if it is a retry after the ceiling's question; the tool's answer, or the question when the
+ * tool was refused past the ceiling and the client can ask. Recorded after the work, outside its failure.
+ */
+async function callTool(
+  served: ServedTool,
+  args: Record<string, unknown>,
+  ctx: ServerContext,
+  o: Serving & { server: McpServer },
+): Promise<CallToolResult | InputRequiredResult> {
+  const tool = served.definition.tool.name;
+  // [AGENT-37] the token as this request's access check read it, never as it was when a session opened
+  const token = callerOf(ctx.http?.authInfo);
+  const record = (outcome: CallOutcome, answered?: ToolAnswer) =>
+    o.record({
+      kind: 'call',
+      token,
+      tool,
+      outcome,
+      ids: answered?.ids ?? [],
+      ...(answered?.step === undefined ? {} : { step: answered.step }),
+    });
+  if (!o.caughtUp()) {
+    record('refused:catching-up');
+    return refusalOf(CATCHING_UP_TEXT);
+  }
+  const said = await o.asker.answerOf(ctx, token, args);
+  if (said.kind === 'refused') {
+    record('refused:not-allowed');
+    return refusalOf(said.text);
+  }
+  let answered: ToolAnswer;
+  try {
+    answered = await served.answer(args, token, said.kind === 'allowed' ? { allowed: said.count } : {});
+  } catch (error) {
+    record('error');
+    throw error;
+  }
+  if (answered.refused === 'ceiling' && answered.ceiling) {
+    const declared = o.server.server.getClientCapabilities();
+    const question = await o.asker.ask(ctx, { token, args, over: answered.ceiling, declared });
+    if (question.kind === 'question') {
+      record('asked:ceiling', answered);
+      return question.result;
+    }
+    record('refused:ceiling', answered);
+    return { ...answered.result, content: [...answered.result.content, { type: 'text', text: question.text }] };
+  }
+  record(answered.refused === undefined ? 'ok' : `refused:${answered.refused}`, answered);
+  return answered.result;
 }
 
 /**
@@ -209,6 +245,9 @@ export interface ServiceOptions {
   sweepEveryMs?: number;
 }
 
+/** The service's options with what it makes for itself: the ceiling's question. */
+type Serving = ServiceOptions & { asker: Asker };
+
 /** The body, or null once it passes `MAX_BODY_BYTES` (the rest is not read). */
 async function bodyOf(req: IncomingMessage): Promise<Buffer | null> {
   const chunks: Buffer[] = [];
@@ -226,11 +265,7 @@ const answerPlain = (res: ServerResponse, status: number, text: string) => {
 };
 
 /** [AGENT-19] One request: the access check, then the body, then MCP for the request's token. */
-async function serve(
-  req: IncomingMessage,
-  res: ServerResponse,
-  o: ServiceOptions & { sessions: Sessions },
-): Promise<void> {
+async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { sessions: Sessions }): Promise<void> {
   const access = checkAccess(
     { host: req.headers.host, origin: req.headers.origin, authorization: req.headers.authorization },
     o.settings(),
@@ -272,7 +307,7 @@ async function serve(
 async function answerMcp(
   req: IncomingMessage,
   res: ServerResponse,
-  o: ServiceOptions & { sessions: Sessions; token: TokenEntry; body: Buffer },
+  o: Serving & { sessions: Sessions; token: TokenEntry; body: Buffer },
 ): Promise<void> {
   const request = new Request(`http://${req.headers.host}${req.url}`, {
     method: req.method ?? 'GET',
@@ -328,14 +363,15 @@ export async function startService(
   o: ServiceOptions,
 ): Promise<{ port: number; openSessions: () => number; close: () => Promise<void> }> {
   let port = o.port;
+  const serving: Serving = { ...o, asker: createAsker({ now: o.now ?? Date.now }) };
   const sessions = new Sessions({
-    serverFor: (token) => serverFor(token, o),
+    serverFor: (token) => serverFor(token, serving),
     now: o.now ?? Date.now,
     sweepFailed: (error) => o.record({ kind: 'failed', error: failureKind(error) }),
   });
   sessions.start(() => o.settings()?.tokens ?? null, o.sweepEveryMs);
   const server: Server = createServer((req, res) => {
-    serve(req, res, { ...o, port, sessions }).catch((error: unknown) => {
+    serve(req, res, { ...serving, port, sessions }).catch((error: unknown) => {
       o.record({ kind: 'failed', error: failureKind(error) });
       if (!res.headersSent) answerPlain(res, 500, 'The agent couldn’t answer this request: see its log.');
       else res.destroy();

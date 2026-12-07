@@ -1,0 +1,101 @@
+// [AGENT-30] The ceiling's question: an answer belongs to its one call and its token, is used once, and expires; only a
+// yes allows the call, and only for the tasks the person was asked about.
+import type { ServerContext } from '@modelcontextprotocol/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createAsker } from './ask';
+import type { TokenEntry } from './settings';
+
+const hermes: TokenEntry = {
+  id: 'id-hermes',
+  name: 'Hermes',
+  preset: 'capture',
+  ceiling: 100,
+  remote: false,
+  hash: 'unused',
+  created: '2026-12-07T10:00:00.000Z',
+  removed: null,
+};
+const args = { title: 'Plan trip', request_id: 'r1' };
+const over = { wouldChange: 240, remaining: 40 };
+const canAsk = { elicitation: { form: {} } };
+
+/** A handler's context as the SDK gives it: the question's state and the person's answer, when the call carries them. */
+function ctxOf(o: { state?: string; answer?: unknown } = {}): ServerContext {
+  return {
+    mcpReq: {
+      requestState: () => o.state,
+      inputResponses: o.answer === undefined ? undefined : { allow: o.answer },
+      envelope: undefined,
+    },
+  } as unknown as ServerContext;
+}
+const yes = { action: 'accept', content: { allow: true } };
+
+/** The question asked for `args` past the ceiling: its signed state. */
+async function asked(asker: ReturnType<typeof createAsker>, token = hermes): Promise<string> {
+  const q = await asker.ask(ctxOf(), { token, args, over, declared: canAsk });
+  if (q.kind === 'cannot') throw new Error('the client can ask');
+  return q.result.requestState as string;
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe('[AGENT-30] the ceiling’s question', () => {
+  it('[AGENT-30] asks in the app’s words, with the numbers; a client that can’t ask is told how the person raises the ceiling', async () => {
+    const asker = createAsker({ now: Date.now });
+    const q = await asker.ask(ctxOf(), { token: hermes, args, over, declared: canAsk });
+    expect(JSON.stringify(q)).toContain(
+      'Hermes wants to change 240 tasks; its ceiling is 100 an hour, and 40 are left. Allow this once?',
+    );
+    expect(await asker.ask(ctxOf(), { token: hermes, args, over, declared: {} })).toEqual({
+      kind: 'cannot',
+      text: expect.stringContaining('cinnabar-agent token set Hermes --ceiling <n>'),
+    });
+  });
+
+  it('[AGENT-30] a yes allows this call for the tasks asked about, once; a call with no state has none', async () => {
+    const asker = createAsker({ now: Date.now });
+    expect(await asker.answerOf(ctxOf(), hermes, args)).toEqual({ kind: 'none' });
+    const state = await asked(asker);
+    expect(
+      await asker.answerOf(ctxOf({ state, answer: yes }), hermes, { request_id: 'r1', title: 'Plan trip' }),
+    ).toEqual({
+      kind: 'allowed',
+      count: 240,
+    }); // the same call, its keys in another order
+    expect(await asker.answerOf(ctxOf({ state, answer: yes }), hermes, args)).toMatchObject({ kind: 'refused' }); // replayed
+  });
+
+  it('[AGENT-30] an answer to another call, from another token, altered, or too old allows nothing', async () => {
+    const asker = createAsker({ now: Date.now });
+    const notThis = { kind: 'refused', text: expect.stringContaining('doesn’t belong to this call') };
+    expect(
+      await asker.answerOf(ctxOf({ state: await asked(asker), answer: yes }), hermes, { ...args, title: 'Other' }),
+    ).toEqual(notThis);
+    expect(
+      await asker.answerOf(ctxOf({ state: await asked(asker), answer: yes }), { ...hermes, id: 'id-claude' }, args),
+    ).toEqual(notThis);
+    const state = await asked(asker);
+    expect(await asker.answerOf(ctxOf({ state: `${state.slice(0, -2)}xx`, answer: yes }), hermes, args)).toEqual(
+      notThis,
+    );
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
+    const old = await asked(asker);
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+    expect(await asker.answerOf(ctxOf({ state: old, answer: yes }), hermes, args)).toEqual(notThis);
+  });
+
+  it('[AGENT-30] a no, a closed question or an unticked box is a refusal, never asked again for this call', async () => {
+    const asker = createAsker({ now: Date.now });
+    for (const answer of [
+      { action: 'decline' },
+      { action: 'cancel' },
+      { action: 'accept', content: { allow: false } },
+      'garbage',
+    ])
+      expect(await asker.answerOf(ctxOf({ state: await asked(asker), answer }), hermes, args)).toEqual({
+        kind: 'refused',
+        text: 'The person didn’t allow this call, so nothing was written.',
+      });
+  });
+});

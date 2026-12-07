@@ -96,7 +96,7 @@ export const CREATE_TASK: WriteTool<typeof CREATE_TASK_INPUT> = {
     output,
     hints: writeHints(false),
   },
-  write: async (args, { token, runner }) => {
+  write: async (args, { token, runner, allowed }) => {
     const { dry_run, request_id, ...task } = args;
     if (dry_run) {
       const read = await runner.preview(agentTokenOf(token), 'create_task', task);
@@ -105,7 +105,11 @@ export const CREATE_TASK: WriteTool<typeof CREATE_TASK_INPUT> = {
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, read, dry_run: true };
       return { result: answerOf([DRY_RUN_TEXT], data) };
     }
-    const request = { tool: 'create_task' as const, ...(request_id === undefined ? {} : { requestId: request_id }) };
+    const request = {
+      tool: 'create_task' as const,
+      ...(request_id === undefined ? {} : { requestId: request_id }),
+      ...(allowed === undefined ? {} : { allowed }),
+    };
     const r = await runner.step(agentTokenOf(token), request, task);
     return stepAnswer(r, {
       made: (made) => ({ read: made.kind === 'created' ? (made.read ?? null) : null, dry_run: false }),

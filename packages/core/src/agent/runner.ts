@@ -44,7 +44,8 @@ export type { AgentToken, StepRefusal } from './checks';
 interface AgentRequest<T extends string = string> {
   tool: T;
   requestId?: string | undefined;
-  allowedOnce?: boolean | undefined;
+  /** [AGENT-30] The tasks the person allowed this call to change past the ceiling, as they were asked. */
+  allowed?: number | undefined;
 }
 
 /**
@@ -109,7 +110,7 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
    */
   undo: (
     token: AgentToken,
-    request: Omit<AgentRequest, 'tool' | 'allowedOnce'>,
+    request: Omit<AgentRequest, 'tool' | 'allowed'>,
     o?: { n?: number; dryRun?: boolean },
   ) => Promise<UndoResult>;
 }
@@ -305,7 +306,7 @@ async function runStep(
             used,
             step: tasks,
             ceiling: token.ceiling,
-            allowedOnce: !!request.allowedOnce,
+            allowed: request.allowed,
           });
           if (over) throw new Refused(refused('ceiling', ceilingText(over, token.ceiling), { ceiling: over }));
           words = await describeLabel(ctx, schema, made as AgentStep, seen); // `op` has run: the hook follows it
