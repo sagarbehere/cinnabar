@@ -1337,3 +1337,63 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the unit 5 plan's review asked for a cursor holding the last item's (order key, id), so a page resumes after it even when it has left the list. A list's order is not always (order key, id): the Trash is newest first, then title; a view sorted by date or grouped lists in its own order.
 - **Picked:** the cursor names the page's last item by its id; the next page starts after that item in the list as read now. A cursor whose item has left the list since (restored, deleted forever, or from another list) is refused with words saying to start again.
 - **Why:** resuming "after a sort key" would mean comparing in each list's own order outside the query that orders it, a second copy of every sort that could disagree with SQLite's. An id needs no such copy, and items added or removed before it move nothing. The cost, starting over when the last item itself went, is rare and said plainly.
+
+## D202 — where a write tool's meaning lives (2026-12-07; ADR 250 decision 14, unit 6's plan)
+
+- **Question:** a write tool turns its call into an operation: phrases read, [AGENT-10]'s Inbox default, [AGENT-16]'s deltas, `expected` pairs, a choice needed. In the tool (`apps/agent`) or in core?
+- **Picked:** core's `agent/steps.ts`, a step per tool, run only by `runner.step(token, request, input)`; `apps/agent` holds the schemas, the words for the model and the answer's layout. The guard: `runner.step` takes an input, never an operation, and the import rule (renamed `agent-writes-through-runner`) keeps operations out of `apps/agent`.
+- **Why:** each of those decides a value (architecture §2's test: a phone reimplementing it could answer differently), and with no operation reachable from `apps/agent` a write can't go around the runner's checks.
+
+## D203 — `update_task` and a status (2026-12-07; [AGENT-12])
+
+- **Question:** [AGENT-12] reopens through `update_task`'s `status: "open"`; ADR 250 added `reopen_task`.
+- **Picked:** `update_task` takes no status; `complete_task` and `reopen_task` are the one way each.
+- **Why:** one way per job (architecture §3); `updateTasks` already refuses a status; the words and checks of a completion or a reopening are those tools'.
+
+## D204 — a choice needed, as the model reads it (2026-12-07; [AGENT-04], ADR 250 decision 5)
+
+- **Question:** the spec says a choice (open subtasks, a tag merge, a tag's deletion) is "returned as an error"; decision 5 says "results the model can act on".
+- **Picked:** a tool result marked `isError`, saying how to call again, with the ids; never a protocol error. Like a stale edit, it writes nothing and keeps no `request_id`.
+- **Why:** both texts hold; a protocol error is not shown to every model, and a kept `request_id` would make the real call answer "already done".
+
+## D205 — the person's allowance past the ceiling (2026-12-07; [AGENT-30])
+
+- **Question:** the person allows "240 tasks"; run again, the step may change more or fewer.
+- **Picked:** the allowance is the count asked about: a step within it goes through and counts; one changing more is asked about again.
+- **Why:** the person answered a number; a step larger than it was not what they allowed.
+
+## D206 — binding the person's answer to one call (2026-12-07; ADR 250 decision 8)
+
+- **Question:** how the answer to 2026-07-28's *input required* is bound so it can't be replayed or moved.
+- **Picked:** a request state signed by the SDK's codec with a key made at start (never stored: a restart asks again), holding the token's id, a digest of the call's arguments, the count and a nonce used once, for 10 minutes; checked inside the tool's handler, so every failure is a refusal the audit log records.
+- **Why:** decision 8: "bound to that one call and can't be replayed"; checking in the handler keeps [AGENT-07]'s rule that every call with a token is recorded.
+
+## D207 — the 2025-era sessions' limits (2026-12-07; [AGENT-37])
+
+- **Picked:** 8 open sessions per token, 64 in all (past which a new one is refused, never closing another token's), 30 minutes idle; another token's request on a session answers as an unknown one (404); a session reads its token afresh on each request and closes when the token's entry changes.
+- **Why:** Hermes opens one or two; limits keep a token from holding memory without bound; a session id must tell another token nothing.
+
+## D208 — `cinnabar-agent undo` (2026-12-07; ADR 250 decisions 9 and 23)
+
+- **Picked:** the command asks the running service through a Unix socket in the installation's 0700 folder; the person's undo checks no preset or `request_id` (it is the person's, not the token's), only the home zone; a name a removed and a live token share is refused, listing both.
+- **Why:** decision 23 says the command line asks the running service, so one process holds the replica; a socket in the folder reaches only the folder's user, with no new port. A token lowered to Look after a mistake must not stop the person undoing it.
+
+## D209 — the write tools' hints (2026-12-07; ADR 250 decision 5)
+
+- **Picked:** `destructiveHint` true for `update_task`, `delete_task`, `delete_view`, `rename_tag`, `delete_tag`, `update_property` and `undo`; false for the rest; `idempotentHint` false for every write.
+- **Why:** each of those can take away what is there; a retry is safe through `request_id`, not by the call's nature.
+
+## D210 — `update_view` and the sidebar section (2026-12-07; [AGENT-23])
+
+- **Picked:** `section` only in a call of its own (through `moveViewToGroup`, checked against what `list_views` gave); with another field, refused, nothing written.
+- **Why:** a section is not a field of a view's edit; two steps' words for one call would mislead. As a repeat is alone in `update_task`.
+
+## D211 — `update_property`'s input (2026-12-07; ADR 250 decision 4)
+
+- **Picked:** changes (`add`, `relabel`, `order`), made into the new options list in core from the stored one inside the step; an order missing a stored option is refused; nothing removes one.
+- **Why:** the options are a whole value (§4 rule 2); a list read minutes ago would drop an option another device added since.
+
+## D212 — one way to ask the person (2026-12-07; ADR 250 decision 8, spike §5)
+
+- **Picked:** the SDK's *input required* for both revisions: on a 2025-era session its legacy shim asks with a real elicitation. The client's capability is checked first, so a client that can't ask is told how the person raises the ceiling.
+- **Why:** the spike described two paths; the SDK already carries the second, so one path is less code and one set of checks.
