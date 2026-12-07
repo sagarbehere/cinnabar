@@ -2,15 +2,7 @@
 // patch only a diff or a check of what changed makes: `changedFields` (the view editor), `rowEditOf` (the row editor)
 // and `updateViewIfUnchanged` (the agent's view patch, the fields whose expected values still read, ADR 250 decision
 // 17) make one with `asChanged`, and only they may (signature `changed-brand`); the saves take nothing else.
-
-/**
- * The brand. A private name makes it nominal (a plain object never has it), and a spread drops it, so a
- * changed patch with more fields spread over or under it is a plain patch again.
- */
-declare class ChangedBrand {
-  // eslint-disable-next-line no-unused-private-class-members -- a brand only types read, never code
-  #changed: true;
-}
+import type { ChangedBrand } from './changed-brand';
 
 /**
  * A patch a diff made: what an editor's draft changed since it opened, and nothing else. Read-only, so a field
