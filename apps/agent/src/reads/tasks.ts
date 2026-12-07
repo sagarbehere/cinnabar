@@ -75,11 +75,12 @@ async function listPage(
   return { ...page, items: await listedItems(ctx, schema, page.items, list.shownBelow) };
 }
 
-const stale = (refusal: string): ToolAnswer => ({ result: refusalOf(refusal), refused: 'input' });
+/** A call refused for what it asked (an id not there, a filter that doesn't read, a stale cursor): nothing read. */
+const inputRefused = (refusal: string): ToolAnswer => ({ result: refusalOf(refusal), refused: 'input' });
 
 const RUN_VIEW_INPUT = z.object({ view_id: z.string().describe('From list_views.'), ...PAGE_INPUT });
 const RUN_VIEW_OUTPUT = z.object({
-  view: z.object({ id: z.string(), name: z.string().nullable() }),
+  view: z.object({ id: z.string(), name: z.string() }),
   problems: z.array(z.string()).describe('Why it needs repair, when its list can’t be read; empty when it can.'),
   groupingGone: z.string().nullable().describe('Its grouping can’t be read: the list is shown ungrouped.'),
   count: COUNT.nullable().describe(
@@ -103,11 +104,11 @@ export const RUN_VIEW: ReadTool<typeof RUN_VIEW_INPUT> = {
   read: async (ctx, args) => {
     const schema = await loadSchema(ctx);
     const run = await viewRun(ctx, schema, args.view_id);
-    if (run.kind === 'gone') return stale(VIEW_GONE_TEXT);
+    if (run.kind === 'gone') return inputRefused(VIEW_GONE_TEXT);
     const ids = [args.view_id]; // [AGENT-07] a view the account holds
     if (run.kind === 'needsRepair') {
       const data = {
-        view: { id: args.view_id, name: null },
+        view: { id: args.view_id, name: run.name },
         problems: [...run.reasons],
         groupingGone: null,
         count: null,
@@ -118,10 +119,10 @@ export const RUN_VIEW: ReadTool<typeof RUN_VIEW_INPUT> = {
       };
     }
     const page = await listPage(ctx, schema, run, args);
-    if ('refusal' in page) return { ...stale(page.refusal), ids };
+    if ('refusal' in page) return { ...inputRefused(page.refusal), ids };
     const lines = [
       countLine(page.total, 'task shown', 'tasks shown'),
-      ...(run.count ? [`It matches ${viewCountText(run.count)}.`] : []),
+      `It matches ${viewCountText(run.count)}.`,
       ...pageLines(page),
     ];
     const view = { id: args.view_id, name: run.name };
@@ -135,7 +136,12 @@ const QUERY_INPUT = z.object({
     .string()
     .optional()
     .describe('In the filter language, as a view’s filter is written: "open & due <= today".'),
-  ast: z.record(z.string(), z.unknown()).optional().describe('The filter’s tree, as the filter language parses to.'),
+  ast: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'The filter’s tree: { all: [trees] }, { any: [trees] }, { not: tree }, { field, op, value } (op eq, neq, lt, lte, gt, gte, in, nin or another the language writes), { under: taskId, includeSelf? }, or { sql: whereExpression }.',
+    ),
   sql_where: z.string().optional().describe('One read-only WHERE expression over tasks_v, never a whole query.'),
   explain: z.boolean().optional().describe('Answer only the filter as the language writes it, and its count.'),
   ...PAGE_INPUT,
@@ -161,11 +167,11 @@ export const QUERY: ReadTool<typeof QUERY_INPUT> = {
   read: async (ctx, args) => {
     const schema = await loadSchema(ctx);
     const asked = queryFilter(schema, args);
-    if ('problem' in asked) return stale(asked.problem);
+    if ('problem' in asked) return inputRefused(asked.problem);
     const explained = await explainQuery(ctx, schema, asked.filter);
     if (args.explain) return { result: answerOf([`It matches ${viewCountText(explained.count)}.`], explained) };
     const page = await listPage(ctx, schema, await queryRun(ctx, schema, asked.filter), args);
-    if ('refusal' in page) return stale(page.refusal);
+    if ('refusal' in page) return inputRefused(page.refusal);
     const lines = [countLine(page.total, 'task matches', 'tasks match'), ...pageLines(page)];
     return { result: answerOf(lines, { ...explained, ...page }) };
   },
@@ -181,14 +187,34 @@ const GET_TASK_OUTPUT = z.object({
       notes: z.string().nullable(),
       notesDigest: z.string().describe('What update_task takes as the notes you read.'),
       status: z.enum(['open', 'done']),
+      completed: z.string().nullable().describe('When it was completed (an instant); null while open.'),
+      created: z.object({ at: z.string(), by: z.string().nullable() }).describe('When, and by which device or agent.'),
+      updated: z.object({ at: z.string(), by: z.string().nullable() }),
+      occurrenceOf: TASK_REF.nullable().describe('A done occurrence’s series.'),
       parent: TASK_REF.nullable(),
       dates: z.record(z.string(), DATE.nullable()),
-      flags: z.record(z.string(), z.unknown()).describe('Each flag: its value, its own setting, its parent’s.'),
+      flags: z
+        .record(
+          z.string(),
+          z.object({
+            value: z.boolean(),
+            own: z.boolean().nullable().describe('Its own setting; null when it follows its parent.'),
+            parent: z.object({ value: z.boolean(), from: TASK_REF.optional() }).describe('What following it gives.'),
+            from: TASK_REF.optional(),
+          }),
+        )
+        .describe('Each flag (inbox, someday).'),
       tags: z.array(z.string()),
       properties: z.array(PROPERTY),
-      repeat: z.unknown().describe('Its repeat: the phrase, its state, and what completing it does next.'),
+      repeat: z
+        .object({
+          phrase: z.string().nullable(),
+          state: z.enum(['moves', 'last', 'inert', 'unreadable']),
+          done: z.boolean(),
+          next: z.string().optional().describe('The date completing it moves it to.'),
+        })
+        .nullable(),
     })
-    .loose()
     .optional(),
   openSubtasks: z.array(z.object({ id: z.string(), title: z.string(), openBelow: z.number().int() })).optional(),
   recentOccurrences: z

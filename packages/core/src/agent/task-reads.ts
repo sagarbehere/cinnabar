@@ -11,7 +11,7 @@ import {
 } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import { displayOutline, type OutlineItem } from '../display';
-import { decodedTasksOf, type Schema } from '../query';
+import { decodedTasksOf, type DecodedTask, type Schema } from '../query';
 import { taskAsRead, type TaskAsRead } from '../task-as-read';
 import { filterCount, type ViewCount } from '../view-counts';
 import { readViewList } from '../view-list';
@@ -77,26 +77,20 @@ export async function listedItems(
   const tasks = new Map(
     (await decodedTasksOf(ctx, schema, [...new Set(items.map((i) => i.id))])).map((t) => [t.id, t]),
   );
-  return items.flatMap((i) => {
-    const t = tasks.get(i.id);
-    if (!t) return [];
-    return [
-      {
-        depth: i.depth,
-        context: !i.matched,
-        ...(i.groupValue !== undefined ? { group: i.groupValue } : {}),
-        ...(i.timed && i.time !== undefined ? { time: i.time } : {}),
-        openBelow: shownBelow[i.id] ?? 0,
-        task: listedTask(taskAsRead(t, schema, ctx.clock)),
-      },
-    ];
-  });
+  return items.map((i) => ({
+    depth: i.depth,
+    context: !i.matched,
+    ...(i.groupValue !== undefined ? { group: i.groupValue } : {}),
+    ...(i.timed && i.time !== undefined ? { time: i.time } : {}),
+    openBelow: shownBelow[i.id] ?? 0,
+    task: listedTask(taskAsRead(tasks.get(i.id) as DecodedTask, schema, ctx.clock)), // live in this same read
+  }));
 }
 
 /** [AGENT-03] A view run: gone, needing repair (with why), or its list's outline, the tasks shown and its count. */
 export type ViewRun =
   | { kind: 'gone' }
-  | { kind: 'needsRepair'; reasons: readonly string[] }
+  | { kind: 'needsRepair'; name: string; reasons: readonly string[] }
   | {
       kind: 'list';
       name: string;
@@ -105,7 +99,7 @@ export type ViewRun =
       /** [VIEW-18] The notice of a grouping gone, the list shown ungrouped. */
       groupingGone: string | null;
       /** [UI-04] The tasks it matches, as the header counts them. */
-      count: ViewCount | null;
+      count: ViewCount;
     };
 
 /** [AGENT-03] What `run_view` answers for an id that names no live view. */
@@ -116,14 +110,14 @@ export async function viewRun(ctx: CoreContext, schema: Schema, id: string): Pro
   const view = await findView(ctx, id);
   if (!view) return { kind: 'gone' };
   const list = await readViewList(ctx, schema, view, { counted: true });
-  if (list.kind === 'needsRepair') return list;
+  if (list.kind === 'needsRepair') return { kind: 'needsRepair', name: view.name, reasons: list.reasons };
   return {
     kind: 'list',
     name: view.name,
     items: list.outline.items,
     shownBelow: list.outline.shownBelow ?? {},
     groupingGone: list.groupingGone ?? null,
-    count: list.count ?? null,
+    count: list.count as ViewCount, // asked for (`counted`), and a list that reads has one
   };
 }
 
@@ -153,7 +147,7 @@ export function queryFilter(schema: Schema, q: QueryInput): { filter: Filter } |
     filter = parsed.filter;
   } else if (q.sql_where !== undefined) filter = { sql: q.sql_where };
   else if (isKnownFilter(q.ast)) filter = q.ast as Filter;
-  else return { problem: 'That ast isn’t a filter: see the filter language’s tree in the tool’s description.' };
+  else return { problem: 'That ast isn’t a filter: its forms are in the ast field’s description.' };
   const issues = validateFilter(filter, schema.filter);
   return issues.length ? { problem: issues.map((i) => i.message).join(' ') } : { filter };
 }

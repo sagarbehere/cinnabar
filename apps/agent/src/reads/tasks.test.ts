@@ -8,7 +8,8 @@ import {
   TASK_IN_TRASH_TEXT,
   VIEW_GONE_TEXT,
 } from '@cinnabar/core/agent';
-import { trashed, writtenElsewhere } from '@cinnabar/core/testing';
+import { byPriorityView, optionId, trashed, writtenElsewhere } from '@cinnabar/core/testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { account, data, textOf } from './testing';
 
@@ -33,6 +34,31 @@ describe('[AGENT-03] run_view', () => {
     const rest = await call('run_view', { view_id: id, cursor: data(a)['cursor'] });
     const titles = (page: typeof a) => (data(page)['items'] as { task: { title: string } }[]).map((i) => i.task.title);
     expect([...titles(a), ...titles(rest)].sort()).toEqual(['Call the bank', 'Pay rent', 'Water plants']);
+  });
+
+  it('[AGENT-35] [VIEW-18] [VIEW-20] a grouped view pages by place: a parent shown in several groups, a timed task, each once', async () => {
+    const { t, call } = await account();
+    const s = await t.schema();
+    const view = await byPriorityView(t, s);
+    await writtenElsewhere(t, 'view', view.id, { sort: JSON.stringify({ kind: 'manual', times: 'asc' }) });
+    const trip = await t.task({ title: 'Trip' });
+    await t.task({ title: 'Book', parentId: trip, props: { priority: optionId(s, 'priority', 'P1') } });
+    await t.task({ title: 'Pack', parentId: trip, props: { priority: optionId(s, 'priority', 'P2') } });
+    await t.task({ title: 'Call', do_date: FIXTURE_TODAY, do_time: '10:00' });
+    const whole = data(await call('run_view', { view_id: view.id }));
+    type Item = { group?: string | null; time?: string; context: boolean; task: { title: string } };
+    const place = (i: Item) => [i.time ?? i.group ?? null, i.task.title, i.context];
+    const all = (whole['items'] as Item[]).map(place);
+    expect(all.filter(([, title]) => title === 'Trip').length).toBeGreaterThan(1); // drawn in several groups
+    expect(all).toContainEqual(['10:00', 'Call', false]); // in the timed section, at its time
+    const paged: unknown[] = [];
+    let cursor: unknown;
+    do {
+      const page = data(await call('run_view', { view_id: view.id, limit: 1, ...(cursor ? { cursor } : {}) }));
+      paged.push(...(page['items'] as Item[]).map(place));
+      cursor = page['cursor'];
+    } while (cursor !== null);
+    expect(paged).toEqual(all);
   });
 
   it('[AGENT-03] a view that isn’t there is refused as input', async () => {

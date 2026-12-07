@@ -358,10 +358,7 @@ Output:
           "type": "string"
         },
         "name": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         }
       },
       "required": [
@@ -731,7 +728,7 @@ Input:
       "type": "string"
     },
     "ast": {
-      "description": "The filter’s tree, as the filter language parses to.",
+      "description": "The filter’s tree: { all: [trees] }, { any: [trees] }, { not: tree }, { field, op, value } (op eq, neq, lt, lte, gt, gte, in, nin or another the language writes), { under: taskId, includeSelf? }, or { sql: whereExpression }.",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -1155,6 +1152,79 @@ Output:
             "done"
           ]
         },
+        "completed": {
+          "description": "When it was completed (an instant); null while open.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "by": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "at",
+            "by"
+          ],
+          "additionalProperties": false,
+          "description": "When, and by which device or agent."
+        },
+        "updated": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "by": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "at",
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        "occurrenceOf": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A done occurrence’s series."
+        },
         "parent": {
           "anyOf": [
             {
@@ -1260,8 +1330,79 @@ Output:
           "propertyNames": {
             "type": "string"
           },
-          "additionalProperties": {},
-          "description": "Each flag: its value, its own setting, its parent’s."
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "boolean"
+              },
+              "own": {
+                "description": "Its own setting; null when it follows its parent.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "parent": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "boolean"
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "What following it gives."
+              },
+              "from": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "value",
+              "own",
+              "parent"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each flag (inbox, someday)."
         },
         "tags": {
           "type": "array",
@@ -1342,7 +1483,44 @@ Output:
           }
         },
         "repeat": {
-          "description": "Its repeat: the phrase, its state, and what completing it does next."
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "phrase": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "moves",
+                    "last",
+                    "inert",
+                    "unreadable"
+                  ]
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "next": {
+                  "description": "The date completing it moves it to.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "phrase",
+                "state",
+                "done"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1351,6 +1529,10 @@ Output:
         "notes",
         "notesDigest",
         "status",
+        "completed",
+        "created",
+        "updated",
+        "occurrenceOf",
         "parent",
         "dates",
         "flags",
@@ -1358,7 +1540,7 @@ Output:
         "properties",
         "repeat"
       ],
-      "additionalProperties": {}
+      "additionalProperties": false
     },
     "openSubtasks": {
       "type": "array",
