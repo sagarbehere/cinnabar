@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-06, the hundred-and-thirty-ninth session._
+_Last updated: 2026-12-07, the hundred-and-fortieth session._
 
 ## Where we are
 
@@ -20,7 +20,7 @@ _Last updated: 2026-12-06, the hundred-and-thirty-ninth session._
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–3 done (Evolu's issue #759 on `node:sqlite`, waiting). **Unit 4 (core), to `docs/reviews/2026-12-06-unit-4-plan.md`** (the owner's answers: ADR 250's *Amendment 2*; each part's plan in `docs/reviews/2026-12-06-unit-4*-plan.md`): 4a–4i done; 4c-2 (ADR 251) done and reviewed, its full run after it. **Unit 4 is done** but the unit 4 plan's last section (left for unit 6). Next: unit 5 (`apps/agent`, ADR 250's build order): its plan, reviewed before code (**ADR 251, accepted 2026-12-06**). Each: plan reviewed, built, reviewed per commit; a full run after the R ones. **Left for unit 6:** the unit 4 plan's last section; `update_view` setting its section with another field refused as one call ([AGENT-23], 4i plan review 3). B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–4 done (Evolu's issue #759, waiting). **Unit 5 (`apps/agent`), to `docs/reviews/2026-12-07-unit-5-plan.md`** (its review's findings and end notes win): 5a–5d done. Next: **5e-1** (`get_context`, `list_views`, `list_properties`, `list_tags`, `list_trash`), **5e-2** (`run_view`, `query`, `get_task`; a filter failing to parse holds the marker), **5f** (the command line: `join` reading the phrase with echo off; `token`, `host`, `origin`; `status` with `lockProblem`; `serve` wiring `openReplica`, `settingsSource`, `createRecorder`, `createAgentLog`, `coreLogger`; a child-process test reading stdout and stderr for the marker; `token list` naming unreadable entries). A tool's answer returns the ids it found. 5e-1 also takes the last review's notes (`review-5d2-2.json`'s N1–N3: a second Ctrl-C, a log write that fails too, a core test of `jobFailed`). Each reviewed per commit; a full run after 5f. **Left for unit 6:** the unit 4 plan's last section; [AGENT-23]'s section-with-another-field refusal; the 2025 session route; a guard of its own for the agent's operations (5a review F1). B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).
@@ -32,6 +32,7 @@ _Last updated: 2026-12-06, the hundred-and-thirty-ninth session._
 
 ## Waiting on the owner
 
+- Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
 - ADR 247 (proposed): whether and when.
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
