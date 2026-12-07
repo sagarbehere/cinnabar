@@ -161,7 +161,7 @@ async function placeProblem(ctx: CoreContext, input: CreateTaskInput): Promise<s
  * made from it, a property's value as its editor shows it (a select's option by its label).
  */
 export function newTaskRead(task: CreateTask, schema: Schema): NewTaskRead {
-  const { title, parentId, viewId, props, ...fields } = task;
+  const { title, parentId, viewId, props, repeat, ...fields } = task;
   const shown = Object.entries(props ?? {}).map(([key, v]) => [
     key,
     formatValue(propertyByKey(schema, key, { flagged: false }), v, 'edit'),
@@ -171,6 +171,8 @@ export function newTaskRead(task: CreateTask, schema: Schema): NewTaskRead {
     fields: {
       ...fields,
       ...(shown.length ? { props: Object.fromEntries(shown) } : {}),
+      // as it was read: its phrase, the time at its end with it
+      ...(repeat ? { repeat: repeat.time === null ? repeat.phrase : `${repeat.phrase} ${repeat.time}` } : {}),
       ...(parentId === undefined ? {} : { parent_id: parentId }),
       ...(viewId === undefined ? {} : { view_id: viewId }),
     },

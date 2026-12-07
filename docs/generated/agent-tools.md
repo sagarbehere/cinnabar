@@ -2052,10 +2052,93 @@ Output:
             },
             "fields": {
               "type": "object",
-              "propertyNames": {
-                "type": "string"
+              "properties": {
+                "notes": {
+                  "type": "string"
+                },
+                "do_date": {
+                  "type": "string"
+                },
+                "do_time": {
+                  "type": "string"
+                },
+                "due_date": {
+                  "type": "string"
+                },
+                "due_time": {
+                  "type": "string"
+                },
+                "deadline": {
+                  "type": "string"
+                },
+                "deadline_time": {
+                  "type": "string"
+                },
+                "repeat": {
+                  "type": "string",
+                  "description": "The repeat’s phrase, with the time at its end."
+                },
+                "inbox": {
+                  "type": "boolean"
+                },
+                "someday": {
+                  "type": "boolean"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "props": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "Each value as the app’s editor shows it."
+                },
+                "parent_id": {
+                  "type": "string"
+                },
+                "view_id": {
+                  "type": "string"
+                },
+                "position": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "after": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "after"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "before": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "before"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
               },
-              "additionalProperties": {}
+              "additionalProperties": false
             }
           },
           "required": [

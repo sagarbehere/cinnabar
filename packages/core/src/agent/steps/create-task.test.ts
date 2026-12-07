@@ -83,7 +83,7 @@ describe('[AGENT-10] create_task', () => {
     if (r.kind !== 'done') throw new Error('refused');
     const task = await readTask(t, r.changed.tasks[0]!);
     expect(task.recurrence).not.toBeNull();
-    expect(r.made).toMatchObject({ read: { fields: { repeat: { phrase: 'every mon', time: '09:00' } } } });
+    expect(r.made).toMatchObject({ read: { fields: { repeat: 'every mon 09:00' } } });
   });
 
   it('[AGENT-10] [CMD-36] one quick-entry line, read whole; a line with a title or other fields, or neither, refused', async () => {
@@ -187,6 +187,10 @@ describe('[AGENT-27] create_task’s dry run', () => {
     });
     expect(await runner.preview(hermes, 'create_task', { title: 'A', do_date: 'whenever' })).toMatchObject({
       reason: 'input',
+    });
+    expect(await runner.preview(hermes, 'create_task', { title: 'A', parent_id: 'no-such-task' })).toMatchObject({
+      reason: 'input',
+      text: 'There is no task no-such-task (for parent_id) outside the Trash.',
     });
     expect(await runner.preview({ ...hermes, preset: 'look' }, 'create_task', { title: 'A' })).toMatchObject({
       reason: 'preset',

@@ -54,8 +54,29 @@ export const CREATE_TASK_INPUT = z.strictObject({
   ...REQUEST_ID_INPUT,
 });
 
+/** [AGENT-10] What was read of each field, as the answer says it. */
+const READ_FIELDS = z
+  .object({
+    notes: z.string(),
+    do_date: z.string(),
+    do_time: z.string(),
+    due_date: z.string(),
+    due_time: z.string(),
+    deadline: z.string(),
+    deadline_time: z.string(),
+    repeat: z.string().describe('The repeat’s phrase, with the time at its end.'),
+    inbox: z.boolean(),
+    someday: z.boolean(),
+    tags: z.array(z.string()),
+    props: z.record(z.string(), z.string().nullable()).describe('Each value as the app’s editor shows it.'),
+    parent_id: z.string(),
+    view_id: z.string(),
+    position: z.union([z.object({ after: z.string() }), z.object({ before: z.string() })]),
+  })
+  .partial();
+
 const READ_OUTPUT = z
-  .object({ title: z.string(), fields: z.record(z.string(), z.unknown()) })
+  .object({ title: z.string(), fields: READ_FIELDS })
   .nullable()
   .describe('What the call read: the title, and each field as the task is made from it (none on a retry’s answer).');
 

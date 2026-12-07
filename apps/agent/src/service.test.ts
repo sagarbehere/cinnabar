@@ -61,7 +61,9 @@ afterEach(async () => {
   stop = undefined;
 });
 
+let clock = 0;
 async function service(): Promise<number> {
+  clock = Date.now();
   settings = {
     ...(readSettings('{}') as SettingsFile).read,
     hosts: ['agent.example.com'],
@@ -81,6 +83,7 @@ async function service(): Promise<number> {
     tools: [tool('get_context'), tool('create_task')],
     caughtUp: () => caughtUp,
     record: (e) => void events.push(e),
+    now: () => clock,
   });
   stop = s.close;
   return s.port;
@@ -409,5 +412,79 @@ describe('[AGENT-07] a record that can’t be written', () => {
       structuredContent: { said: 'hi to looker' },
     });
     expect(lines).toEqual(['A call couldn’t be written to the audit log.']);
+  });
+});
+
+/** [AGENT-37] A 2025-era `initialize`, as Hermes sends it: the session id the service answers with, or its status. */
+async function initialize(port: number, secret: string): Promise<{ status: number; session: string | null }> {
+  const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${secret}`,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'hermes', version: '1' } },
+    }),
+  });
+  await r.body?.cancel();
+  return { status: r.status, session: r.headers.get('mcp-session-id') };
+}
+
+/** [AGENT-37] A ping on `session` with `secret`: the status it answers with. */
+async function pinged(port: number, secret: string, session: string): Promise<number> {
+  const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${secret}`,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-session-id': session,
+      'mcp-protocol-version': '2025-11-25',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' }),
+  });
+  await r.body?.cancel();
+  return r.status;
+}
+
+describe('[AGENT-37] a 2025-era client’s session', () => {
+  it('[AGENT-37] is its own: the SDK’s client works in it; another token’s request on it is an unknown session', async () => {
+    const port = await service();
+    const client = await connect(port, 'cin_capturer', 'legacy');
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(['get_context', 'create_task']);
+    const { session } = await initialize(port, 'cin_looker');
+    expect(session).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await pinged(port, 'cin_looker', session!)).toBe(200);
+    expect(await pinged(port, 'cin_capturer', session!)).toBe(404);
+  });
+
+  it('[AGENT-37] closes when its token changes, or after 30 minutes unused', async () => {
+    const port = await service();
+    const changed = (await initialize(port, 'cin_looker')).session!;
+    settings = { ...settings!, tokens: settings!.tokens.map((t) => (t.name === 'looker' ? { ...t, ceiling: 5 } : t)) };
+    expect(await pinged(port, 'cin_looker', changed)).toBe(404);
+    const idle = (await initialize(port, 'cin_looker')).session!;
+    expect(await pinged(port, 'cin_looker', idle)).toBe(200);
+    clock += 31 * 60 * 1000;
+    expect(await pinged(port, 'cin_looker', idle)).toBe(404);
+  });
+
+  it('[AGENT-37] at most 8 a token, its longest unused closed first; at most 64 in all, a new one refused', async () => {
+    const port = await service();
+    const first = (await initialize(port, 'cin_looker')).session!;
+    for (let i = 0; i < 8; i++) await initialize(port, 'cin_looker');
+    expect(await pinged(port, 'cin_looker', first)).toBe(404); // the ninth closed the first
+    for (const name of ['capturer', 'remote']) for (let i = 0; i < 8; i++) await initialize(port, `cin_${name}`);
+    settings = {
+      ...settings!,
+      tokens: [...settings!.tokens, ...Array.from({ length: 6 }, (_, i) => token(`extra${i}`, 'look'))],
+    };
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) await initialize(port, `cin_extra${i}`);
+    expect((await initialize(port, 'cin_newer')).status).toBe(503); // 64 open: refused, no other token's closed
   });
 });

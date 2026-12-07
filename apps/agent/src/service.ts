@@ -13,7 +13,14 @@ import {
   type AgentTool,
   type RefusalReason,
 } from '@cinnabar/core/agent';
-import { createMcpHandler, McpServer, type CallToolResult } from '@modelcontextprotocol/server';
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  McpServer,
+  type AuthInfo,
+  type CallToolResult,
+} from '@modelcontextprotocol/server';
+import { createSessions } from './sessions';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { statSync, readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -99,13 +106,28 @@ function readSettingsFile(path: string): ReturnType<typeof readSettings> {
   }
 }
 
+/** [AGENT-19] Who a request is, as its access check found it: the token passed with the request (`authInfoOf`). */
+function callerOf(authInfo: AuthInfo | undefined): TokenEntry {
+  const token = authInfo?.extra?.['token'];
+  if (!token) throw new Error('A request reached a tool without its token.');
+  return token as TokenEntry;
+}
+
+/** [AGENT-19] [AGENT-37] A request's token as the SDK carries it to the tool: its entry whole, its secret never. */
+const authInfoOf = (token: TokenEntry): AuthInfo => ({
+  token: token.id,
+  clientId: token.id,
+  scopes: [],
+  extra: { token },
+});
+
 /**
- * [AGENT-29] [AGENT-36] The MCP server for one request: the token's preset's tools among those served, each answering
+ * [AGENT-29] [AGENT-36] The MCP server for a token (one request's, or a 2025-era session's): the token's preset's tools among those served, each answering
  * "still catching up" until the replica has caught up once.
  */
-function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
+function serverFor(listed: TokenEntry, o: ServiceOptions): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: APP_VERSION });
-  const preset = readPreset(token.preset);
+  const preset = readPreset(listed.preset);
   const allowed = preset ? toolsOf(preset) : [];
   for (const served of o.tools) {
     const { definition } = served;
@@ -119,8 +141,10 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
         outputSchema: definition.output,
         annotations: { title: definition.title, ...definition.hints },
       },
-      async (args: Record<string, unknown>) => {
+      async (args: Record<string, unknown>, ctx: { http?: { authInfo?: AuthInfo } }) => {
         const tool = definition.tool.name;
+        // [AGENT-37] the token as this request's access check read it, never as it was when a session opened
+        const token = callerOf(ctx.http?.authInfo);
         if (!o.caughtUp()) {
           o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids: [] });
           return refusalOf(CATCHING_UP_TEXT);
@@ -178,6 +202,8 @@ export interface ServiceOptions {
   /** [AGENT-36] Whether the replica has caught up with the account once. */
   caughtUp: () => boolean;
   record: (event: ServiceEvent) => void;
+  /** The time, for a session's idleness: the machine's unless a test gives its own. */
+  now?: () => number;
 }
 
 /** The body, or null once it passes `MAX_BODY_BYTES` (the rest is not read). */
@@ -197,7 +223,11 @@ const answerPlain = (res: ServerResponse, status: number, text: string) => {
 };
 
 /** [AGENT-19] One request: the access check, then the body, then MCP for the request's token. */
-async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOptions): Promise<void> {
+async function serve(
+  req: IncomingMessage,
+  res: ServerResponse,
+  o: ServiceOptions & { sessions: ReturnType<typeof createSessions> },
+): Promise<void> {
   const access = checkAccess(
     { host: req.headers.host, origin: req.headers.origin, authorization: req.headers.authorization },
     o.settings(),
@@ -228,23 +258,48 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
     if (invalid !== null)
       o.record({ kind: 'call', token: access.token, tool: invalid, outcome: 'refused:input', ids: [] });
   }
-  const handler = createMcpHandler(() => serverFor(access.token, o));
+  await answerMcp(req, res, { ...o, token: access.token, body });
+}
+
+/**
+ * [AGENT-01] [AGENT-37] MCP for the request's token: a 2025-era request in its session (`sessions.ts`), every other
+ * statelessly, a server made for it alone.
+ */
+async function answerMcp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  o: ServiceOptions & { sessions: ReturnType<typeof createSessions>; token: TokenEntry; body: Buffer },
+): Promise<void> {
+  const request = new Request(`http://${req.headers.host}${req.url}`, {
+    method: req.method ?? 'GET',
+    headers: Object.entries(req.headers).flatMap(([k, v]) =>
+      v === undefined ? [] : [[k, String(v)] as [string, string]],
+    ),
+    // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
+    ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(o.body) }),
+  });
+  const parsedBody = o.body.length ? parsedJson(o.body) : undefined;
+  const authInfo = authInfoOf(o.token);
+  if (await isLegacyRequest(request.clone(), parsedBody)) {
+    const tokens = o.settings()?.tokens ?? [];
+    return pipeResponse(res, await o.sessions.handle(request, { token: o.token, tokens, body: parsedBody, authInfo }));
+  }
+  const handler = createMcpHandler(() => serverFor(o.token, o), { legacy: 'reject' });
   try {
-    const request = new Request(`http://${req.headers.host}${req.url}`, {
-      method: req.method ?? 'GET',
-      headers: Object.entries(req.headers).flatMap(([k, v]) =>
-        v === undefined ? [] : [[k, String(v)] as [string, string]],
-      ),
-      // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
-      ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(body) }),
-    });
-    const response = await handler.fetch(request);
-    res.writeHead(response.status, Object.fromEntries(response.headers));
-    if (response.body) Readable.fromWeb(response.body as WebReadableStream).pipe(res);
-    else res.end();
+    await pipeResponse(
+      res,
+      await handler.fetch(request, { authInfo, ...(parsedBody === undefined ? {} : { parsedBody }) }),
+    );
   } finally {
     await handler.close();
   }
+}
+
+/** A web response written to Node's. */
+async function pipeResponse(res: ServerResponse, response: Response): Promise<void> {
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  if (response.body) Readable.fromWeb(response.body as WebReadableStream).pipe(res);
+  else res.end();
 }
 
 /** The JSON a body holds, or null when it isn't JSON (the SDK answers that itself). */
@@ -262,8 +317,9 @@ function parsedJson(body: Buffer): unknown {
  */
 export async function startService(o: ServiceOptions): Promise<{ port: number; close: () => Promise<void> }> {
   let port = o.port;
+  const sessions = createSessions({ serverFor: (token) => serverFor(token, o), now: o.now ?? Date.now });
   const server: Server = createServer((req, res) => {
-    serve(req, res, { ...o, port }).catch((error: unknown) => {
+    serve(req, res, { ...o, port, sessions }).catch((error: unknown) => {
       o.record({ kind: 'failed', error: failureKind(error) });
       if (!res.headersSent) answerPlain(res, 500, 'The agent couldn’t answer this request: see its log.');
       else res.destroy();
@@ -276,6 +332,9 @@ export async function startService(o: ServiceOptions): Promise<{ port: number; c
   port = (server.address() as { port: number }).port;
   return {
     port,
-    close: () => new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve()))),
+    close: async () => {
+      await sessions.closeAll(); // [AGENT-37] its sessions end with it
+      await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+    },
   };
 }
