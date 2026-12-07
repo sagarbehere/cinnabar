@@ -205,6 +205,8 @@ export interface ServiceOptions {
   record: (event: ServiceEvent) => void;
   /** The time, for a session's idleness: the machine's unless a test gives its own. */
   now?: () => number;
+  /** How often sessions are swept without a request: a minute unless a test gives its own. */
+  sweepEveryMs?: number;
 }
 
 /** The body, or null once it passes `MAX_BODY_BYTES` (the rest is not read). */
@@ -326,8 +328,12 @@ export async function startService(
   o: ServiceOptions,
 ): Promise<{ port: number; openSessions: () => number; close: () => Promise<void> }> {
   let port = o.port;
-  const sessions = new Sessions({ serverFor: (token) => serverFor(token, o), now: o.now ?? Date.now });
-  sessions.start(() => o.settings()?.tokens ?? null);
+  const sessions = new Sessions({
+    serverFor: (token) => serverFor(token, o),
+    now: o.now ?? Date.now,
+    sweepFailed: (error) => o.record({ kind: 'failed', error: failureKind(error) }),
+  });
+  sessions.start(() => o.settings()?.tokens ?? null, o.sweepEveryMs);
   const server: Server = createServer((req, res) => {
     serve(req, res, { ...o, port, sessions }).catch((error: unknown) => {
       o.record({ kind: 'failed', error: failureKind(error) });

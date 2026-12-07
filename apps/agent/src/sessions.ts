@@ -26,6 +26,8 @@ interface Session {
 export interface SessionOptions {
   serverFor: (token: TokenEntry) => McpServer;
   now: () => number;
+  /** A sweep between requests that failed (a session that wouldn't close): reported, never thrown. */
+  sweepFailed: (error: unknown) => void;
 }
 
 /** [AGENT-37] Whether two readings of a token's entry are the same token as it was: a change closes its sessions. */
@@ -81,8 +83,9 @@ export class Sessions {
   }
 
   /** [AGENT-37] Sweeps every minute too, `tokens` read then, so no session outlives its token for want of a request. */
-  start(tokens: () => readonly TokenEntry[] | null): void {
-    this.timer = setInterval(() => void this.sweep(tokens() ?? []), SWEEP_EVERY_MS);
+  start(tokens: () => readonly TokenEntry[] | null, every = SWEEP_EVERY_MS): void {
+    // settings that can't be read hold no token: every session closes, as every request is refused meanwhile
+    this.timer = setInterval(() => void this.sweep(tokens() ?? []).catch(this.o.sweepFailed), every);
     this.timer.unref(); // the sweep never keeps the process alive
   }
 
@@ -127,7 +130,9 @@ export class Sessions {
       if (this.held(token.id) > SESSIONS_PER_TOKEN) {
         const own = [...this.sessions].filter(([, s]) => s.token.id === token.id);
         const [longest] = own.sort(([, a], [, b]) => a.lastUsed - b.lastUsed);
-        if (longest) await this.close(longest[0]);
+        // all its places taken by sessions still opening: nothing of its own to close, so this one waits its turn
+        if (!longest) return jsonError(503, 'This token is opening as many sessions as it may: try again later.');
+        await this.close(longest[0]);
       }
       const server = this.o.serverFor(token);
       const transport = new WebStandardStreamableHTTPServerTransport({

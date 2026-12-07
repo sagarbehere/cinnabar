@@ -63,7 +63,7 @@ afterEach(async () => {
 
 let clock = 0;
 let openSessions: () => number = () => 0;
-async function service(): Promise<number> {
+async function service(sweepEveryMs?: number): Promise<number> {
   clock = Date.now();
   settings = {
     ...(readSettings('{}') as SettingsFile).read,
@@ -85,6 +85,7 @@ async function service(): Promise<number> {
     caughtUp: () => caughtUp,
     record: (e) => void events.push(e),
     now: () => clock,
+    ...(sweepEveryMs === undefined ? {} : { sweepEveryMs }),
   });
   stop = s.close;
   openSessions = s.openSessions;
@@ -561,5 +562,34 @@ describe('[AGENT-37] a session’s end', () => {
         return r.status;
       })
       .toBe(200);
+  });
+});
+
+describe('[AGENT-37] a session, further', () => {
+  it('[AGENT-37] closes within the sweep’s time when its token is removed, without a request', async () => {
+    const port = await service(20);
+    await initialize(port, 'cin_looker');
+    expect(openSessions()).toBe(1);
+    settings = {
+      ...settings!,
+      tokens: settings!.tokens.map((t) => (t.name === 'looker' ? { ...t, removed: '2026-12-07T11:00:00.000Z' } : t)),
+    };
+    await expect.poll(() => openSessions()).toBe(0);
+  });
+
+  it('[AGENT-37] [AGENT-19] a tool called in a session acts as its request’s token, recorded as it reads now', async () => {
+    const port = await service();
+    const capturer = await connect(port, 'cin_capturer', 'legacy');
+    expect(await capturer.callTool({ name: 'get_context', arguments: { say: 'hi' } })).toMatchObject({
+      structuredContent: { said: 'hi to capturer' },
+    });
+    expect(events.at(-1)).toMatchObject({ kind: 'call', token: settings!.tokens.find((t) => t.name === 'capturer') });
+  });
+
+  it('[AGENT-37] opened at once, a token’s sessions still stop at 8', async () => {
+    const port = await service();
+    const opened = await Promise.all(Array.from({ length: 12 }, () => initialize(port, 'cin_looker')));
+    expect(opened.filter((o) => o.session !== null).length).toBeGreaterThanOrEqual(8);
+    expect(openSessions()).toBeLessThanOrEqual(8);
   });
 });
