@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-07, the hundred-and-forty-first session._
+_Last updated: 2026-12-07, the hundred-and-forty-second session._
 
 ## Where we are
 
@@ -15,12 +15,12 @@ _Last updated: 2026-12-07, the hundred-and-forty-first session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D213, AGENT-38, B-248, R-641, Q152, OQ-37, ADR 253, UI-120.
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D214, AGENT-42, B-248, R-641, Q152, OQ-37, ADR 253, UI-120.
 
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–5 done (Evolu's issue #759, waiting). **Unit 6 (the writes)** to `docs/reviews/2026-12-07-unit-6-plan.md` (reviewed; its findings section wins; D202–D212): **6a** (the write frame, `undo`, the agent's import rule), **6b** (`create_task`), **6c-1** (the 2025-era sessions, [AGENT-37]) and **6c-2** (the ceiling's question to the person) done and pushed; full runs passed on 6a and 6c-2 (6c-1's failed only on a floating promise, fixed in 6c-2). **Next: 6d** (`update_task`, `complete_task`, `reopen_task`, `skip_occurrence`), then 6e, 6f, 6g; a full run at the end. Its first commit also takes the last reviews' notes: `sessions.test.ts`'s needless `.catch` at the end of the failed-sweep test; the session test's name says "reads now" though open and call read the same entry (say "its token"); `ceilingRefusal`'s comment wrap and `ask.ts`'s long header line. Each new write tool adds its row to `tests/sync/agent-writes.test.ts` and goes through `callTool`'s question past the ceiling unchanged. B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–5 done (Evolu's issue #759, waiting). **Unit 6 (the writes)** to `docs/reviews/2026-12-07-unit-6-plan.md` (its findings section wins; D202–D213): 6a–6f and 6g-1 done and pushed; all 24 tools served, each write with its two-replica row. **Next: 6g-2**, the last sub-unit: `cinnabar-agent undo --token <name> [n] [--dry-run] [--added <time>]` through `control.ts` (plan S12: `control.sock`, 0600; one JSON request per connection; a path past 103 bytes refused), the name by D213, audited as the person's, `status` naming the socket, `args.ts` taking an optional `[n]`. Its start is saved: `git apply -p0 .git/cinnabar/wip/6g2-spec-draft.patch .git/cinnabar/wip/6g2-runner.patch` ([AGENT-28], [AGENT-33], [AGENT-07] edited; `runner.undoForPerson`, the home zone checked, no preset or `request_id`). Its first commit also adds a test that `rename_tag`'s step takes a tag only Trash tasks have (6763176's message claimed the operation's tests cover it: they cover the operation only). Then a full run, ending unit 6. B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).

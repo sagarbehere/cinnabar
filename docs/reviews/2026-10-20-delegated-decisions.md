@@ -1397,3 +1397,10 @@ Asked and answered in conversation before the delegation (not repeated below): A
 
 - **Picked:** the SDK's *input required* for both revisions: on a 2025-era session its legacy shim asks with a real elicitation. The client's capability is checked first, so a client that can't ask is told how the person raises the ceiling.
 - **Why:** the spike described two paths; the SDK already carries the second, so one path is less code and one set of checks.
+
+## D213 — which token `cinnabar-agent undo --token <name>` means (2026-12-07; [AGENT-28], unit 6's plan S12)
+
+- **Question:** S12 says the name resolves "to the live token first" and that "an ambiguous name (a removed and a live one)" is refused listing both; for that very case the two disagree.
+- **Picked:** a name one token has had (live, or removed within its day) means that token; a name several have had is refused, listing each with when it was added and removed, and `--added <time>`, as `token list` shows it, picks one.
+- **Why:** a removed token's steps stay reachable for its day ([AGENT-25]), so a live token reusing the name mustn't hide them, nor be picked silently in their place; `token list` already shows each token's added time, so the person can name the one they mean.
+
