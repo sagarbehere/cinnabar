@@ -58,11 +58,23 @@ export function settingsSource(path: string, onProblem: (problem: string) => voi
     const identity = found ? `${found.ino}:${found.mtimeMs}:${found.size}` : 'none';
     if (identity === seen) return current;
     seen = identity;
-    const file = found ? readSettings(readFileSync(path, 'utf8')) : { problem: 'settings.json is missing.' };
+    const file = found ? readSettingsFile(path) : { problem: 'settings.json is missing.' };
     current = 'problem' in file ? null : file.read;
     if ('problem' in file) onProblem(file.problem);
     return current;
   };
+}
+
+/**
+ * The settings file read, or why it can't be: a read that fails (no permission, a folder in its place, gone since) is a
+ * problem like a damaged file, never the last settings kept, so a token removed before it can't come back.
+ */
+function readSettingsFile(path: string): ReturnType<typeof readSettings> {
+  try {
+    return readSettings(readFileSync(path, 'utf8'));
+  } catch (error) {
+    return { problem: `settings.json can’t be read (${(error as NodeJS.ErrnoException).code ?? failureKind(error)}).` };
+  }
 }
 
 /** A tool's answer in words alone, marked as an error the model can act on. */
@@ -114,7 +126,7 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
  */
 function presetRefused(body: unknown, token: TokenEntry): { id: unknown; tool: AgentTool; text: string } | null {
   const call = body as { method?: unknown; id?: unknown; params?: { name?: unknown } } | null;
-  if (call?.method !== 'tools/call') return null;
+  if (call?.method !== 'tools/call' || call.id === undefined) return null; // a notification is answered by none
   const tool = AGENT_TOOLS.find((t) => t.name === call.params?.name);
   const text = tool ? presetRefusal(token.preset, tool) : null;
   return tool && text ? { id: call.id, tool, text } : null;
@@ -158,7 +170,10 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
   }
   if ((req.url ?? '').split('?')[0] !== MCP_PATH) return answerPlain(res, 404, 'Not found: the agent answers at /mcp.');
   const body = await bodyOf(req);
-  if (body === null) return answerPlain(res, 413, 'This request is too large.');
+  if (body === null) {
+    res.setHeader('connection', 'close'); // its body is left unread: the connection can't carry another request
+    return answerPlain(res, 413, 'This request is too large.');
+  }
   if (req.method === 'POST') {
     const refused = presetRefused(parsedJson(body), access.token);
     if (refused) {

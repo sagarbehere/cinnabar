@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
 import { settingsSource, startService, type ServedTool, type ServiceEvent } from './service';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashSecret } from './tokens';
 
@@ -50,7 +50,14 @@ afterEach(async () => {
 async function service(): Promise<number> {
   settings = {
     ...(readSettings('{}') as SettingsFile).read,
-    tokens: [token('looker', 'look'), token('capturer', 'capture')],
+    hosts: ['agent.example.com'],
+    origins: ['https://claude.ai'],
+    tokens: [
+      token('looker', 'look'),
+      token('capturer', 'capture'),
+      token('newer', 'curator'), // a newer version's preset
+      { ...token('remote', 'look'), remote: true },
+    ],
   };
   caughtUp = true;
   events = [];
@@ -107,6 +114,16 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-01] the service, %s clients
     expect(events.at(-1)).toMatchObject({ kind: 'call', tool: 'get_context', outcome: 'ok' });
   });
 
+  it('[AGENT-29] a token whose preset this version can’t read is shown no tool, and refused each', async () => {
+    const port = await service();
+    const newer = await connect(port, 'cin_newer', era);
+    expect((await newer.listTools()).tools).toEqual([]);
+    expect(await newer.callTool({ name: 'get_context', arguments: {} })).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: expect.stringContaining('can’t be read by this version') }],
+    });
+  });
+
   it('[AGENT-36] every tool answers that it is still catching up until the replica has once', async () => {
     const port = await service();
     caughtUp = false;
@@ -148,6 +165,19 @@ describe('[AGENT-19] the service’s door', () => {
     expect(JSON.stringify(events)).not.toContain('cin_looker');
   });
 
+  it('[AGENT-19] takes a listed host with a remote token, and a listed origin', async () => {
+    const port = await service();
+    expect((await post(port, { authorization: 'Bearer cin_remote', host: 'agent.example.com' })).status).not.toBe(421);
+    expect((await post(port, { authorization: 'Bearer cin_remote', host: 'agent.example.com' })).status).not.toBe(403);
+    expect((await post(port, { authorization: 'Bearer cin_looker', host: 'agent.example.com' })).status).toBe(403);
+    expect((await post(port, { authorization: 'Bearer cin_looker', origin: 'https://claude.ai' })).status).not.toBe(
+      403,
+    );
+    expect(events.filter((e) => e.kind === 'refused').map((e) => e.kind === 'refused' && e.refusal.reason)).toEqual([
+      'remote',
+    ]);
+  });
+
   it('[AGENT-19] refuses a body over 1 MB, and a path that isn’t /mcp', async () => {
     const port = await service();
     expect((await post(port, { authorization: 'Bearer cin_looker' }, 'x'.repeat(1024 * 1024 + 1))).status).toBe(413);
@@ -184,6 +214,39 @@ describe('[AGENT-31] the settings the service reads', () => {
     expect(current()?.name).toBe('Renamed');
     put('{ damaged');
     expect([current(), current()]).toEqual([null, null]);
-    expect(problems).toEqual(['settings.json is missing.', 'settings.json isn’t JSON (SyntaxError).']);
+    put(JSON.stringify({ name: 'Readable' }));
+    expect(current()?.name).toBe('Readable');
+    put(JSON.stringify({ name: 'Unreadable' }));
+    chmodSync(path, 0o000); // a file the service can't read: refused, never the settings read before
+    expect([current(), current()]).toEqual([null, null]);
+    expect(problems).toEqual([
+      'settings.json is missing.',
+      'settings.json isn’t JSON (SyntaxError).',
+      'settings.json can’t be read (EACCES).',
+    ]);
+  });
+
+  it('[AGENT-31] [AGENT-19] a token removed from the file is refused at once by the running service', async () => {
+    const dir = tempDir('agent-settings');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const path = join(dir.path, 'settings.json');
+    const write = (tokens: TokenEntry[]) => {
+      writeFileSync(`${path}.new`, JSON.stringify({ tokens }));
+      renameSync(`${path}.new`, path);
+    };
+    write([token('looker', 'look')]);
+    const s = await startService({
+      port: 0,
+      settings: settingsSource(path, () => {}),
+      tools: [tool('get_context')],
+      caughtUp: () => true,
+      record: () => {},
+    });
+    onTestFinished(() => s.close());
+    const status = () =>
+      fetch(`http://127.0.0.1:${s.port}/`, { headers: { authorization: 'Bearer cin_looker' } }).then((r) => r.status);
+    expect(await status()).toBe(404); // past the door: the path is the only thing wrong
+    write([]);
+    expect(await status()).toBe(401);
   });
 });
