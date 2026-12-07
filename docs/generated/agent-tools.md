@@ -4077,3 +4077,413 @@ Output:
   "additionalProperties": false
 }
 ```
+
+## `rename_tag`: Rename a tag
+
+Preset: Organiser. Hints: `destructiveHint`.
+
+Rename a tag on every task that has it, those in the Trash too, as Settings → Tags does; views are left as they are. Into a tag some task already has, it merges only with merge: true.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "merge": {
+      "description": "Into a tag some task already has: merge the two. The answer says when it’s needed.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `delete_tag`: Delete a tag
+
+Preset: Organiser. Hints: `destructiveHint`.
+
+Take a tag off every task that has it, as Settings → Tags does. Call it first without confirm to see how many tasks and views use it.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tag": {
+      "type": "string"
+    },
+    "confirm": {
+      "description": "Without it nothing is written: the answer says how many tasks have the tag and how many views name it.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tag"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `update_property`: Change a select’s options
+
+Preset: Organiser. Hints: `destructiveHint`.
+
+Add, rename or reorder the options of a select or multi-select property; nothing else of a property, and no option is removed.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "A select or multi-select property’s id (list_properties)."
+    },
+    "add": {
+      "description": "Labels of new options, added at the end.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "relabel": {
+      "description": "Options renamed, by id.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "order": {
+      "description": "Every option’s id, each once, in the new order.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```

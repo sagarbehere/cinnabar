@@ -7,6 +7,7 @@ import { served, type ReadDeps } from './reads/read-tool';
 import { GET_TASK, QUERY, RUN_VIEW } from './reads/tasks';
 import type { ServedTool } from './service';
 import { CREATE_TASK } from './writes/create-task';
+import { DELETE_TAG, RENAME_TAG, UPDATE_PROPERTY } from './writes/organise';
 import { DELETE_TASK, MOVE_TASK, MOVE_TO_VIEW, RESTORE_TASK } from './writes/moves';
 import { COMPLETE_TASK, REOPEN_TASK, SKIP_OCCURRENCE } from './writes/task-status';
 import { UNDO } from './writes/undo';
@@ -22,7 +23,7 @@ function write<I extends z.ZodObject>(w: WriteTool<I>) {
   return { definition: w.definition, serve: (deps: ReadDeps) => servedWrite(w, deps) };
 }
 
-/** The tools built so far, each as the service serves it over the replica; the rest of the writes arrive with unit 6. */
+/** Every tool, each as the service serves it over the replica. */
 const BUILT = [
   ...[GET_CONTEXT, LIST_VIEWS, RUN_VIEW, QUERY, GET_TASK, LIST_PROPERTIES, LIST_TAGS, LIST_TRASH].map((r) => ({
     definition: r.definition,
@@ -41,6 +42,9 @@ const BUILT = [
   write(CREATE_VIEW),
   write(UPDATE_VIEW),
   write(DELETE_VIEW),
+  write(RENAME_TAG),
+  write(DELETE_TAG),
+  write(UPDATE_PROPERTY),
 ];
 
 /** [AGENT-03] The tools, in core's order. */

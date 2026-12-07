@@ -1,4 +1,4 @@
-import { AGENT_TOOLS, createAgentRunner } from '@cinnabar/core/agent';
+import { AGENT_TOOLS, createAgentRunner, toolsOf } from '@cinnabar/core/agent';
 import { APP_VERSION } from '@cinnabar/core/app-info';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { request } from 'node:http';
@@ -357,6 +357,8 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
     });
     onTestFinished(() => s.close());
     const client = await connect(s.port, 'cin_assistant', 'modern');
+    // [AGENT-29] the served tools listed for its preset, exactly
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(toolsOf('assistant').map((t) => t.name));
     const answers: string[] = [];
     const calls: [string, Record<string, unknown>][] = [
       ['get_context', {}],

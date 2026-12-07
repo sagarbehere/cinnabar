@@ -7,8 +7,17 @@ import { updateTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
 import { getView, seedNewAccount } from '../../packages/core/src/views';
 import { updateView } from '../../packages/core/src/operations/views';
+import { updateProperty } from '../../packages/core/src/operations/properties';
+import { propertyByKey } from '../../packages/core/src/query';
 import { asChanged } from '../../packages/core/src/changed';
-import { homeZoneSet, readTask, repeatStored, storedRows, type TestCore } from '../../packages/core/src/testing';
+import {
+  addMockProperties,
+  homeZoneSet,
+  readTask,
+  repeatStored,
+  storedRows,
+  type TestCore,
+} from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { TOOL_DEFINITIONS } from '../../apps/agent/src/tools';
 import { twoReplicas, type TwoReplicas } from './harness';
@@ -228,6 +237,50 @@ const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Prom
     });
     for (const device of [mac, phone])
       expect((await storedRows(device, 'view', { id }))[0]).toMatchObject({ isDeleted: 1, icon: 'star' });
+  },
+  rename_tag: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call the bank', tags: ['wrk'] });
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'rename_tag' }, { from: 'wrk', to: 'work' }));
+      await renamedOnPhone(phone, id, 'Call the bank today');
+    });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Call the bank today', tags: ['work'] });
+  },
+  delete_tag: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call the bank', tags: ['home', 'money'] });
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'delete_tag' }, { tag: 'home', confirm: true }));
+      await renamedOnPhone(phone, id, 'Call the bank today');
+    });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Call the bank today', tags: ['money'] });
+  },
+  update_property: async ({ mac, phone, ...s }, agent) => {
+    await addMockProperties(mac);
+    await s.settled();
+    const p = propertyByKey(await mac.schema(), 'priority', { flagged: false });
+    await s.concurrently(async () => {
+      await done(
+        agent.step(
+          hermes,
+          { tool: 'update_property' },
+          { id: p.id, relabel: [{ id: p.options[0]!.id, label: 'Urgent' }] },
+        ),
+      );
+      await inTx(phone.ctx, async (tx) => {
+        const schema = await phone.schema();
+        const on = propertyByKey(schema, 'priority', { flagged: false });
+        await updateProperty(tx, phone.ctx, schema, { id: on.id, edit: { name: 'Importance' } });
+      }); // the person renames the property meanwhile
+    });
+    for (const device of [mac, phone]) {
+      const q = propertyByKey(await device.schema(), 'priority', { flagged: false });
+      expect(q).toMatchObject({ name: 'Importance' });
+      expect(q.options[0]!.label).toBe('Urgent');
+    }
   },
   undo: async ({ mac, phone, ...s }, agent) => {
     const made = async (title: string) => {

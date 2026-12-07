@@ -9,6 +9,7 @@ import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
 import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
 import { deleteTaskStep, moveTaskStep, moveToViewStep, previewMoveToViewStep, restoreTaskStep } from './steps/moves';
+import { deleteTagStep, renameTagStep, updatePropertyStep } from './steps/organise';
 import { completeTaskStep, reopenTaskStep, skipOccurrenceStep } from './steps/task-status';
 import { updateTaskStep } from './steps/update-task';
 import { createViewStep, deleteViewStep, updateViewStep } from './steps/views';
@@ -36,6 +37,9 @@ export const AGENT_STEPS = {
   create_view: createViewStep,
   update_view: updateViewStep,
   delete_view: deleteViewStep,
+  rename_tag: renameTagStep,
+  delete_tag: deleteTagStep,
+  update_property: updatePropertyStep,
 } satisfies StepTable;
 
 /** A tool's input, as its step takes it. */

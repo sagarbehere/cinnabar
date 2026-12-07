@@ -22,7 +22,7 @@ async function setUp() {
     return r.changed.views[0]!;
   };
   const read = async (id: string) => viewFieldsAsRead(await getView(t.ctx, id), await t.schema());
-  return { t, run, made, read };
+  return { t, runner, run, made, read };
 }
 
 describe('[AGENT-40] [AGENT-13] create_view', () => {
@@ -103,6 +103,49 @@ describe('[AGENT-23] [AGENT-40] update_view', () => {
       stale: [{ id, field: 'section', current: group }],
     });
     expect((await loadSidebarGroups(t.ctx)).map((g) => g.id)).toContain(group);
+  });
+});
+
+describe('[AGENT-40] [AGENT-28] each view step taken back by undo', () => {
+  it('[AGENT-28] a deleted view comes back; a view moved to a section goes back to the one it was in', async () => {
+    const { t, runner, run, made } = await setUp();
+    const id = await made();
+    const group = await sidebarGroup(t, 'Home');
+    await run('update_view', { id, section: group, expected: { section: null } });
+    await run('delete_view', { id });
+    await runner.undo(hermes, {});
+    expect((await loadViews(t.ctx)).some((v) => v.id === id)).toBe(true);
+    await runner.undo(hermes, {});
+    expect(await viewSection(t.ctx, id)).toBeNull();
+  });
+});
+
+describe('[AGENT-40] a field the app wouldn’t read as given', () => {
+  it.each([
+    ['sort', { sort: { by: 'banana' } }],
+    ['group_by', { group_by: { by: 'banana' } }],
+  ])('[AGENT-40] %s is refused naming it, nothing made', async (field, given) => {
+    const { run } = await setUp();
+    expect(await run('create_view', { name: 'Odd', filter: '#a', ...given })).toMatchObject({
+      reason: 'input',
+      text: `That ${field} isn’t one the app reads as given: give it as list_views lists one.`,
+    });
+  });
+
+  it('[AGENT-40] [DROP-08] a rule the app can’t apply is refused as the editor’s Save refuses it', async () => {
+    const { run } = await setUp();
+    await expect(
+      run('create_view', { name: 'Odd', filter: '#a', drop_rules: [{ field: 'nope', action: 'set', value: 1 }] }),
+    ).rejects.toThrow(/nope/);
+  });
+
+  it('[AGENT-40] pinned and an icon set through update_view against what was read', async () => {
+    const { run, made, read } = await setUp();
+    const id = await made();
+    expect(
+      await run('update_view', { id, pinned: true, icon: 'star', expected: { pinned: false, icon: null } }),
+    ).toMatchObject({ kind: 'done' });
+    expect(await read(id)).toMatchObject({ pinned: true, icon: 'star' });
   });
 });
 

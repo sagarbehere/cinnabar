@@ -21,6 +21,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
+      // agents' worktrees: other checkouts of this repo, each linted by its own runs (as `.prettierignore` says)
+      '.claude/**',
       '**/dist/**',
       '**/dist-e2e/**',
       '**/target/**',
