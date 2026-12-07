@@ -90,7 +90,7 @@ export const MOVE_TO_VIEW: WriteTool<typeof MOVE_TO_VIEW_INPUT> = {
     tool: agentTool('move_to_view'),
     title: 'Move tasks to a view',
     description:
-      'Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change.',
+      'Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change; it doesn’t ask about open subtasks, which only the move does.',
     input: MOVE_TO_VIEW_INPUT,
     output: moveToViewOutput,
     hints: writeHints(false),

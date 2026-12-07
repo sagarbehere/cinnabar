@@ -2711,7 +2711,7 @@ Output:
 
 Preset: Assistant. Hints: none.
 
-Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change.
+Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change; it doesn’t ask about open subtasks, which only the move does.
 
 Input:
 

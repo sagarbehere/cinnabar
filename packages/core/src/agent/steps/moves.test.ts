@@ -97,6 +97,32 @@ describe('[AGENT-39] move_to_view', () => {
   });
 });
 
+it('[AGENT-39] [DROP-07] [AGENT-04] the dry run refuses what the move refuses, in the same words: a view that takes no tasks, a task in the Trash', async () => {
+  const { t, run, runner } = await setUp();
+  const parsed = parseFilter('open & title contains "bank"', { properties: [] });
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const bank = await runOp(t, createView, { name: 'Mentions the bank', filter: parsed.filter, pinned: false });
+  const id = await t.task({ title: 'Call mum' });
+  const gone = await t.task({ title: 'Old' });
+  await run('delete_task', { ids: [gone] });
+  const today = builtinViewId(t.ctx, 'today');
+  for (const input of [
+    { ids: [id], view_id: bank },
+    { ids: [id, gone], view_id: today },
+  ]) {
+    const move = await run('move_to_view', input).then(
+      () => 'went',
+      (e: Error) => e.message,
+    );
+    const preview = await runner.preview(hermes, 'move_to_view', input).then(
+      () => 'went',
+      (e: Error) => e.message,
+    );
+    expect(preview).not.toBe('went');
+    expect(preview).toBe(move);
+  }
+});
+
 describe('[TREE-13] delete_task and restore_task', () => {
   it('[TREE-13] deletes to the Trash with its subtasks, never forever; restore_task brings the branch back', async () => {
     const { t, run } = await setUp();
