@@ -38,6 +38,18 @@ interface JoinAsked {
   name: string;
 }
 
+/** How `join` runs: who it runs as, its clock and log, how long it waits to catch up. */
+interface JoinOptions {
+  uid: number;
+  clock: Clock;
+  logger: AgentLogger;
+  waitMs: number;
+  /** Tests: another device in this process (`openEvoluNode`'s `isolated`). */
+  isolated?: boolean;
+  /** Tests: what opens the replica, so a failure to open can be made. */
+  open?: typeof openReplica;
+}
+
 /** [AGENT-33] What joining found: whether it caught up while it waited, and the words for the person. */
 interface Joined {
   caughtUp: boolean;
@@ -48,10 +60,7 @@ interface Joined {
  * [AGENT-33] Joins the account: checks everything before keeping anything, keeps the phrase and the settings, then opens
  * the replica and waits up to `waitMs` for it to catch up, to say whether the account has a home time zone ([AGENT-15]).
  */
-export async function joinAccount(
-  asked: JoinAsked,
-  o: { uid: number; clock: Clock; logger: AgentLogger; waitMs: number; isolated?: boolean },
-): Promise<Joined> {
+export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joined> {
   prepareFolder(asked.dir, o.uid);
   const files = installationFiles(asked.dir);
   const plan = joinPlan({ phrase: asked.phrase, relay: asked.relay, current: '' }, isRecoveryPhrase);
@@ -81,12 +90,8 @@ export async function joinAccount(
 }
 
 /** [AGENT-33] Opens the joined replica, waits for it to catch up, and words what it found; closes it whatever happens. */
-async function joined(
-  asked: JoinAsked,
-  plan: { phrase: string; relay: string },
-  o: { clock: Clock; logger: AgentLogger; waitMs: number; isolated?: boolean },
-): Promise<Joined> {
-  const replica = await openReplica({
+async function joined(asked: JoinAsked, plan: { phrase: string; relay: string }, o: JoinOptions): Promise<Joined> {
+  const replica = await (o.open ?? openReplica)({
     dir: asked.dir,
     phrase: plan.phrase,
     relay: plan.relay,
@@ -122,7 +127,11 @@ export function forgetInstallation(dir: string): string[] {
   try {
     const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
     const removed = readdirSync(dir).filter(
-      (name) => (kept.has(name) && name !== 'service.lock') || isDatabaseFile(name) || /^agent\.log\.\d+$/.test(name),
+      (name) =>
+        (kept.has(name) && name !== 'service.lock') ||
+        isDatabaseFile(name) ||
+        /^agent\.log\.\d+$/.test(name) ||
+        /^service\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended
     );
     for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
     return [...removed, 'service.lock'].sort();

@@ -119,7 +119,8 @@ export function takeLock(path: string, pid = process.pid): () => void {
     const took = asTheOneTakingOver(path, () => {
       // still the lock judged stale above? Another taker may have taken it meanwhile
       if (readIfThere(path) !== seen) return false;
-      rmSync(path, { force: true });
+      // a lock gone since (its holder let it go) is not removed: another may have linked one in its place
+      if (seen !== null) rmSync(path, { force: true });
       return linked(ours, path);
     });
     if (took) return letGo;

@@ -70,7 +70,7 @@ describe('the agent joining an account', () => {
     expect(await everything(made.mac)).toBe(before);
   });
 
-  it('[AGENT-15] [AGENT-33] says where to set a home time zone when the account has none', async () => {
+  it('[AGENT-15] [DATA-42] [AGENT-33] says where to set a home time zone when the account has none', async () => {
     const made = await account({ older: true });
     sync = made.sync;
     const dir = testDir('agent-join');

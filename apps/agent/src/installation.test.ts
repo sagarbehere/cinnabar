@@ -1,10 +1,11 @@
 import { fixedClock } from '@cinnabar/core/testing';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { forgetInstallation, installationFiles, joinAccount } from './installation';
 import { takeLock } from './lock';
+import type { openReplica } from './replica';
 
 /** A phrase Evolu accepts (BIP-39's checksum holds). */
 const PHRASE = [...Array<string>(23).fill('abandon'), 'art'].join(' ');
@@ -42,15 +43,69 @@ describe('[AGENT-33] joining', () => {
   });
 });
 
+describe('[AGENT-33] a join that fails to open the replica', () => {
+  /** A replica that has caught up with an account whose home time zone is set, closing when asked. */
+  const openedFine = (async () => ({
+    runner: { settled: async () => {}, zone: () => 'Asia/Kolkata' },
+    whenCaughtUp: async () => true,
+    caughtUp: () => true,
+    close: async () => {},
+  })) as unknown as typeof openReplica;
+
+  it('[AGENT-33] puts the phrase and settings back as they were, so it can be tried again', async () => {
+    const dir = folder();
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const settings = installationFiles(dir).settings;
+    writeFileSync(settings, '{"tokens": [{"id": "kept as it was"}]}');
+    const failing = (() => Promise.reject(new Error('the database couldn’t open'))) as typeof openReplica;
+    await expect(
+      joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: failing }),
+    ).rejects.toThrow('the database couldn’t open');
+    expect([existsSync(installationFiles(dir).phrase), readFileSync(settings, 'utf8')]).toEqual([
+      false,
+      '{"tokens": [{"id": "kept as it was"}]}',
+    ]);
+    const joined = await joinAccount(
+      { dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' },
+      { ...options, open: openedFine },
+    );
+    expect(joined).toEqual({ caughtUp: true, lines: ['Joined the account as “Studio agent”.'] });
+    expect(readFileSync(installationFiles(dir).phrase, 'utf8')).toBe(`${PHRASE}\n`);
+  });
+
+  it('[AGENT-33] with no settings before, leaves none', async () => {
+    const dir = folder();
+    const failing = (() => Promise.reject(new Error('no'))) as typeof openReplica;
+    await expect(
+      joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: failing }),
+    ).rejects.toThrow('no');
+    expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
 describe('[AGENT-33] forgetting', () => {
   it('[AGENT-33] removes the replica, the phrase, the settings, the logs and the lock left behind, and nothing else', () => {
     const dir = folder();
     mkdirSync(join(dir, 'audit'), { recursive: true });
     const kept = ['notes.txt'];
-    const theirs = ['settings.json', 'phrase', 'agent.log', 'agent.log.1', 'service.lock', 'a1b2.db', 'a1b2.db-wal'];
+    const theirs = [
+      'settings.json',
+      'phrase',
+      'agent.log',
+      'agent.log.1',
+      'service.lock',
+      'service.lock.takeover',
+      'service.lock.0a1b2c.new',
+      'a1b2.db',
+      'a1b2.db-wal',
+    ];
     for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', ...kept]) writeFileSync(join(dir, name), '');
+    const minuteAgo = new Date(Date.now() - 60_000);
+    utimesSync(join(dir, 'service.lock.takeover'), minuteAgo, minuteAgo); // left by a taker that ended
     writeFileSync(join(dir, 'audit', '2026-12-07.jsonl'), '');
-    expect(forgetInstallation(dir)).toEqual([...theirs, 'a1b2.db-shm', 'a1b2.db-journal', 'audit'].sort());
+    // the old takeover file goes as forget takes the lock, so it isn't among the names forget removes itself
+    const byForget = theirs.filter((name) => name !== 'service.lock.takeover');
+    expect(forgetInstallation(dir)).toEqual([...byForget, 'a1b2.db-shm', 'a1b2.db-journal', 'audit'].sort());
     expect(readdirSync(dir)).toEqual(kept);
   });
 
