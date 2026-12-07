@@ -61,10 +61,9 @@ module.exports = {
     },
     {
       name: 'ui-and-app-change-data-by-command',
-      comment:
-        '[CMD-02] The UI and the app change data only through commands: never a core operation itself (R-187). The agent is no UI: its tools call operations through its runner ([AGENT-04], ADR 250 decision 14).',
+      comment: '[CMD-02] The UI and the app change data only through commands: never a core operation itself (R-187).',
       severity: 'error',
-      from: { path: '^(apps/(?!agent/)[^/]+/src|packages/ui)/', pathNot: TEST_CODE_PATTERN },
+      from: { path: '^(apps/[^/]+/src|packages/ui)/', pathNot: TEST_CODE_PATTERN },
       to: { path: '^packages/core/src/operations/' },
     },
     {
