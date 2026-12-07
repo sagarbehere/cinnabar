@@ -5,6 +5,8 @@ import {
   readTask,
   renameStep,
   startedAgentRunner,
+  committedLocally,
+  storedRows,
   type TestCore,
 } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +15,7 @@ import { servedTools } from '../tools';
 import { MAY_NOT_BE_STORED_TEXT } from '@cinnabar/core/agent';
 import { CoreError, seedNewAccount } from '@cinnabar/core';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
-import { agentTokenOf, answered, STEP_OUTPUT_SCHEMA, stepAnswer } from './write-tool';
+import { agentTokenOf, answered, changedOutput, STEP_OUTPUT_SCHEMA, stepAnswer } from './write-tool';
 
 const entry = (name: string, preset: string): TokenEntry => ({
   id: `id-${name}`,
@@ -55,7 +57,12 @@ describe('[AGENT-28] undo, as served', () => {
     const id = await s.renamed(s.t);
     const answer = await s.call({});
     expect(answer.result.isError).toBeUndefined();
-    expect(data(answer)).toMatchObject({ lines: [expect.stringMatching(/: undone\.$/)], again: false });
+    expect(data(answer)).toMatchObject({
+      lines: [expect.stringMatching(/: undone\.$/)],
+      changed: { tasks: [id], views: [], more: 0 },
+      again: false,
+    });
+    expect(answer.ids).toEqual([id]); // what the audit log records
     expect((await readTask(s.t, id)).title).toBe('Plan trip');
     expect(data(await s.call({}))).toMatchObject({ lines: ['Nothing to undo.'] });
   });
@@ -78,6 +85,23 @@ describe('[AGENT-28] undo, as served', () => {
     const first = data(await s.call({ request_id: 'r1' }));
     expect(data(await s.call({ request_id: 'r1' }))).toEqual({ ...first, again: true });
     expect(data(await s.call({ dry_run: true }))).toMatchObject({ steps: [{ kind: 'step' }] }); // one left
+  });
+
+  it('[AGENT-26] [AGENT-28] a retry whose kept answer can’t be read says it was done, in undo’s own shape', async () => {
+    const s = await setUp();
+    await s.renamed(s.t);
+    await s.call({ request_id: 'r1' });
+    for (const row of await storedRows(s.t, '_agent_done'))
+      await committedLocally(s.t, {
+        type: 'upsert',
+        table: '_agent_done',
+        id: row.id as string,
+        values: { answer: '{' },
+      });
+    const again = await s.call({ request_id: 'r1' }); // its output schema takes it (`call`)
+    expect(again.result.isError).toBeUndefined();
+    expect(data(again)).toEqual({ lines: [], steps: [], changed: { tasks: [], views: [], more: 0 }, again: true });
+    expect((again.result.content[0] as { text: string }).text).toContain('Already done; its answer can’t be read.');
   });
 
   it('[AGENT-29] [AGENT-15] refusals are results the model can act on, recorded by their reason', async () => {
@@ -190,5 +214,17 @@ describe('[AGENT-24] a step’s answer', () => {
     expect(data(again)).toMatchObject({ step_id: data(first)['step_id'], label: 'Rename', again: true });
     const none = stepAnswer(await s.runner.step(token, { tool: 'update_task' }, renameStep(id, 'Go'))); // already so
     expect((none.result.content[0] as { text: string }).text).toMatch(/^Done: nothing needed changing\./);
+  });
+});
+
+describe('[AGENT-24] the ids an answer lists', () => {
+  it('[AGENT-24] are at most 100 of each kind, then how many more', () => {
+    const ids = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`);
+    expect(changedOutput({ tasks: ids(150, 't'), views: ids(102, 'v') })).toEqual({
+      tasks: ids(100, 't'),
+      views: ids(100, 'v'),
+      more: 52,
+    });
+    expect(changedOutput({ tasks: ids(100, 't'), views: [] })).toEqual({ tasks: ids(100, 't'), views: [], more: 0 });
   });
 });
