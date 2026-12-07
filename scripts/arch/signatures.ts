@@ -4,7 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 758, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 762, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -794,19 +794,33 @@ export const SIGNATURES: Signature[] = [
   {
     // ADR 138 decision 2 (lesson 4): an editor's save takes a `Changed` patch, which only the two diffs make. Every form
     // that makes one: `asChanged` named at all (a call, `.map(asChanged)`, an import, an alias, a reference), a cast
-    // (`as Changed<…>`, `<Changed<…>>x`), a call's type argument (`read<Changed<…>>(`). Blind spot: a cast through
-    // `never` or `any`, which no brand survives.
+    // (`as Changed<…>`, `<Changed<…>>x`, an intersection `as T & Changed<…>`), a call's type argument
+    // (`read<Changed<…>>(`), the brand itself named (`ChangedBrand`, its declaration's and `changed.ts`'s alone). Blind
+    // spot: a cast through `never` or `any`, which no brand survives.
     id: 'changed-brand',
-    pattern: /\basChanged\b|\bas\s+Changed\b|(?<![\w$])<\s*Changed\b|<\s*Changed\b[^>]*>+\s*\(/,
+    pattern:
+      /\basChanged\b|\bas\s+Changed\b|\bas\s+[^;,()]*&\s*Changed\b|(?<![\w$])<\s*Changed\b|<\s*Changed\b[^>]*>+\s*\(|\bChangedBrand\b/,
     scope: PRODUCT,
     allowed: [
       'packages/core/src/changed.ts',
+      'packages/core/src/changed-brand.d.ts',
       'packages/ui/src/logic/view-editor.ts',
       'packages/ui/src/logic/quick-entry.ts',
       'packages/core/src/operations/if-unchanged.ts',
     ],
     owner:
       "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save), updateViewIfUnchanged in packages/core/src/operations/if-unchanged.ts (the agent's, the fields that passed the expected check, ADR 250 decision 17)",
+  },
+  {
+    // A class declared with `declare` in a source a test runner transforms: Playwright's Babel transform can't parse one
+    // with a field, and every end-to-end test that reaches the file fails to load, found only by the full run.
+    // A type-only class (a brand) is declared in a `.d.ts`, which nothing transforms, and imported as a type.
+    id: 'declare-class-in-source',
+    pattern: /^\s*(?:export\s+)?declare\s+(?:abstract\s+)?class\b/,
+    scope: PRODUCT,
+    includeTests: true,
+    allowed: ['packages/core/src/changed-brand.d.ts'], // a .d.ts that declares a class is named here
+    owner: 'a `.d.ts` file beside the source, imported with `import type` (as packages/core/src/changed-brand.d.ts)',
   },
   {
     // ADR 232 decision 7: a diagnostic line's detail is a `LogDetail`, and a whole line (its step and detail) a `LogLine`

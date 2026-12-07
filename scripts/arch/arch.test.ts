@@ -191,12 +191,13 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat, a done copy or a whole diagnostic log by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened, another device’s signer, a comment stripped or the text size set by hand', () => {
+  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat, a done copy or a whole diagnostic log by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened, another device’s signer, a comment stripped, the text size set by hand or a class declared in a source', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
     expect(ids.sort()).toEqual([
       'capitalised-by-hand',
       'command-context-by-hand',
       'comment-stripped-by-hand',
+      'declare-class-in-source',
       'detached-doc-comment',
       'done-copy-by-hand',
       'evolu-opened-by-hand',
@@ -498,8 +499,11 @@ describe('ownership signatures (ADR 046)', () => {
       'async function f(): Promise<Changed<RowEdit>> { return e; } const r = ref<Changed<RowEdit> | null>(null);',
       "import { type Changed } from '@cinnabar/core'; type S = [edit: Changed<RowEdit>];",
       'export const hasChanged = 1; const x = wasChanged(y);',
+      'const view = draft as ViewPatch & Changed<ViewPatch>;',
+      'const view = draft as Readonly<ViewPatch> & ChangedBrand;',
+      'type Saved = ViewPatch & Changed<ViewPatch>;',
     ].join('\n');
-    const caught = [1, 2, 3, 4, 5, 6, 7, 8];
+    const caught = [1, 2, 3, 4, 5, 6, 7, 8, 14, 15];
     expect(scanFile('apps/app/src/state/x.ts', text, sig).hits.map((h) => h.line)).toEqual(caught);
     expect(scanFile('packages/ui/src/components/X.vue', text, sig).hits.map((h) => h.line)).toEqual(caught);
     expect(scanFile('packages/core/src/commands/defaults.ts', text, sig).hits.map((h) => h.line)).toEqual(caught);

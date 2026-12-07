@@ -635,6 +635,11 @@ const CASES = {
     caught: "await run('view.save', { id, view: asChanged(draft) });",
     passed: 'const saveRowEdit = (id: string, edit: Changed<RowEdit>): Promise<void> => run(id, edit);',
   },
+  'declare-class-in-source': {
+    file: 'packages/core/src/changed.ts',
+    caught: 'declare class ChangedBrand {',
+    passed: "import type { ChangedBrand } from './changed-brand';",
+  },
   'log-detail-brand': {
     file: 'apps/app/src/state/wakes.ts',
     caught: "await shell.log({ step: 'failed', detail: failedWords } as LogLine);",
