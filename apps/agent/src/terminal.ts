@@ -29,7 +29,13 @@ async function typedUnseen(prompt: string): Promise<string> {
 /** The process's own terminal. */
 export const processTerminal: Terminal = {
   out: (line) => void process.stdout.write(`${line}\n`),
-  secret: async (prompt, fromStdin) => (fromStdin ? standardInput() : typedUnseen(prompt)),
+  secret: async (prompt, fromStdin) => {
+    if (!fromStdin) return typedUnseen(prompt);
+    // [AGENT-33] typed at a terminal, standard input would show it: it is for a file or a pipe
+    if (process.stdin.isTTY)
+      throw new Error('--phrase-stdin reads a file or a pipe: leave it out to type the phrase unseen.');
+    return standardInput();
+  },
   confirm: async (question) => {
     const line = createInterface({ input: process.stdin, output: process.stdout });
     try {

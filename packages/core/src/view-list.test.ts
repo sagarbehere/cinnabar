@@ -62,14 +62,13 @@ describe('a view’s list (ADR 250 decision 12)', () => {
     expect(narrowed.kind === 'list' && narrowed.outline.count).toBe(1);
   });
 
-  it('[UI-43] a grouped view counts each group’s tasks; [UI-04] asked, the view’s count as the header shows it', async () => {
+  it('[UI-43] a grouped view counts each group’s tasks', async () => {
     const { t, all } = await account();
     await t.task({ title: 'Plan trip', do_date: FIXTURE_TODAY });
     await t.task({ title: 'Someday trip', someday: true });
     const v = await viewWith(t, all, { group_by: JSON.stringify({ by: 'field', field: 'do_date' }) });
-    const list = await readViewList(t.ctx, await t.schema(), v, { counted: true });
+    const list = await readViewList(t.ctx, await t.schema(), v);
     expect(list.kind === 'list' && Object.keys(list.outline.groupCounts ?? {}).length).toBeGreaterThan(0);
-    expect(list.kind === 'list' && list.count).toEqual({ rest: 1, someday: 1 });
   });
 
   it('[VIEW-11] in context mode a match is drawn under its ancestors; in flat mode the matches alone', async () => {

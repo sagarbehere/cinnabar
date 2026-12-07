@@ -3,16 +3,14 @@
 import { instantMs, type Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
 import { DAY_MS, PRESET_NAMES, readPreset } from '@cinnabar/core/agent';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, type Command } from './args';
 import { prepareFolder, writePrivateFile } from './folder';
-import { forgetInstallation, installationFiles, joinAccount } from './installation';
+import { forgetInstallation, installationFiles, joinAccount, loadSettings } from './installation';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
-  NEW_SETTINGS,
-  readSettings,
   settingsText,
   withListed,
   withoutOldRemoved,
@@ -60,15 +58,14 @@ const WORDS = {
   tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
   noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
   unreadable: (ids: readonly string[]) =>
-    `${ids.length === 1 ? 'An entry' : `${ids.length} entries`} this version can’t read, which allow nothing: ${ids.join(', ')}.`,
+    `${ids.length === 1 ? 'An entry this version can’t read, which allows' : `${ids.length} entries this version can’t read, which allow`} nothing: ${ids.join(', ')}.`,
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
 };
 
 /** [AGENT-31] The settings file, a new installation's when there is none, or an error saying why it can't be read. */
 function settingsOf(dir: string): SettingsFile {
-  const path = installationFiles(dir).settings;
-  const file = readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
+  const file = loadSettings(dir);
   if ('problem' in file) throw new Error(file.problem);
   return file;
 }
@@ -89,7 +86,7 @@ function orThrow<T extends object>(result: T | { problem: string }): T {
   return result;
 }
 
-/** A preset as the person names it; "a newer preset" for one this version can't read. */
+/** A preset as the person names it, or says it can't be read (a newer version's, a hand edit). */
 const presetName = (stored: unknown): string => {
   const preset = readPreset(stored);
   return preset ? PRESET_NAMES[preset] : 'a preset this version can’t read';
@@ -112,13 +109,12 @@ function tokenLines(file: SettingsFile): string[] {
 /** `status`: the installation as it stands, and whether its service runs. */
 function statusLines(dir: string): string[] {
   const files = installationFiles(dir);
-  const path = files.settings;
-  const file = readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
-  const running = lockProblem(files.lock);
+  const file = loadSettings(dir);
+  const running = lockProblem(files.lock) !== null; // a live service holds the lock
   const lines = [
     `Folder: ${dir}`,
     `Account: ${existsSync(files.phrase) ? 'joined' : 'not joined: cinnabar-agent join'}`,
-    `Service: ${running ?? 'not running'}`,
+    `Service: ${running ? 'running' : 'not running'}`,
   ];
   if ('problem' in file) return [...lines, `Settings: ${file.problem}`];
   const { name, relay, port, tokens } = file.read;

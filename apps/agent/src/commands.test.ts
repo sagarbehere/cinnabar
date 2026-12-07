@@ -97,7 +97,7 @@ describe('[AGENT-31] tokens on the command line', () => {
     expect(said).toEqual([
       `claude: Capture, ceiling 100, remote, added ${FIXTURE_TODAY}T09:00:00.000Z`,
       `hermes: Look, ceiling 100, added ${FIXTURE_TODAY}T09:00:00.000Z, removed ${FIXTURE_TODAY}T09:00:00.000Z`,
-      'An entry this version can’t read, which allow nothing: from-newer.',
+      'An entry this version can’t read, which allows nothing: from-newer.',
     ]);
     clock.set(`${FIXTURE_TODAY.replace(/27$/, '29')}T09:00:00.000Z`); // two days on
     await run({ kind: 'token-set', name: 'claude', preset: undefined, ceiling: '5', remote: undefined });

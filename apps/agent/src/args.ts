@@ -38,6 +38,8 @@ interface Shape {
   words: readonly string[];
   values: readonly string[];
   switches: readonly string[];
+  /** Switches that say opposite things: at most one of them. */
+  either?: readonly [string, string];
   read: (words: readonly string[], flags: Flags) => Command;
 }
 
@@ -81,6 +83,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
     words: ['name'],
     values: ['preset', 'ceiling'],
     switches: ['remote', 'local'],
+    either: ['remote', 'local'],
     read: ([name], f) => ({
       kind: 'token-set',
       name: name ?? '',
@@ -157,6 +160,8 @@ function shapeProblem(named: { name: string; shape: Shape; rest: readonly string
     if (isValue !== (typeof flags[flag] === 'string'))
       return isValue ? `--${flag} needs a value.` : `--${flag} takes no value.`;
   }
+  if (shape.either && shape.either.every((s) => s in flags))
+    return `Give --${shape.either[0]} or --${shape.either[1]}, not both.`;
   if (rest.length === shape.words.length) return null;
   return shape.words.length
     ? `${name} takes ${shape.words.map((w) => `<${w}>`).join(' ')}.`

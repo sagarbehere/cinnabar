@@ -21,7 +21,7 @@ export const installationFiles = (dir: string) => ({
 });
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */
-function loadSettings(dir: string): SettingsFile | { problem: string } {
+export function loadSettings(dir: string): SettingsFile | { problem: string } {
   const path = installationFiles(dir).settings;
   return readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
 }

@@ -2,8 +2,10 @@
 // service over it, its settings read again as they change, its records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
+import { failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
+import { prepareFolder } from './folder';
 import { installationFiles } from './installation';
 import { takeLock } from './lock';
 import { createAgentLog } from './log';
@@ -38,13 +40,22 @@ async function serviceOver(dir: string, replica: Replica, port: number, log: Ret
 }
 
 /**
- * [AGENT-01] Starts the agent on the installation in `dir`: takes its lock (one process holds the replica, [AGENT-33]),
- * opens the replica and serves it on 127.0.0.1. Resolves with the port once it listens; `stop` ends it all.
+ * [AGENT-34] [SYNC-09] A fault opening, serving or closing the replica, as the person and the log are told it: by its
+ * code or kind, never its message, which may quote a value.
+ */
+export const faultText = (doing: string, error: unknown): string =>
+  `The agent couldn’t ${doing} (${(error as NodeJS.ErrnoException | null)?.code ?? failureKind(error)}): see its log.`;
+
+/**
+ * [AGENT-01] [AGENT-32] Starts the agent on the installation in `dir`, a folder only `uid` uses: takes its lock (one
+ * process holds the replica, [AGENT-33]), opens the replica and serves it on 127.0.0.1. Resolves with the port once it
+ * listens; `stop` ends it all. Refusals say why; a fault is said by its kind (`faultText`).
  */
 export async function startAgent(
   dir: string,
-  o: { clock: Clock },
+  o: { clock: Clock; uid: number },
 ): Promise<{ port: number; stop: () => Promise<void> }> {
+  prepareFolder(dir, o.uid);
   const joined = joinedInstallation(dir);
   const files = installationFiles(dir);
   const log = createAgentLog(files.log);
@@ -65,8 +76,9 @@ export async function startAgent(
       },
     };
   } catch (error) {
+    log.warn('The agent couldn’t start.', { error: failureKind(error) });
     await replica?.close();
     release();
-    throw error;
+    throw new Error(faultText('start', error), { cause: error }); // the cause is never printed: its message may quote a value
   }
 }

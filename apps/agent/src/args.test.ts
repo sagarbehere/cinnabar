@@ -41,6 +41,9 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     expect(parseArgs(['token', 'remove'])).toEqual({ problem: 'token remove takes <name>.' });
     expect(parseArgs(['status', 'now'])).toEqual({ problem: 'status takes no other words.' });
     expect(parseArgs(['status', '--dir'])).toEqual({ problem: '--dir needs a value.' });
+    expect(parseArgs(['token', 'set', 'a', '--remote', '--local'])).toEqual({
+      problem: 'Give --remote or --local, not both.',
+    });
   });
 
   it('[AGENT-31] the help lists each command with its words and flags', () => {

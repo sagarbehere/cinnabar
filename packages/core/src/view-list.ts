@@ -7,7 +7,6 @@ import { goneGroupingText, listGroupingOf } from './grouping';
 import type { Schema } from './query';
 import { narrowed } from './quick-filter';
 import { sortingOf } from './sorting';
-import { viewCounts, type ViewCount } from './view-counts';
 import { listNeedsRepair, viewProblems, type View } from './views';
 
 /**
@@ -18,24 +17,22 @@ import { listNeedsRepair, viewProblems, type View } from './views';
 export const groupingGoneNotice = (schema: Schema, view: View): string | undefined =>
   listNeedsRepair(schema, view) ? undefined : goneGroupingText(view, schema);
 
-/** A view's list: why it can't be read, or its outline with the notice of a grouping gone and the view's count. */
+/** A view's list: why it can't be read, or its outline with the notice of a grouping gone. */
 export type ViewList =
-  | { kind: 'needsRepair'; reasons: readonly string[] }
-  | { kind: 'list'; outline: Outline; groupingGone?: string; count?: ViewCount };
+  { kind: 'needsRepair'; reasons: readonly string[] } | { kind: 'list'; outline: Outline; groupingGone?: string };
 
 /**
  * [PROP-18] [VIEW-18] [VIEW-11] [UI-59] A view's list as the app shows it: nothing but why when it needs repair for more
  * than its grouping; else its filter, narrowed by a quick filter's (`o.quick`), in its sort, grouped as its grouping
  * reads (ungrouped, with the notice, when the grouping alone is gone). `o.lingering` and `o.context` are the app's
- * screen (tasks still shown where they were, the entry row's parent); `o.counted` adds the view's count as the header
- * shows it (ADR 248), apart from `outline.count`, the tasks shown. `schema` is read at now (`schemaAt`), so a filter
+ * screen (tasks still shown where they were, the entry row's parent). `schema` is read at now (`schemaAt`), so a filter
  * that names today or now reads the clock's.
  */
 export async function readViewList(
   ctx: CoreContext,
   schema: Schema,
   view: View,
-  o: Pick<LayoutOptions, 'lingering' | 'context'> & { quick?: Filter | null; counted?: boolean } = {},
+  o: Pick<LayoutOptions, 'lingering' | 'context'> & { quick?: Filter | null } = {},
 ): Promise<ViewList> {
   if (listNeedsRepair(schema, view)) return { kind: 'needsRepair', reasons: viewProblems(schema, view) };
   const grouping = listGroupingOf(view, schema.filter);
@@ -46,6 +43,5 @@ export async function readViewList(
     ...(o.context ? { context: o.context } : {}),
   }); // grouping never changes it ([FILT-15])
   const gone = groupingGoneNotice(schema, view);
-  const count = o.counted ? (await viewCounts(ctx, schema, [view]))[view.id] : undefined;
-  return { kind: 'list', outline, ...(gone ? { groupingGone: gone } : {}), ...(count ? { count } : {}) };
+  return { kind: 'list', outline, ...(gone ? { groupingGone: gone } : {}) };
 }

@@ -7,7 +7,7 @@ import { runCommand } from './commands';
 import { agentFolder } from './folder';
 import { installationFiles } from './installation';
 import { createAgentLog } from './log';
-import { startAgent } from './serve';
+import { faultText, startAgent } from './serve';
 import { processTerminal } from './terminal';
 
 /** How long `join` waits to catch up before it leaves the rest to the service. */
@@ -24,8 +24,10 @@ else {
   const dir = agentFolder(asked.dir, { platform: process.platform, home: homedir(), env: process.env });
   const { command } = asked;
   try {
+    const uid = process.getuid?.();
+    if (uid === undefined) throw new Error('cinnabar-agent runs on Linux and macOS.'); // ADR 250 decision 20
     if (command.kind === 'serve') {
-      const agent = await startAgent(dir, { clock: systemClock });
+      const agent = await startAgent(dir, { clock: systemClock, uid });
       processTerminal.out(`Serving at http://127.0.0.1:${agent.port}/mcp`);
       let stopping = false;
       const stop = () => {
@@ -33,14 +35,12 @@ else {
         stopping = true;
         agent.stop().then(
           () => process.exit(0),
-          (e: unknown) => fail(e instanceof Error ? e.message : String(e), 1),
+          (e: unknown) => fail(faultText('stop', e), 1),
         );
       };
       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stop);
     } else {
       const logger = createAgentLog(installationFiles(dir).log);
-      const uid = process.getuid?.();
-      if (uid === undefined) throw new Error('cinnabar-agent runs on Linux and macOS.'); // ADR 250 decision 20
       await runCommand(command, {
         dir,
         uid,

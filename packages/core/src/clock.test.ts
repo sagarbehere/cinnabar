@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
+  DAY_MS,
   oncePerRun,
   CLOCK_JUMP_MS,
   clockJumped,
@@ -284,7 +285,7 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
     expect(start, `${zone} ${date}`).toBe(zonedInstant(date, '00:00', zone));
     if (localIsoDate(start, zone) !== date) {
       // A day the zone skipped (Pacific/Apia 2011-12-30, review F1 of 2db40ea) never shows: it starts where the next day does.
-      const next = new Date(Date.parse(`${date}T00:00:00.000Z`) + 864e5).toISOString().slice(0, 10);
+      const next = new Date(Date.parse(`${date}T00:00:00.000Z`) + DAY_MS).toISOString().slice(0, 10);
       expect(start, `${zone} ${date}: a skipped day`).toBe(dayStartIn(next, zone));
       return;
     }
@@ -306,8 +307,8 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
   it('[DATA-49] [DATA-03] in every zone the platform knows, on any day from 1990 to 2030, the day starts at its first instant', () => {
     const zones = Intl.supportedValuesOf('timeZone');
     const day = fc
-      .integer({ min: Date.UTC(1990, 0, 1) / 864e5, max: Date.UTC(2030, 11, 31) / 864e5 })
-      .map((d) => new Date(d * 864e5).toISOString().slice(0, 10));
+      .integer({ min: Date.UTC(1990, 0, 1) / DAY_MS, max: Date.UTC(2030, 11, 31) / DAY_MS })
+      .map((d) => new Date(d * DAY_MS).toISOString().slice(0, 10));
     fc.assert(
       fc.property(fc.constantFrom(...zones), day, (zone, date) => startsTheDay(date, zone)),
       { numRuns: 3000 },

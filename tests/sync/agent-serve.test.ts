@@ -1,4 +1,6 @@
 import { builtinViewId } from '../../packages/core/src/ids';
+import { localIsoDate, systemClock } from '../../packages/core/src/clock';
+import { homeTimeZone } from '../../packages/core/src/settings';
 import { fixedClock } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -64,7 +66,14 @@ describe('[AGENT-09] the agent served as its own process', () => {
     sync = await replicas(['mac']);
     const mac = sync.devices['mac']!;
     await seedNewAccount(mac.ctx);
-    const id = await mac.task({ title: `Pick up the ${MARKER}`, notes: `The ${MARKER} jar`, tags: [MARKER] });
+    // today as the served agent reads it: the machine's clock in the account's home time zone, which seeding set
+    const today = localIsoDate(systemClock.now(), (await homeTimeZone(mac.ctx))!);
+    const id = await mac.task({
+      title: `Pick up the ${MARKER}`,
+      notes: `The ${MARKER} jar`,
+      tags: [MARKER],
+      do_date: today,
+    });
     await sync.settled();
     const dir = testDir('agent-serve');
     const quiet = { warn: () => {} };
@@ -93,9 +102,12 @@ describe('[AGENT-09] the agent served as its own process', () => {
         requestInit: { headers: { authorization: `Bearer ${secret}` } },
       }),
     );
-    const today = await client.callTool({ name: 'run_view', arguments: { view_id: builtinViewId(mac.ctx, 'today') } });
-    expect(today.isError).toBeFalsy();
-    expect(today.structuredContent).toMatchObject({ view: { name: 'Today' } });
+    const run = await client.callTool({ name: 'run_view', arguments: { view_id: builtinViewId(mac.ctx, 'today') } });
+    expect(run.structuredContent).toMatchObject({ view: { name: 'Today' } });
+    const items = (run.structuredContent as { items: { task: { id: string } }[] }).items;
+    expect(items.map((i) => i.task.id)).toContain(id); // the account's task, as Today lists it
+    const bad = await client.callTool({ name: 'query', arguments: { filter: `Pick up the ${MARKER} & (` } });
+    expect(bad.isError).toBe(true); // a failing call that carries the marker
     const task = await client.callTool({ name: 'get_task', arguments: { id } });
     expect(task.structuredContent).toMatchObject({ state: 'task', task: { title: `Pick up the ${MARKER}` } });
     await client.close();

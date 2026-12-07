@@ -1,3 +1,4 @@
+import { DAY_MS } from './clock';
 import { describe, expect, it } from 'vitest';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { testCore, windowsLocalState } from './testing';
@@ -11,7 +12,6 @@ import {
   type KeptTyping,
 } from './typing';
 
-const DAY = 24 * 60 * 60 * 1000;
 const NOW_MS = Date.UTC(2026, 9, 31, 12);
 const at = (msAgo: number) => new Date(NOW_MS - msAgo).toISOString();
 const now = at(0);
@@ -22,9 +22,16 @@ const entry: KeptTyping = {
   parent: null,
   place: 'last',
   text: 'Buy milk',
-  at: at(DAY),
+  at: at(DAY_MS),
 };
-const rename: KeptTyping = { kind: 'rename', window: 'w1', view: 'v1', task: 't1', text: 'Plan the trip', at: at(DAY) };
+const rename: KeptTyping = {
+  kind: 'rename',
+  window: 'w1',
+  view: 'v1',
+  task: 't1',
+  text: 'Plan the trip',
+  at: at(DAY_MS),
+};
 const all = { now, viewExists: () => true, taskExists: () => true };
 describe('text kept while the app is hidden (ADR 175)', () => {
   it('[UI-90] [CMD-27] [CMD-29] reads what it wrote; anything else (another version’s, a cut-off write, empty text) reads as nothing kept, entry by entry', () => {
@@ -64,8 +71,8 @@ describe('text kept while the app is hidden (ADR 175)', () => {
 
   it('[UI-90] comes back unless older than 7 days, or its view, its task or its new task’s parent has gone', () => {
     expect(typingToRestore(entry, all)).toEqual(entry);
-    expect(typingToRestore({ ...entry, at: at(KEPT_TYPING_DAYS * DAY) }, all)).not.toBeNull(); // 7 days to the ms: still kept
-    expect(typingToRestore({ ...entry, at: at(KEPT_TYPING_DAYS * DAY + 1) }, all)).toBeNull();
+    expect(typingToRestore({ ...entry, at: at(KEPT_TYPING_DAYS * DAY_MS) }, all)).not.toBeNull(); // 7 days to the ms: still kept
+    expect(typingToRestore({ ...entry, at: at(KEPT_TYPING_DAYS * DAY_MS + 1) }, all)).toBeNull();
     expect(typingToRestore(entry, { ...all, viewExists: () => false })).toBeNull();
     expect(typingToRestore(rename, { ...all, taskExists: (id) => id !== 't1' })).toBeNull();
     expect(typingToRestore({ ...entry, parent: 'p1' }, { ...all, taskExists: (id) => id !== 'p1' })).toBeNull();
@@ -78,8 +85,8 @@ describe('text kept while the app is hidden (ADR 175)', () => {
     const task = await t.task({ title: 'Plan trip' });
     const local = createMemoryLocalState();
     const o = (alive: readonly string[]) => ({ now, viewExists: () => true, alive: (w: string) => alive.includes(w) });
-    const older: KeptTyping = { ...rename, window: 'w1', task, at: at(2 * DAY) };
-    const newer: KeptTyping = { ...entry, window: 'w2', at: at(DAY) };
+    const older: KeptTyping = { ...rename, window: 'w1', task, at: at(2 * DAY_MS) };
+    const newer: KeptTyping = { ...entry, window: 'w2', at: at(DAY_MS) };
     await keepTyping(local, 'w1', older);
     await keepTyping(local, 'w2', newer);
     await keepTyping(local, 'w3', { ...entry, window: 'w3', text: 'still open' });
@@ -90,7 +97,7 @@ describe('text kept while the app is hidden (ADR 175)', () => {
     await keepTyping(local, 'w3', null); // shown again: its own forgotten
     expect(await local.get('typing')).toBeNull();
 
-    await keepTyping(local, 'w1', { ...older, at: at(30 * DAY) });
+    await keepTyping(local, 'w1', { ...older, at: at(30 * DAY_MS) });
     expect(await takeKeptTyping(t.ctx, local, o([]))).toBeNull(); // too old: dropped
     await keepTyping(local, 'w1', { ...older, task: 'gone' });
     expect(await takeKeptTyping(t.ctx, local, o([]))).toBeNull(); // its task gone

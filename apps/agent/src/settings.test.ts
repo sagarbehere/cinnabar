@@ -1,3 +1,4 @@
+import { DAY_MS } from '@cinnabar/core/agent';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PORT,
@@ -81,7 +82,6 @@ describe('[AGENT-31] the settings file', () => {
 
   it('[AGENT-25] drops a removed token a day after its removal, and nothing else', () => {
     const now = Date.parse('2026-12-08T12:00:00.000Z');
-    const day = 24 * 60 * 60 * 1000;
     const tokens = [
       token(),
       token({ id: 'old', hash: null, removed: '2026-12-07T11:59:59.000Z' }),
@@ -89,7 +89,7 @@ describe('[AGENT-31] the settings file', () => {
       token({ id: 'no time', hash: null, removed: 'yesterday' }), // a time this version can't read: kept as found
       { id: 'unreadable' },
     ];
-    expect((withoutOldRemoved({ tokens }, now, day)['tokens'] as { id: string }[]).map((t) => t.id)).toEqual([
+    expect((withoutOldRemoved({ tokens }, now, DAY_MS)['tokens'] as { id: string }[]).map((t) => t.id)).toEqual([
       't1',
       'recent',
       'no time',
