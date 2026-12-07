@@ -37,9 +37,9 @@ export interface ReopenTaskInput {
 }
 
 /**
- * [AGENT-38] Each live task's occurrence now against what the call read: a repeating task without one refused; one moved
- * on refuses the call as stale, naming each with its occurrence now. A task not live is left to the operation, which
- * refuses it. Null: go on.
+ * [AGENT-38] Each task's occurrence now against what the call read: a task named twice, or a repeating task without
+ * one, refused; one with no occurrence or another one now refuses the call as stale, naming each with what it has now.
+ * A task that isn't live is refused as the operations refuse it (`liveRowsAheadTx`). Null: go on.
  */
 async function occurrenceProblem(
   tx: Tx,
@@ -47,6 +47,7 @@ async function occurrenceProblem(
   tasks: readonly TaskOccurrence[],
 ): Promise<StepRefusal | null> {
   const read = new Map(tasks.map((t) => [t.id, t.occurrence ?? null]));
+  if (read.size < tasks.length) return refused('input', 'Name each task once.');
   const moved: { id: string; text: string; now: string | null }[] = [];
   for (const row of await liveRowsAheadTx(tx, ctx, [...read.keys()])) {
     const [id, subject] = [String(row.id), subjectOfStored(row)];

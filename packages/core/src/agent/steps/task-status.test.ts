@@ -56,7 +56,7 @@ describe('[AGENT-11] [AGENT-38] complete_task', () => {
     expect(again).toMatchObject({
       kind: 'refused',
       reason: 'stale',
-      text: `“Water plants” was already completed or skipped for ${FIXTURE_TODAY} on another device: it is now at ${addDays(FIXTURE_TODAY, 1)}.`,
+      text: `“Water plants” has moved on from ${FIXTURE_TODAY} since you read it (completed, skipped or its date changed on another device): it is now at ${addDays(FIXTURE_TODAY, 1)}.`,
       stale: [{ id, field: 'occurrence', current: addDays(FIXTURE_TODAY, 1) }],
     });
     expect((await readTask(t, id)).do_date).toBe(addDays(FIXTURE_TODAY, 1));
@@ -80,8 +80,16 @@ describe('[AGENT-11] [AGENT-38] complete_task', () => {
     const plain = await t.task({ title: 'Call mum' });
     expect(await run('complete_task', { tasks: [{ id: plain, occurrence: FIXTURE_TODAY }] })).toMatchObject({
       reason: 'stale',
-      text: expect.stringContaining('has no occurrence for'),
+      text: expect.stringContaining('has no occurrence to complete or skip now (it doesn’t repeat'),
     });
+    expect(
+      await run('complete_task', {
+        tasks: [
+          { id, occurrence: FIXTURE_TODAY },
+          { id, occurrence: addDays(FIXTURE_TODAY, 1) },
+        ],
+      }),
+    ).toMatchObject({ reason: 'input', text: 'Name each task once.' });
     expect(await storedRows(t, '_agent_step')).toEqual([]);
   });
 

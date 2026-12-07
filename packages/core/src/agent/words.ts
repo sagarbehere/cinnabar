@@ -80,8 +80,8 @@ export function subtasksChoiceText(choice: CompletionChoice): string {
 export const occurrenceNeededText = (title: string): string =>
   `${quotedTitle(title)} repeats: give the occurrence get_task read for it (repeat.occurrence), so an occurrence completed on another device isn’t completed twice.`;
 
-/** [AGENT-38] A series moved on since it was read: completed or skipped on another device, or its repeat changed. */
+/** [AGENT-38] A task whose occurrence isn't the one read: a series moved on, or one with none to complete or skip now. */
 export const occurrenceMovedText = (title: string, read: string, now: string | null): string =>
   now === null
-    ? `${quotedTitle(title)} has no occurrence for ${read} now: it was completed, or its repeat changed, on another device.`
-    : `${quotedTitle(title)} was already completed or skipped for ${read} on another device: it is now at ${now}.`;
+    ? `${quotedTitle(title)} has no occurrence to complete or skip now (it doesn’t repeat, or since you read it it was completed or its repeat changed): read it again with get_task.`
+    : `${quotedTitle(title)} has moved on from ${read} since you read it (completed, skipped or its date changed on another device): it is now at ${now}.`;
