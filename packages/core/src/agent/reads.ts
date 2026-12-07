@@ -114,6 +114,20 @@ export interface ViewAsListed {
   problems: string[];
 }
 
+/** [AGENT-03] [AGENT-40] Each view's sidebar group as Settings → Views lays it out; none for Saved views or a built-in view. */
+function sectionsOf(layout: ReturnType<typeof settingsLayout>): Map<string, { id: string; name: string }> {
+  const groupOf = new Map<string, { id: string; name: string }>();
+  for (const { group, name, views: inSection } of layout.sections)
+    if (group !== null) for (const v of inSection) groupOf.set(v.id, { id: group, name });
+  return groupOf;
+}
+
+/** [AGENT-40] A view's section as `list_views` gives it: its group's id, or null. */
+export async function viewSection(ctx: CoreContext, id: string): Promise<string | null> {
+  const layout = settingsLayout(await loadViews(ctx), await loadSidebarGroups(ctx));
+  return sectionsOf(layout).get(id)?.id ?? null;
+}
+
 /**
  * [AGENT-03] `list_views`: every view, in Settings → Views' order (the built-in views, then each sidebar group's, then
  * Saved views), each with its fields as read, its count choice and counts, and why it needs repair.
@@ -123,9 +137,7 @@ export async function viewsAsListed(ctx: CoreContext, schema: Schema): Promise<V
   const groups = await loadSidebarGroups(ctx);
   const counts = await viewCounts(ctx, schema, views);
   const layout = settingsLayout(views, groups);
-  const groupOf = new Map<string, { id: string; name: string }>();
-  for (const { group, name, views: inSection } of layout.sections)
-    if (group !== null) for (const v of inSection) groupOf.set(v.id, { id: group, name });
+  const groupOf = sectionsOf(layout);
   return layout.inOrder.map((v) => ({
     id: v.id,
     builtin: v.is_builtin,

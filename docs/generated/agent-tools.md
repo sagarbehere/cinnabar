@@ -3584,3 +3584,496 @@ Output:
   "additionalProperties": false
 }
 ```
+
+## `create_view`: Create a view
+
+Preset: Organiser. Hints: none.
+
+Create a view from a filter, with its settings as list_views lists them. It is in Settings → Views and the palette; in the sidebar, which every device shares, only with pinned: true.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "filter": {
+      "type": "string",
+      "description": "In the filter language query takes."
+    },
+    "icon": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pinned": {
+      "description": "In the sidebar, shared by every device.",
+      "type": "boolean"
+    },
+    "sort": {
+      "description": "As list_views lists one."
+    },
+    "group_by": {
+      "description": "As list_views lists one."
+    },
+    "hierarchy_mode": {
+      "type": "string",
+      "enum": [
+        "context",
+        "flat"
+      ]
+    },
+    "chips": {
+      "type": "string",
+      "enum": [
+        "default",
+        "chosen"
+      ]
+    },
+    "chip_props": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drop_rules": {
+      "description": "As list_views lists them.",
+      "type": "array",
+      "items": {}
+    },
+    "layout_opts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "section": {
+      "description": "A sidebar group’s id (list_views gives each view’s), or null for Saved views.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "name",
+    "filter"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `update_view`: Change a view
+
+Preset: Organiser. Hints: `destructiveHint`.
+
+Change a view’s settings. Give, in expected, each field you set as list_views gave it: if any changed since, nothing is written and the answer gives each one’s value now. Moving it to a sidebar section goes in a call of its own.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "filter": {
+      "description": "In the filter language query takes.",
+      "type": "string"
+    },
+    "icon": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pinned": {
+      "description": "In the sidebar, shared by every device.",
+      "type": "boolean"
+    },
+    "sort": {
+      "description": "As list_views lists one."
+    },
+    "group_by": {
+      "description": "As list_views lists one."
+    },
+    "hierarchy_mode": {
+      "type": "string",
+      "enum": [
+        "context",
+        "flat"
+      ]
+    },
+    "chips": {
+      "type": "string",
+      "enum": [
+        "default",
+        "chosen"
+      ]
+    },
+    "chip_props": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drop_rules": {
+      "description": "As list_views lists them.",
+      "type": "array",
+      "items": {}
+    },
+    "layout_opts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "section": {
+      "description": "Move the view to this sidebar group (an id, or null for Saved views): alone in its call, with expected { section } as list_views gave its group’s id.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected": {
+      "description": "Each field set, exactly as list_views gave it (the filter as its text).",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `delete_view`: Delete a view
+
+Preset: Organiser. Hints: `destructiveHint`.
+
+Delete a view, as the app does. Its tasks stay; undo brings the view back.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```

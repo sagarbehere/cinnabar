@@ -11,6 +11,7 @@ import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
 import { deleteTaskStep, moveTaskStep, moveToViewStep, previewMoveToViewStep, restoreTaskStep } from './steps/moves';
 import { completeTaskStep, reopenTaskStep, skipOccurrenceStep } from './steps/task-status';
 import { updateTaskStep } from './steps/update-task';
+import { createViewStep, deleteViewStep, updateViewStep } from './steps/views';
 
 /**
  * [AGENT-27] A tool's step: its operation in the step's `Tx`, returning what its words need, or a refusal (a choice
@@ -32,6 +33,9 @@ export const AGENT_STEPS = {
   move_to_view: moveToViewStep,
   delete_task: deleteTaskStep,
   restore_task: restoreTaskStep,
+  create_view: createViewStep,
+  update_view: updateViewStep,
+  delete_view: deleteViewStep,
 } satisfies StepTable;
 
 /** A tool's input, as its step takes it. */

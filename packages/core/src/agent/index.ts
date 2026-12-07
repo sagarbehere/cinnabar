@@ -28,6 +28,7 @@ export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';
 export { type CompleteTaskInput, type ReopenTaskInput, type SkipOccurrenceInput } from './steps/task-status';
 export { type DeleteTaskInput, type MoveTaskInput, type MoveToViewInput, type RestoreTaskInput } from './steps/moves';
+export { type CreateViewInput, type DeleteViewInput, type UpdateViewInput } from './steps/views';
 export { wholeListText } from '../list-delta';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';

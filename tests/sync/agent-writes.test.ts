@@ -5,7 +5,9 @@ import { builtinViewId, doneCopyId } from '../../packages/core/src/ids';
 import { createAgentRunner, type AgentRunner, type AgentToken } from '../../packages/core/src/agent/runner';
 import { updateTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
-import { seedNewAccount } from '../../packages/core/src/views';
+import { getView, seedNewAccount } from '../../packages/core/src/views';
+import { updateView } from '../../packages/core/src/operations/views';
+import { asChanged } from '../../packages/core/src/changed';
 import { homeZoneSet, readTask, repeatStored, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { TOOL_DEFINITIONS } from '../../apps/agent/src/tools';
@@ -49,6 +51,17 @@ async function done(step: ReturnType<AgentRunner['step']>): Promise<void> {
   const r = await step;
   if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
 }
+
+/** A view the agent made, its id. */
+async function madeView(agent: AgentRunner): Promise<string> {
+  const r = await agent.step(hermes, { tool: 'create_view' }, { name: 'Errands', filter: '#errands' });
+  if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+  return r.changed.views[0]!;
+}
+
+/** The phone's edit of a view's icon, as its icon picker writes it. */
+const writtenOnPhone = (phone: TestCore, id: string, view: { icon: string }) =>
+  inTx(phone.ctx, async (tx) => updateView(tx, phone.ctx, await phone.schema(), { id, view: asChanged(view) }));
 
 /** Each write tool's row: the agent's call while the phone edits the same rows, then what both devices must hold. */
 const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Promise<void>>> = {
@@ -182,6 +195,39 @@ const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Prom
     });
     for (const device of [mac, phone])
       expect((await storedRows(device, 'task', { id }))[0]).toMatchObject({ isDeleted: 0, title: 'Call mum' });
+  },
+  create_view: async ({ mac, phone, ...s }, agent) => {
+    let id = '';
+    await s.concurrently(async () => {
+      const r = await agent.step(hermes, { tool: 'create_view' }, { name: 'Errands', filter: '#errands' });
+      if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+      id = r.changed.views[0]!;
+      await phone.task({ title: 'Buy stamps', tags: ['errands'] }); // the person's own work meanwhile
+    });
+    for (const device of [mac, phone])
+      expect(await getView(device.ctx, id)).toMatchObject({ name: 'Errands', pinned: false });
+  },
+  update_view: async ({ mac, phone, ...s }, agent) => {
+    const id = await madeView(agent);
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(
+        agent.step(hermes, { tool: 'update_view' }, { id, name: 'Out and about', expected: { name: 'Errands' } }),
+      );
+      await writtenOnPhone(phone, id, { icon: 'star' });
+    });
+    for (const device of [mac, phone])
+      expect(await getView(device.ctx, id)).toMatchObject({ name: 'Out and about', icon: 'star' });
+  },
+  delete_view: async ({ mac, phone, ...s }, agent) => {
+    const id = await madeView(agent);
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'delete_view' }, { id }));
+      await writtenOnPhone(phone, id, { icon: 'star' });
+    });
+    for (const device of [mac, phone])
+      expect((await storedRows(device, 'view', { id }))[0]).toMatchObject({ isDeleted: 1, icon: 'star' });
   },
   undo: async ({ mac, phone, ...s }, agent) => {
     const made = async (title: string) => {

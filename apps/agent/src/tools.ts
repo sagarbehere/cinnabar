@@ -11,6 +11,7 @@ import { DELETE_TASK, MOVE_TASK, MOVE_TO_VIEW, RESTORE_TASK } from './writes/mov
 import { COMPLETE_TASK, REOPEN_TASK, SKIP_OCCURRENCE } from './writes/task-status';
 import { UNDO } from './writes/undo';
 import { UPDATE_TASK } from './writes/update-task';
+import { CREATE_VIEW, DELETE_VIEW, UPDATE_VIEW } from './writes/views';
 import { servedWrite, type WriteTool } from './writes/write-tool';
 import type { z } from 'zod';
 
@@ -37,6 +38,9 @@ const BUILT = [
   write(MOVE_TO_VIEW),
   write(DELETE_TASK),
   write(RESTORE_TASK),
+  write(CREATE_VIEW),
+  write(UPDATE_VIEW),
+  write(DELETE_VIEW),
 ];
 
 /** [AGENT-03] The tools, in core's order. */
