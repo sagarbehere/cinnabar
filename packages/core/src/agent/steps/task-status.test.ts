@@ -5,27 +5,13 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { doneCopyId } from '../../ids';
-import { seedNewAccount } from '../../views';
-import {
-  createTestCore,
-  fixedClock,
-  homeZoneSet,
-  readTask,
-  repeatStored,
-  storedRows,
-  writtenElsewhere,
-} from '../../testing';
-import { createAgentRunner, type AgentToken } from '../runner';
+import { agentAccount, readTask, repeatStored, storedRows, writtenElsewhere } from '../../testing';
+import type { AgentToken } from '../runner';
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'assistant', ceiling: 100 };
 
 async function setUp() {
-  const t = createTestCore({ clock: fixedClock(FIXTURE_TODAY, 'Europe/Berlin') });
-  await seedNewAccount(t.ctx);
-  await homeZoneSet(t, 'Europe/Berlin');
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
+  const { t, runner } = await agentAccount();
   const run = <T extends 'complete_task' | 'reopen_task' | 'skip_occurrence'>(
     tool: T,
     input: Parameters<typeof runner.step<T>>[2],

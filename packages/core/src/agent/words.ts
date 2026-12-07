@@ -54,6 +54,10 @@ export const UNDO_LINES_TEXT = 'Undo’s answer, a line per step it reached, new
 /** [AGENT-28] `undo`'s `dry_run`: the steps a call would reach, newest first, nothing written. */
 export const UNDO_PREVIEW_TEXT = 'An undo would reach these steps, newest first (nothing was written):';
 
+/** [AGENT-39] `move_to_view`'s `dry_run`: what the view's rules would change, per task, nothing written. */
+export const MOVE_PREVIEW_TEXT =
+  'A dry run: this is what moving there would change for each task; nothing was written.';
+
 /** [AGENT-10] A `dry_run`'s own line: what the call would read, nothing written. */
 export const DRY_RUN_TEXT = 'A dry run: this is what the call would read; nothing was written.';
 
@@ -65,16 +69,19 @@ export const STALE_TEXT =
 export const NO_STATUS_TEXT =
   'update_task takes no status: complete_task completes a task, and reopen_task reopens one.';
 
-/** [AGENT-11] [TREE-11] Completing tasks with open subtasks: how to call again, as the app's question asks it. */
-export function subtasksChoiceText(choice: CompletionChoice): string {
+/** [AGENT-11] [TREE-11] Completing tasks with open subtasks: how to call `tool` again, as the app's question asks it. */
+export function subtasksChoiceText(choice: CompletionChoice, tool: 'complete_task' | 'move_to_view'): string {
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const [one, ...others] = choice.tasks;
   const [who, only] =
     one && !others.length
       ? [`${quotedTitle(one.title)} has ${subtasks}.`, 'only this task']
       : [`${plural(choice.tasks.length, 'task', 'tasks')} have ${subtasks}.`, 'only these tasks'];
-  return `${who} Call complete_task again with subtasks: "all" to complete them too, or "only-this" to complete ${only}.`;
+  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to complete ${only}.`;
 }
+
+/** [AGENT-38] A task named twice in one call: which of its occurrences is meant can't be told. */
+export const NAMED_TWICE_TEXT = 'Name each task once.';
 
 /** [AGENT-38] A repeating task named without the occurrence the call is for. */
 export const occurrenceNeededText = (title: string): string =>

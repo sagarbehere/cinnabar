@@ -56,11 +56,13 @@ const FORMS: Record<string, { pattern: RegExp; files: string[] }> = {
   },
   // Review F3 of 1f287bd: an operation whose result names the tasks it completed (`Completed`, `ViewApplyResult`): a
   // toast worded from it would miss what the step's end did (E-01), so each caller is read when it is added. The
-  // agent's `complete_task` reads only its choice: its words are the step's, from the change set ([AGENT-24]).
+  // agent's `complete_task` and `move_to_view` read its choice, and the move its plan's results, worded as `task.moveTo`
+  // words them, from the step's change set first ([AGENT-24]).
   'a completing operation called, its result in hand': {
     pattern: /\b(completeTasks|moveToView|applyViewToTasksTx)\(/,
     files: [
       'packages/core/src/agent/steps/task-status.ts',
+      'packages/core/src/agent/steps/moves.ts',
       'packages/core/src/commands/tasks.ts',
       'packages/core/src/into-view.ts',
       'packages/core/src/operations/tasks.ts',

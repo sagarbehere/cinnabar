@@ -2565,6 +2565,366 @@ Output:
 }
 ```
 
+## `move_task`: Move tasks
+
+Preset: Assistant. Hints: none.
+
+Move tasks under another task, or to the top level, as dragging them does: last among its subtasks, or after or before one of them. A move into a task’s own subtasks is refused.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The tasks to move, kept in this order, with their subtasks."
+    },
+    "parent_id": {
+      "description": "The task to move them under, or null for the top level.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "after": {
+      "description": "Place them after this subtask of the parent (last when neither is given).",
+      "type": "string"
+    },
+    "before": {
+      "description": "Place them before this subtask of the parent.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "ids",
+    "parent_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `move_to_view`: Move tasks to a view
+
+Preset: Assistant. Hints: none.
+
+Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The tasks to move."
+    },
+    "view_id": {
+      "type": "string",
+      "description": "The view (list_views) whose rules the tasks take, as the app’s Move to… gives them."
+    },
+    "subtasks": {
+      "description": "When the view’s rules complete a task with open subtasks: \"all\" completes them too, \"only-this\" leaves them open.",
+      "type": "string",
+      "enum": [
+        "all",
+        "only-this"
+      ]
+    },
+    "dry_run": {
+      "description": "Only say what the view’s rules would change for each task, writing nothing.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "ids",
+    "view_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    },
+    "planned": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "view": {
+              "type": "string"
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "changed",
+                      "already",
+                      "failed"
+                    ]
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "action": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "field",
+                        "action"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "message": {
+                    "description": "“Already in Today”, or why it can’t go.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "taskId",
+                  "outcome",
+                  "changes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "view",
+            "tasks"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A dry run’s answer: what the view’s rules would change for each task."
+    },
+    "dry_run": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again",
+    "planned",
+    "dry_run"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## `complete_task`: Complete tasks
 
 Preset: Assistant. Hints: none.
@@ -2881,6 +3241,254 @@ Input:
   },
   "required": [
     "tasks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `delete_task`: Delete tasks
+
+Preset: Assistant. Hints: `destructiveHint`.
+
+Move tasks to the Trash with their subtasks, as the app’s Delete does. Never forever: restore_task brings one back, and the person empties the Trash.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The tasks to move to the Trash, with their subtasks."
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `restore_task`: Restore a task
+
+Preset: Assistant. Hints: none.
+
+Bring a task back from the Trash with its branch, as the Trash’s Restore does.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "A task in the Trash (list_trash): it comes back with its branch."
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "id"
   ],
   "additionalProperties": false
 }

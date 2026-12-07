@@ -35,14 +35,14 @@ import { movingBlock, siblingsOf, type Position } from '../ordering';
 import { indentMoves, outdentMoves } from '../indent-moves';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Tx } from '../tx';
-import { applyViewToTasksTx, isDropTarget, type ViewApplyResult } from '../into-view';
+import { applyViewToTasksTx, cantMoveToText, isDropTarget, type ViewApplyResult } from '../into-view';
 import { makeNewTaskTx } from '../new-task-in-view';
 import { DECIDED_FIELDS, repeatDecision, typedAsks } from '../decisions';
 import { passedDown } from '../passed-down';
 import { plannedTask, rowEditParts, type CreateTask } from '../typed-tasks';
 import { orRefuse, rowRepeat } from '../typed-repeat';
 import { weekStart, workdays } from '../settings';
-import { getView } from '../views';
+import { getView, type View } from '../views';
 import { reopenedSeries, type Reopened } from '../reopened-series';
 import { NO_REPEAT, stillRepeats } from '../recurrence';
 import { statusOf } from '../status';
@@ -229,6 +229,21 @@ export async function moveAmongSiblings(
 }
 
 /**
+ * [DROP-07] The view a move goes to: one that can take tasks, with every task live (R-321: refused before anything is
+ * written, not one task's "failed" among the others).
+ */
+async function moveTarget(
+  ctx: CoreContext,
+  schema: Schema,
+  input: { ids: readonly string[]; viewId: string },
+): Promise<View> {
+  const view = await getView(ctx, input.viewId);
+  if (!isDropTarget(ctx, schema, view)) throw new CoreError(cantMoveToText(view.name));
+  await liveTasks(ctx, input.ids);
+  return view;
+}
+
+/**
  * Applies a view's rules to the tasks, as a drop on it does ([CMD-11], [DROP-01]). A view that can't
  * take tasks is refused before anything is written ([DROP-07], [PROP-18]).
  */
@@ -238,9 +253,7 @@ export async function moveToView(
   schema: Schema,
   input: { ids: readonly string[]; viewId: string; subtasks?: SubtaskChoice | undefined },
 ): Promise<{ viewName: string; results: ViewApplyResult[] } | { needsChoice: CompletionChoice }> {
-  const view = await getView(ctx, input.viewId);
-  if (!isDropTarget(ctx, schema, view)) throw new CoreError(`Tasks can’t be moved to “${view.name}”.`);
-  await liveTasks(ctx, input.ids); // R-321: refused before anything is written, not one task's "failed" among the others
+  const view = await moveTarget(ctx, schema, input);
   const applied = await applyViewToTasksTx(tx, ctx, schema, { view, ids: input.ids, subtasks: input.subtasks }); // [TREE-11] a rule that completes asks (ADR 131)
   return 'needsChoice' in applied ? applied : { viewName: view.name, results: applied };
 }

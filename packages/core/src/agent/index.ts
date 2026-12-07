@@ -27,6 +27,7 @@ export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
 export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';
 export { type CompleteTaskInput, type ReopenTaskInput, type SkipOccurrenceInput } from './steps/task-status';
+export { type DeleteTaskInput, type MoveTaskInput, type MoveToViewInput, type RestoreTaskInput } from './steps/moves';
 export { wholeListText } from '../list-delta';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
@@ -36,6 +37,7 @@ export {
   contextText,
   countLine,
   MAY_NOT_BE_STORED_TEXT,
+  MOVE_PREVIEW_TEXT,
   moreText,
   NO_STATUS_TEXT,
   PERSON_DATA_TEXT,

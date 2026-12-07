@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
 import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
+import { deleteTaskStep, moveTaskStep, moveToViewStep, previewMoveToViewStep, restoreTaskStep } from './steps/moves';
 import { completeTaskStep, reopenTaskStep, skipOccurrenceStep } from './steps/task-status';
 import { updateTaskStep } from './steps/update-task';
 
@@ -27,6 +28,10 @@ export const AGENT_STEPS = {
   complete_task: completeTaskStep,
   reopen_task: reopenTaskStep,
   skip_occurrence: skipOccurrenceStep,
+  move_task: moveTaskStep,
+  move_to_view: moveToViewStep,
+  delete_task: deleteTaskStep,
+  restore_task: restoreTaskStep,
 } satisfies StepTable;
 
 /** A tool's input, as its step takes it. */
@@ -47,4 +52,5 @@ export const AGENT_PREVIEWS = {
     const task = await readNewTask(ctx, schema, input);
     return 'kind' in task ? task : newTaskRead(task, schema);
   },
+  move_to_view: previewMoveToViewStep,
 } satisfies Readonly<Record<string, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;

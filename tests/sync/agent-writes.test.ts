@@ -1,9 +1,11 @@
 import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { doneCopyId } from '../../packages/core/src/ids';
+import { builtinViewId, doneCopyId } from '../../packages/core/src/ids';
 import { createAgentRunner, type AgentRunner, type AgentToken } from '../../packages/core/src/agent/runner';
 import { updateTasks } from '../../packages/core/src/operations/tasks';
+import { restoreTask } from '../../packages/core/src/operations/trash';
+import { seedNewAccount } from '../../packages/core/src/views';
 import { homeZoneSet, readTask, repeatStored, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { TOOL_DEFINITIONS } from '../../apps/agent/src/tools';
@@ -136,6 +138,50 @@ const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Prom
       });
       expect(await storedRows(device, 'task', { id: doneCopyId(device.ctx, id, FIXTURE_TODAY) })).toEqual([]);
     }
+  },
+  move_task: async ({ mac, phone, ...s }, agent) => {
+    const parent = await mac.task({ title: 'Trip' });
+    const id = await mac.task({ title: 'Pack' });
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'move_task' }, { ids: [id], parent_id: parent }));
+      await renamedOnPhone(phone, id, 'Pack the bags');
+    });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Pack the bags', parent_id: parent });
+  },
+  move_to_view: async ({ mac, phone, ...s }, agent) => {
+    await seedNewAccount(mac.ctx); // the built-in views, as the device that made the account has them
+    const id = await mac.task({ title: 'Call mum' });
+    await s.settled();
+    await s.concurrently(async () => {
+      const view_id = builtinViewId(mac.ctx, 'today');
+      await done(agent.step(hermes, { tool: 'move_to_view' }, { ids: [id], view_id }));
+      await renamedOnPhone(phone, id, 'Call mum back');
+    });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Call mum back', do_date: FIXTURE_TODAY });
+  },
+  delete_task: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call mum' });
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'delete_task' }, { ids: [id] }));
+      await renamedOnPhone(phone, id, 'Call mum back');
+    });
+    for (const device of [mac, phone])
+      expect((await storedRows(device, 'task', { id }))[0]).toMatchObject({ isDeleted: 1, title: 'Call mum back' });
+  },
+  restore_task: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call mum' });
+    await done(agent.step(hermes, { tool: 'delete_task' }, { ids: [id] }));
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'restore_task' }, { id }));
+      await inTx(phone.ctx, (tx) => restoreTask(tx, phone.ctx, { id })); // the person restores it too, meanwhile
+    });
+    for (const device of [mac, phone])
+      expect((await storedRows(device, 'task', { id }))[0]).toMatchObject({ isDeleted: 0, title: 'Call mum' });
   },
   undo: async ({ mac, phone, ...s }, agent) => {
     const made = async (title: string) => {

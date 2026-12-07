@@ -702,6 +702,21 @@ export const TEST_STEPS: Readonly<Record<string, AgentStepOf<TestOp>>> = Object.
 );
 
 /**
+ * [AGENT-27] An account as the agent's steps find it: made by this device (its built-in views), its home time zone
+ * Europe/Berlin and the clock's too (so a test reads a task as `get_task` does), with the agent's runner over it,
+ * core's own steps, started and settled.
+ */
+export async function agentAccount() {
+  const t = createTestCore({ clock: fixedClock(FIXTURE_TODAY, 'Europe/Berlin') });
+  await seedNewAccount(t.ctx);
+  await homeZoneSet(t, 'Europe/Berlin');
+  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
+  runner.start();
+  await runner.settled();
+  return { t, runner };
+}
+
+/**
  * [AGENT-15] [AGENT-27] An agent's runner over `t` (or `o.storage` in its place) whose account has a home time zone,
  * started and settled, with `TEST_STEPS`, so its steps may write.
  */

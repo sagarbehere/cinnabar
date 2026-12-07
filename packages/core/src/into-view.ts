@@ -11,7 +11,7 @@ import { blankTaskRow, newTaskPlan, planDrop } from './drop-rules';
 import { DECIDED_FIELDS } from './decisions';
 import { groupBy } from './group-by';
 import { taskPropId, taskTagId } from './ids';
-import { liveRowsAheadTx, NO_SUCH_TASK } from './live-tasks';
+import { liveRowsAheadTx, liveTasks, NO_SUCH_TASK } from './live-tasks';
 import { flagColumn, type SettledFlags } from './move-flags';
 import { movingBlock } from './ordering';
 import { changedOwnValues, ownValues, type OwnValues } from './own-values';
@@ -46,7 +46,7 @@ import {
 } from './tasks';
 import type { CopyEdits, Tx } from './tx';
 import { viewBranch } from './view-branch';
-import { viewNeedsRepair, type View } from './views';
+import { getView, viewNeedsRepair, type View } from './views';
 
 /** [DROP-07] Views whose rules can't place a task are not drop targets and are hidden from "Move to…". */
 export function isDropTarget(ctx: CoreContext, schema: Schema, view: View): boolean {
@@ -223,6 +223,49 @@ export interface ViewApplyResult {
 }
 
 /**
+ * [DROP-01] [DROP-11] Each task's plan under a view's rules: the one read a move to the view and its preview make. The
+ * callers have refused a task that isn't live (R-321), so each is read here.
+ */
+async function dropPlans(ctx: CoreContext, schema: Schema, view: View, taskIds: readonly string[]) {
+  const matching = await matchingIds(ctx, schema, view.filter, taskIds);
+  const byId = new Map((await decodedTasksOf(ctx, schema, taskIds)).map((t) => [t.id, t]));
+  return taskIds.flatMap((taskId) => {
+    const row = byId.get(taskId);
+    return row ? [{ taskId, row, plan: planDrop(schema, view, row, matching.has(taskId)) }] : [];
+  });
+}
+
+/**
+ * ADR 081 decision 5 (R-317, D94): a dropped task whose ancestor is dropped too keeps its place under it; only the tops
+ * take a rule that sets the parent.
+ */
+async function topsOnly(ctx: CoreContext, taskIds: readonly string[]) {
+  const tops = new Set(await movingBlock(ctx, taskIds));
+  return (taskId: string, changes: Change[]): Change[] =>
+    tops.has(taskId) ? changes : changes.filter((c) => c.field !== 'parent_id');
+}
+
+/** [DROP-07] Why tasks can't be moved to a view whose rules can't place one. */
+export const cantMoveToText = (viewName: string): string => `Tasks can’t be moved to “${viewName}”.`;
+
+/**
+ * [AGENT-39] [DROP-01] What a move of the tasks to a view would do to each, as its toast reads it, writing nothing: the
+ * view checked as `moveToView` checks it, and the plan the move makes. The question a completing rule asks, and where a
+ * series' completion sends its changes, are the move's own.
+ */
+export async function previewMoveToView(
+  ctx: CoreContext,
+  schema: Schema,
+  input: { ids: readonly string[]; viewId: string },
+): Promise<{ viewName: string; results: ViewApplyResult[] }> {
+  const view = await getView(ctx, input.viewId);
+  if (!isDropTarget(ctx, schema, view)) throw new CoreError(cantMoveToText(view.name));
+  await liveTasks(ctx, input.ids);
+  const [plans, changesOf] = await Promise.all([dropPlans(ctx, schema, view, input.ids), topsOnly(ctx, input.ids)]);
+  return { viewName: view.name, results: plans.map(({ taskId, plan }) => applyResult(view, taskId, plan, changesOf)) };
+}
+
+/**
  * The one code path for dropping tasks on a view and choosing a view in "Move to…" ([DROP-01]).
  * Each task gets its own rules ([DROP-11]); all writes land in the caller's transaction, so the
  * whole drop is one undo step ([DROP-10]).
@@ -234,21 +277,11 @@ export async function applyViewToTasksTx(
   input: { view: View; ids: readonly string[]; subtasks?: SubtaskChoice | undefined },
 ): Promise<ViewApplyResult[] | { needsChoice: CompletionChoice }> {
   const { view, ids: taskIds } = input;
-  const matching = await matchingIds(ctx, schema, view.filter, taskIds);
-  const byId = new Map((await decodedTasksOf(ctx, schema, taskIds)).map((t) => [t.id, t]));
-  // R-321: `moveToView`, the one caller, has refused a task that isn't live, so each is read here
-  const plans = taskIds.flatMap((taskId) => {
-    const row = byId.get(taskId);
-    return row ? [{ taskId, row, plan: planDrop(schema, view, row, matching.has(taskId)) }] : [];
-  });
+  const plans = await dropPlans(ctx, schema, view, taskIds);
   // The question, unless "only these" was chosen: then nothing below is written, and it needn't be read (review F3 of d6abfbe).
   const choice = input.subtasks === 'only-this' ? undefined : await completionChoice(ctx, plans, taskIds);
   if (choice && input.subtasks === undefined) return { needsChoice: choice };
-  // ADR 081 decision 5 (R-317, D94): a dropped task whose ancestor is dropped too keeps its place under it; only the
-  // tops take a rule that sets the parent.
-  const tops = new Set(await movingBlock(ctx, taskIds));
-  const changesOf = (taskId: string, changes: Change[]): Change[] =>
-    tops.has(taskId) ? changes : changes.filter((c) => c.field !== 'parent_id');
+  const changesOf = await topsOnly(ctx, taskIds);
   const writes = plans.flatMap((p) =>
     p.plan.ok && !p.plan.alreadyMatches ? [{ ...p, changes: changesOf(p.taskId, p.plan.changes) }] : [],
   );

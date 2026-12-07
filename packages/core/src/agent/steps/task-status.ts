@@ -11,7 +11,7 @@ import { seriesOccurrence, subjectOfStored } from '../../series-state';
 import type { SubtaskChoice } from '../../tasks';
 import type { Tx } from '../../tx';
 import { refused, type StepRefusal } from '../checks';
-import { occurrenceMovedText, occurrenceNeededText, subtasksChoiceText } from '../words';
+import { NAMED_TWICE_TEXT, occurrenceMovedText, occurrenceNeededText, subtasksChoiceText } from '../words';
 
 /** [AGENT-38] A task as `complete_task` and `skip_occurrence` name it: a repeating one with the occurrence it read. */
 interface TaskOccurrence {
@@ -47,7 +47,7 @@ async function occurrenceProblem(
   tasks: readonly TaskOccurrence[],
 ): Promise<StepRefusal | null> {
   const read = new Map(tasks.map((t) => [t.id, t.occurrence ?? null]));
-  if (read.size < tasks.length) return refused('input', 'Name each task once.');
+  if (read.size < tasks.length) return refused('input', NAMED_TWICE_TEXT);
   const moved: { id: string; text: string; now: string | null }[] = [];
   for (const row of await liveRowsAheadTx(tx, ctx, [...read.keys()])) {
     const [id, subject] = [String(row.id), subjectOfStored(row)];
@@ -73,7 +73,9 @@ export async function completeTaskStep(
   const ids = input.tasks.map((t) => t.id);
   const done = await completeTasks(tx, ctx, schema, { ids, subtasks: input.subtasks });
   if ('needsChoice' in done)
-    return refused('choice', subtasksChoiceText(done.needsChoice), { ids: done.needsChoice.openSubtasks });
+    return refused('choice', subtasksChoiceText(done.needsChoice, 'complete_task'), {
+      ids: done.needsChoice.openSubtasks,
+    });
   return { kind: 'completed', ids };
 }
 
