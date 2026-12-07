@@ -15,7 +15,7 @@ _Last updated: 2026-12-07, the hundred-and-fortieth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D201, AGENT-37, B-248, R-641, Q152, OQ-37, ADR 253, UI-120.
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D202, AGENT-37, B-248, R-641, Q152, OQ-37, ADR 253, UI-120.
 
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 

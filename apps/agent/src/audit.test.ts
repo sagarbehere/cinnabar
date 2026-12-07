@@ -1,8 +1,9 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { createRecorder, expiredAuditFiles } from './audit';
+import { createAgentLog, LOG_UNWRITABLE_TEXT } from './log';
 import type { ServiceEvent } from './service';
 import type { TokenEntry } from './settings';
 
@@ -89,5 +90,28 @@ describe('[AGENT-07] the audit log', () => {
       ['Requests refused before their token was known.', { token: 2, host: 1 }],
     ]);
     expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it('[AGENT-07] [AGENT-34] a call is recorded without throwing when neither the audit log nor the diagnostic log can be written', () => {
+    const dir = folder();
+    const blocked = join(dirname(dir), 'blocked'); // a file where the log's folder should be
+    writeFileSync(blocked, '');
+    const errors: string[] = [];
+    const at = '2026-12-07T10:00:00.000Z';
+    const log = createAgentLog(
+      join(blocked, 'agent.log'),
+      () => at,
+      undefined,
+      (line) => void errors.push(line),
+    );
+    const record = createRecorder(dir, log, () => at);
+    rmSync(dir, { recursive: true });
+    writeFileSync(dir, ''); // and a file where the audit folder was
+    expect(() => {
+      record(call());
+      record(call());
+    }).not.toThrow();
+    expect(errors).toHaveLength(1); // once, until a line is written again
+    expect(errors[0]).toMatch(new RegExp(`^${at} ${LOG_UNWRITABLE_TEXT} \\{"error":"[^"]+"\\}\\n$`));
   });
 });

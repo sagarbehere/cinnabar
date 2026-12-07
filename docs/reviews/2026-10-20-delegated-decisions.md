@@ -1331,3 +1331,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner accepted that the full run checks free memory before it starts and stops its own steps when memory runs low; the thresholds were left to the author.
 - **Picked:** start only at 35% free or more; stop below 10%; a sample every 30 s.
 - **Why:** on the 48 GB Mac, 35% leaves the run about 16 GB before the 10% line, more than its dozen browsers were seen to need; 10% is above where macOS starts ending its own services. A first calibration: the memory record of the next runs says whether they hold.
+
+## D201 — the agent's paging cursor (2026-12-07; [AGENT-35])
+
+- **Question:** the unit 5 plan's review asked for a cursor holding the last item's (order key, id), so a page resumes after it even when it has left the list. A list's order is not always (order key, id): the Trash is newest first, then title; a view sorted by date or grouped lists in its own order.
+- **Picked:** the cursor names the page's last item by its id; the next page starts after that item in the list as read now. A cursor whose item has left the list since (restored, deleted forever, or from another list) is refused with words saying to start again.
+- **Why:** resuming "after a sort key" would mean comparing in each list's own order outside the query that orders it, a second copy of every sort that could disagree with SQLite's. An id needs no such copy, and items added or removed before it move nothing. The cost, starting over when the last item itself went, is rare and said plainly.

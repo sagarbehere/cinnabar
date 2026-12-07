@@ -4,4 +4,564 @@
 
 Source: `apps/agent/src/tools.ts`
 
-No tools yet: the reads arrive with Phase 8’s unit 5, the writes with unit 6.
+## `get_context`: Get context
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+Today and the time in the person’s home time zone, the week’s settings, this token’s preset and how many more tasks it may change this hour, and whether this agent is up to date with the account. Call it first: dates you read or write are in that zone.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "today": {
+      "description": "Today in the home time zone (YYYY-MM-DD); null while the account has none.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "time": {
+      "description": "The time of day there (HH:MM); null while the account has no home time zone.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "zone": {
+      "description": "The home time zone (IANA); null while the account has none.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "now": {
+      "type": "string",
+      "description": "Now, as an instant (ISO 8601, UTC)."
+    },
+    "weekStart": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The first day of the week: 1 = Monday … 7 = Sunday."
+    },
+    "workdays": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The workdays (MO … SU), Monday first."
+    },
+    "timeFormat": {
+      "type": "string",
+      "enum": [
+        "24h",
+        "12h"
+      ]
+    },
+    "token": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "preset": {
+          "description": "Its preset; null for one this version can’t read, which allows nothing.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ceiling": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "The tasks its writes may change in a rolling hour."
+        },
+        "ceilingLeft": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more it may change this hour."
+        }
+      },
+      "required": [
+        "name",
+        "preset",
+        "ceiling",
+        "ceilingLeft"
+      ],
+      "additionalProperties": false
+    },
+    "sync": {
+      "type": "object",
+      "properties": {
+        "upToDate": {
+          "type": "boolean",
+          "description": "Whether this agent is up to date with the account now."
+        },
+        "lastUpToDate": {
+          "description": "When it last was, since it started; null if not since then.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "upToDate",
+        "lastUpToDate"
+      ],
+      "additionalProperties": false
+    },
+    "newerData": {
+      "type": "boolean",
+      "description": "Whether the account holds data from a newer version: then every write is refused."
+    }
+  },
+  "required": [
+    "today",
+    "time",
+    "zone",
+    "now",
+    "weekStart",
+    "workdays",
+    "timeFormat",
+    "token",
+    "sync",
+    "newerData"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `list_views`: List views
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, and why it needs repair if it does.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What run_view takes."
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its sidebar group; null for a built-in view or one in Saved views."
+          },
+          "fields": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "filter": {
+                "type": "string",
+                "description": "In the filter language query takes."
+              },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pinned": {
+                "type": "boolean",
+                "description": "Whether it is in the sidebar."
+              },
+              "sort": {},
+              "group_by": {},
+              "hierarchy_mode": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "filter",
+              "icon",
+              "pinned",
+              "sort",
+              "group_by",
+              "hierarchy_mode"
+            ],
+            "additionalProperties": {},
+            "description": "Its settings as the app’s view editor reads them."
+          },
+          "count": {
+            "type": "string",
+            "enum": [
+              "off",
+              "excluding",
+              "including"
+            ],
+            "description": "What the sidebar counts: Someday excluded or not."
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "rest": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "someday": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "rest",
+                  "someday"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tasks it matches: those open in Someday, and the rest; null when its list can’t be read."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why it needs repair, in the app’s words; empty when it doesn’t."
+          }
+        },
+        "required": [
+          "id",
+          "builtin",
+          "group",
+          "fields",
+          "count",
+          "counts",
+          "problems"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "views"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `list_properties`: List properties
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+The account’s properties: each one’s key (its name in filters and in a task’s props), label, type, a select’s options by id and label, and whether subtasks inherit it.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "Its name in filters and in a task’s props."
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "A select’s options, in order."
+          },
+          "inherited": {
+            "type": "boolean",
+            "description": "Whether subtasks inherit it."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why it can’t be used as it is; empty when it can."
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "label",
+          "type",
+          "options",
+          "inherited",
+          "problems"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "properties"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `list_tags`: List tags
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+Every tag some task outside the Trash has, alphabetically, with how many tasks have it and how many of those are done.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The tasks outside the Trash that have it."
+          },
+          "done": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many of those are done."
+          }
+        },
+        "required": [
+          "tag",
+          "tasks",
+          "done"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tags"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `list_trash`: List the Trash
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+What is in the Trash, newest first: each task deleted with its subtasks once, with when it was deleted and how many subtasks went with it. Paged.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "limit": {
+      "description": "How many to list: 50 unless given, at most 200.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "cursor": {
+      "description": "From the last page’s answer, to list what comes after it.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "description": "When it went to the Trash (an instant).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtasks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The subtasks deleted with it."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "deletedAt",
+          "subtasks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many there are in all."
+    },
+    "more": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many come after this page."
+    },
+    "cursor": {
+      "description": "What to pass as cursor for the next page; null on the last.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "items",
+    "total",
+    "more",
+    "cursor"
+  ],
+  "additionalProperties": false
+}
+```

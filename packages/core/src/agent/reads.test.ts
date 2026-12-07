@@ -1,0 +1,205 @@
+// ADR 250 decisions 3, 13 and 23: the values the agent's reads over settings and catalogues answer.
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { LocalMutation } from '@cinnabar/storage/adapter';
+import { describe, expect, it } from 'vitest';
+import { FLAGGED_KEY_TEXT, propertyByKey } from '../query';
+import { DEFAULT_WORKDAYS } from '../repeat-rule';
+import { HOME_ZONE_NEEDED_TEXT, setSettingTx, WEEK_START_SETTING } from '../settings';
+import {
+  addMockProperties,
+  createTestCore,
+  fixedClock,
+  receivedFromNewer,
+  sidebarGroup,
+  sidebarView,
+  storedLocally,
+  writtenElsewhere,
+  type TestCore,
+} from '../testing';
+import { inTx } from '../tx';
+import { seedNewAccount } from '../views';
+import { doneRow } from './ceiling';
+import { AGENT_TOOLS } from './presets';
+import { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, ZONE_FREE_TOOLS } from './reads';
+import { contextText, countLine, moreText } from './words';
+
+const token = { id: 'tok', name: 'claude', preset: 'look', ceiling: 100 };
+const sync = { upToDate: true, lastUpToDate: `${FIXTURE_TODAY}T08:59:00.000Z` };
+
+describe('[AGENT-15] the tools that need a home time zone', () => {
+  it('[AGENT-15] all but get_context, list_properties and list_tags refuse without one, in its words', () => {
+    expect([...ZONE_FREE_TOOLS].every((name) => AGENT_TOOLS.some((t) => t.name === name))).toBe(true);
+    const refusing = AGENT_TOOLS.filter((t) => homeZoneRefusal(t, null) !== null).map((t) => t.name);
+    expect(refusing).toEqual(AGENT_TOOLS.map((t) => t.name).filter((n) => !ZONE_FREE_TOOLS.has(n)));
+    expect(homeZoneRefusal(AGENT_TOOLS[1]!, null)).toBe(HOME_ZONE_NEEDED_TEXT);
+    expect(AGENT_TOOLS.filter((t) => homeZoneRefusal(t, 'Asia/Kolkata') !== null)).toEqual([]);
+  });
+});
+
+describe('[AGENT-03] get_context', () => {
+  const core = () => createTestCore({ clock: fixedClock() }); // 09:00 UTC on FIXTURE_TODAY
+
+  it('[AGENT-03] [AGENT-15] today and the time in the home zone; none without one', async () => {
+    const t = core();
+    expect(await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync })).toMatchObject({
+      today: FIXTURE_TODAY,
+      time: '14:30',
+      zone: 'Asia/Kolkata',
+      now: `${FIXTURE_TODAY}T09:00:00.000Z`,
+    });
+    expect(await agentContext(t.ctx, { token, zone: 'Pacific/Kiritimati', sync })).toMatchObject({
+      today: FIXTURE_TODAY,
+      time: '23:00',
+    });
+    expect(await agentContext(t.ctx, { token, zone: null, sync })).toMatchObject({
+      today: null,
+      time: null,
+      zone: null,
+    });
+  });
+
+  it('[AGENT-03] the week’s settings as the account holds them, else their defaults', async () => {
+    const t = core();
+    expect(await agentContext(t.ctx, { token, zone: null, sync })).toMatchObject({
+      weekStart: 1,
+      workdays: DEFAULT_WORKDAYS,
+      timeFormat: '24h',
+    });
+    await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, WEEK_START_SETTING, 7));
+    expect((await agentContext(t.ctx, { token, zone: null, sync })).weekStart).toBe(7);
+  });
+
+  it('[AGENT-29] [AGENT-30] the token: its preset by name (none it can’t read), and its ceiling left, never below 0', async () => {
+    const t = core();
+    const read = async (tk: typeof token) => (await agentContext(t.ctx, { token: tk, zone: null, sync })).token;
+    expect(await read(token)).toEqual({ name: 'claude', preset: 'Look', ceiling: 100, ceilingLeft: 100 });
+    await committed(t, doneRow(t.ctx, 'tok', 40), doneRow(t.ctx, 'other', 99));
+    expect((await read(token)).ceilingLeft).toBe(60);
+    expect((await read({ ...token, ceiling: 30 })).ceilingLeft).toBe(0);
+    expect((await read({ ...token, preset: 'curator' })).preset).toBeNull();
+  });
+
+  it('[AGENT-21] [AGENT-36] the sync as given, and whether the account holds newer data', async () => {
+    const t = core();
+    const lost = { upToDate: false, lastUpToDate: null };
+    expect(await agentContext(t.ctx, { token, zone: null, sync: lost })).toMatchObject({
+      sync: lost,
+      newerData: false,
+    });
+    receivedFromNewer(t, { table: 'task', id: await t.task({ title: 'Plan trip' }), column: 'flavour', value: 'mint' });
+    expect((await agentContext(t.ctx, { token, zone: null, sync })).newerData).toBe(true);
+  });
+
+  it('[AGENT-03] its summary: today, the token, the sync, newer data; the home zone’s words without one', async () => {
+    const t = core();
+    const c = await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync });
+    expect(contextText(c)).toEqual([
+      `Today is ${FIXTURE_TODAY}, 14:30 in Asia/Kolkata.`,
+      'This token, “claude”, has the preset Look; it can change 100 more tasks this hour (its ceiling is 100).',
+      'Up to date with the account.',
+    ]);
+    const other = {
+      ...c,
+      today: null,
+      token: { ...c.token, preset: null, ceilingLeft: 1 },
+      sync: { upToDate: false, lastUpToDate: null },
+      newerData: true,
+    };
+    expect(contextText(other)).toEqual([
+      HOME_ZONE_NEEDED_TEXT,
+      'This token, “claude”, has a preset this version can’t read: it allows nothing; it can change 1 more task this hour (its ceiling is 100).',
+      'Not up to date with the account, and hasn’t been since the agent started.',
+      'The account holds data from a newer version: writes are refused until the agent is updated.',
+    ]);
+    expect(contextText({ ...other, sync: { upToDate: false, lastUpToDate: sync.lastUpToDate } })[2]).toBe(
+      `Not up to date with the account since ${FIXTURE_TODAY}T08:59:00.000Z.`,
+    );
+  });
+});
+
+/** Rows committed as the runner commits a step's count. */
+async function committed(t: TestCore, ...rows: LocalMutation[]): Promise<void> {
+  for (const r of rows) if (r.type === 'upsert') await storedLocally(t, '_agent_done', r.id, r.values);
+}
+
+describe('[AGENT-03] list_views', () => {
+  it('[AGENT-03] [AGENT-13] every view in Settings → Views’ order, with its group, fields, count choice and counts', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    const work = await sidebarGroup(t, 'Work');
+    const saved = await sidebarView(t, 'Reading', null, false);
+    const grouped = await sidebarView(t, 'Calls', work);
+    await t.task({ title: 'Call the bank' });
+    const listed = await viewsAsListed(t.ctx, await t.schema());
+    const builtin = listed.filter((v) => v.builtin);
+    expect(listed.slice(0, builtin.length)).toEqual(builtin); // the built-in views first
+    expect(listed.slice(builtin.length).map((v) => [v.id, v.group])).toEqual([
+      [grouped, { id: work, name: 'Work' }],
+      [saved, null],
+    ]);
+    const inbox = listed.find((v) => v.fields.name === 'Inbox')!;
+    expect(inbox).toMatchObject({ count: 'excluding', counts: { rest: 1, someday: 0 }, problems: [] });
+    expect(inbox.fields.filter).toBe('open & inbox & no do & no tags & !someday');
+    expect(listed.find((v) => v.id === saved)).toMatchObject({
+      fields: { name: 'Reading', pinned: false, filter: '' },
+      count: 'excluding',
+    });
+  });
+
+  it('[AGENT-03] a view needing repair says why, and has no count when its list can’t be read', async () => {
+    const t = createTestCore();
+    const id = await sidebarView(t, 'Broken');
+    await writtenElsewhere(t, 'view', id, {
+      filter: JSON.stringify({ field: 'gone_prop', op: '=', value: 'x' }),
+    });
+    const [view] = await viewsAsListed(t.ctx, await t.schema());
+    expect(view).toMatchObject({ id, counts: null });
+    expect(view!.problems.length).toBeGreaterThan(0);
+  });
+});
+
+describe('[AGENT-03] list_properties', () => {
+  it('[AGENT-03] each property with its key, label, type, options by id and label, inheritance', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    const listed = propertiesAsListed(s);
+    expect(listed.map((p) => p.key)).toEqual(s.properties.map((p) => p.key));
+    const priority = propertyByKey(s, 'priority', { flagged: false });
+    expect(listed.find((p) => p.key === 'priority')).toEqual({
+      id: priority.id,
+      key: 'priority',
+      label: priority.name,
+      type: 'select',
+      options: priority.options.map((o) => ({ id: o.id, label: o.label })),
+      inherited: priority.inherited,
+      problems: [],
+    });
+  });
+
+  it('[AGENT-03] [PROP-22] options that can’t be read, and a key that needs a new name, in Settings’ words', async () => {
+    const t = createTestCore();
+    await addMockProperties(t);
+    const s = await t.schema();
+    await writtenElsewhere(t, 'property_def', propertyByKey(s, 'priority', { flagged: false }).id, { options: '[{' });
+    await writtenElsewhere(t, 'property_def', propertyByKey(s, 'waiting_on', { flagged: false }).id, { key: 'due' });
+    const listed = propertiesAsListed(await t.schema());
+    expect(listed.find((p) => p.key === 'priority')).toMatchObject({
+      options: [],
+      problems: ['Its options aren’t readable.'],
+    });
+    const flagged = listed.at(-1)!;
+    expect(flagged.key).toBe('due');
+    expect(flagged.problems).toHaveLength(2);
+    expect(flagged.problems[0]).toBe(FLAGGED_KEY_TEXT);
+  });
+});
+
+describe('[AGENT-35] the answers’ words', () => {
+  it('[AGENT-35] a list’s count line, and paging’s', () => {
+    expect(countLine(0, 'tag', 'tags')).toBe('No tags.');
+    expect(countLine(1, 'tag', 'tags')).toBe('1 tag.');
+    expect(countLine(12, 'tag', 'tags')).toBe('12 tags.');
+    expect(moreText(3, 'abc')).toBe('3 more: call again with cursor "abc", or narrow what you ask for.');
+  });
+});

@@ -5,3 +5,5 @@ export { agentNameKey, agentNameProblem, labelProblem } from '../device';
 export { CATCHING_UP_TEXT, hasCaughtUp, noteCaughtUp } from './caught-up';
 export { createAgentRunner, type AgentRunner } from './runner';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
+export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
+export { contextText, countLine, moreText, PERSON_DATA_TEXT, STALE_CURSOR_TEXT } from './words';

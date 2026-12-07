@@ -1,0 +1,172 @@
+// ADR 250 decisions 3, 13 and 23: what the agent's read tools over the account's settings and catalogues read
+// (`get_context`, `list_views`, `list_properties`; `list_tags` and `list_trash` are `tagUsage`'s and `listTrash`'s), as
+// values. `apps/agent` lays them out; every value here is decided once, as the app decides it.
+import type { IsoDate } from '@cinnabar/filter';
+import { localDayTime, type TimeFormat } from '../clock';
+import type { CoreContext } from '../context';
+import { FLAGGED_KEY_TEXT, type Schema } from '../query';
+import type { Weekday } from '../repeat-rule';
+import { HOME_ZONE_NEEDED_TEXT, timeFormat, weekStart, workdays } from '../settings';
+import { settingsLayout } from '../sidebar-order';
+import { viewFieldsAsRead, type ViewFieldsAsRead } from '../view-as-read';
+import { countByDefault, countChoice, viewCounts, type ViewCount } from '../view-counts';
+import { loadSidebarGroups, loadViews, viewProblems, type CountChoice } from '../views';
+import { ceilingUsed } from './ceiling';
+import { accountIsNewer } from './gate';
+import { PRESET_NAMES, readPreset, type AgentTool } from './presets';
+
+/** [AGENT-15] The tools that answer without a home time zone: they read no task, no date and no count. */
+export const ZONE_FREE_TOOLS: ReadonlySet<string> = new Set(['get_context', 'list_properties', 'list_tags']);
+
+/** [AGENT-15] Why `tool` can't answer while the account has no home time zone (`zone` null), or null when it can. */
+export const homeZoneRefusal = (tool: AgentTool, zone: string | null): string | null =>
+  zone === null && !ZONE_FREE_TOOLS.has(tool.name) ? HOME_ZONE_NEEDED_TEXT : null;
+
+/** [AGENT-36] The replica's sync as `get_context` tells it: up to date now, and the last time it was. */
+export interface AgentSync {
+  upToDate: boolean;
+  /** The last instant it was known up to date, since the agent started; null when not since then. */
+  lastUpToDate: string | null;
+}
+
+/** [AGENT-03] `get_context`'s token: the one the call came with. */
+export interface ContextToken {
+  id: string;
+  name: string;
+  /** As stored: a preset this version can't read is named as none. */
+  preset: unknown;
+  ceiling: number;
+}
+
+/** [AGENT-03] What `get_context` answers. */
+export interface AgentContext {
+  /** [AGENT-15] Today and now in the home time zone; null while the account has none. */
+  today: IsoDate | null;
+  time: string | null;
+  zone: string | null;
+  now: string;
+  /** [DATA-27] 1 = Monday … 7 = Sunday. */
+  weekStart: number;
+  /** [DATA-62] Monday first. */
+  workdays: readonly Weekday[];
+  timeFormat: TimeFormat;
+  token: {
+    name: string;
+    /** [AGENT-29] Its preset as the person names it; null for one this version can't read (it allows nothing). */
+    preset: string | null;
+    ceiling: number;
+    /** [AGENT-30] The tasks it may still change this hour: its ceiling less what its steps changed, never below 0. */
+    ceilingLeft: number;
+  };
+  sync: AgentSync;
+  /** [AGENT-21] Whether the account holds data from a newer version, which every write refuses. */
+  newerData: boolean;
+}
+
+/** [AGENT-30] The tasks `token` may still change in the rolling hour: its ceiling less what it used, never below 0. */
+async function ceilingLeft(ctx: CoreContext, token: Pick<ContextToken, 'id' | 'ceiling'>): Promise<number> {
+  return Math.max(0, token.ceiling - (await ceilingUsed(ctx, token.id)));
+}
+
+/**
+ * [AGENT-03] `get_context`: today and now in `zone`, the home time zone (none while the account has none, [AGENT-15]);
+ * the week's settings; the token's name, preset and ceiling; the replica's sync; whether the account is newer.
+ */
+export async function agentContext(
+  ctx: CoreContext,
+  o: { token: ContextToken; zone: string | null; sync: AgentSync },
+): Promise<AgentContext> {
+  const now = ctx.clock.now();
+  const [today, time] = o.zone === null ? [null, null] : localDayTime(now, o.zone);
+  const preset = readPreset(o.token.preset);
+  return {
+    today,
+    time,
+    zone: o.zone,
+    now,
+    weekStart: await weekStart(ctx),
+    workdays: await workdays(ctx),
+    timeFormat: await timeFormat(ctx),
+    token: {
+      name: o.token.name,
+      preset: preset ? PRESET_NAMES[preset] : null,
+      ceiling: o.token.ceiling,
+      ceilingLeft: await ceilingLeft(ctx, o.token),
+    },
+    sync: o.sync,
+    newerData: (await accountIsNewer(ctx)).length > 0,
+  };
+}
+
+/** [AGENT-03] [AGENT-13] A view as `list_views` lists it. */
+export interface ViewAsListed {
+  id: string;
+  builtin: boolean;
+  /** [DATA-66] The sidebar group it is in (its id and name), or null: a built-in view, or one in Saved views. */
+  group: { id: string; name: string } | null;
+  /** [AGENT-23] Its editable fields as read, the filter as text: what an edit names as expected. */
+  fields: ViewFieldsAsRead;
+  /** [VIEW-21] What the sidebar counts for it. */
+  count: CountChoice;
+  /** [UI-04] Both counts; null when its list can't be read ([PROP-18]). */
+  counts: ViewCount | null;
+  /** Why it needs repair, each in the app's words; empty when it doesn't. */
+  problems: string[];
+}
+
+/**
+ * [AGENT-03] `list_views`: every view, in Settings → Views' order (the built-in views, then each sidebar group's, then
+ * Saved views), each with its fields as read, its count choice and counts, and why it needs repair.
+ */
+export async function viewsAsListed(ctx: CoreContext, schema: Schema): Promise<ViewAsListed[]> {
+  const views = await loadViews(ctx);
+  const groups = await loadSidebarGroups(ctx);
+  const counts = await viewCounts(ctx, schema, views);
+  const layout = settingsLayout(views, groups);
+  const groupOf = new Map<string, { id: string; name: string }>();
+  for (const { group, name, views: inSection } of layout.sections)
+    if (group !== null) for (const v of inSection) groupOf.set(v.id, { id: group, name });
+  return layout.inOrder.map((v) => ({
+    id: v.id,
+    builtin: v.is_builtin,
+    group: groupOf.get(v.id) ?? null,
+    fields: viewFieldsAsRead(v, schema),
+    count: countChoice(v.layout_opts, countByDefault(ctx, v)),
+    counts: counts[v.id] ?? null,
+    problems: viewProblems(schema, v),
+  }));
+}
+
+/** [AGENT-03] A property as `list_properties` lists it. */
+export interface PropertyAsListed {
+  id: string;
+  key: string;
+  label: string;
+  type: string;
+  /** A select's options, by id and label, in their order; none for another type. */
+  options: { id: string; label: string }[];
+  /** [PROP-17] Whether subtasks inherit it. */
+  inherited: boolean;
+  /** Why it can't be used as it is, in Settings → Properties' words (its options can't be read, its key needs a new name); empty when it can. */
+  problems: string[];
+}
+
+/**
+ * [AGENT-03] `list_properties`: the properties filters and tasks see, in their order, then those whose key needs a rename
+ * (Settings → Properties shows them), each with its problems.
+ */
+export function propertiesAsListed(schema: Schema): PropertyAsListed[] {
+  const listed = (p: Schema['properties'][number], keyProblem?: string): PropertyAsListed => ({
+    id: p.id,
+    key: p.key,
+    label: p.name,
+    type: p.type,
+    options: p.options.map((o) => ({ id: o.id, label: o.label })),
+    inherited: p.inherited,
+    problems: [
+      ...(p.unreadable === undefined ? [] : [p.unreadable]),
+      ...(keyProblem === undefined ? [] : [FLAGGED_KEY_TEXT, keyProblem]),
+    ],
+  });
+  return [...schema.properties.map((p) => listed(p)), ...schema.flagged.map((p) => listed(p, p.problem))];
+}

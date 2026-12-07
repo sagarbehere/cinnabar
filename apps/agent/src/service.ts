@@ -18,8 +18,9 @@ import { statSync, readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { checkAccess, type AccessRefusal } from './access';
+import { refusalOf } from './answer';
 import { readSettings, type AgentSettings, type TokenEntry } from './settings';
-import type { ToolDefinition } from './tools';
+import type { ToolDefinition } from './definition';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import type { FailureKind } from '@cinnabar/storage/adapter';
 
@@ -35,7 +36,17 @@ export interface ServedTool {
    * The call's answer, and [AGENT-07] the ids of the rows it found and touched (a view's, a task's), for the audit log:
    * only ids the account holds, never what the client sent, which may be any text.
    */
-  answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<{ result: CallToolResult; ids?: string[] }>;
+  answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<ToolAnswer>;
+}
+
+/** [AGENT-07] Why a call was refused, as the audit log keeps it. */
+type RefusalReason = 'preset' | 'catching-up' | 'home-zone' | 'input';
+
+/** A call's answer: its result, the ids it found ([AGENT-07]), and why it refused, when it did. */
+export interface ToolAnswer {
+  result: CallToolResult;
+  ids?: string[];
+  refused?: RefusalReason;
 }
 
 /** [AGENT-07] [AGENT-34] What the service tells about each request it decided: the audit log's and the diagnostic lines' (`audit.ts`). */
@@ -45,7 +56,7 @@ export type ServiceEvent =
       kind: 'call';
       token: TokenEntry;
       tool: string;
-      outcome: 'ok' | 'refused:preset' | 'refused:catching-up' | 'error';
+      outcome: 'ok' | `refused:${RefusalReason}` | 'error';
       /** [AGENT-07] The ids the call named or touched. */
       ids: string[];
       /** [AGENT-07] The step a write made (unit 6); none for a read. */
@@ -85,9 +96,6 @@ function readSettingsFile(path: string): ReturnType<typeof readSettings> {
   }
 }
 
-/** A tool's answer in words alone, marked as an error the model can act on. */
-const refusedResult = (text: string): CallToolResult => ({ content: [{ type: 'text', text }], isError: true });
-
 /**
  * [AGENT-29] [AGENT-36] The MCP server for one request: the token's preset's tools among those served, each answering
  * "still catching up" until the replica has caught up once.
@@ -112,9 +120,9 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
         const tool = definition.tool.name;
         if (!o.caughtUp()) {
           o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids: [] });
-          return refusedResult(CATCHING_UP_TEXT);
+          return refusalOf(CATCHING_UP_TEXT);
         }
-        let answered: Awaited<ReturnType<ServedTool['answer']>>;
+        let answered: ToolAnswer;
         try {
           answered = await served.answer(args, token);
         } catch (error) {
@@ -122,7 +130,8 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
           throw error;
         }
         // recorded after the tool's work, outside its failure: a record that fails never turns work done into an error
-        o.record({ kind: 'call', token, tool, outcome: 'ok', ids: answered.ids ?? [] });
+        const outcome = answered.refused === undefined ? 'ok' : (`refused:${answered.refused}` as const);
+        o.record({ kind: 'call', token, tool, outcome, ids: answered.ids ?? [] });
         return answered.result;
       },
     );
@@ -190,7 +199,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
       o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
       res.writeHead(200, { 'content-type': 'application/json' });
       // `resultType` as 2026-07-28 requires of a finished result; an earlier client ignores it
-      const result = { ...refusedResult(refused.text), resultType: 'complete' };
+      const result = { ...refusalOf(refused.text), resultType: 'complete' };
       return void res.end(JSON.stringify({ jsonrpc: '2.0', id: refused.id, result }));
     }
   }
@@ -201,7 +210,8 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
       headers: Object.entries(req.headers).flatMap(([k, v]) =>
         v === undefined ? [] : [[k, String(v)] as [string, string]],
       ),
-      ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body }),
+      // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
+      ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(body) }),
     });
     const response = await handler.fetch(request);
     res.writeHead(response.status, Object.fromEntries(response.headers));

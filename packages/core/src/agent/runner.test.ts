@@ -47,6 +47,21 @@ async function cycleArrives(t: TestCore): Promise<void> {
   await writtenElsewhere(t, 'task', a, { parent_id: b });
 }
 
+/** `t`'s storage, but the repairs' reads fail (with task text in their message) until `mend`. */
+function failingRepairs(t: TestCore): { storage: TestCore['storage']; mend: () => void } {
+  let failing = true;
+  const storage = {
+    ...t.storage,
+    query: (q: Parameters<TestCore['storage']['query']>[0]) =>
+      // arch-exception(test-storage): a repair's read made to fail, which only a storage that stands in the way can do
+      failing && /parent_id/.test(q.sql)
+        ? Promise.reject(new Error('“Plan trip” couldn’t be read'))
+        : // arch-exception(test-storage): as above: every other read passes through
+          t.storage.query(q),
+  } as TestCore['storage'];
+  return { storage, mend: () => void (failing = false) };
+}
+
 describe('[AGENT-20] the repairs after a change heard', () => {
   it('[AGENT-20] [SYNC-03] a change from elsewhere is repaired by the runner, in a job of its own', async () => {
     const t = createTestCore();
@@ -70,16 +85,7 @@ describe('[AGENT-20] the repairs after a change heard', () => {
 
   it('[AGENT-20] a repair that fails is reported by its job’s name, without its message, and the next change is repaired', async () => {
     const t = createTestCore();
-    let failing = true;
-    const storage = {
-      ...t.storage,
-      query: (q: Parameters<TestCore['storage']['query']>[0]) =>
-        // arch-exception(test-storage): a repair's read made to fail, which only a storage that stands in the way can do
-        failing && /parent_id/.test(q.sql)
-          ? Promise.reject(new Error('“Plan trip” couldn’t be read'))
-          : // arch-exception(test-storage): as above: every other read passes through
-            t.storage.query(q),
-    } as TestCore['storage'];
+    const { storage, mend } = failingRepairs(t);
     const warnings: string[] = [];
     const runner = createAgentRunner({
       storage,
@@ -91,7 +97,7 @@ describe('[AGENT-20] the repairs after a change heard', () => {
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings.join()).not.toContain('Plan trip'); // the agent logs no task text ([SYNC-09])
     expect(warnings[0]).toMatch(/^The agent’s job “Repair the account” failed\. \{"error":"Error"\}$/);
-    failing = false;
+    mend();
     await cycleArrives(t);
     await runner.settled();
     expect(await maintenance(t.ctx)).toEqual(NO_REPAIRS);
@@ -399,6 +405,24 @@ describe('[AGENT-15] the agent’s clock', () => {
       'America/Los_Angeles',
       localIsoDate(t.ctx.clock.now(), 'America/Los_Angeles'),
     ]);
+  });
+});
+
+describe('[AGENT-20] a failed job, given where to report it', () => {
+  it('[AGENT-20] [SYNC-09] goes there by its name and its error’s kind, and core’s logger hears nothing', async () => {
+    const t = createTestCore();
+    const warnings: string[] = [];
+    const failed: [string, string][] = [];
+    const runner = createAgentRunner({
+      storage: failingRepairs(t).storage,
+      clock: t.ctx.clock,
+      logger: { warn: (m) => void warnings.push(m) },
+      jobFailed: (job, error) => void failed.push([job, error]),
+    });
+    runner.start();
+    await runner.settled();
+    expect(failed).toEqual([['Repair the account', 'Error']]);
+    expect(warnings).toEqual([]);
   });
 });
 

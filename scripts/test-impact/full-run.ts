@@ -140,6 +140,24 @@ export function haltSteps(signal: NodeJS.Signals = 'SIGTERM'): number {
   return stopRunningSteps(signal);
 }
 
+/** ADR 252 decision 4: how long a stopped full run waits for its steps to end before it exits, killing what is left. */
+const STOP_GRACE_MS = 5_000;
+
+/**
+ * ADR 252 decisions 3 and 4: what the full run does on a signal (Ctrl-C, a hang-up, a stop): the first halts the steps
+ * (`SIGTERM`, none started after) and exits after a grace; another exits at once. `exit` runs the process's exit
+ * handlers, which kill what is left (`stopRunningSteps('SIGKILL')`), so a step that ignores `SIGTERM` still ends.
+ */
+export function onStopSignal(exit: () => void, graceMs = STOP_GRACE_MS): () => void {
+  let stopping = false;
+  return () => {
+    if (stopping) return exit();
+    stopping = true;
+    haltSteps('SIGTERM');
+    setTimeout(exit, graceMs).unref();
+  };
+}
+
 /**
  * ADR 252 decisions 3 and 4: stops every running step's whole process group (its browsers and workers with it), as when
  * free memory runs low or the full run itself is stopped. Returns how many it stopped. A group already gone is skipped.

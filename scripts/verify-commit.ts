@@ -45,6 +45,7 @@ import {
   runJudgedStep,
   runStages,
   haltSteps,
+  onStopSignal,
   runStep,
   stopRunningSteps,
 } from './test-impact/full-run';
@@ -182,13 +183,10 @@ const watch = setInterval(() => {
   }
 }, MEMORY_SAMPLE_MS);
 // ADR 252 decision 4: however the full run ends, its steps' process groups end with it: a signal stops them (and keeps
-// any other from starting), then kills what is left; any exit kills what is left.
+// any other from starting), then kills what is left; a second signal at once; any exit kills what is left.
 process.on('exit', () => stopRunningSteps('SIGKILL'));
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
-  process.once(signal, () => {
-    haltSteps('SIGTERM');
-    setTimeout(() => process.exit(1), 5_000).unref();
-  });
+const stopSignal = onStopSignal(() => process.exit(1));
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stopSignal);
 const timed = await runStages(
   stages,
   (step) =>

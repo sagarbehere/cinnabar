@@ -9,3 +9,17 @@ describe('the tools the service lists', () => {
     expect(positions).toEqual([...new Set(positions)].sort((a, b) => a - b));
   });
 });
+
+describe('the read tools', () => {
+  it('[AGENT-03] change nothing and read only the account: every hint says so (decision 5)', () => {
+    const reads = TOOL_DEFINITIONS.filter((d) => d.tool.preset === 'look');
+    expect(reads.length).toBeGreaterThan(0);
+    for (const d of reads)
+      expect(d.hints).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      });
+  });
+});

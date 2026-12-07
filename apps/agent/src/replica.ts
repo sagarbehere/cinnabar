@@ -4,7 +4,7 @@
 // only joins (architecture §4 rule 4).
 import type { Clock } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
-import { createAgentRunner, hasCaughtUp, noteCaughtUp, type AgentRunner } from '@cinnabar/core/agent';
+import { createAgentRunner, hasCaughtUp, noteCaughtUp, type AgentRunner, type AgentSync } from '@cinnabar/core/agent';
 import type { StorageAdapter, SyncStatus } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -20,8 +20,8 @@ export interface Replica {
   runner: AgentRunner;
   /** [AGENT-36] Whether it has caught up with the account once (kept on the device, so true across restarts). */
   caughtUp: () => boolean;
-  /** [AGENT-36] The sync status now, for `get_context`. */
-  syncStatus: () => SyncStatus;
+  /** [AGENT-36] The sync now, for `get_context`: up to date or not, and when it last was. */
+  sync: () => AgentSync;
   /** Resolves once it has caught up, or after `ms`, whichever is first: with whether it has. */
   whenCaughtUp: (ms: number) => Promise<boolean>;
   close: () => Promise<void>;
@@ -40,6 +40,53 @@ function runnerOver(storage: StorageAdapter, clock: Clock, logger: AgentLogger):
   });
   runner.start();
   return runner;
+}
+
+/**
+ * [AGENT-36] The replica's sync as the tools tell it: caught up once (kept on the device), up to date now, and when it
+ * last was; `whenCaughtUp` for `join`.
+ */
+async function watchSync(
+  storage: Pick<Awaited<ReturnType<typeof openEvoluNode>>, 'localState' | 'watchSyncStatus'>,
+  clock: Clock,
+  logger: AgentLogger,
+): Promise<Pick<Replica, 'caughtUp' | 'sync' | 'whenCaughtUp'> & { stop: () => void }> {
+  let caught = await hasCaughtUp(storage.localState);
+  let status: SyncStatus = { state: 'none' };
+  let leftAt: string | null = null; // when it last stopped being up to date
+  const waiting = new Set<() => void>();
+  const stop = storage.watchSyncStatus((next) => {
+    if (status.state === 'synced' && next.state !== 'synced') leftAt = clock.now();
+    status = next;
+    if (status.state !== 'synced' || caught) return;
+    noteCaughtUp(storage.localState, next, clock.now()).then(
+      (kept) => {
+        caught = kept;
+        for (const resolve of waiting) resolve();
+      },
+      (error: unknown) => logger.warn('The replica couldn’t keep that it caught up.', { error: failureKind(error) }),
+    );
+  });
+  return {
+    stop,
+    caughtUp: () => caught,
+    sync: () =>
+      status.state === 'synced'
+        ? { upToDate: true, lastUpToDate: clock.now() }
+        : { upToDate: false, lastUpToDate: leftAt },
+    whenCaughtUp: (ms) =>
+      caught
+        ? Promise.resolve(true)
+        : new Promise((resolve) => {
+            const done = () => {
+              clearTimeout(timer);
+              waiting.delete(done);
+              resolve(caught);
+            };
+            const timer = setTimeout(done, ms);
+            waiting.add(done);
+          }),
+  };
 }
 
 /**
@@ -67,40 +114,16 @@ export async function openReplica(o: {
     },
   });
   const runner = runnerOver(storage.adapter, o.clock, o.logger);
-  let caught = await hasCaughtUp(storage.localState);
-  let status: SyncStatus = { state: 'none' };
-  const waiting = new Set<() => void>();
-  const stopWatching = storage.watchSyncStatus((next) => {
-    status = next;
-    if (status.state !== 'synced' || caught) return;
-    noteCaughtUp(storage.localState, next, o.clock.now()).then(
-      (kept) => {
-        caught = kept;
-        for (const resolve of waiting) resolve();
-      },
-      (error: unknown) => o.logger.warn('The replica couldn’t keep that it caught up.', { error: failureKind(error) }),
-    );
-  });
+  const watch = await watchSync(storage, o.clock, o.logger);
   const stopSync = storage.syncThrough(o.relay);
   return {
     runner,
-    caughtUp: () => caught,
-    syncStatus: () => status,
-    whenCaughtUp: (ms) =>
-      caught
-        ? Promise.resolve(true)
-        : new Promise((resolve) => {
-            const done = () => {
-              clearTimeout(timer);
-              waiting.delete(done);
-              resolve(caught);
-            };
-            const timer = setTimeout(done, ms);
-            waiting.add(done);
-          }),
+    caughtUp: watch.caughtUp,
+    sync: watch.sync,
+    whenCaughtUp: watch.whenCaughtUp,
     close: async () => {
       stopSync();
-      stopWatching();
+      watch.stop();
       await runner.settled();
       await storage.dispose();
     },

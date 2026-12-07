@@ -35,7 +35,8 @@ import { appendKey, compareOrder, seedKeys } from './ordering';
 import { doneCopyId } from './ids';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, updateTasksTx, type NewTask, type TaskPatch } from './tasks';
-import { createTask } from './operations/tasks';
+import { createTask, deleteTasks } from './operations/tasks';
+import { HOME_TIME_ZONE_SETTING, setSettingTx } from './settings';
 import { BOOKKEEPING, type Tx, inTx } from './tx';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { TEXT_SIZES } from './commands/text-size';
@@ -641,6 +642,14 @@ export async function sidebarGroup(t: Pick<TestCore, 'ctx'>, name: string): Prom
   await inTx(t.ctx, async (tx) => void (id = await createSidebarGroup(tx, t.ctx, { name })));
   return id;
 }
+
+/** [DATA-42] The home time zone set as Settings → General sets it (a synced setting). */
+export const homeZoneSet = (t: Pick<TestCore, 'ctx'>, zone: string): Promise<void> =>
+  inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, HOME_TIME_ZONE_SETTING, zone)).then(() => undefined);
+
+/** [TREE-13] Tasks moved to the Trash, as Delete moves them. */
+export const trashed = async (t: TestCore, ...ids: string[]): Promise<void> =>
+  void (await runOp(t, deleteTasks, { ids }));
 
 /** [DATA-66] A view of your own, made as the app makes one, in `group` (or Saved views), in the sidebar unless `pinned` says not; its id. */
 export async function sidebarView(
