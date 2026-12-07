@@ -42,70 +42,105 @@ const jsonError = (status: number, message: string) =>
 const isInitialize = (body: unknown) =>
   !Array.isArray(body) && (body as { method?: unknown } | null)?.method === 'initialize';
 
+/** [AGENT-37] How often the sessions are swept without a request: a standing stream of a removed token ends within it. */
+const SWEEP_EVERY_MS = 60 * 1000;
+
 /** [AGENT-37] The session route: each legacy request answered in its session, opening one on `initialize`. */
-export function createSessions(o: SessionOptions) {
-  const sessions = new Map<string, Session>();
+export class Sessions {
+  private readonly sessions = new Map<string, Session>();
+  /** Sessions being opened, by token id: counted against the limits from the start, so two at once can't pass them. */
+  private readonly opening = new Map<string, number>();
+  private timer: ReturnType<typeof setInterval> | undefined;
 
-  const close = async (id: string) => {
-    const s = sessions.get(id);
-    if (!s) return;
-    sessions.delete(id);
-    await s.transport.close();
-    await s.server.close();
-  };
+  constructor(private readonly o: SessionOptions) {}
 
-  /** Closes every session idle past its time, or whose token is gone from `tokens` or changed there. */
-  const sweep = async (tokens: readonly TokenEntry[]) => {
-    const now = o.now();
-    for (const [id, s] of [...sessions]) {
+  /**
+   * [AGENT-37] A legacy request of `call.token` (its access already checked): in its session, a new one for an
+   * `initialize`, else an unknown session (404), as is another token's. The service swept the sessions first.
+   */
+  async handle(request: Request, call: { token: TokenEntry; body: unknown; authInfo: AuthInfo }): Promise<Response> {
+    const id = request.headers.get('mcp-session-id');
+    if (id === null) {
+      if (isInitialize(call.body)) return this.open(request, call);
+      return jsonError(400, 'A 2025-era client opens a session with initialize first.');
+    }
+    const s = this.sessions.get(id);
+    if (!s || s.token.id !== call.token.id) return jsonError(404, 'Session not found.');
+    s.lastUsed = this.o.now();
+    return s.transport.handleRequest(request, { parsedBody: call.body, authInfo: call.authInfo });
+  }
+
+  /** [AGENT-37] Closes every session idle past its time, or whose token is gone from `tokens`, removed or changed there. */
+  async sweep(tokens: readonly TokenEntry[]): Promise<void> {
+    const now = this.o.now();
+    for (const [id, s] of [...this.sessions]) {
       const current = tokens.find((t) => t.id === s.token.id);
       if (now - s.lastUsed > SESSION_IDLE_MS || !current || current.removed !== null || !sameToken(current, s.token))
-        await close(id);
+        await this.close(id);
     }
-  };
+  }
 
-  const open = async (request: Request, token: TokenEntry, body: unknown, authInfo: AuthInfo): Promise<Response> => {
-    if (sessions.size >= SESSIONS_IN_ALL)
-      return jsonError(503, 'The agent holds as many sessions as it can: try again later.');
-    const own = [...sessions]
-      .filter(([, s]) => s.token.id === token.id)
-      .sort(([, a], [, b]) => a.lastUsed - b.lastUsed);
-    if (own.length >= SESSIONS_PER_TOKEN) await close(own[0]![0]);
-    const server = o.serverFor(token);
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (id) => void sessions.set(id, { token, transport, server, lastUsed: o.now() }),
-      onsessionclosed: (id) => void sessions.delete(id),
-    });
-    await server.connect(transport);
-    return transport.handleRequest(request, { parsedBody: body, authInfo });
-  };
+  /** [AGENT-37] Sweeps every minute too, `tokens` read then, so no session outlives its token for want of a request. */
+  start(tokens: () => readonly TokenEntry[] | null): void {
+    this.timer = setInterval(() => void this.sweep(tokens() ?? []), SWEEP_EVERY_MS);
+    this.timer.unref(); // the sweep never keeps the process alive
+  }
 
-  return {
-    /**
-     * [AGENT-37] A legacy request of `token` (its access already checked; `tokens` the settings' now): in its session, a
-     * new one for an `initialize`, else an unknown session (404), as is another token's.
-     */
-    handle: async (
-      request: Request,
-      o2: { token: TokenEntry; tokens: readonly TokenEntry[]; body: unknown; authInfo: AuthInfo },
-    ): Promise<Response> => {
-      await sweep(o2.tokens);
-      const id = request.headers.get('mcp-session-id');
-      if (id === null) {
-        if (isInitialize(o2.body)) return open(request, o2.token, o2.body, o2.authInfo);
-        return jsonError(400, 'A 2025-era client opens a session with initialize first.');
+  /** How many sessions are open, for the tests and the diagnostic lines. */
+  count(): number {
+    return this.sessions.size;
+  }
+
+  /** [AGENT-37] Closes every session: the service stops. */
+  async closeAll(): Promise<void> {
+    clearInterval(this.timer);
+    for (const id of [...this.sessions.keys()]) await this.close(id);
+  }
+
+  private async close(id: string): Promise<void> {
+    const s = this.sessions.get(id);
+    if (!s) return;
+    this.sessions.delete(id);
+    await s.transport.close();
+    await s.server.close();
+  }
+
+  /** Sessions a token holds, those being opened counted. */
+  private held(tokenId: string): number {
+    return [...this.sessions.values()].filter((s) => s.token.id === tokenId).length + (this.opening.get(tokenId) ?? 0);
+  }
+
+  private reserve(tokenId: string, by: number): void {
+    this.opening.set(tokenId, (this.opening.get(tokenId) ?? 0) + by);
+  }
+
+  /** [AGENT-37] A new session for `call.token`, within the limits: its own longest unused closed past 8; none past 64. */
+  private async open(
+    request: Request,
+    call: { token: TokenEntry; body: unknown; authInfo: AuthInfo },
+  ): Promise<Response> {
+    const { token } = call;
+    const all = this.sessions.size + [...this.opening.values()].reduce((a, b) => a + b, 0);
+    if (all >= SESSIONS_IN_ALL) return jsonError(503, 'The agent holds as many sessions as it can: try again later.');
+    this.reserve(token.id, 1);
+    try {
+      if (this.held(token.id) > SESSIONS_PER_TOKEN) {
+        const own = [...this.sessions].filter(([, s]) => s.token.id === token.id);
+        const [longest] = own.sort(([, a], [, b]) => a.lastUsed - b.lastUsed);
+        if (longest) await this.close(longest[0]);
       }
-      const s = sessions.get(id);
-      if (!s || s.token.id !== o2.token.id) return jsonError(404, 'Session not found.');
-      s.lastUsed = o.now();
-      return s.transport.handleRequest(request, { parsedBody: o2.body, authInfo: o2.authInfo });
-    },
-    /** How many sessions are open, for the tests and the diagnostic lines. */
-    count: () => sessions.size,
-    /** [AGENT-37] Closes every session: the service stops. */
-    closeAll: async () => {
-      for (const id of [...sessions.keys()]) await close(id);
-    },
-  };
+      const server = this.o.serverFor(token);
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        onsessioninitialized: (id) => void this.sessions.set(id, { token, transport, server, lastUsed: this.o.now() }),
+        onsessionclosed: (id) => void this.close(id), // the client's DELETE: its server closed with it
+      });
+      await server.connect(transport);
+      const response = await transport.handleRequest(request, { parsedBody: call.body, authInfo: call.authInfo });
+      if (transport.sessionId === undefined || !this.sessions.has(transport.sessionId)) await server.close(); // never opened
+      return response;
+    } finally {
+      this.reserve(token.id, -1);
+    }
+  }
 }

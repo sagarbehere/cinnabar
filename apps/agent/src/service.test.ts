@@ -62,6 +62,7 @@ afterEach(async () => {
 });
 
 let clock = 0;
+let openSessions: () => number = () => 0;
 async function service(): Promise<number> {
   clock = Date.now();
   settings = {
@@ -86,6 +87,7 @@ async function service(): Promise<number> {
     now: () => clock,
   });
   stop = s.close;
+  openSessions = s.openSessions;
   return s.port;
 }
 
@@ -486,5 +488,78 @@ describe('[AGENT-37] a 2025-era client’s session', () => {
     };
     for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) await initialize(port, `cin_extra${i}`);
     expect((await initialize(port, 'cin_newer')).status).toBe(503); // 64 open: refused, no other token's closed
+  });
+});
+
+/** [AGENT-37] A request on `session` with `secret`, by method: its status, its body left unread. */
+async function onSession(
+  port: number,
+  secret: string,
+  session: string,
+  method: 'GET' | 'DELETE',
+  signal?: AbortSignal,
+) {
+  const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+    method,
+    headers: {
+      authorization: `Bearer ${secret}`,
+      accept: 'text/event-stream',
+      'mcp-session-id': session,
+      'mcp-protocol-version': '2025-11-25',
+    },
+    ...(signal ? { signal } : {}),
+  });
+  return r;
+}
+
+describe('[AGENT-37] a session’s end', () => {
+  it('[AGENT-37] comes with its token’s removal, heard on any request; with the client’s DELETE; with the service', async () => {
+    const port = await service();
+    await initialize(port, 'cin_looker');
+    const deleted = (await initialize(port, 'cin_capturer')).session!;
+    expect(openSessions()).toBe(2);
+    settings = {
+      ...settings!,
+      tokens: settings!.tokens.map((t) => (t.name === 'looker' ? { ...t, removed: '2026-12-07T11:00:00.000Z' } : t)),
+    };
+    await (await connect(port, 'cin_remote', 'modern')).listTools(); // another token's modern request: the sweep runs
+    expect(openSessions()).toBe(1);
+    expect((await onSession(port, 'cin_capturer', deleted, 'DELETE')).status).toBe(200);
+    expect(openSessions()).toBe(0);
+    await initialize(port, 'cin_capturer');
+    await stop?.();
+    stop = undefined;
+    expect(openSessions()).toBe(0);
+  });
+
+  it('[AGENT-37] a 2025-era request without a session, other than initialize, is refused: never answered without one', async () => {
+    const port = await service();
+    const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer cin_looker',
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    });
+    expect(r.status).toBe(400);
+    expect(await r.text()).toContain('opens a session with initialize first');
+  });
+
+  it('[AGENT-37] a client that drops its standing stream can open it again', async () => {
+    const port = await service();
+    const session = (await initialize(port, 'cin_looker')).session!;
+    const first = new AbortController();
+    expect((await onSession(port, 'cin_looker', session, 'GET', first.signal)).status).toBe(200);
+    first.abort();
+    await expect
+      .poll(async () => {
+        const again = new AbortController();
+        const r = await onSession(port, 'cin_looker', session, 'GET', again.signal);
+        again.abort();
+        return r.status;
+      })
+      .toBe(200);
   });
 });

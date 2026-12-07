@@ -20,7 +20,7 @@ import {
   type AuthInfo,
   type CallToolResult,
 } from '@modelcontextprotocol/server';
-import { createSessions } from './sessions';
+import { Sessions } from './sessions';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { statSync, readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -109,6 +109,7 @@ function readSettingsFile(path: string): ReturnType<typeof readSettings> {
 /** [AGENT-19] Who a request is, as its access check found it: the token passed with the request (`authInfoOf`). */
 function callerOf(authInfo: AuthInfo | undefined): TokenEntry {
   const token = authInfo?.extra?.['token'];
+  // every route passes it; were one ever to stop, the call fails rather than act as no one or as an older reading
   if (!token) throw new Error('A request reached a tool without its token.');
   return token as TokenEntry;
 }
@@ -226,7 +227,7 @@ const answerPlain = (res: ServerResponse, status: number, text: string) => {
 async function serve(
   req: IncomingMessage,
   res: ServerResponse,
-  o: ServiceOptions & { sessions: ReturnType<typeof createSessions> },
+  o: ServiceOptions & { sessions: Sessions },
 ): Promise<void> {
   const access = checkAccess(
     { host: req.headers.host, origin: req.headers.origin, authorization: req.headers.authorization },
@@ -237,6 +238,7 @@ async function serve(
     o.record({ kind: 'refused', refusal: access });
     return answerPlain(res, access.status, access.text);
   }
+  await o.sessions.sweep(o.settings()?.tokens ?? []); // [AGENT-37] no session outlives its token's change
   if ((req.url ?? '').split('?')[0] !== MCP_PATH) return answerPlain(res, 404, 'Not found: the agent answers at /mcp.');
   const body = await bodyOf(req);
   if (body === null) {
@@ -268,7 +270,7 @@ async function serve(
 async function answerMcp(
   req: IncomingMessage,
   res: ServerResponse,
-  o: ServiceOptions & { sessions: ReturnType<typeof createSessions>; token: TokenEntry; body: Buffer },
+  o: ServiceOptions & { sessions: Sessions; token: TokenEntry; body: Buffer },
 ): Promise<void> {
   const request = new Request(`http://${req.headers.host}${req.url}`, {
     method: req.method ?? 'GET',
@@ -281,8 +283,7 @@ async function answerMcp(
   const parsedBody = o.body.length ? parsedJson(o.body) : undefined;
   const authInfo = authInfoOf(o.token);
   if (await isLegacyRequest(request.clone(), parsedBody)) {
-    const tokens = o.settings()?.tokens ?? [];
-    return pipeResponse(res, await o.sessions.handle(request, { token: o.token, tokens, body: parsedBody, authInfo }));
+    return pipeResponse(res, await o.sessions.handle(request, { token: o.token, body: parsedBody, authInfo }));
   }
   const handler = createMcpHandler(() => serverFor(o.token, o), { legacy: 'reject' });
   try {
@@ -295,11 +296,17 @@ async function answerMcp(
   }
 }
 
-/** A web response written to Node's. */
+/**
+ * A web response written to Node's. A client that goes away ends the stream it was reading, so the SDK hears it (a
+ * 2025-era client's standing stream can then be opened again, and its keep-alive stops).
+ */
 async function pipeResponse(res: ServerResponse, response: Response): Promise<void> {
   res.writeHead(response.status, Object.fromEntries(response.headers));
-  if (response.body) Readable.fromWeb(response.body as WebReadableStream).pipe(res);
-  else res.end();
+  if (!response.body) return void res.end();
+  res.flushHeaders(); // an event stream may send nothing for a while: its client hears it is open at once
+  const body = Readable.fromWeb(response.body as WebReadableStream);
+  res.on('close', () => body.destroy());
+  body.pipe(res);
 }
 
 /** The JSON a body holds, or null when it isn't JSON (the SDK answers that itself). */
@@ -315,9 +322,12 @@ function parsedJson(body: Buffer): unknown {
  * [AGENT-01] Starts the service on 127.0.0.1 at `o.port` (0: a free port, for tests). Resolves once it listens, with its
  * port and how to stop it.
  */
-export async function startService(o: ServiceOptions): Promise<{ port: number; close: () => Promise<void> }> {
+export async function startService(
+  o: ServiceOptions,
+): Promise<{ port: number; openSessions: () => number; close: () => Promise<void> }> {
   let port = o.port;
-  const sessions = createSessions({ serverFor: (token) => serverFor(token, o), now: o.now ?? Date.now });
+  const sessions = new Sessions({ serverFor: (token) => serverFor(token, o), now: o.now ?? Date.now });
+  sessions.start(() => o.settings()?.tokens ?? null);
   const server: Server = createServer((req, res) => {
     serve(req, res, { ...o, port, sessions }).catch((error: unknown) => {
       o.record({ kind: 'failed', error: failureKind(error) });
@@ -332,6 +342,7 @@ export async function startService(o: ServiceOptions): Promise<{ port: number; c
   port = (server.address() as { port: number }).port;
   return {
     port,
+    openSessions: () => sessions.count(),
     close: async () => {
       await sessions.closeAll(); // [AGENT-37] its sessions end with it
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
