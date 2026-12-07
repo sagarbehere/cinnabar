@@ -1,7 +1,7 @@
 // [AGENT-32] ADR 250 decisions 20 and 24: an installation's one folder, readable only by its user, and the files in it,
 // each written whole to a new file and then put in place, so no other user or half-written file is ever seen.
 import { randomBytes } from 'node:crypto';
-import { chmodSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, statSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 
@@ -40,11 +40,20 @@ export function prepareFolder(dir: string, uid: number): void {
     throw new Error(`Others can use ${dir}: make it the user’s alone (chmod 700) or choose another folder.`);
 }
 
-/** [AGENT-32] Writes `text` to `path` whole: to a new file only the user can read, then renamed over the old one. */
+/**
+ * [AGENT-32] Writes `text` to `path` whole: to a new file only the user can read, flushed to the disk, then renamed over
+ * the old one, so a crash leaves the old file or the new one, never an empty one.
+ */
 export function writePrivateFile(path: string, text: string): void {
   const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`;
   try {
-    writeFileSync(temporary, text, { mode: 0o600, flag: 'wx' });
+    const fd = openSync(temporary, 'wx', 0o600);
+    try {
+      writeSync(fd, text);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
     renameSync(temporary, path);
   } catch (error) {
     rmSync(temporary, { force: true });

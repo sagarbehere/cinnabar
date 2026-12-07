@@ -16,7 +16,9 @@ export const DEFAULT_CEILING = 100;
 
 /** [AGENT-31] Why `text` can't be a token's ceiling, or null: a whole number of 1 or more, as typed. */
 export const ceilingProblem = (text: string): string | null =>
-  /^[1-9]\d{0,8}$/.test(text.trim()) ? null : 'A ceiling is a whole number of tasks, 1 or more.';
+  /^[1-9]\d*$/.test(text.trim()) && Number.isSafeInteger(Number(text))
+    ? null
+    : 'A ceiling is a whole number of tasks, 1 or more.';
 
 /** The option ids of a stored `options` column whose label or place differ between two of its forms (a relabel or a reorder). */
 function movedOptions(was: unknown, now: unknown): string[] {

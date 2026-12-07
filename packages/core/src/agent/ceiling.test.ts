@@ -164,8 +164,8 @@ describe('[AGENT-30] the rolling hour', () => {
 
 describe('[AGENT-31] a ceiling as typed', () => {
   it('[AGENT-31] is a whole number of 1 or more', () => {
-    for (const ok of ['1', '100', ' 2500 ', '999999999']) expect(ceilingProblem(ok)).toBeNull();
-    for (const bad of ['0', '-1', '1.5', '', '01', 'ten', '1e3', '1000000000'])
+    for (const ok of ['1', '100', ' 2500 ', '9007199254740991']) expect(ceilingProblem(ok)).toBeNull();
+    for (const bad of ['0', '-1', '1.5', '', '01', 'ten', '1e3', '9007199254740992'])
       expect(ceilingProblem(bad)).toBe('A ceiling is a whole number of tasks, 1 or more.');
   });
 });

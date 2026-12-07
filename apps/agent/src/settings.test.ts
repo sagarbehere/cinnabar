@@ -52,10 +52,12 @@ describe('[AGENT-31] the settings file', () => {
       { ...token({ id: 't6' }), hash: null, removed: '' },
       'a string',
     ];
-    expect(read({ tokens }).read.tokens.map((t) => [t.id, t.preset])).toEqual([
+    const file = read({ tokens });
+    expect(file.read.tokens.map((t) => [t.id, t.preset])).toEqual([
       ['t1', 'look'],
       ['t2', 'curator'],
     ]);
+    expect(file.skipped).toBe(5);
   });
 
   it('[AGENT-31] reads a removed token as removed, with no hash', () => {
@@ -83,12 +85,20 @@ describe('[AGENT-31] the settings file', () => {
       token(),
       token({ id: 'old', hash: null, removed: '2026-12-07T11:59:59.000Z' }),
       token({ id: 'recent', hash: null, removed: '2026-12-07T12:00:00.000Z' }),
+      token({ id: 'no time', hash: null, removed: 'yesterday' }), // a time this version can't read: kept as found
       { id: 'unreadable' },
     ];
     expect((withoutOldRemoved({ tokens }, now, day)['tokens'] as { id: string }[]).map((t) => t.id)).toEqual([
       't1',
       'recent',
+      'no time',
       'unreadable',
     ]);
+  });
+
+  it('[AGENT-31] changes only the entry it reads with that id, never an unreadable one sharing it', () => {
+    const unreadable = { ...token(), ceiling: 'lots' };
+    const stored = { tokens: [unreadable, token()] };
+    expect(withTokenChanged(stored, 't1', { ceiling: 5 })['tokens']).toEqual([unreadable, token({ ceiling: 5 })]);
   });
 });

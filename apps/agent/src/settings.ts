@@ -32,6 +32,8 @@ export interface AgentSettings {
 /** A settings file: what this version reads of it, and the whole object as stored, which every edit starts from. */
 export interface SettingsFile {
   read: AgentSettings;
+  /** How many stored tokens this version can't read (each allows nothing): the service logs the count. */
+  skipped: number;
   stored: Readonly<Record<string, unknown>>;
 }
 
@@ -48,7 +50,7 @@ function readToken(v: unknown): TokenEntry | null {
   if (!isRecord(v)) return null;
   const { id, name, ceiling, remote, hash, created, removed } = v;
   if (!text(id) || !text(name) || !text(created) || typeof remote !== 'boolean') return null;
-  if (!Number.isInteger(ceiling) || (ceiling as number) < 1) return null;
+  if (!Number.isSafeInteger(ceiling) || (ceiling as number) < 1) return null;
   const live = removed === undefined || removed === null;
   if (live ? !(typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) : !text(removed)) return null;
   return {
@@ -71,10 +73,7 @@ export const NEW_SETTINGS: Readonly<Record<string, unknown>> = {
   tokens: [],
 };
 
-/**
- * [AGENT-31] A settings file's text read tolerantly, or why it can't be read at all (not JSON, not an object): then the
- * service refuses every request until it can be (fail closed: a removed token never outlives a file damaged after).
- */
+/** [AGENT-31] A settings file's text read tolerantly, or why it can't be read at all (not JSON, not an object). */
 export function readSettings(fileText: string): SettingsFile | { problem: string } {
   let stored: unknown;
   try {
@@ -83,15 +82,18 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
     return { problem: `settings.json isn’t JSON (${error instanceof Error ? error.name : 'unknown error'}).` };
   }
   if (!isRecord(stored)) return { problem: 'settings.json doesn’t hold an object.' };
+  const tokens = Array.isArray(stored['tokens']) ? stored['tokens'] : [];
+  const read = tokens.flatMap((t) => readToken(t) ?? []);
   return {
     stored,
+    skipped: tokens.length - read.length,
     read: {
       name: text(stored['name']),
       relay: text(stored['relay']),
       port: isPort(stored['port']) ? stored['port'] : DEFAULT_PORT,
       hosts: texts(stored['hosts']),
       origins: texts(stored['origins']),
-      tokens: (Array.isArray(stored['tokens']) ? stored['tokens'] : []).flatMap((t) => readToken(t) ?? []),
+      tokens: read,
     },
   };
 }
@@ -111,8 +113,8 @@ export const withTokenAdded = (
 ): Readonly<Record<string, unknown>> => ({ ...stored, tokens: [...storedTokens(stored), entry] });
 
 /**
- * `stored` with the token whose id is `id` changed by `patch`, its other fields (a newer version's too) kept; every other
- * entry kept as found.
+ * `stored` with the token this version reads whose id is `id` changed by `patch`, its other fields (a newer version's too)
+ * kept; every other entry, one it can't read with the same id included, kept as found.
  */
 export const withTokenChanged = (
   stored: Readonly<Record<string, unknown>>,
@@ -120,10 +122,13 @@ export const withTokenChanged = (
   patch: Partial<TokenEntry>,
 ): Readonly<Record<string, unknown>> => ({
   ...stored,
-  tokens: storedTokens(stored).map((t) => (isRecord(t) && t['id'] === id ? { ...t, ...patch } : t)),
+  tokens: storedTokens(stored).map((t) => (isRecord(t) && readToken(t)?.id === id ? { ...t, ...patch } : t)),
 });
 
-/** [AGENT-25] `stored` without the removed tokens listed for longer than `keepMs` before `now`; every other entry as found. */
+/**
+ * [AGENT-25] `stored` without the removed tokens listed for longer than `keepMs` before `now`; every other entry as found,
+ * one whose time of removal isn't a time included.
+ */
 export const withoutOldRemoved = (
   stored: Readonly<Record<string, unknown>>,
   now: number,
@@ -131,7 +136,8 @@ export const withoutOldRemoved = (
 ): Readonly<Record<string, unknown>> => ({
   ...stored,
   tokens: storedTokens(stored).filter((t) => {
-    const read = readToken(t);
-    return !read?.removed || now - instantMs(read.removed) <= keepMs;
+    const removed = readToken(t)?.removed;
+    const age = removed ? now - instantMs(removed) : NaN;
+    return !(age > keepMs);
   }),
 });

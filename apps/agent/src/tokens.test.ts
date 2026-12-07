@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
+import {
+  readSettings,
+  settingsText,
+  withTokenAdded,
+  withTokenChanged,
+  type AgentSettings,
+  type SettingsFile,
+  type TokenEntry,
+} from './settings';
 import { addToken, changeToken, hashSecret, removeToken, tokenOf } from './tokens';
 
 const NOW = '2026-12-07T10:00:00.000Z';
@@ -73,5 +81,19 @@ describe('[AGENT-31] tokens', () => {
       problem: 'A ceiling is a whole number of tasks, 1 or more.',
     });
     expect(changeToken(settings, 'Claude', {})).toEqual({ problem: 'No token is called “Claude”.' });
+  });
+
+  it('[AGENT-31] an entry the agent can’t read allows nothing, and survives another token’s removal written back', () => {
+    const hermes = added(empty, 'Hermes');
+    const claude = added(withTokens(hermes.entry), 'Claude');
+    const newer = { ...claude.entry, remote: 'only on Tuesdays' }; // a newer version's form: its secret must not work
+    let stored = withTokenAdded(withTokenAdded({}, hermes.entry), newer as unknown as TokenEntry);
+    const file = () => readSettings(settingsText(stored)) as SettingsFile;
+    expect(tokenOf(file().read, claude.secret)).toBeNull();
+    const edit = removeToken(file().read, 'Hermes', NOW);
+    if ('problem' in edit) throw new Error(edit.problem);
+    stored = withTokenChanged(stored, edit.id, edit.patch);
+    expect(file().stored['tokens']).toEqual([{ ...hermes.entry, hash: null, removed: NOW }, newer]);
+    expect([tokenOf(file().read, hermes.secret), tokenOf(file().read, claude.secret)]).toEqual([null, null]);
   });
 });
