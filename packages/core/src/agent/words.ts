@@ -30,3 +30,7 @@ export function contextText(c: AgentContext): string[] {
       : []),
   ];
 }
+
+/** [AGENT-03] [PROP-18] What `run_view` says of a view whose list can't be read; why (which may quote the person's words) is in its data. */
+export const VIEW_NEEDS_REPAIR_TEXT =
+  'This view needs repair, so its list can’t be read: its problems are below. Fix it in the app’s view editor.';

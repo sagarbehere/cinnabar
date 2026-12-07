@@ -7,4 +7,16 @@ export { agentSync } from '../sync-status';
 export { createAgentRunner, type AgentRunner } from './runner';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
-export { contextText, countLine, moreText, PERSON_DATA_TEXT, STALE_CURSOR_TEXT } from './words';
+export { contextText, countLine, moreText, PERSON_DATA_TEXT, STALE_CURSOR_TEXT, VIEW_NEEDS_REPAIR_TEXT } from './words';
+export {
+  explainQuery,
+  listedItems,
+  ONE_QUERY_FORM_TEXT,
+  queryFilter,
+  queryRun,
+  TASK_GONE_TEXT,
+  TASK_IN_TRASH_TEXT,
+  VIEW_GONE_TEXT,
+  viewRun,
+} from './task-reads';
+export { readTaskAsRead } from '../task-as-read';

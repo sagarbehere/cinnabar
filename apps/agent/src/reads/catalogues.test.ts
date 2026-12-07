@@ -1,60 +1,10 @@
 // [AGENT-03] The read tools over settings and catalogues, each against core's test storage: its text and its structured
 // result, which its output schema takes; [AGENT-15]'s refusal without a home time zone.
-import { HOME_ZONE_NEEDED_TEXT, PERSON_DATA_TEXT, STALE_CURSOR_TEXT, createAgentRunner } from '@cinnabar/core/agent';
-import { seedNewAccount } from '@cinnabar/core';
+import { HOME_ZONE_NEEDED_TEXT, PERSON_DATA_TEXT, STALE_CURSOR_TEXT } from '@cinnabar/core/agent';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import {
-  addMockProperties,
-  createTestCore,
-  fixedClock,
-  homeZoneSet,
-  trashed,
-  type TestCore,
-} from '@cinnabar/core/testing';
+import { trashed } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import type { TokenEntry } from '../settings';
-import { servedTools } from '../tools';
-import type { ToolAnswer } from '../service';
-
-const token: TokenEntry = {
-  id: 'tok-1',
-  name: 'claude',
-  preset: 'look',
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: `${FIXTURE_TODAY}T08:00:00.000Z`,
-  removed: null,
-};
-const sync = { upToDate: true, words: `Synced. Up to date since ${FIXTURE_TODAY}T09:00:00.000Z.` };
-
-/**
- * A seeded account in `zone`, its runner started; with `zone` null, an account none ever seeded (seeding sets the
- * creating device's zone), so it has no home time zone.
- */
-async function account(zone: string | null = 'Europe/Berlin'): Promise<{ t: TestCore; call: Call }> {
-  const t = createTestCore({ clock: fixedClock() });
-  if (zone !== null) {
-    await seedNewAccount(t.ctx);
-    await homeZoneSet(t, zone);
-  }
-  await addMockProperties(t);
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
-  const tools = servedTools({ runner, sync: () => sync });
-  const call: Call = async (name, args = {}) => {
-    const served = tools.find((s) => s.definition.tool.name === name)!;
-    const answer = await served.answer(args, token);
-    if (!answer.result.isError) served.definition.output.parse(answer.result.structuredContent); // its schema takes it
-    return answer;
-  };
-  return { t, call };
-}
-type Call = (name: string, args?: Record<string, unknown>) => Promise<ToolAnswer>;
-
-const textOf = (a: ToolAnswer) => (a.result.content[0] as { text: string }).text;
-const data = (a: ToolAnswer) => a.result.structuredContent as Record<string, unknown>;
+import { account, data, sync, textOf } from './testing';
 
 describe('[AGENT-03] the reads over settings and catalogues', () => {
   it('[AGENT-03] get_context: today in the home zone, the token, the sync; its lines, then its data marked', async () => {

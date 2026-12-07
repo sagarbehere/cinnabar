@@ -1,4 +1,4 @@
-import { AGENT_TOOLS } from '@cinnabar/core/agent';
+import { AGENT_TOOLS, createAgentRunner } from '@cinnabar/core/agent';
 import { APP_VERSION } from '@cinnabar/core/app-info';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { request } from 'node:http';
@@ -6,12 +6,15 @@ import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
 import { createRecorder } from './audit';
-import { createAgentLog } from './log';
 import { settingsSource, startService, type ServedTool, type ServiceEvent } from './service';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { chmodSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashSecret } from './tokens';
+import { coreLogger, createAgentLog } from './log';
+import { servedTools } from './tools';
+import { seedNewAccount } from '@cinnabar/core';
+import { createTestCore, fixedClock, homeZoneSet, sidebarView } from '@cinnabar/core/testing';
 
 const token = (name: string, preset: string): TokenEntry => ({
   id: `id-${name}`,
@@ -302,6 +305,64 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
       '"tool":"create_task","token":{"id":"id-looker","name":"looker"},"outcome":"refused:preset"',
     );
     expect(kept.toLowerCase()).not.toContain('cinnamon');
+  });
+});
+
+describe('[AGENT-07] [AGENT-34] the read tools’ records', () => {
+  it('[AGENT-07] [AGENT-34] hold none of the account’s text, nor what the calls sent, failing calls included', async () => {
+    const MARKER = 'cinnamon';
+    const dir = tempDir('agent-records');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const log = createAgentLog(join(dir.path, 'agent.log'));
+    const t = createTestCore({ clock: fixedClock() });
+    await seedNewAccount(t.ctx);
+    await homeZoneSet(t, 'Europe/Berlin');
+    const id = await t.task({ title: `Pick up the ${MARKER}`, notes: `The ${MARKER} jar`, tags: [MARKER] });
+    await t.task({ title: `More ${MARKER}`, parentId: id });
+    const view = await sidebarView(t, `All ${MARKER}`);
+    const runner = createAgentRunner({
+      storage: t.storage,
+      clock: t.ctx.clock,
+      logger: coreLogger(log),
+      jobFailed: (job, error) => log.warn('An agent job failed.', { job, error }),
+    });
+    runner.start();
+    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token('looker', 'look')] };
+    const s = await startService({
+      port: 0,
+      settings: () => settings,
+      tools: servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }),
+      caughtUp: () => true,
+      record: createRecorder(join(dir.path, 'audit'), log),
+    });
+    onTestFinished(() => s.close());
+    const client = await connect(s.port, 'cin_looker', 'modern');
+    const answers: string[] = [];
+    const calls: [string, Record<string, unknown>][] = [
+      ['get_context', {}],
+      ['list_views', {}],
+      ['run_view', { view_id: view }],
+      ['run_view', { view_id: MARKER }],
+      ['query', { filter: `#${MARKER}` }],
+      ['query', { filter: `Pick up the ${MARKER} & (` }], // doesn't parse
+      ['query', { sql_where: `title = '${MARKER}' ; DROP TABLE task` }],
+      ['query', { filter: 'open', cursor: MARKER }],
+      ['get_task', { id }],
+      ['get_task', { id: MARKER }],
+      ['list_properties', {}],
+      ['list_tags', {}],
+      ['list_trash', { cursor: MARKER }],
+    ];
+    for (const [name, args] of calls) answers.push(JSON.stringify(await client.callTool({ name, arguments: args })));
+    expect(answers.join()).toContain(`Pick up the ${MARKER}`); // the account's text reached the answers
+    const logPath = join(dir.path, 'agent.log');
+    const kept = [
+      existsSync(logPath) ? readFileSync(logPath, 'utf8') : '', // none, when nothing was worth a line
+      ...readdirSync(join(dir.path, 'audit')).map((f) => readFileSync(join(dir.path, 'audit', f), 'utf8')),
+    ].join('\n');
+    expect(kept.split('\n').filter((l) => l.includes('"tool"'))).toHaveLength(calls.length); // each call kept
+    expect(kept).toContain(`"ids":["${id}"]`);
+    expect(kept.toLowerCase()).not.toContain(MARKER);
   });
 });
 

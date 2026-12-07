@@ -309,6 +309,1120 @@ Output:
 }
 ```
 
+## `run_view`: Run a view
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+A view’s list as the app shows it, by the view’s id (from list_views): its tasks in its order, each with its depth, its group, whether it is shown only for context, and the task as read. Paged.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "view_id": {
+      "type": "string",
+      "description": "From list_views."
+    },
+    "limit": {
+      "description": "How many to list: 50 unless given, at most 200.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "cursor": {
+      "description": "From the last page’s answer, to list what comes after it.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "view_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "view": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Why it needs repair, when its list can’t be read; empty when it can."
+    },
+    "groupingGone": {
+      "description": "Its grouping can’t be read: the list is shown ungrouped.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "count": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "rest": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "someday": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "rest",
+            "someday"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tasks it matches, as its header counts them: those open in Someday, and the rest."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Its indent in the list."
+          },
+          "context": {
+            "type": "boolean",
+            "description": "Shown only for the tasks below it: it doesn’t match itself."
+          },
+          "group": {
+            "description": "The group it is shown in, by its value, in a grouped list.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "description": "Shown in the “At a set time” section, at this time.",
+            "type": "string"
+          },
+          "openBelow": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Open tasks below it that the list matches."
+          },
+          "task": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "What get_task takes."
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done"
+                ]
+              },
+              "parent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dates": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "The day it shows on in the home time zone."
+                    },
+                    "time": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setIn": {
+                      "description": "A fixed time set in another zone, as it reads there.",
+                      "type": "object",
+                      "properties": {
+                        "zone": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "zone",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "from": {
+                      "description": "The task it is inherited from.",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "time"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Each date it shows (do_date, due_date, deadline), by field."
+              },
+              "flags": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "description": "Each flag (inbox, someday) as it reads, inherited or its own."
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "properties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "value": {},
+                    "text": {
+                      "description": "The value as the app shows it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setIn": {
+                      "type": "object",
+                      "properties": {
+                        "zone": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "zone",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type",
+                    "value",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Each property it has a value for."
+              },
+              "repeat": {
+                "description": "Its repeat in the canonical phrase.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hasNotes": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "status",
+              "parent",
+              "dates",
+              "flags",
+              "tags",
+              "properties",
+              "repeat",
+              "hasNotes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "depth",
+          "context",
+          "openBelow",
+          "task"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many there are in all."
+    },
+    "more": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many come after this page."
+    },
+    "cursor": {
+      "description": "What to pass as cursor for the next page; null on the last.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "view",
+    "problems",
+    "groupingGone",
+    "count",
+    "items",
+    "total",
+    "more",
+    "cursor"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `query`: Query tasks
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "filter": {
+      "description": "In the filter language, as a view’s filter is written: \"open & due <= today\".",
+      "type": "string"
+    },
+    "ast": {
+      "description": "The filter’s tree, as the filter language parses to.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "sql_where": {
+      "description": "One read-only WHERE expression over tasks_v, never a whole query.",
+      "type": "string"
+    },
+    "explain": {
+      "description": "Answer only the filter as the language writes it, and its count.",
+      "type": "boolean"
+    },
+    "limit": {
+      "description": "How many to list: 50 unless given, at most 200.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "cursor": {
+      "description": "From the last page’s answer, to list what comes after it.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "filter": {
+      "type": "string",
+      "description": "The filter as the language writes it."
+    },
+    "count": {
+      "type": "object",
+      "properties": {
+        "rest": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "someday": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "rest",
+        "someday"
+      ],
+      "additionalProperties": false,
+      "description": "What it matches: those open in Someday, and the rest."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Its indent in the list."
+          },
+          "context": {
+            "type": "boolean",
+            "description": "Shown only for the tasks below it: it doesn’t match itself."
+          },
+          "group": {
+            "description": "The group it is shown in, by its value, in a grouped list.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "time": {
+            "description": "Shown in the “At a set time” section, at this time.",
+            "type": "string"
+          },
+          "openBelow": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Open tasks below it that the list matches."
+          },
+          "task": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "What get_task takes."
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done"
+                ]
+              },
+              "parent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dates": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "The day it shows on in the home time zone."
+                    },
+                    "time": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setIn": {
+                      "description": "A fixed time set in another zone, as it reads there.",
+                      "type": "object",
+                      "properties": {
+                        "zone": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "zone",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "from": {
+                      "description": "The task it is inherited from.",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "time"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Each date it shows (do_date, due_date, deadline), by field."
+              },
+              "flags": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "description": "Each flag (inbox, someday) as it reads, inherited or its own."
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "properties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "value": {},
+                    "text": {
+                      "description": "The value as the app shows it.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "setIn": {
+                      "type": "object",
+                      "properties": {
+                        "zone": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "zone",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "from": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "type",
+                    "value",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Each property it has a value for."
+              },
+              "repeat": {
+                "description": "Its repeat in the canonical phrase.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hasNotes": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "status",
+              "parent",
+              "dates",
+              "flags",
+              "tags",
+              "properties",
+              "repeat",
+              "hasNotes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "depth",
+          "context",
+          "openBelow",
+          "task"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many there are in all."
+    },
+    "more": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "How many come after this page."
+    },
+    "cursor": {
+      "description": "What to pass as cursor for the next page; null on the last.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "filter",
+    "count"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `get_task`: Get a task
+
+Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
+
+One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its open subtasks and a series’ recent done occurrences. Says so when it is in the Trash or gone.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "A task’s id, from a list or another read."
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "task",
+        "trash",
+        "gone"
+      ],
+      "description": "Read; in the Trash; or deleted forever, or no such task."
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notesDigest": {
+          "type": "string",
+          "description": "What update_task takes as the notes you read."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "done"
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dates": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "The day it shows on in the home time zone."
+                  },
+                  "time": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "setIn": {
+                    "description": "A fixed time set in another zone, as it reads there.",
+                    "type": "object",
+                    "properties": {
+                      "zone": {
+                        "type": "string"
+                      },
+                      "date": {
+                        "type": "string"
+                      },
+                      "time": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "zone",
+                      "date",
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "from": {
+                    "description": "The task it is inherited from.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "date",
+                  "time"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "flags": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {},
+          "description": "Each flag: its value, its own setting, its parent’s."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "value": {},
+              "text": {
+                "description": "The value as the app shows it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "setIn": {
+                "type": "object",
+                "properties": {
+                  "zone": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "time": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "zone",
+                  "date",
+                  "time"
+                ],
+                "additionalProperties": false
+              },
+              "from": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "key",
+              "name",
+              "type",
+              "value",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "repeat": {
+          "description": "Its repeat: the phrase, its state, and what completing it does next."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "notes",
+        "notesDigest",
+        "status",
+        "parent",
+        "dates",
+        "flags",
+        "tags",
+        "properties",
+        "repeat"
+      ],
+      "additionalProperties": {}
+    },
+    "openSubtasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "openBelow": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "openBelow"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recentOccurrences": {
+      "description": "A series’ last done occurrences, the newest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "completed"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## `list_properties`: List properties
 
 Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
