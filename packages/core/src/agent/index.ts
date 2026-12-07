@@ -14,8 +14,7 @@ export {
   type UndoResult,
 } from './runner';
 export { type RefusalReason } from './checks';
-export { ALREADY_DONE } from './retry';
-export { touchedIds } from './steps';
+export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
 export {

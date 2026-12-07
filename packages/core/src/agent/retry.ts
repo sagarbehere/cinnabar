@@ -78,3 +78,47 @@ export async function answersPastLimits(ctx: CoreContext, token: string, adding:
     ? []
     : kept.slice(past).map((r) => ({ type: 'upsert', table: '_agent_done', id: r.id, values: { answer: null } }));
 }
+
+/** [AGENT-26] What a committed step keeps for its retry: its row in the undo list, its words, the ids it wrote. */
+export interface KeptStep {
+  stepId: string | null;
+  label: string;
+  toast: { message: string; undo: boolean } | null;
+  changed: Changed;
+}
+
+/** [AGENT-26] [AGENT-28] What an `undo` call keeps for its retry: its lines, the ids it wrote back. */
+export interface KeptUndo {
+  lines: string[];
+  changed: Changed;
+}
+
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** [AGENT-07] The tasks and views a call wrote, by id (`touchedIds`). */
+interface Changed {
+  tasks: string[];
+  views: string[];
+}
+const readChanged = (v: unknown): Changed | null =>
+  isRecord(v) && isStrings(v.tasks) && isStrings(v.views) ? { tasks: v.tasks, views: v.views } : null;
+
+const isToast = (v: unknown): v is KeptStep['toast'] =>
+  v === null || (isRecord(v) && typeof v.message === 'string' && typeof v.undo === 'boolean');
+
+/** [AGENT-26] A step's kept answer as read, its tool's own; null when any part can't be read ("already done"). */
+export function readKeptStep(a: StoredAnswer): KeptStep | null {
+  const v = a.kind === 'answer' ? a.value : null;
+  if (!isRecord(v) || !(v.stepId === null || typeof v.stepId === 'string') || typeof v.label !== 'string') return null;
+  const changed = readChanged(v.changed);
+  if (!isToast(v.toast) || !changed) return null;
+  return { stepId: v.stepId, label: v.label, toast: v.toast, changed };
+}
+
+/** [AGENT-26] [AGENT-28] An undo's kept answer as read; null when any part can't be read ("already done"). */
+export function readKeptUndo(a: StoredAnswer): KeptUndo | null {
+  const v = a.kind === 'answer' ? a.value : null;
+  const changed = isRecord(v) ? readChanged(v.changed) : null;
+  if (!isRecord(v) || !isStrings(v.lines) || !changed) return null;
+  return { lines: v.lines, changed };
+}

@@ -7,7 +7,6 @@ import { REPAIR_DEVICE } from '../app-info';
 import type { DeepReadonly } from '../commit-hook';
 import { trackChanges } from '../change-tracker';
 import { describeLabel, type AgentStep, type LabelledStep } from '../commands/describe-step';
-import type { CommandToast } from '../commands/toast-words';
 import { deviceClock } from '../clock';
 import type { CoreContext, CoreOptions } from '../context';
 import { agentLabel } from '../device';
@@ -19,10 +18,18 @@ import { homeTimeZone } from '../settings';
 import { createContext } from '../wiring';
 import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepTaskCount } from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
-import { agentToolNamed, firstChecks, refused, type Answered, type AgentToken, type StepRefusal } from './checks';
+import { agentToolNamed, firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
 import type { AgentTool } from './presets';
-import { answerRow, answersPastLimits, answerText } from './retry';
-import { AGENT_STEPS, type AgentStepOf, type StepInput, type StepTable } from './steps';
+import {
+  answerRow,
+  answersPastLimits,
+  answerText,
+  readKeptStep,
+  readKeptUndo,
+  type KeptStep,
+  type KeptUndo,
+} from './retry';
+import { AGENT_STEPS, touchedIds, type AgentStepOf, type StepInput, type StepTable } from './steps';
 import { undoSteps } from './undo';
 import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
 
@@ -40,17 +47,14 @@ interface AgentRequest<T extends string = string> {
   allowedOnce?: boolean | undefined;
 }
 
-/** [AGENT-27] What a call's step did, as its answer keeps it for a retry. */
-interface StepAnswer {
-  /** Its row in the undo list; null when it wrote nothing, which leaves nothing to undo. */
-  stepId: string | null;
-  label: string;
-  toast: CommandToast | null;
-  completions: ChangeSet['completions'];
-}
-
-/** [AGENT-27] A call's outcome: done (with its change set), answered again for a retry, or refused. */
-export type StepResult = ({ kind: 'done'; set: ChangeSet; tasks: number } & StepAnswer) | Answered | StepRefusal;
+/**
+ * [AGENT-27] A call's outcome: done (with its change set; `stepId` null when it wrote nothing), answered again for a
+ * retry (`kept` null when its answer can't be read), or refused.
+ */
+export type StepResult =
+  | ({ kind: 'done'; set: ChangeSet; tasks: number; completions: ChangeSet['completions'] } & KeptStep)
+  | { kind: 'answered'; kept: KeptStep | null }
+  | StepRefusal;
 
 /** [AGENT-28] The `undo` tool, which `runner.undo` always checks the preset for. */
 const UNDO = agentToolNamed('undo');
@@ -96,9 +100,9 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
 
 /** [AGENT-28] What an `undo` call did: a line per step it reached; the steps it would take back; answered; refused. */
 export type UndoResult =
-  | { kind: 'undone'; lines: string[] }
+  | ({ kind: 'undone' } & KeptUndo)
   | { kind: 'preview'; steps: { label: string | null; kind: StoredStep['kind'] }[] }
-  | Answered
+  | { kind: 'answered'; kept: KeptUndo | null }
   | StepRefusal;
 
 /**
@@ -182,11 +186,12 @@ async function runUndo(ctx: CoreContext, call: Call, o: { n?: number; dryRun?: b
   const n = o.n ?? 1;
   if (!Number.isSafeInteger(n) || n < 1) return refused('input', 'n must be a whole number of 1 or more.');
   const stop = await firstChecks(ctx, { ...call, requestId: request.requestId });
+  if (stop?.kind === 'answered') return { kind: 'answered', kept: readKeptUndo(stop.answer) };
   if (stop) return stop;
   if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, token.id, n)) };
-  const { lines, doneId } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
-  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, { lines });
-  return { kind: 'undone', lines };
+  const { doneId, ...undone } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
+  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, undone);
+  return { kind: 'undone', ...undone };
 }
 
 /**
@@ -238,6 +243,7 @@ async function runStep(
 ): Promise<StepResult> {
   const { token, request } = call;
   const stop = await firstChecks(ctx, { ...call, requestId: request.requestId });
+  if (stop?.kind === 'answered') return { kind: 'answered', kept: readKeptStep(stop.answer) };
   if (stop) return stop;
   if ((await accountIsNewer(ctx)).length) return refused('newer', NEWER_DATA_TEXT); // [AGENT-21], before the operation
   const schema = await loadSchema(ctx);
@@ -280,21 +286,16 @@ async function runStep(
     throw e;
   }
   const label = (words as LabelledStep).label;
-  const answer: StepAnswer = {
-    stepId,
-    label,
-    toast: await (words as LabelledStep).toast(set),
-    completions: set.completions,
-  };
+  const answer: KeptStep = { stepId, label, toast: await (words as LabelledStep).toast(set), changed: touchedIds(set) };
   if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, answer);
-  return { kind: 'done', set, tasks, ...answer };
+  return { kind: 'done', set, tasks, completions: set.completions, ...answer };
 }
 
 /** [AGENT-26] [AGENT-27] A committed step's answer, for its retry; a failure is logged, the step standing (`ALREADY_DONE`). */
 async function keepAnswer(
   ctx: CoreContext,
   kept: { token: string; doneId: string; tool: string },
-  answer: StepAnswer | { lines: string[] },
+  answer: KeptStep | KeptUndo,
 ): Promise<void> {
   const { token, doneId, tool } = kept;
   try {

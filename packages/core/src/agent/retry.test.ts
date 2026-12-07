@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { coreOn, createTestCore, movableClock, committedLocally } from '../testing';
 import { ceilingUsed, doneRow } from './ceiling';
 import { BYTES_KEPT, STEPS_KEPT } from './kept';
-import { ALREADY_DONE, ANSWER_FORM, answersPastLimits, answerText, storedAnswer } from './retry';
+import {
+  ALREADY_DONE,
+  ANSWER_FORM,
+  answersPastLimits,
+  answerText,
+  storedAnswer,
+  readKeptStep,
+  readKeptUndo,
+} from './retry';
 import { dropStep, stepRow } from './undo-list';
 
 const NOON = '2026-09-27T12:00:00.000Z';
@@ -107,5 +115,30 @@ describe('[AGENT-26] the answers’ limits', () => {
     const adding = 'é'.repeat(quarter / 2);
     expect(await answersPastLimits(t.ctx, 'tok', adding)).toEqual([]);
     expect(await answersPastLimits(t.ctx, 'tok', `${adding}a`)).toEqual([cleared('oldest')]);
+  });
+});
+
+describe('[AGENT-26] a kept answer read back', () => {
+  const answer = (value: unknown) => ({ kind: 'answer' as const, tool: 'update_task', value });
+  const changed = { tasks: ['t1'], views: [] };
+
+  it('[AGENT-26] is its tool’s own, typed; any part it can’t read makes it none (“already done”)', () => {
+    const step = { stepId: 's1', label: 'Rename', toast: { message: 'Rename', undo: true }, changed };
+    expect(readKeptStep(answer(step))).toEqual(step);
+    expect(readKeptStep(answer({ ...step, stepId: null, toast: null }))).toMatchObject({ stepId: null, toast: null });
+    for (const broken of [
+      { ...step, label: 3 },
+      { ...step, toast: { message: 'x' } },
+      { ...step, changed: { tasks: [1] } },
+      null,
+    ])
+      expect(readKeptStep(answer(broken))).toBeNull();
+    expect(readKeptStep({ kind: 'unreadable' })).toBeNull();
+    expect(readKeptUndo(answer({ lines: ['Rename: undone.'], changed }))).toEqual({
+      lines: ['Rename: undone.'],
+      changed,
+    });
+    expect(readKeptUndo(answer({ lines: ['Rename: undone.'] }))).toBeNull();
+    expect(readKeptUndo(answer(step))).toBeNull();
   });
 });

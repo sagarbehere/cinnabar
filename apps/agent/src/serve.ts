@@ -47,6 +47,23 @@ export const faultText = (doing: string, error: unknown): string =>
   `The agent couldn’t ${doing} (${(error as NodeJS.ErrnoException | null)?.code ?? failureKind(error)}): see its log.`;
 
 /**
+ * [AGENT-34] Closes each part in turn, even when one before it fails; each failure is logged by its kind. Resolves with
+ * the first failure, or null.
+ */
+export async function closeEach(
+  parts: readonly (() => Promise<void>)[],
+  log: Pick<ReturnType<typeof createAgentLog>, 'warn'>,
+): Promise<unknown> {
+  let first: unknown = null;
+  for (const close of parts)
+    await close().catch((error: unknown) => {
+      log.warn('The agent couldn’t close part of itself.', { error: failureKind(error) });
+      first ??= error;
+    });
+  return first;
+}
+
+/**
  * [AGENT-01] [AGENT-32] Starts the agent on the installation in `dir`, a folder only `uid` uses: takes its lock (one
  * process holds the replica, [AGENT-33]), opens the replica and serves it on 127.0.0.1. Resolves with the port once it
  * listens; `stop` ends it all. Refusals say why; a fault is said by its kind (`faultText`).
@@ -69,16 +86,10 @@ export async function startAgent(
     return {
       port: service.port,
       stop: async () => {
-        // each part is closed even when one before it fails, and a failure is logged by its kind ([AGENT-34])
-        const failed: unknown[] = [];
-        for (const close of [service.close, open.close])
-          await close().catch((error: unknown) => {
-            log.warn('The agent couldn’t close part of itself.', { error: failureKind(error) });
-            failed.push(error);
-          });
+        const failed = await closeEach([service.close, open.close], log);
         release();
         log.info('The agent stopped.');
-        if (failed.length) throw new Error(faultText('stop', failed[0]), { cause: failed[0] });
+        if (failed !== null) throw failed; // the command line says it by its code or kind (`faultText`)
       },
     };
   } catch (error) {

@@ -1935,6 +1935,36 @@ Output:
       },
       "description": "For a dry run: the steps it would reach, newest first; else none."
     },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
     "again": {
       "type": "boolean",
       "description": "Whether this is a retry’s answer, kept from the first call."
@@ -1943,6 +1973,7 @@ Output:
   "required": [
     "lines",
     "steps",
+    "changed",
     "again"
   ],
   "additionalProperties": false

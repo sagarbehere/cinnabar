@@ -1,11 +1,27 @@
 // [AGENT-28] ADR 250 decision 9: `undo`, the agent's ⌘Z: takes back the token's own last steps through core's runner,
 // each in the app's words, or with `dry_run` lists the steps a call would reach.
-import { UNDO_LINES_TEXT, UNDO_PREVIEW_TEXT, type UndoResult } from '@cinnabar/core/agent';
+import {
+  ALREADY_DONE,
+  ANSWERED_AGAIN_TEXT,
+  UNDO_LINES_TEXT,
+  UNDO_PREVIEW_TEXT,
+  type KeptUndo,
+  type UndoResult,
+} from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf } from '../answer';
 import { agentTool } from '../definition';
 import type { ToolAnswer } from '../service';
-import { agentTokenOf, refusalAnswer, REQUEST_ID_INPUT, stepAnswer, writeHints, type WriteTool } from './write-tool';
+import {
+  agentTokenOf,
+  CHANGED_OUTPUT,
+  changedIds,
+  changedOutput,
+  refusalAnswer,
+  REQUEST_ID_INPUT,
+  writeHints,
+  type WriteTool,
+} from './write-tool';
 
 const input = z.strictObject({
   n: z.number().int().min(1).optional().describe('How many of this token’s last steps to take back: 1 unless given.'),
@@ -18,18 +34,32 @@ const output = z.object({
   steps: z
     .array(z.object({ label: z.string().nullable(), kind: z.enum(['step', 'newer', 'unreadable']) }))
     .describe('For a dry run: the steps it would reach, newest first; else none.'),
+  changed: CHANGED_OUTPUT,
   again: z.boolean().describe('Whether this is a retry’s answer, kept from the first call.'),
 });
 
-/** [AGENT-28] An undo call's result as the tool answers it. */
+/** [AGENT-28] An undo call's result as the tool answers it, with the ids its reverts wrote for the audit log. */
 export function undoAnswer(r: UndoResult): ToolAnswer {
   if (r.kind === 'refused') return refusalAnswer(r);
+  const none = changedOutput({ tasks: [], views: [] });
   if (r.kind === 'preview')
-    return { result: answerOf([UNDO_PREVIEW_TEXT], { lines: [], steps: r.steps, again: false }) };
-  if (r.kind === 'undone') return { result: answerOf([UNDO_LINES_TEXT], { lines: r.lines, steps: [], again: false }) };
-  const kept = r.answer.kind === 'answer' ? z.object({ lines: z.array(z.string()) }).safeParse(r.answer.value) : null;
-  if (!kept?.success) return stepAnswer(r); // an answer it can't read: "already done", as any step's
-  return { result: answerOf([UNDO_LINES_TEXT], { lines: kept.data.lines, steps: [], again: true }) };
+    return { result: answerOf([UNDO_PREVIEW_TEXT], { lines: [], steps: r.steps, changed: none, again: false }) };
+  if (r.kind === 'answered' && r.kept === null)
+    // [AGENT-26] its answer can't be read: in undo's own shape
+    return {
+      result: answerOf([ANSWERED_AGAIN_TEXT, ALREADY_DONE], { lines: [], steps: [], changed: none, again: true }),
+    };
+  const { lines, changed } = r.kind === 'answered' ? (r.kept as KeptUndo) : r;
+  const again = r.kind === 'answered';
+  return {
+    result: answerOf(again ? [ANSWERED_AGAIN_TEXT, UNDO_LINES_TEXT] : [UNDO_LINES_TEXT], {
+      lines,
+      steps: [],
+      changed: changedOutput(changed),
+      again,
+    }),
+    ids: changedIds(changed),
+  };
 }
 
 export const UNDO: WriteTool<typeof input> = {

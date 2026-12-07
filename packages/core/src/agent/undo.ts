@@ -9,6 +9,7 @@ import type { CoreContext } from '../context';
 import { resultOf } from '../commands/undo';
 import { revert } from '../undo-rows';
 import { doneRow } from './ceiling';
+import { touchedIds } from './steps';
 import { dropStep, listSteps } from './undo-list';
 import type { LocalMutation } from '@cinnabar/storage/adapter';
 
@@ -22,6 +23,8 @@ export const UNREADABLE_STEP = 'The next step can’t be read, so it was removed
 /** [AGENT-28] What an `undo` call did: a line per step it reached, and whether it wrote (its `request_id` is then kept). */
 export interface UndoneSteps {
   lines: string[];
+  /** [AGENT-07] The tasks and views its reverts wrote, by id. */
+  changed: { tasks: string[]; views: string[] };
   /** The done row that keeps the call's `request_id`, written with its first commit; null when it wrote nothing. */
   doneId: string | null;
 }
@@ -37,8 +40,9 @@ export async function undoSteps(
   o: { n: number; requestId?: string | undefined },
 ): Promise<UndoneSteps> {
   const steps = await listSteps(ctx, token, o.n);
-  if (!steps.length) return { lines: [NOTHING_TO_UNDO], doneId: null };
+  if (!steps.length) return { lines: [NOTHING_TO_UNDO], changed: { tasks: [], views: [] }, doneId: null };
   const lines: string[] = [];
+  const wrote = { tasks: new Set<string>(), views: new Set<string>() };
   let doneId: string | null = null;
   /** The call's own row, joining its first commit: none without a `request_id`. */
   const firstCommit = (): LocalMutation[] => {
@@ -58,9 +62,12 @@ export async function undoSteps(
       break;
     }
     const out = await revert(ctx, step.set, { commitWith: () => [dropStep(step.id), ...firstCommit()] });
+    const touched = touchedIds(out.applied);
+    for (const id of touched.tasks) wrote.tasks.add(id);
+    for (const id of touched.views) wrote.views.add(id);
     const result = resultOf(step.label, out);
     lines.push(undoneText(result));
     if (!result.applied) break; // it couldn't be taken back at all: it left the list, and the call ends there ([CMD-46])
   }
-  return { lines, doneId };
+  return { lines, changed: { tasks: [...wrote.tasks], views: [...wrote.views] }, doneId };
 }

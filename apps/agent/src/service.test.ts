@@ -330,10 +330,10 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
     });
     runner.start();
     await runner.settled();
-    const capturer = token('looker', 'assistant'); // its step, then its undo over HTTP
-    await runner.step(agentTokenOf(capturer), { tool: 'update_task' }, renameStep(id, `Pick up more ${MARKER}`));
-    await runner.step(agentTokenOf(capturer), { tool: 'update_task' }, renameStep(id, `Pick up the ${MARKER} jar`));
-    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [capturer] };
+    const assistant = token('assistant', 'assistant'); // its steps, then its undo over HTTP
+    await runner.step(agentTokenOf(assistant), { tool: 'update_task' }, renameStep(id, `Pick up more ${MARKER}`));
+    await runner.step(agentTokenOf(assistant), { tool: 'update_task' }, renameStep(id, `Pick up the ${MARKER} jar`));
+    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [assistant] };
     const s = await startService({
       port: 0,
       settings: () => settings,
@@ -342,7 +342,7 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
       record: createRecorder(join(dir.path, 'audit'), log),
     });
     onTestFinished(() => s.close());
-    const client = await connect(s.port, 'cin_looker', 'modern');
+    const client = await connect(s.port, 'cin_assistant', 'modern');
     const answers: string[] = [];
     const calls: [string, Record<string, unknown>][] = [
       ['get_context', {}],

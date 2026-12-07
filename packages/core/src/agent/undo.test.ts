@@ -54,6 +54,7 @@ describe('[AGENT-28] undo', () => {
     expect(await s.runner.undo(token, undo, { n: 2 })).toEqual({
       kind: 'undone',
       lines: labels.map((label) => `${label}: undone.`),
+      changed: { tasks: [id], views: [] }, // [AGENT-07] what its reverts wrote, once
     });
     expect(await titleOf(s.t, id)).toBe('B');
     expect((await listSteps(s.t.ctx, token.id)).length).toBe(1);
@@ -65,7 +66,10 @@ describe('[AGENT-28] undo', () => {
     const id = await threeSteps(s);
     await writtenElsewhere(s.t, 'task', id, { title: 'Mine' }); // the person's later edit
     const r = await s.runner.undo(token, undo, { n: 3 });
-    expect(r).toEqual({ kind: 'undone', lines: [expect.stringMatching(/: can’t be undone, it changed since\.$/)] });
+    expect(r).toMatchObject({
+      kind: 'undone',
+      lines: [expect.stringMatching(/: can’t be undone, it changed since\.$/)],
+    });
     expect(await titleOf(s.t, id)).toBe('Mine');
     expect((await listSteps(s.t.ctx, token.id)).length).toBe(2); // the older two stay, for a later call
   });
@@ -87,11 +91,16 @@ describe('[AGENT-28] undo', () => {
     expect(await s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).toEqual({
       kind: 'undone',
       lines: [NEWER_STEP],
+      changed: { tasks: [], views: [] },
     });
     expect(await titleOf(s.t, id)).toBe('D');
     expect(await storedRows(s.t, '_agent_done')).toHaveLength(3); // the three steps' own: the refused undo kept none
     await committedLocally(s.t, { type: 'upsert', table: '_agent_step', id: newest!.id, values: { body: 'damaged' } });
-    expect(await s.runner.undo(token, undo, { n: 3 })).toEqual({ kind: 'undone', lines: [UNREADABLE_STEP] });
+    expect(await s.runner.undo(token, undo, { n: 3 })).toEqual({
+      kind: 'undone',
+      lines: [UNREADABLE_STEP],
+      changed: { tasks: [], views: [] },
+    });
     expect((await listSteps(s.t.ctx, token.id)).map((x) => x.id)[0]).toBe(middle!.id);
   });
 
@@ -115,6 +124,7 @@ describe('[AGENT-28] undo', () => {
     expect(await s.runner.undo(token, { requestId: 'r0' })).toEqual({
       kind: 'undone',
       lines: [NOTHING_TO_UNDO],
+      changed: { tasks: [], views: [] },
     });
     expect(await storedRows(s.t, '_agent_done')).toHaveLength(0);
     const id = await threeSteps(s);
@@ -138,7 +148,11 @@ describe('[AGENT-28] undo', () => {
     const s = await setUp();
     const id = await threeSteps(s);
     const other = { ...token, id: 'tok-bob', name: 'Bob' };
-    expect(await s.runner.undo(other, undo)).toEqual({ kind: 'undone', lines: [NOTHING_TO_UNDO] });
+    expect(await s.runner.undo(other, undo)).toEqual({
+      kind: 'undone',
+      lines: [NOTHING_TO_UNDO],
+      changed: { tasks: [], views: [] },
+    });
     expect(await s.runner.undo({ ...token, preset: 'look' }, undo)).toMatchObject({ reason: 'preset' });
     expect(await s.runner.undo(ada, undo)).toMatchObject({ reason: 'preset' }); // a preset it can't read allows nothing
     expect(await titleOf(s.t, id)).toBe('D');
@@ -162,7 +176,7 @@ describe('[AGENT-28] undo', () => {
     expect((await listSteps(t.ctx, token.id)).length).toBe(2);
     expect(await s.runner.undo(token, { requestId: 'r1' }, { n: 3 })).toEqual({
       kind: 'answered',
-      answer: { kind: 'unreadable' },
+      kept: null,
     });
   });
 });

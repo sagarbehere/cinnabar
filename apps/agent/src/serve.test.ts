@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { faultText, startAgent } from './serve';
+import { closeEach, faultText, startAgent } from './serve';
 
 function folder(): string {
   const dir = tempDir('agent-serve');
@@ -37,5 +37,32 @@ describe('[AGENT-34] [SYNC-09] a fault opening, serving or closing the replica',
     const text = faultText('stop', new TypeError('“Pick up the cinnamon” is too long'));
     expect(text).toMatch(/^The agent couldn’t stop \(.+\): see its log\.$/);
     expect(text).not.toContain('cinnamon');
+  });
+});
+
+describe('[AGENT-34] stopping', () => {
+  it('[AGENT-34] closes every part though one fails, logs each failure by its kind, and gives back the first with its code', async () => {
+    const warned: unknown[] = [];
+    const closed: string[] = [];
+    const busy = Object.assign(new Error('“Pick up the cinnamon” is busy'), { code: 'EBUSY' });
+    const first = await closeEach(
+      [
+        async () => {
+          closed.push('service');
+          throw busy;
+        },
+        async () => {
+          closed.push('replica');
+          throw new TypeError('“Pick up the cinnamon”');
+        },
+      ],
+      { warn: (message, data) => void warned.push({ message, data }) },
+    );
+    expect(closed).toEqual(['service', 'replica']);
+    expect(first).toBe(busy);
+    expect(faultText('stop', first)).toBe('The agent couldn’t stop (EBUSY): see its log.');
+    expect(warned).toHaveLength(2);
+    expect(JSON.stringify(warned)).not.toContain('cinnamon');
+    expect(await closeEach([async () => {}], { warn: () => {} })).toBeNull();
   });
 });

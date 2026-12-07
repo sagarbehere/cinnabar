@@ -146,11 +146,12 @@ describe('the UI changes data only through commands (R-187)', () => {
         for (const [name, value] of Object.entries((await import(join(REPO_ROOT, f))) as Record<string, unknown>))
           if (typeof value === 'function') operations.set(value, name);
       }
-      // the agent's entry point too: what it passes on from the operations are checks alone (its writes are steps)
+      // the agent's entry point too, each on its own (a name both use can't hide one): what they pass on are checks alone
       const agent = (await import(join(REPO_ROOT, 'packages/core/src/agent/index.ts'))) as Record<string, unknown>;
-      const passed = Object.entries({ ...agent, ...index }).flatMap(([name, value]) =>
-        operations.has(value) ? [name] : [],
-      );
+      const passedBy = (entry: Record<string, unknown>) =>
+        Object.entries(entry).flatMap(([name, value]) => (operations.has(value) ? [name] : []));
+      const passed = passedBy(index);
+      expect(passedBy(agent).filter((n) => !/Problems?$/.test(n))).toEqual([]);
       expect(passed).toContain('viewShapeProblem'); // the identity check sees a re-export
       expect(passed.filter((n) => !/Problems?$/.test(n))).toEqual([]);
     },

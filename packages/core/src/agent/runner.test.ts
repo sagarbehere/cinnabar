@@ -363,13 +363,10 @@ describe('[AGENT-26] [AGENT-27] a retry', () => {
     const first = await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]));
     await writtenElsewhere(t, 'task', id, { do_date: null }); // changed since, as the person might
     const again = await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]));
+    if (first.kind !== 'done') throw new Error('the first call wrote');
     expect(again).toEqual({
       kind: 'answered',
-      answer: {
-        kind: 'answer',
-        tool: 'update_task',
-        value: JSON.parse(JSON.stringify({ ...first, kind: undefined, set: undefined, tasks: undefined })) as unknown,
-      },
+      kept: { stepId: first.stepId, label: first.label, toast: first.toast, changed: { tasks: [id], views: [] } },
     });
     expect(await doDate(t, id)).toBeNull(); // not written again
     if (first.kind === 'done') await committedLocally(t, dropStep(first.stepId!)); // taken back
@@ -404,7 +401,7 @@ describe('[AGENT-26] [AGENT-27] a retry', () => {
     expect(warnings).toContain('The agent couldn’t keep a step’s answer for its retry.');
     expect(await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]))).toEqual({
       kind: 'answered',
-      answer: { kind: 'unreadable' },
+      kept: null,
     });
     expect(ALREADY_DONE).toBe('Already done; its answer can’t be read.');
   });

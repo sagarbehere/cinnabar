@@ -8,9 +8,9 @@ import {
   ANSWERED_AGAIN_TEXT,
   MAY_NOT_BE_STORED_TEXT,
   stepDoneText,
-  touchedIds,
   type AgentRunner,
   type AgentToken,
+  type KeptStep,
   type RefusalReason,
   type StepRefusal,
   type StepResult,
@@ -34,6 +34,33 @@ export const REQUEST_ID_INPUT = {
     ),
 };
 
+/** [AGENT-24] The most ids an answer lists of each kind; past them it counts the rest, as the audit log does. */
+const CHANGED_LISTED = 100;
+
+/** [AGENT-24] The tasks and views a call wrote, as its answer lists them. */
+export const CHANGED_OUTPUT = z
+  .object({
+    tasks: z.array(z.string()),
+    views: z.array(z.string()),
+    more: z.number().int().describe(`How many more were written past the ${CHANGED_LISTED} of each kind listed.`),
+  })
+  .describe('The ids of the tasks and views the call wrote.');
+
+/** [AGENT-24] `changed` as an answer lists it: at most `CHANGED_LISTED` of each kind, then how many more. */
+export function changedOutput(c: {
+  tasks: readonly string[];
+  views: readonly string[];
+}): z.infer<typeof CHANGED_OUTPUT> {
+  const more = Math.max(0, c.tasks.length - CHANGED_LISTED) + Math.max(0, c.views.length - CHANGED_LISTED);
+  return { tasks: c.tasks.slice(0, CHANGED_LISTED), views: c.views.slice(0, CHANGED_LISTED), more };
+}
+
+/** [AGENT-07] Every id a call wrote, for the audit log (which lists 100 and counts the rest). */
+export const changedIds = (c: { tasks: readonly string[]; views: readonly string[] }): string[] => [
+  ...c.tasks,
+  ...c.views,
+];
+
 /** [AGENT-24] What a step's answer holds, as its output schema describes it. */
 const STEP_OUTPUT = {
   step_id: z.string().nullable().describe('The step in this token’s undo list; null when nothing needed changing.'),
@@ -42,12 +69,12 @@ const STEP_OUTPUT = {
     .object({ message: z.string(), undo: z.boolean() })
     .nullable()
     .describe('What the app shows for the same change, and whether it offers Undo.'),
-  changed: z
-    .object({ tasks: z.array(z.string()), views: z.array(z.string()) })
-    .describe('The ids of the tasks and views the step wrote.'),
+  changed: CHANGED_OUTPUT,
   again: z.boolean().describe('Whether this is a retry’s answer, kept from the first call.'),
 };
-type StepOutput = z.infer<z.ZodObject<typeof STEP_OUTPUT>>;
+/** [AGENT-24] A step's answer's output schema: every write tool that is a step answers in it. */
+export const STEP_OUTPUT_SCHEMA = z.object(STEP_OUTPUT);
+type StepOutput = z.infer<typeof STEP_OUTPUT_SCHEMA>;
 
 /** [AGENT-29] [AGENT-30] A token as core's runner reads it. */
 export const agentTokenOf = (t: TokenEntry): AgentToken => ({
@@ -68,34 +95,30 @@ export function refusalAnswer(r: Omit<StepRefusal, 'reason'> & { reason: WriteRe
   return { result: { ...answerOf([r.text], data), isError: true }, refused: r.reason, ids: [...(r.ids ?? [])] };
 }
 
-/** [AGENT-26] What a step keeps for its retry (core's `StepAnswer`), as read back: any part it can't read is none. */
-const keptStep = z.object({
-  stepId: z.string().nullable().catch(null),
-  label: z.string().nullable().catch(null),
-  toast: STEP_OUTPUT.toast.catch(null),
-});
-
-/** [AGENT-26] A retry's kept answer: the first call's words (the ids it wrote aren't kept), or "already done" alone. */
-function answeredAgain(answer: Extract<StepResult, { kind: 'answered' }>['answer']): ToolAnswer {
-  const empty: StepOutput = { step_id: null, label: null, toast: null, changed: { tasks: [], views: [] }, again: true };
-  if (answer.kind === 'unreadable') return { result: answerOf([ANSWERED_AGAIN_TEXT, ALREADY_DONE], empty) };
-  const kept = keptStep.safeParse(answer.value);
-  if (!kept.success) return { result: answerOf([ANSWERED_AGAIN_TEXT, ALREADY_DONE], empty) };
-  const out: StepOutput = { ...empty, step_id: kept.data.stepId, label: kept.data.label, toast: kept.data.toast };
-  return { result: answerOf([ANSWERED_AGAIN_TEXT], out), step: out.step_id };
+/** [AGENT-26] A retry's answer: the first call's (`kept`, as core reads it back), or "already done" when it can't be read. */
+function answeredAgain(kept: KeptStep | null): ToolAnswer {
+  if (kept === null) {
+    const none = { tasks: [], views: [] };
+    const out: StepOutput = { step_id: null, label: null, toast: null, changed: changedOutput(none), again: true };
+    return { result: answerOf([ANSWERED_AGAIN_TEXT, ALREADY_DONE], out) };
+  }
+  const { stepId, label, toast, changed } = kept;
+  const out: StepOutput = { step_id: stepId, label, toast, changed: changedOutput(changed), again: true };
+  return { result: answerOf([ANSWERED_AGAIN_TEXT], out), step: stepId, ids: changedIds(changed) };
 }
 
 /** [AGENT-24] [AGENT-27] A step's result as the tool answers it, with the ids and step the audit log records. */
 export function stepAnswer(r: StepResult): ToolAnswer {
   if (r.kind === 'refused') return refusalAnswer(r);
-  if (r.kind === 'answered') return answeredAgain(r.answer);
-  const changed = touchedIds(r.set);
-  const out: StepOutput = { step_id: r.stepId, label: r.label, toast: r.toast, changed, again: false };
-  return {
-    result: answerOf([stepDoneText(r.stepId !== null)], out),
-    step: r.stepId,
-    ids: [...changed.tasks, ...changed.views],
+  if (r.kind === 'answered') return answeredAgain(r.kept);
+  const out: StepOutput = {
+    step_id: r.stepId,
+    label: r.label,
+    toast: r.toast,
+    changed: changedOutput(r.changed),
+    again: false,
   };
+  return { result: answerOf([stepDoneText(r.stepId !== null)], out), step: r.stepId, ids: changedIds(r.changed) };
 }
 
 /**
