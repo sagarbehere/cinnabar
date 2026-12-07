@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { COMMAND_USAGE, parseArgs } from './args';
+
+describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
+  it('[AGENT-31] each command with its words and flags, --dir anywhere, a flag’s value after it or after =', () => {
+    expect(
+      parseArgs(['token', 'add', 'claude', '--preset', 'look', '--ceiling=40', '--remote', '--dir', '/x']),
+    ).toEqual({
+      dir: '/x',
+      command: { kind: 'token-add', name: 'claude', preset: 'look', ceiling: '40', remote: true, out: undefined },
+    });
+    expect(parseArgs(['--dir=/y', 'token', 'set', 'claude', '--local'])).toEqual({
+      dir: '/y',
+      command: { kind: 'token-set', name: 'claude', preset: undefined, ceiling: undefined, remote: false },
+    });
+    expect(parseArgs(['join', '--name', 'Studio', '--phrase-stdin'])).toEqual({
+      dir: undefined,
+      command: { kind: 'join', name: 'Studio', relay: undefined, phraseFromStdin: true },
+    });
+    expect(parseArgs(['origin', 'remove', 'https://claude.ai'])).toMatchObject({
+      command: { kind: 'listed', list: 'origins', value: 'https://claude.ai', listed: false },
+    });
+    expect(parseArgs(['forget', '--yes'])).toMatchObject({ command: { kind: 'forget', yes: true } });
+  });
+
+  it('[AGENT-33] never takes the phrase as an argument: join has no flag for it', () => {
+    expect(parseArgs(['join', '--name', 'Studio', '--phrase', 'one two three'])).toEqual({
+      problem: 'join takes no --phrase.',
+    });
+  });
+
+  it('refuses a command it doesn’t know, a flag the command doesn’t take or gives twice, a missing value or word', () => {
+    expect(parseArgs([])).toEqual({ problem: 'Give a command: try help.' });
+    expect(parseArgs(['token'])).toEqual({ problem: 'There’s no command “token”: try help.' });
+    expect(parseArgs(['status', '--yes'])).toEqual({ problem: 'status takes no --yes.' });
+    expect(parseArgs(['token', 'add', 'a', '--preset', 'look', '--preset', 'capture'])).toEqual({
+      problem: '--preset is given twice.',
+    });
+    expect(parseArgs(['token', 'add', 'a', '--preset'])).toEqual({ problem: '--preset needs a value.' });
+    expect(parseArgs(['forget', '--yes=no'])).toEqual({ problem: '--yes takes no value.' });
+    expect(parseArgs(['token', 'remove'])).toEqual({ problem: 'token remove takes <name>.' });
+    expect(parseArgs(['status', 'now'])).toEqual({ problem: 'status takes no other words.' });
+    expect(parseArgs(['status', '--dir'])).toEqual({ problem: '--dir needs a value.' });
+  });
+
+  it('[AGENT-31] the help lists each command with its words and flags', () => {
+    expect(COMMAND_USAGE).toContain(
+      'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote]',
+    );
+    expect(COMMAND_USAGE).toContain('host add <host>');
+  });
+});

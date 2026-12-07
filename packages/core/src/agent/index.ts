@@ -4,6 +4,7 @@ export { ceilingProblem, DEFAULT_CEILING } from './ceiling';
 export { agentNameKey, agentNameProblem, labelProblem } from '../device';
 export { CATCHING_UP_TEXT, hasCaughtUp, noteCaughtUp } from './caught-up';
 export { agentSync } from '../sync-status';
+export { DAY_MS } from '../clock'; // the day the agent keeps a removed token's name, and its logs by
 export { createAgentRunner, type AgentRunner } from './runner';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';

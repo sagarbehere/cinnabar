@@ -1,0 +1,189 @@
+// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] What each command of the command line does to the installation's folder,
+// but `serve` (`serve.ts`), with the words it says. The terminal is passed in, so each runs on a test's folder.
+import { instantMs, type Clock } from '@cinnabar/core';
+import { versionText } from '@cinnabar/core/app-info';
+import { DAY_MS, PRESET_NAMES, readPreset } from '@cinnabar/core/agent';
+import { existsSync, readFileSync } from 'node:fs';
+import { hostProblem, originProblem } from './access';
+import { COMMAND_USAGE, type Command } from './args';
+import { prepareFolder, writePrivateFile } from './folder';
+import { forgetInstallation, installationFiles, joinAccount } from './installation';
+import { lockProblem } from './lock';
+import type { AgentLogger } from './replica';
+import {
+  NEW_SETTINGS,
+  readSettings,
+  settingsText,
+  withListed,
+  withoutOldRemoved,
+  withTokenAdded,
+  withTokenChanged,
+  type SettingsFile,
+} from './settings';
+import { addToken, changeToken, removeToken } from './tokens';
+
+/** How a command talks to the person. */
+export interface Terminal {
+  out: (line: string) => void;
+  /** The recovery phrase: typed with the terminal's echo off, or, `fromStdin`, all of standard input. */
+  secret: (prompt: string, fromStdin: boolean) => Promise<string>;
+  /** A yes-or-no question; true for yes. */
+  confirm: (question: string) => Promise<boolean>;
+}
+
+/** What a command runs with. */
+export interface CommandContext {
+  dir: string;
+  uid: number;
+  clock: Clock;
+  terminal: Terminal;
+  logger: AgentLogger;
+  /** How long `join` waits to catch up before it says the service will finish. */
+  joinWaitMs: number;
+}
+
+/** The command line's words, in one place. */
+const WORDS = {
+  help: () => [
+    `cinnabar-agent: ${versionText(null)}`,
+    'Commands (each takes --dir <folder>, else CINNABAR_AGENT_DIR, else your data folder):',
+    ...COMMAND_USAGE.map((usage) => `  ${usage}`),
+  ],
+  phrasePrompt: 'Recovery phrase, or the text of an Add a device code (not shown as you type): ',
+  forgetQuestion: 'Forget this installation: its replica, phrase, settings, tokens and logs? (y/N) ',
+  notForgotten: 'Nothing was forgotten.',
+  forgot: (names: readonly string[]) => `Forgot the installation: removed ${names.join(', ')}.`,
+  tokenAdded: (name: string, preset: string) => `Added the token “${name}” (${preset}).`,
+  secretOnce: 'Its secret, shown only now: give it to the client as a Bearer token.',
+  secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
+  tokenChanged: (name: string) => `Changed the token “${name}”.`,
+  tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
+  noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
+  unreadable: (ids: readonly string[]) =>
+    `${ids.length === 1 ? 'An entry' : `${ids.length} entries`} this version can’t read, which allow nothing: ${ids.join(', ')}.`,
+  listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
+    `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
+};
+
+/** [AGENT-31] The settings file, a new installation's when there is none, or an error saying why it can't be read. */
+function settingsOf(dir: string): SettingsFile {
+  const path = installationFiles(dir).settings;
+  const file = readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
+  if ('problem' in file) throw new Error(file.problem);
+  return file;
+}
+
+/**
+ * [AGENT-31] [AGENT-32] [AGENT-25] Writes `stored` whole, readable only by the person, without the removed tokens listed
+ * for over a day.
+ */
+function saveSettings(x: CommandContext, stored: Readonly<Record<string, unknown>>): void {
+  prepareFolder(x.dir, x.uid);
+  const kept = withoutOldRemoved(stored, instantMs(x.clock.now()), DAY_MS);
+  writePrivateFile(installationFiles(x.dir).settings, settingsText(kept));
+}
+
+/** A result's problem as the command's error, else its value. */
+function orThrow<T extends object>(result: T | { problem: string }): T {
+  if ('problem' in result) throw new Error(result.problem);
+  return result;
+}
+
+/** A preset as the person names it; "a newer preset" for one this version can't read. */
+const presetName = (stored: unknown): string => {
+  const preset = readPreset(stored);
+  return preset ? PRESET_NAMES[preset] : 'a preset this version can’t read';
+};
+
+/** [AGENT-31] `token list`: each token, never its secret; removed ones as removed; entries it can't read, named. */
+function tokenLines(file: SettingsFile): string[] {
+  const lines = file.read.tokens.map((t) =>
+    [
+      `${t.name}: ${presetName(t.preset)}, ceiling ${t.ceiling}`,
+      ...(t.remote ? ['remote'] : []),
+      `added ${t.created}`,
+      ...(t.removed ? [`removed ${t.removed}`] : []),
+    ].join(', '),
+  );
+  if (!lines.length) lines.push(WORDS.noTokens);
+  return file.unreadable.length ? [...lines, WORDS.unreadable(file.unreadable)] : lines;
+}
+
+/** `status`: the installation as it stands, and whether its service runs. */
+function statusLines(dir: string): string[] {
+  const files = installationFiles(dir);
+  const path = files.settings;
+  const file = readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
+  const running = lockProblem(files.lock);
+  const lines = [
+    `Folder: ${dir}`,
+    `Account: ${existsSync(files.phrase) ? 'joined' : 'not joined: cinnabar-agent join'}`,
+    `Service: ${running ?? 'not running'}`,
+  ];
+  if ('problem' in file) return [...lines, `Settings: ${file.problem}`];
+  const { name, relay, port, tokens } = file.read;
+  const live = tokens.filter((t) => t.removed === null).length;
+  return [
+    ...lines,
+    `Name: ${name ?? 'none yet'}`,
+    `Relay: ${relay ?? 'none yet'}`,
+    `Address: http://127.0.0.1:${port}/mcp`,
+    `Tokens: ${live} (token list names them)`,
+  ];
+}
+
+/** A command of the given kind, but `serve`. */
+type Of<K extends Command['kind']> = Extract<Command, { kind: K }>;
+type Ran = Exclude<Command['kind'], 'serve'>;
+
+/** What each command does, saying its lines through `say`. */
+const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void> } = {
+  help: async (_c, _x, say) => say(WORDS.help()),
+  status: async (_c, x, say) => say(statusLines(x.dir)),
+  join: async (c, x, say) => {
+    const phrase = await x.terminal.secret(WORDS.phrasePrompt, c.phraseFromStdin);
+    const joined = await joinAccount(
+      { dir: x.dir, phrase, relay: c.relay ?? '', name: c.name },
+      { uid: x.uid, clock: x.clock, logger: x.logger, waitMs: x.joinWaitMs },
+    );
+    say(joined.lines);
+  },
+  forget: async (c, x, say) => {
+    if (!c.yes && !(await x.terminal.confirm(WORDS.forgetQuestion))) return say([WORDS.notForgotten]);
+    say([WORDS.forgot(forgetInstallation(x.dir))]);
+  },
+  'token-add': async (c, x, say) => {
+    const file = settingsOf(x.dir);
+    const added = orThrow(addToken(file.read, c, x.clock.now()));
+    if (c.out !== undefined) writePrivateFile(c.out, `${added.secret}\n`); // before the token exists: none unshown
+    saveSettings(x, withTokenAdded(file.stored, added.entry));
+    say([WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset))]);
+    say(c.out === undefined ? [WORDS.secretOnce, added.secret] : [WORDS.secretWritten(c.out)]);
+  },
+  'token-list': async (_c, x, say) => say(tokenLines(settingsOf(x.dir))),
+  'token-set': async (c, x, say) => {
+    const file = settingsOf(x.dir);
+    const edit = orThrow(changeToken(file.read, c.name, c));
+    saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    say([WORDS.tokenChanged(c.name.trim())]);
+  },
+  'token-remove': async (c, x, say) => {
+    const file = settingsOf(x.dir);
+    const edit = orThrow(removeToken(file.read, c.name, x.clock.now()));
+    saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    say([WORDS.tokenRemoved(c.name.trim())]);
+  },
+  listed: async (c, x, say) => {
+    const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);
+    if (problem && c.listed) throw new Error(problem);
+    saveSettings(x, withListed(settingsOf(x.dir).stored, c.list, c.value, c.listed));
+    say([WORDS.listed(c.list, c.value, c.listed)]);
+  },
+};
+
+/** Runs one command but `serve`; an error's message is the person's words. */
+export function runCommand(c: Of<Ran>, x: CommandContext): Promise<void> {
+  // TypeScript can't tie a kind to its own handler's argument through the map: the map's type does
+  const run = RUNS[c.kind] as (c: Of<Ran>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void>;
+  return run(c, x, (lines) => lines.forEach((l) => x.terminal.out(l)));
+}

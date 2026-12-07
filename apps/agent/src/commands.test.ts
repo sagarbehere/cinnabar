@@ -1,0 +1,142 @@
+// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] The command line's commands, each on a test's folder.
+import { fixedClock, movableClock } from '@cinnabar/core/testing';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { tempDir } from '../../../scripts/lib/temp-dir';
+import type { Command } from './args';
+import { runCommand, type CommandContext } from './commands';
+import { installationFiles } from './installation';
+import { readSettings, type SettingsFile } from './settings';
+import { tokenOf } from './tokens';
+
+function folder(): string {
+  const dir = tempDir('agent-cli');
+  onTestFinished(() => dir[Symbol.dispose]());
+  return join(dir.path, 'agent');
+}
+
+/** Runs commands on `dir` as the person would, collecting what they say; `answers` for the questions asked. */
+function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['clock'] } = {}) {
+  const said: string[] = [];
+  const answers = [...(o.answers ?? [])];
+  const x: CommandContext = {
+    dir,
+    uid: process.getuid!(),
+    clock: o.clock ?? fixedClock(),
+    logger: { warn: () => {} },
+    joinWaitMs: 0,
+    terminal: {
+      out: (line) => void said.push(line),
+      secret: () => Promise.reject(new Error('no phrase in this test')),
+      confirm: () => Promise.resolve(answers.shift() ?? false),
+    },
+  };
+  return { said, run: (c: Exclude<Command, { kind: 'serve' }>) => runCommand(c, x) };
+}
+
+const settings = (dir: string): SettingsFile =>
+  readSettings(readFileSync(installationFiles(dir).settings, 'utf8')) as SettingsFile;
+const add = (name: string, more: Partial<Extract<Command, { kind: 'token-add' }>> = {}) =>
+  ({ kind: 'token-add', name, preset: 'look', ceiling: undefined, remote: false, out: undefined, ...more }) as const;
+
+describe('[AGENT-31] tokens on the command line', () => {
+  it('[AGENT-31] [AGENT-32] add: its secret shown once and kept only as its hash, in a file only its user reads', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    await run(add('claude', { preset: 'Assistant', ceiling: '40' }));
+    const secret = said.at(-1)!;
+    expect(said.slice(0, 2)).toEqual([
+      'Added the token “claude” (Assistant).',
+      'Its secret, shown only now: give it to the client as a Bearer token.',
+    ]);
+    expect(secret).toMatch(/^cin_[A-Za-z0-9_-]{43}$/);
+    const text = readFileSync(installationFiles(dir).settings, 'utf8');
+    expect(text).not.toContain(secret);
+    expect(tokenOf(settings(dir).read, secret)).toMatchObject({ name: 'claude', preset: 'assistant', ceiling: 40 });
+    expect(statSync(installationFiles(dir).settings).mode & 0o777).toBe(0o600);
+    expect(statSync(dir).mode & 0o777).toBe(0o700);
+  });
+
+  it('[AGENT-31] add --out: the secret in a file only its user reads, not on the screen', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    const out = join(dir, '..', 'claude.token');
+    await run(add('claude', { out }));
+    const secret = readFileSync(out, 'utf8').trim();
+    expect(statSync(out).mode & 0o777).toBe(0o600);
+    expect(said.join('\n')).not.toContain(secret);
+    expect(tokenOf(settings(dir).read, secret)?.name).toBe('claude');
+  });
+
+  it('[AGENT-31] a preset is required and one of the four; a name a token has already is refused', async () => {
+    const dir = folder();
+    const { run } = cli(dir);
+    await expect(run(add('claude', { preset: '' }))).rejects.toThrow(
+      'A preset is one of Look, Capture, Assistant, Organiser.',
+    );
+    await run(add('claude'));
+    await expect(run(add(' CLAUDE '))).rejects.toThrow();
+    expect(settings(dir).read.tokens).toHaveLength(1);
+  });
+
+  it('[AGENT-31] list, set and remove: never a secret; a removed token listed for a day; entries it can’t read named', async () => {
+    const dir = folder();
+    const clock = movableClock(`${FIXTURE_TODAY}T09:00:00.000Z`);
+    const { said, run } = cli(dir, { clock });
+    await run(add('claude'));
+    await run(add('hermes'));
+    await run({ kind: 'token-set', name: 'claude', preset: 'capture', ceiling: undefined, remote: true });
+    await run({ kind: 'token-remove', name: 'hermes' });
+    const file = installationFiles(dir).settings;
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { tokens: unknown[] };
+    writeFileSync(file, JSON.stringify({ ...stored, tokens: [...stored.tokens, { id: 'from-newer', name: 'x' }] }));
+    said.length = 0;
+    await run({ kind: 'token-list' });
+    expect(said).toEqual([
+      `claude: Capture, ceiling 100, remote, added ${FIXTURE_TODAY}T09:00:00.000Z`,
+      `hermes: Look, ceiling 100, added ${FIXTURE_TODAY}T09:00:00.000Z, removed ${FIXTURE_TODAY}T09:00:00.000Z`,
+      'An entry this version can’t read, which allow nothing: from-newer.',
+    ]);
+    clock.set(`${FIXTURE_TODAY.replace(/27$/, '29')}T09:00:00.000Z`); // two days on
+    await run({ kind: 'token-set', name: 'claude', preset: undefined, ceiling: '5', remote: undefined });
+    expect(settings(dir).read.tokens.map((t) => t.name)).toEqual(['claude']); // the removed one gone after a day
+    expect(settings(dir).unreadable).toEqual(['from-newer']); // kept as found
+    await expect(run({ kind: 'token-remove', name: 'nobody' })).rejects.toThrow('No token is called “nobody”.');
+  });
+});
+
+describe('[AGENT-19] hosts and origins on the command line', () => {
+  it('[AGENT-19] listed and unlisted, each checked before it is listed', async () => {
+    const dir = folder();
+    const { run } = cli(dir);
+    await run({ kind: 'listed', list: 'hosts', value: 'Agent.Example.com', listed: true });
+    await run({ kind: 'listed', list: 'origins', value: 'https://claude.ai', listed: true });
+    expect(settings(dir).read).toMatchObject({ hosts: ['agent.example.com'], origins: ['https://claude.ai'] });
+    await expect(run({ kind: 'listed', list: 'hosts', value: 'localhost:80', listed: true })).rejects.toThrow(
+      'A host is a public name',
+    );
+    await run({ kind: 'listed', list: 'hosts', value: 'agent.example.com', listed: false });
+    expect(settings(dir).read.hosts).toEqual([]);
+  });
+});
+
+describe('[AGENT-33] status and forget', () => {
+  it('[AGENT-33] status says what the installation holds; forget asks first, then removes everything', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir, { answers: [false, true] });
+    await run(add('claude'));
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(said).toContain('Account: not joined: cinnabar-agent join');
+    expect(said).toContain('Service: not running');
+    expect(said).toContain('Tokens: 1 (token list names them)');
+    await run({ kind: 'forget', yes: false });
+    expect(said.at(-1)).toBe('Nothing was forgotten.');
+    expect(existsSync(installationFiles(dir).settings)).toBe(true);
+    await run({ kind: 'forget', yes: false });
+    expect(said.at(-1)).toMatch(/^Forgot the installation: removed .*settings\.json/);
+    expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+});

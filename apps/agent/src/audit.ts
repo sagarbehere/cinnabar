@@ -4,7 +4,7 @@
 // anyone can send one; a request the service couldn't answer is a diagnostic line by its error's kind.
 import { instantMs, systemClock } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { AGENT_TOOLS } from '@cinnabar/core/agent';
+import { AGENT_TOOLS, DAY_MS } from '@cinnabar/core/agent';
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -13,7 +13,6 @@ import type { ServiceEvent } from './service';
 
 /** [AGENT-07] How long a day's audit file is kept. */
 const AUDIT_KEEP_DAYS = 90;
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** [AGENT-34] How often requests refused before their token is known are reported, at most. */
 const REFUSALS_EVERY_MS = 60_000;
 

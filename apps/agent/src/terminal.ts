@@ -1,0 +1,41 @@
+// The person's terminal, as the command line's commands talk to it (`commands.ts`' `Terminal`): lines out, a phrase typed
+// with the echo off (or read from standard input), a yes-or-no question.
+import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
+import type { Terminal } from './commands';
+
+/** All of standard input, as text. */
+async function standardInput(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin as AsyncIterable<Buffer>) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** [AGENT-33] A line typed with nothing shown, so the phrase is never on the screen or in a terminal's scrollback. */
+async function typedUnseen(prompt: string): Promise<string> {
+  if (!process.stdin.isTTY)
+    throw new Error('Type the phrase in a terminal, or give it on standard input with --phrase-stdin.');
+  const unseen = new Writable({ write: (_chunk, _encoding, done) => done() });
+  const line = createInterface({ input: process.stdin, output: unseen, terminal: true });
+  process.stdout.write(prompt);
+  try {
+    return await line.question('');
+  } finally {
+    line.close();
+    process.stdout.write('\n');
+  }
+}
+
+/** The process's own terminal. */
+export const processTerminal: Terminal = {
+  out: (line) => void process.stdout.write(`${line}\n`),
+  secret: async (prompt, fromStdin) => (fromStdin ? standardInput() : typedUnseen(prompt)),
+  confirm: async (question) => {
+    const line = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return /^y(es)?$/i.test((await line.question(question)).trim());
+    } finally {
+      line.close();
+    }
+  },
+};

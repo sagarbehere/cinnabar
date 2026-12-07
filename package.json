@@ -19,6 +19,7 @@
   "scripts": {
     "prepare": "lefthook install || true",
     "postinstall": "cd infra/relay && npm ci --no-audit --no-fund",
+    "agent": "tsx apps/agent/src/cli.ts",
     "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.tests.json",
     "lint": "tsx scripts/wait-for-full-run.ts lint && eslint .",
     "lint:deps": "tsx scripts/wait-for-full-run.ts lint:deps && depcruise apps packages scripts --config .dependency-cruiser.cjs",
@@ -64,6 +65,7 @@
     "@eslint/js": "10.0.1",
     "@evolu/common": "8.27.2",
     "@histoire/plugin-vue": "1.0.0-beta.1",
+    "@modelcontextprotocol/client": "2.4.0",
     "@playwright/test": "1.63.0",
     "@tauri-apps/cli": "2.12.0",
     "@types/better-sqlite3": "9.6.0",

@@ -32,8 +32,8 @@ export interface AgentSettings {
 /** A settings file: what this version reads of it, and the whole object as stored, which every edit starts from. */
 export interface SettingsFile {
   read: AgentSettings;
-  /** How many stored tokens this version can't read (each allows nothing): the service logs the count. */
-  skipped: number;
+  /** [AGENT-31] The stored tokens this version can't read (each allows nothing), by their id, else their place ("entry 3"). */
+  unreadable: string[];
   stored: Readonly<Record<string, unknown>>;
 }
 
@@ -84,9 +84,12 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
   if (!isRecord(stored)) return { problem: 'settings.json doesn’t hold an object.' };
   const tokens = Array.isArray(stored['tokens']) ? stored['tokens'] : [];
   const read = tokens.flatMap((t) => readToken(t) ?? []);
+  const unreadable = tokens.flatMap((t, i) =>
+    readToken(t) ? [] : [(isRecord(t) && text(t['id'])) || `entry ${i + 1}`],
+  );
   return {
     stored,
-    skipped: tokens.length - read.length,
+    unreadable,
     read: {
       name: text(stored['name']),
       relay: text(stored['relay']),

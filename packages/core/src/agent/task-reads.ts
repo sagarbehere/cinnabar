@@ -109,7 +109,7 @@ export const VIEW_GONE_TEXT = 'There’s no view with that id: list_views lists 
 export async function viewRun(ctx: CoreContext, schema: Schema, id: string): Promise<ViewRun> {
   const view = await findView(ctx, id);
   if (!view) return { kind: 'gone' };
-  const list = await readViewList(ctx, schema, view, { counted: true });
+  const list = await readViewList(ctx, schema, view);
   if (list.kind === 'needsRepair') return { kind: 'needsRepair', name: view.name, reasons: list.reasons };
   return {
     kind: 'list',
@@ -117,7 +117,7 @@ export async function viewRun(ctx: CoreContext, schema: Schema, id: string): Pro
     items: list.outline.items,
     shownBelow: list.outline.shownBelow ?? {},
     groupingGone: list.groupingGone ?? null,
-    count: list.count as ViewCount, // asked for (`counted`), and a list that reads has one
+    count: await filterCount(ctx, schema, view.filter), // as `viewCounts` counts a view whose list reads
   };
 }
 

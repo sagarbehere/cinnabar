@@ -58,7 +58,7 @@ describe('[AGENT-31] the settings file', () => {
       ['t1', 'look'],
       ['t2', 'curator'],
     ]);
-    expect(file.skipped).toBe(5);
+    expect(file.unreadable).toEqual(['t3', 't4', 't5', 't6', 'entry 7']); // by id, else by place
   });
 
   it('[AGENT-31] reads a removed token as removed, with no hash', () => {
