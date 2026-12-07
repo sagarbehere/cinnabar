@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@cinnabar/core": "*",
+    "@cinnabar/filter": "*",
     "@cinnabar/storage": "*",
     "@modelcontextprotocol/server": "2.4.0",
     "zod": "4.6.7"

@@ -5,9 +5,11 @@ import { request } from 'node:http';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
+import { createRecorder } from './audit';
+import { createAgentLog } from './log';
 import { settingsSource, startService, type ServedTool, type ServiceEvent } from './service';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { chmodSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashSecret } from './tokens';
 
@@ -138,7 +140,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-01] the service, %s clients
 describe('[AGENT-19] the service’s door', () => {
   /** A POST with any headers, `Host` included (which `fetch` won't send as given): its status. */
   const post = (port: number, headers: Record<string, string>, body = '{}') =>
-    new Promise<{ status: number }>((resolve, reject) => {
+    new Promise<{ status: number; connection?: string | undefined }>((resolve, reject) => {
       const req = request(
         {
           host: '127.0.0.1',
@@ -149,7 +151,7 @@ describe('[AGENT-19] the service’s door', () => {
         },
         (res) => {
           res.resume();
-          resolve({ status: res.statusCode ?? 0 });
+          resolve({ status: res.statusCode ?? 0, connection: res.headers.connection });
         },
       );
       req.on('error', reject);
@@ -180,7 +182,10 @@ describe('[AGENT-19] the service’s door', () => {
 
   it('[AGENT-19] refuses a body over 1 MB, and a path that isn’t /mcp', async () => {
     const port = await service();
-    expect((await post(port, { authorization: 'Bearer cin_looker' }, 'x'.repeat(1024 * 1024 + 1))).status).toBe(413);
+    expect(await post(port, { authorization: 'Bearer cin_looker' }, 'x'.repeat(1024 * 1024 + 1))).toEqual({
+      status: 413,
+      connection: 'close', // its body left unread, the connection carries nothing more
+    });
     const other = await fetch(`http://127.0.0.1:${port}/`, { headers: { authorization: 'Bearer cin_looker' } });
     expect(other.status).toBe(404);
   });
@@ -248,5 +253,54 @@ describe('[AGENT-31] the settings the service reads', () => {
     expect(await status()).toBe(404); // past the door: the path is the only thing wrong
     write([]);
     expect(await status()).toBe(401);
+  });
+});
+
+describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
+  it('[AGENT-07] [AGENT-34] holds no text a request carried: not its headers, its body, its arguments or an error’s words', async () => {
+    const MARKER = 'Pick up the cinnamon';
+    const dir = tempDir('agent-records');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const log = createAgentLog(join(dir.path, 'agent.log'));
+    const failing: ServedTool = {
+      ...tool('get_context'),
+      answer: () => Promise.reject(new Error(`could not read “${MARKER}”`)),
+      idsOf: () => ['view-1'],
+    };
+    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token('looker', 'look')] };
+    const s = await startService({
+      port: 0,
+      settings: () => settings,
+      tools: [failing, tool('list_tags')],
+      caughtUp: () => true,
+      record: createRecorder(join(dir.path, 'audit'), log),
+    });
+    onTestFinished(() => s.close());
+    const client = await connect(s.port, 'cin_looker', 'modern');
+    await client.callTool({ name: 'get_context', arguments: { say: MARKER } }).catch(() => undefined);
+    await client.callTool({ name: MARKER, arguments: { say: MARKER } }).catch(() => undefined);
+    await client.callTool({ name: 'create_task', arguments: { title: MARKER } });
+    const raw = (headers: Record<string, string>, body: string) =>
+      new Promise<void>((resolve) => {
+        const req = request({ host: '127.0.0.1', port: s.port, path: '/mcp', method: 'POST', headers }, (res) => {
+          res.resume();
+          res.on('end', resolve);
+        });
+        req.on('error', () => resolve());
+        req.end(body);
+      });
+    await raw({ authorization: `Bearer ${MARKER}` }, MARKER);
+    await raw({ host: `${MARKER.replaceAll(' ', '')}.example`, authorization: 'Bearer cin_looker' }, MARKER);
+    await raw({ origin: `https://${MARKER.replaceAll(' ', '')}.example`, authorization: 'Bearer cin_looker' }, MARKER);
+    const kept = [
+      readFileSync(join(dir.path, 'agent.log'), 'utf8'),
+      ...readdirSync(join(dir.path, 'audit')).map((f) => readFileSync(join(dir.path, 'audit', f), 'utf8')),
+    ].join('\n');
+    expect(kept).toContain('"outcome":"error"'); // the failed call was kept, by its outcome alone
+    expect(kept).toContain('"ids":["view-1"]');
+    expect(kept).toContain(
+      '"tool":"create_task","token":{"id":"id-looker","name":"looker"},"outcome":"refused:preset"',
+    );
+    expect(kept.toLowerCase()).not.toContain('cinnamon');
   });
 });

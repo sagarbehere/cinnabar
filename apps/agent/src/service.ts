@@ -32,9 +32,11 @@ const MAX_BODY_BYTES = 1024 * 1024;
 export interface ServedTool {
   definition: ToolDefinition;
   answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<CallToolResult>;
+  /** [AGENT-07] The ids a call names (a view's, a task's), for the audit log; never its text. */
+  idsOf?: (args: Record<string, unknown>) => string[];
 }
 
-/** What the service tells about each request it decided, for the audit log and the diagnostic lines (5d-2). */
+/** [AGENT-07] [AGENT-34] What the service tells about each request it decided: the audit log's and the diagnostic lines' (`audit.ts`). */
 export type ServiceEvent =
   | { kind: 'refused'; refusal: AccessRefusal }
   | {
@@ -42,6 +44,10 @@ export type ServiceEvent =
       token: TokenEntry;
       tool: string;
       outcome: 'ok' | 'refused:preset' | 'refused:catching-up' | 'error';
+      /** [AGENT-07] The ids the call named or touched. */
+      ids: string[];
+      /** [AGENT-07] The step a write made (unit 6); none for a read. */
+      step?: string | null;
     }
   /** A request the service couldn't answer: its error's kind alone, never its message ([SYNC-09]). */
   | { kind: 'failed'; error: FailureKind };
@@ -102,16 +108,17 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
       },
       async (args: Record<string, unknown>) => {
         const tool = definition.tool.name;
+        const ids = served.idsOf?.(args) ?? [];
         if (!o.caughtUp()) {
-          o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up' });
+          o.record({ kind: 'call', token, tool, outcome: 'refused:catching-up', ids });
           return refusedResult(CATCHING_UP_TEXT);
         }
         try {
           const result = await served.answer(args, token);
-          o.record({ kind: 'call', token, tool, outcome: 'ok' });
+          o.record({ kind: 'call', token, tool, outcome: 'ok', ids });
           return result;
         } catch (error) {
-          o.record({ kind: 'call', token, tool, outcome: 'error' });
+          o.record({ kind: 'call', token, tool, outcome: 'error', ids });
           throw error;
         }
       },
@@ -177,7 +184,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
   if (req.method === 'POST') {
     const refused = presetRefused(parsedJson(body), access.token);
     if (refused) {
-      o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset' });
+      o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
       res.writeHead(200, { 'content-type': 'application/json' });
       // `resultType` as 2026-07-28 requires of a finished result; an earlier client ignores it
       const result = { ...refusedResult(refused.text), resultType: 'complete' };
