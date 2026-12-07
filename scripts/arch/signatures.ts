@@ -796,7 +796,8 @@ export const SIGNATURES: Signature[] = [
     // that makes one: `asChanged` named at all (a call, `.map(asChanged)`, an import, an alias, a reference), a cast
     // (`as Changed<…>`, `<Changed<…>>x`, an intersection `as T & Changed<…>`), a call's type argument
     // (`read<Changed<…>>(`), the brand itself named (`ChangedBrand`, its declaration's and `changed.ts`'s alone). Blind
-    // spot: a cast through `never` or `any`, which no brand survives.
+    // spots: a cast through `never` or `any`, which no brand survives; a cast to an alias of an intersection with it
+    // (`type Saved = X & Changed<X>`, then `as Saved`); an intersection cast split over lines.
     id: 'changed-brand',
     pattern:
       /\basChanged\b|\bas\s+Changed\b|\bas\s+[^;,()]*&\s*Changed\b|(?<![\w$])<\s*Changed\b|<\s*Changed\b[^>]*>+\s*\(|\bChangedBrand\b/,

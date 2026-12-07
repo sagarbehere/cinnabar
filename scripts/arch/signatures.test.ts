@@ -763,6 +763,32 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
   });
 });
 
+describe('declare-class-in-source: a class declared in a source a test runner transforms', () => {
+  it.each([
+    'declare class ChangedBrand {',
+    'export declare class ChangedBrand {',
+    'export declare abstract class Shape {',
+    '  declare class Nested {',
+  ])('catches %s', (line) => {
+    expect(scanFile('packages/core/src/x.ts', line, signature('declare-class-in-source')).hits).not.toEqual([]);
+    expect(scanFile('packages/core/src/x.test.ts', line, signature('declare-class-in-source')).hits).not.toEqual([]);
+  });
+  it('lets through a declared constant, module or global, a type import, and the brand’s own .d.ts', () => {
+    const sig = signature('declare-class-in-source');
+    for (const line of [
+      'declare const FAILURE_KIND: unique symbol;',
+      "declare module '*.vue' {",
+      'declare global {',
+      "import type { ChangedBrand } from './changed-brand';",
+      'class Plain {',
+    ])
+      expect(scanFile('packages/core/src/x.ts', line, sig).hits, line).toEqual([]);
+    expect(scanFile('packages/core/src/changed-brand.d.ts', 'export declare class ChangedBrand {', sig).hits).toEqual(
+      [],
+    );
+  });
+});
+
 describe('page-wait-by-hand: a promise around a timer, in the forms the product wrote', () => {
   it.each([
     ['apps/app/src/reload.ts', '  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),'],
