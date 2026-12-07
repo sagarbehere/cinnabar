@@ -41,6 +41,12 @@ import { toastFor, type CommandToast } from './toasts';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { UndoEntry } from './undo';
 
+/** [AGENT-10] What `create_task` read, field by field, as the new task is made from it. */
+export interface NewTaskRead {
+  title: string;
+  fields: Record<string, unknown>;
+}
+
 /** [AGENT-24] A step of the agent's write tools (but `undo`, 4i's), with what its operation returned and what its words need. */
 export type AgentStep =
   /** `create_task`: the task made, where it was added (a view that couldn't hold it sends it elsewhere), its repeat. */
@@ -51,6 +57,8 @@ export type AgentStep =
       inboxInstead: boolean;
       repeat?: string | undefined;
       view?: View | undefined;
+      /** [AGENT-10] What the call read, field by field, for its answer. */
+      read?: NewTaskRead | undefined;
     }
   /** `update_task` without a repeat: the tasks and the fields it set (as `update_task` names them). */
   | { kind: 'changed'; ids: readonly string[]; fields: readonly string[]; titles: readonly string[] }

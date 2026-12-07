@@ -5,7 +5,7 @@ import { isTimeAlone, parseDateTimeInput } from './dates';
 import type { NewRepeat } from './repeat-plan';
 import { parseRepeat } from './repeat-phrase';
 import { DEFAULT_WORKDAYS } from './repeat-rule';
-import { REPEAT_FIELD, tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
+import { REPEAT_FIELD, scan, tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
 
 /** The most words a repeat piece takes, its time included ("every 2 weeks on mon, wed and fri after done until 31 dec 2026 from due at 5 p.m."). */
 export const REPEAT_WORDS = 30;
@@ -62,3 +62,12 @@ export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined
 /** [CMD-37] [CMD-60] `/repeat`'s value: the longest phrase from `at.i` that reads, `every` optional. */
 export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined =>
   tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));
+
+/**
+ * [CMD-60] [AGENT-10] A repeat phrase on its own ("every week", "mon 9am"), read whole as `/repeat`'s value is: the phrase,
+ * with a time at its end; undefined when the whole of it isn't one.
+ */
+export function readRepeatPhrase(phrase: string, o: { today: string; weekStart: number }): NewRepeat | undefined {
+  const s = scan(phrase, { properties: [], today: o.today, weekStart: o.weekStart });
+  return s.tokens.length && s.tokens.length <= REPEAT_WORDS ? repeatIn(s, 0, s.tokens.length) : undefined;
+}

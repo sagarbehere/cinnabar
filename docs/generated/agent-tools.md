@@ -1859,6 +1859,235 @@ Output:
 }
 ```
 
+## `create_task`: Create a task
+
+Preset: Capture. Hints: none.
+
+Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "description": "The title, exactly as it should read: it is never read for fields.",
+      "type": "string"
+    },
+    "line": {
+      "description": "Instead of a title and fields: one line the person dictated word for word, read as the app’s quick entry reads it (“Call mum tomorrow 5pm #family”). Check what was read in the answer, or first with dry_run.",
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "do_date": {
+      "description": "The day to do it as a phrase, its time with it if it has one: “fri”, “tomorrow 5pm”, “2026-10-02 09:30”.",
+      "type": "string"
+    },
+    "due_date": {
+      "description": "The due date as a phrase, its time with it if it has one: “fri”, “tomorrow 5pm”, “2026-10-02 09:30”.",
+      "type": "string"
+    },
+    "deadline": {
+      "description": "The deadline as a phrase, its time with it if it has one: “fri”, “tomorrow 5pm”, “2026-10-02 09:30”.",
+      "type": "string"
+    },
+    "repeat": {
+      "description": "A repeat phrase: “every week”, “every mon 9am”, “every 2 weeks after done”.",
+      "type": "string"
+    },
+    "inbox": {
+      "description": "In the Inbox: yes unless false, or the task has a do date, tags or Someday.",
+      "type": "boolean"
+    },
+    "someday": {
+      "type": "boolean"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "props": {
+      "description": "By property key (list_properties): a value as the app’s editor takes it; a select’s option by its label; a multi-select’s as a list.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "parent_id": {
+      "description": "Make it a subtask of this task: it inherits from it.",
+      "type": "string"
+    },
+    "view_id": {
+      "description": "Add it in this view (list_views): the view’s rules fill it in, as adding there in the app does.",
+      "type": "string"
+    },
+    "after": {
+      "description": "Place it after this sibling task.",
+      "type": "string"
+    },
+    "before": {
+      "description": "Place it before this sibling task.",
+      "type": "string"
+    },
+    "dry_run": {
+      "description": "Only say what the call would read, writing nothing.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    },
+    "read": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "title",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the call read: the title, and each field as the task is made from it (none on a retry’s answer)."
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "Whether this was a dry run, which wrote nothing."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again",
+    "read",
+    "dry_run"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## `undo`: Undo
 
 Preset: Capture. Hints: `destructiveHint`.

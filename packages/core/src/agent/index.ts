@@ -15,10 +15,12 @@ export {
 } from './runner';
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
+export { type CreateTaskInput } from './steps/create-task';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
 export {
   ANSWERED_AGAIN_TEXT,
+  DRY_RUN_TEXT,
   contextText,
   countLine,
   MAY_NOT_BE_STORED_TEXT,

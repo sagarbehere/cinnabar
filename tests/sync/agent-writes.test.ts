@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { createAgentRunner, type AgentRunner, type AgentToken } from '../../packages/core/src/agent/runner';
+import { updateTasks } from '../../packages/core/src/operations/tasks';
+import { homeZoneSet, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { inTx } from '../../packages/core/src/tx';
+import { TOOL_DEFINITIONS } from '../../apps/agent/src/tools';
+import { twoReplicas, type TwoReplicas } from './harness';
+
+// §4 rule 10, ADR 250 build order 6: every write path the agent serves, on real Evolu replicas through a relay: the agent's
+// step on its replica (the Mac's here) while the phone edits the same rows, both converging, the agent's rows signed with
+// its token's name and its own rows (undo list, counts, answers) on its replica alone. A row per served write tool: the
+// list grows with the tools, checked against the served definitions.
+
+let sync: TwoReplicas;
+afterEach(() => sync?.close());
+
+const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'organiser', ceiling: 100 };
+
+/** The agent's runner, core's own steps, on `device`'s replica, its account given a home time zone. */
+async function agentOn(device: TestCore): Promise<AgentRunner> {
+  await homeZoneSet(device, 'Europe/Berlin');
+  const runner = createAgentRunner({ storage: device.storage, clock: device.ctx.clock, logger: { warn: () => {} } });
+  runner.start();
+  await runner.settled();
+  return runner;
+}
+
+/** The phone renaming `id`, as the person would. */
+const renamedOnPhone = (phone: TestCore, id: string, title: string) =>
+  inTx(
+    phone.ctx,
+    async (tx) => void (await updateTasks(tx, phone.ctx, await phone.schema(), { ids: [id], patch: { title } })),
+  );
+
+/** Each write tool's row: the agent's call while the phone edits the same rows, then what both devices must hold. */
+const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Promise<void>>> = {
+  create_task: async ({ mac, phone, ...s }, agent) => {
+    const parent = await mac.task({ title: 'Trip' });
+    await s.settled();
+    let made = '';
+    await s.concurrently(async () => {
+      const r = await agent.step(
+        hermes,
+        { tool: 'create_task' },
+        { title: 'Book train', parent_id: parent, due_date: 'fri 9am' },
+      );
+      if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+      made = r.changed.tasks[0]!;
+      await renamedOnPhone(phone, parent, 'The trip'); // the person's edit of the parent meanwhile
+    });
+    for (const device of [mac, phone]) {
+      expect(await readTask(device, made)).toMatchObject({
+        title: 'Book train',
+        parent_id: parent,
+        due_time: '09:00',
+        created_by: 'agent:Hermes',
+      });
+      expect((await readTask(device, parent)).title).toBe('The trip');
+    }
+  },
+  undo: async ({ mac, phone, ...s }, agent) => {
+    const made = async (title: string) => {
+      const r = await agent.step(hermes, { tool: 'create_task' }, { title });
+      if (r.kind !== 'done') throw new Error('refused');
+      return r.changed.tasks[0]!;
+    };
+    // the person's edit heard first: a creation changed since is kept whole ([AGENT-28], ADR 250 decision 9)
+    const kept = await made('Draft');
+    await s.settled();
+    await renamedOnPhone(phone, kept, 'Draft, filled in');
+    await s.settled();
+    await agent.undo(hermes, {});
+    // the edit not yet heard: the undo takes the creation back as far as the agent has heard, and both converge on that
+    const raced = await made('Note');
+    await s.settled();
+    await s.concurrently(async () => {
+      await renamedOnPhone(phone, raced, 'Note, renamed');
+      await agent.undo(hermes, {});
+    });
+    for (const device of [mac, phone]) {
+      expect(await readTask(device, kept)).toMatchObject({ title: 'Draft, filled in' });
+      const [row] = await storedRows(device, 'task', { id: raced });
+      expect(row).toMatchObject({ isDeleted: 1, title: 'Note, renamed' }); // each column the later write's (§4)
+    }
+  },
+};
+
+describe('the agent’s write paths under sync', () => {
+  it('[AGENT-27] every served write tool has a row here', () => {
+    const served = TOOL_DEFINITIONS.filter((d) => d.tool.step || d.tool.name === 'undo').map((d) => d.tool.name);
+    expect(Object.keys(ROWS).sort()).toEqual([...served].sort());
+  });
+
+  for (const [tool, row] of Object.entries(ROWS))
+    it(`[AGENT-27] [AGENT-06] ${tool}: the agent’s step and the phone’s edit both kept, signed by the token, its own rows on its replica`, async () => {
+      sync = await twoReplicas();
+      const agent = await agentOn(sync.mac);
+      await sync.settled();
+      await row(sync, agent);
+      expect(await storedRows(sync.phone, '_agent_step')).toEqual([]);
+      expect(await storedRows(sync.phone, '_agent_done')).toEqual([]);
+    });
+});

@@ -42,7 +42,7 @@ import type { AgentStep } from './commands/describe-step';
 import type { StepRefusal } from './agent/checks';
 import { AGENT_TOOLS } from './agent/presets';
 import type { AgentStepOf } from './agent/steps';
-import { createAgentRunner } from './agent/runner';
+import { createAgentRunner, type AgentRunner } from './agent/runner';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
@@ -728,3 +728,9 @@ export const renameStep =
     await updateTasks(tx, ctx, schema, { ids: [id], patch: { title } });
     return { kind: 'changed', ids: [id], fields: ['title'], titles: [title] };
   };
+
+/**
+ * [AGENT-27] A runner with `TEST_STEPS` as the agent's service takes it, so a test can make its steps and serve the same
+ * queue. Its writes are the test's operations, not core's: serve it only reads and `undo`.
+ */
+export const asServedRunner = (r: AgentRunner<typeof TEST_STEPS>): AgentRunner => r as unknown as AgentRunner;

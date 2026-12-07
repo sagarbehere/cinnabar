@@ -5,6 +5,7 @@ import {
   readTask,
   renameStep,
   startedAgentRunner,
+  asServedRunner,
   committedLocally,
   storedRows,
   type TestCore,
@@ -33,7 +34,7 @@ async function setUp() {
   const t = createTestCore({ clock: fixedClock() });
   await seedNewAccount(t.ctx);
   const runner = await startedAgentRunner(t);
-  const undo = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
+  const undo = servedTools({ runner: asServedRunner(runner), sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
     (s) => s.definition.tool.name === 'undo',
   )!;
   const call = async (args: Record<string, unknown>, token = hermes) => {
@@ -141,9 +142,10 @@ describe('[AGENT-17] [AGENT-27] a write’s errors and refusals', () => {
     const runner = await startedAgentRunner(t, { storage });
     const id = await t.task({ title: 'Plan trip' });
     await runner.step(agentTokenOf(hermes), { tool: 'update_task' }, renameStep(id, 'Go'));
-    const undo = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
-      (x) => x.definition.tool.name === 'undo',
-    )!;
+    const undo = servedTools({
+      runner: asServedRunner(runner),
+      sync: () => ({ upToDate: true, words: 'Synced.' }),
+    }).find((x) => x.definition.tool.name === 'undo')!;
     failing = true;
     expect(await undo.answer({}, hermes)).toMatchObject({
       refused: 'storage',

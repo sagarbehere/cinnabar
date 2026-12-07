@@ -6,10 +6,17 @@ import { GET_CONTEXT, LIST_PROPERTIES, LIST_TAGS, LIST_TRASH, LIST_VIEWS } from 
 import { served, type ReadDeps } from './reads/read-tool';
 import { GET_TASK, QUERY, RUN_VIEW } from './reads/tasks';
 import type { ServedTool } from './service';
+import { CREATE_TASK } from './writes/create-task';
 import { UNDO } from './writes/undo';
-import { servedWrite } from './writes/write-tool';
+import { servedWrite, type WriteTool } from './writes/write-tool';
+import type { z } from 'zod';
 
 export type { ToolDefinition } from './definition';
+
+/** A write tool as the list holds it. */
+function write<I extends z.ZodObject>(w: WriteTool<I>) {
+  return { definition: w.definition, serve: (deps: ReadDeps) => servedWrite(w, deps) };
+}
 
 /** The tools built so far, each as the service serves it over the replica; the rest of the writes arrive with unit 6. */
 const BUILT = [
@@ -17,7 +24,8 @@ const BUILT = [
     definition: r.definition,
     serve: (deps: ReadDeps) => served(r, deps),
   })),
-  ...[UNDO].map((w) => ({ definition: w.definition, serve: (deps: ReadDeps) => servedWrite(w, deps) })),
+  write(CREATE_TASK),
+  write(UNDO),
 ];
 
 /** [AGENT-03] The tools, in core's order. */

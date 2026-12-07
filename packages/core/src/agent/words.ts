@@ -51,3 +51,6 @@ export const UNDO_LINES_TEXT = 'Undo’s answer, a line per step it reached, new
 
 /** [AGENT-28] `undo`'s `dry_run`: the steps a call would reach, newest first, nothing written. */
 export const UNDO_PREVIEW_TEXT = 'An undo would reach these steps, newest first (nothing was written):';
+
+/** [AGENT-10] A `dry_run`'s own line: what the call would read, nothing written. */
+export const DRY_RUN_TEXT = 'A dry run: this is what the call would read; nothing was written.';

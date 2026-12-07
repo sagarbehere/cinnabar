@@ -29,7 +29,7 @@ import {
   type KeptStep,
   type KeptUndo,
 } from './retry';
-import { AGENT_STEPS, touchedIds, type AgentStepOf, type StepInput, type StepTable } from './steps';
+import { AGENT_PREVIEWS, AGENT_STEPS, touchedIds, type AgentStepOf, type StepInput, type StepTable } from './steps';
 import { undoSteps } from './undo';
 import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
 
@@ -52,7 +52,14 @@ interface AgentRequest<T extends string = string> {
  * retry (`kept` null when its answer can't be read), or refused.
  */
 export type StepResult =
-  | ({ kind: 'done'; set: ChangeSet; tasks: number; completions: ChangeSet['completions'] } & KeptStep)
+  | ({
+      kind: 'done';
+      set: ChangeSet;
+      tasks: number;
+      completions: ChangeSet['completions'];
+      /** What its step returned: what its words, and its answer's own fields (what `create_task` read), are made from. */
+      made: AgentStep;
+    } & KeptStep)
   | { kind: 'answered'; kept: KeptStep | null }
   | StepRefusal;
 
@@ -87,6 +94,15 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
     request: AgentRequest<T>,
     input: StepInput<S, T>,
   ) => Promise<StepResult>;
+  /**
+   * [AGENT-27] A tool's `dry_run` (`AGENT_PREVIEWS`), in its turn: its preset and the home time zone checked, then what
+   * the call would read, writing nothing and keeping nothing.
+   */
+  preview: <T extends keyof typeof AGENT_PREVIEWS>(
+    token: AgentToken,
+    tool: T,
+    input: Parameters<(typeof AGENT_PREVIEWS)[T]>[2],
+  ) => Promise<Awaited<ReturnType<(typeof AGENT_PREVIEWS)[T]>> | StepRefusal>;
   /**
    * [AGENT-28] `undo`: takes back the token's last `n` steps (`undoSteps`), or, with `dryRun`, lists them without
    * writing. Checked for its preset and a retry's answer, never for newer data: it writes back only what the agent wrote.
@@ -159,6 +175,11 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
         const call = { token, tool: agentToolNamed(request.tool), request, zone: home };
         return runStep(ctx, call, (tx, c, schema) => step(tx, c, schema, input));
       }, 'An agent’s step'),
+    preview: (token, tool, input) =>
+      queue.enqueueOrThrow(
+        () => runPreview(createContext({ ...o, device: agentLabel(token.name) }), { token, tool, zone: home }, input),
+        'An agent’s dry run',
+      ),
     undo: (token, request, u = {}) =>
       queue.enqueueOrThrow(
         () =>
@@ -178,6 +199,19 @@ interface Call {
   tool: AgentTool;
   request: Omit<AgentRequest, 'tool'>;
   zone: string | null;
+}
+
+/** [AGENT-27] A `dry_run`: its preset and the home time zone checked (no request: no retry), then what the call would read. */
+async function runPreview<T extends keyof typeof AGENT_PREVIEWS>(
+  ctx: CoreContext,
+  call: { token: AgentToken; tool: T; zone: string | null },
+  input: Parameters<(typeof AGENT_PREVIEWS)[T]>[2],
+): Promise<Awaited<ReturnType<(typeof AGENT_PREVIEWS)[T]>> | StepRefusal> {
+  const stop = await firstChecks(ctx, { ...call, tool: agentToolNamed(call.tool) });
+  if (stop?.kind === 'refused') return stop;
+  // one entry's own input and answer: TypeScript can't follow `tool` through the table's index
+  const preview = AGENT_PREVIEWS[call.tool] as (c: CoreContext, s: Schema, i: typeof input) => Promise<never>;
+  return preview(ctx, await loadSchema(ctx), input);
 }
 
 /** [AGENT-28] An `undo` call: its checks, then the steps taken back (or listed), its answer kept after the last commit. */
@@ -288,7 +322,7 @@ async function runStep(
   const label = (words as LabelledStep).label;
   const answer: KeptStep = { stepId, label, toast: await (words as LabelledStep).toast(set), changed: touchedIds(set) };
   if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, answer);
-  return { kind: 'done', set, tasks, completions: set.completions, ...answer };
+  return { kind: 'done', set, tasks, completions: set.completions, made: made as AgentStep, ...answer };
 }
 
 /** [AGENT-26] [AGENT-27] A committed step's answer, for its retry; a failure is logged, the step standing (`ALREADY_DONE`). */

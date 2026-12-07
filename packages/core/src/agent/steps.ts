@@ -7,6 +7,7 @@ import type { CoreContext } from '../context';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
+import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
 
 /**
  * [AGENT-27] A tool's step: its operation in the step's `Tx`, returning what its words need, or a refusal (a choice
@@ -18,7 +19,9 @@ export type AgentStepOf<I> = (tx: Tx, ctx: CoreContext, schema: Schema, input: I
 export type StepTable = Readonly<Record<string, AgentStepOf<never>>>;
 
 /** [AGENT-03] The write tools' steps, by name; each arrives with its tool. */
-export const AGENT_STEPS = {} satisfies StepTable;
+export const AGENT_STEPS = {
+  create_task: createTaskStep,
+} satisfies StepTable;
 
 /** A tool's input, as its step takes it. */
 export type StepInput<S extends StepTable, T extends keyof S> = S[T] extends AgentStepOf<infer I> ? I : never;
@@ -31,3 +34,11 @@ export function touchedIds(set: { rows: readonly { table: string; id: string }[]
   const of = (table: string) => [...new Set(set.rows.filter((r) => r.table === table).map((r) => r.id))];
   return { tasks: of('task'), views: of('view') };
 }
+
+/** [AGENT-27] A tool's `dry_run`: what its call would read, in its turn, writing nothing; or why it can't be read. */
+export const AGENT_PREVIEWS = {
+  create_task: async (ctx: CoreContext, schema: Schema, input: StepInput<typeof AGENT_STEPS, 'create_task'>) => {
+    const task = await readNewTask(ctx, schema, input);
+    return 'kind' in task ? task : newTaskRead(task);
+  },
+} satisfies Readonly<Record<string, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;

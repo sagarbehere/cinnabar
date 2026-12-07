@@ -62,7 +62,7 @@ export const changedIds = (c: { tasks: readonly string[]; views: readonly string
 ];
 
 /** [AGENT-24] What a step's answer holds, as its output schema describes it. */
-const STEP_OUTPUT = {
+export const STEP_OUTPUT = {
   step_id: z.string().nullable().describe('The step in this token’s undo list; null when nothing needed changing.'),
   label: z.string().nullable().describe('The step’s label, as its undo list keeps it.'),
   toast: z
@@ -96,27 +96,36 @@ export function refusalAnswer(r: Omit<StepRefusal, 'reason'> & { reason: WriteRe
 }
 
 /** [AGENT-26] A retry's answer: the first call's (`kept`, as core reads it back), or "already done" when it can't be read. */
-function answeredAgain(kept: KeptStep | null): ToolAnswer {
+function answeredAgain(kept: KeptStep | null, more: Record<string, unknown>): ToolAnswer {
   if (kept === null) {
     const none = { tasks: [], views: [] };
-    const out: StepOutput = { step_id: null, label: null, toast: null, changed: changedOutput(none), again: true };
+    const out = { step_id: null, label: null, toast: null, changed: changedOutput(none), again: true, ...more };
     return { result: answerOf([ANSWERED_AGAIN_TEXT, ALREADY_DONE], out) };
   }
   const { stepId, label, toast, changed } = kept;
-  const out: StepOutput = { step_id: stepId, label, toast, changed: changedOutput(changed), again: true };
+  const out = { step_id: stepId, label, toast, changed: changedOutput(changed), again: true, ...more };
   return { result: answerOf([ANSWERED_AGAIN_TEXT], out), step: stepId, ids: changedIds(changed) };
 }
 
 /** [AGENT-24] [AGENT-27] A step's result as the tool answers it, with the ids and step the audit log records. */
-export function stepAnswer(r: StepResult): ToolAnswer {
+export function stepAnswer(
+  r: StepResult,
+  more?: {
+    /** A tool's own fields from what its step returned. */
+    made: (made: Extract<StepResult, { kind: 'done' }>['made']) => Record<string, unknown>;
+    /** The same fields on a retry's answer, which keeps only the step's words. */
+    again: Record<string, unknown>;
+  },
+): ToolAnswer {
   if (r.kind === 'refused') return refusalAnswer(r);
-  if (r.kind === 'answered') return answeredAgain(r.kept);
-  const out: StepOutput = {
+  if (r.kind === 'answered') return answeredAgain(r.kept, more?.again ?? {});
+  const out: StepOutput & Record<string, unknown> = {
     step_id: r.stepId,
     label: r.label,
     toast: r.toast,
     changed: changedOutput(r.changed),
     again: false,
+    ...more?.made(r.made),
   };
   return { result: answerOf([stepDoneText(r.stepId !== null)], out), step: r.stepId, ids: changedIds(r.changed) };
 }

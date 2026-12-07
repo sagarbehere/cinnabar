@@ -14,7 +14,15 @@ import { hashSecret } from './tokens';
 import { coreLogger, createAgentLog } from './log';
 import { servedTools } from './tools';
 import { seedNewAccount } from '@cinnabar/core';
-import { createTestCore, fixedClock, homeZoneSet, renameStep, sidebarView, TEST_STEPS } from '@cinnabar/core/testing';
+import {
+  createTestCore,
+  fixedClock,
+  homeZoneSet,
+  asServedRunner,
+  renameStep,
+  sidebarView,
+  TEST_STEPS,
+} from '@cinnabar/core/testing';
 import { agentTokenOf } from './writes/write-tool';
 
 const token = (name: string, preset: string): TokenEntry => ({
@@ -337,7 +345,7 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
     const s = await startService({
       port: 0,
       settings: () => settings,
-      tools: servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }),
+      tools: servedTools({ runner: asServedRunner(runner), sync: () => ({ upToDate: true, words: 'Synced.' }) }),
       caughtUp: () => true,
       record: createRecorder(join(dir.path, 'audit'), log),
     });
