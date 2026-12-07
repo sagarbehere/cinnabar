@@ -132,6 +132,13 @@ describe('[AGENT-40] a field the app wouldn’t read as given', () => {
     });
   });
 
+  it('[AGENT-40] every field in the form list_views lists it is taken as given', async () => {
+    const { t, run, read } = await setUp();
+    const today = (await loadViews(t.ctx)).find((v) => v.name === 'Today')!;
+    const { name: _name, filter: _filter, ...fields } = await read(today.id);
+    expect(await run('create_view', { name: 'Like Today', filter: '#a', ...fields })).toMatchObject({ kind: 'done' });
+  });
+
   it('[AGENT-40] [DROP-08] a rule the app can’t apply is refused as the editor’s Save refuses it', async () => {
     const { run } = await setUp();
     await expect(

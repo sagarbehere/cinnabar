@@ -2,7 +2,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builtinViewId, doneCopyId } from '../../packages/core/src/ids';
-import { createAgentRunner, type AgentRunner, type AgentToken } from '../../packages/core/src/agent/runner';
+import type { AgentRunner, AgentToken } from '../../packages/core/src/agent/runner';
 import { updateTasks } from '../../packages/core/src/operations/tasks';
 import { restoreTask } from '../../packages/core/src/operations/trash';
 import { getView, seedNewAccount } from '../../packages/core/src/views';
@@ -12,7 +12,7 @@ import { propertyByKey } from '../../packages/core/src/query';
 import { asChanged } from '../../packages/core/src/changed';
 import {
   addMockProperties,
-  homeZoneSet,
+  agentRunnerOn,
   readTask,
   repeatStored,
   storedRows,
@@ -31,15 +31,6 @@ let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'organiser', ceiling: 100 };
-
-/** The agent's runner, core's own steps, on `device`'s replica, its account given a home time zone. */
-async function agentOn(device: TestCore): Promise<AgentRunner> {
-  await homeZoneSet(device, 'Europe/Berlin');
-  const runner = createAgentRunner({ storage: device.storage, clock: device.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
-  return runner;
-}
 
 /** The phone renaming `id`, as the person would. */
 const renamedOnPhone = (phone: TestCore, id: string, title: string) =>
@@ -318,7 +309,7 @@ describe('the agent’s write paths under sync', () => {
   for (const [tool, row] of Object.entries(ROWS))
     it(`[AGENT-27] [AGENT-06] ${tool}: the agent’s step and the phone’s edit both kept, signed by the token, its own rows on its replica`, async () => {
       sync = await twoReplicas();
-      const agent = await agentOn(sync.mac);
+      const agent = await agentRunnerOn(sync.mac);
       await sync.settled();
       await row(sync, agent);
       expect(await storedRows(sync.phone, '_agent_step')).toEqual([]);

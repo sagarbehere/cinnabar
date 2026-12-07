@@ -9,7 +9,7 @@ import { updateProperty } from '../../operations/properties';
 import { deleteTag, renameTag } from '../../operations/tags';
 import { plural } from '../../plural';
 import { findProperty, type Schema } from '../../query';
-import { viewsMentioningTag } from '../../tags';
+import { tasksWithTag, viewsMentioningTag } from '../../tags';
 import { normalizeTagOrThrow } from '../../task-tags';
 import type { Tx } from '../../tx';
 import { refused, type StepRefusal } from '../checks';
@@ -35,6 +35,13 @@ export interface UpdatePropertyInput {
   order?: readonly string[] | undefined;
 }
 
+/** [AGENT-14] [AGENT-41] A tag no task has, the Trash's included (as stored, its case too): nothing to rename or delete. */
+async function noSuchTag(ctx: CoreContext, tag: string): Promise<StepRefusal | null> {
+  return (await tasksWithTag(ctx, tag)).length
+    ? null
+    : refused('input', `No task has #${tag}: list_tags lists the tags.`);
+}
+
 /** [AGENT-14] [UI-65] `rename_tag`'s step: on every task that has it; into a tag some task has, only with `merge`. */
 export async function renameTagStep(
   tx: Tx,
@@ -43,6 +50,8 @@ export async function renameTagStep(
   input: RenameTagInput,
 ): Promise<AgentStep | StepRefusal> {
   const to = normalizeTagOrThrow(input.to);
+  const none = await noSuchTag(ctx, input.from);
+  if (none) return none;
   const tasks = await tagStepCount(ctx, input.from);
   const r = await renameTag(tx, ctx, input);
   if ('needsConfirmation' in r) {
@@ -62,6 +71,8 @@ export async function deleteTagStep(
   _schema: Schema,
   input: DeleteTagInput,
 ): Promise<AgentStep | StepRefusal> {
+  const none = await noSuchTag(ctx, input.tag);
+  if (none) return none;
   const tasks = await tagStepCount(ctx, input.tag);
   if (input.confirm !== true) {
     const views = (await viewsMentioningTag(ctx, input.tag)).length;

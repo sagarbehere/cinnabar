@@ -709,11 +709,16 @@ export const TEST_STEPS: Readonly<Record<string, AgentStepOf<TestOp>>> = Object.
 export async function agentAccount() {
   const t = createTestCore({ clock: fixedClock(FIXTURE_TODAY, 'Europe/Berlin') });
   await seedNewAccount(t.ctx);
+  return { t, runner: await agentRunnerOn(t) };
+}
+
+/** [AGENT-27] The agent's runner, core's own steps, on `t`'s replica, its account given the home time zone Europe/Berlin. */
+export async function agentRunnerOn(t: Pick<TestCore, 'ctx' | 'storage'>): Promise<AgentRunner> {
   await homeZoneSet(t, 'Europe/Berlin');
   const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
   runner.start();
   await runner.settled();
-  return { t, runner };
+  return runner;
 }
 
 /**

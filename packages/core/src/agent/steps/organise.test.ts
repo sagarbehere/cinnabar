@@ -53,6 +53,22 @@ describe('[AGENT-41] delete_tag', () => {
   });
 });
 
+describe('[AGENT-14] [AGENT-41] a tag no task has', () => {
+  it('[AGENT-14] [AGENT-41] is refused for a rename or a deletion, its case as stored, nothing kept', async () => {
+    const { t, run } = await setUp();
+    await t.task({ title: 'A', tags: ['home'] });
+    for (const r of [
+      await run('rename_tag', { from: 'Home', to: 'house' }),
+      await run('delete_tag', { tag: 'nope', confirm: true }),
+    ])
+      expect(r).toMatchObject({
+        reason: 'input',
+        text: expect.stringMatching(/^No task has #\w+: list_tags lists the tags\.$/),
+      });
+    expect(await storedRows(t, '_agent_step')).toEqual([]);
+  });
+});
+
 describe('[AGENT-41] update_property', () => {
   it('[AGENT-41] adds, relabels and reorders a select’s options from those stored in its turn: one added elsewhere stays', async () => {
     const { t, run } = await setUp();
