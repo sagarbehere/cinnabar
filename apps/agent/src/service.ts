@@ -11,6 +11,7 @@ import {
   toolsOf,
   readPreset,
   type AgentTool,
+  type RefusalReason,
 } from '@cinnabar/core/agent';
 import { createMcpHandler, McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -39,14 +40,16 @@ export interface ServedTool {
   answer: (args: Record<string, unknown>, token: TokenEntry) => Promise<ToolAnswer>;
 }
 
-/** [AGENT-07] Why a call was refused, as the audit log keeps it. */
-type RefusalReason = 'preset' | 'catching-up' | 'home-zone' | 'input';
+/** [AGENT-07] Why a call was refused, as the audit log keeps it: a check's or step's reason (core's), or the service's. */
+type CallRefusal = RefusalReason | 'storage' | 'catching-up';
 
-/** A call's answer: its result, the ids it found ([AGENT-07]), and why it refused, when it did. */
+/** A call's answer: its result, the ids it found or wrote ([AGENT-07]), the step it made, and why it refused, when it did. */
 export interface ToolAnswer {
   result: CallToolResult;
   ids?: string[];
-  refused?: RefusalReason;
+  /** [AGENT-07] The step a write made; null when it wrote nothing; none for a read. */
+  step?: string | null;
+  refused?: CallRefusal;
 }
 
 /** [AGENT-07] [AGENT-34] What the service tells about each request it decided: the audit log's and the diagnostic lines' (`audit.ts`). */
@@ -56,7 +59,7 @@ export type ServiceEvent =
       kind: 'call';
       token: TokenEntry;
       tool: string;
-      outcome: 'ok' | `refused:${RefusalReason}` | 'error';
+      outcome: 'ok' | `refused:${CallRefusal}` | 'error';
       /** [AGENT-07] The ids the call named or touched. */
       ids: string[];
       /** [AGENT-07] The step a write made (unit 6); none for a read. */
@@ -131,7 +134,14 @@ function serverFor(token: TokenEntry, o: ServiceOptions): McpServer {
         }
         // recorded after the tool's work, outside its failure: a record that fails never turns work done into an error
         const outcome = answered.refused === undefined ? 'ok' : (`refused:${answered.refused}` as const);
-        o.record({ kind: 'call', token, tool, outcome, ids: answered.ids ?? [] });
+        o.record({
+          kind: 'call',
+          token,
+          tool,
+          outcome,
+          ids: answered.ids ?? [],
+          ...(answered.step === undefined ? {} : { step: answered.step }),
+        });
         return answered.result;
       },
     );
@@ -149,6 +159,16 @@ function presetRefused(body: unknown, token: TokenEntry): { id: unknown; tool: A
   const tool = AGENT_TOOLS.find((t) => t.name === call.params?.name);
   const text = tool ? presetRefusal(token.preset, tool) : null;
   return tool && text ? { id: call.id, tool, text } : null;
+}
+
+/** [AGENT-07] The tool a call names when its arguments are ones the tool's input schema refuses; else null. */
+function invalidArguments(body: unknown, tools: readonly ServedTool[]): string | null {
+  const call = body as { method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null;
+  if (call?.method !== 'tools/call') return null;
+  const served = tools.find((t) => t.definition.tool.name === call.params?.name);
+  return served && !served.definition.input.safeParse(call.params?.arguments ?? {}).success
+    ? served.definition.tool.name
+    : null;
 }
 
 export interface ServiceOptions {
@@ -194,7 +214,8 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
     return answerPlain(res, 413, 'This request is too large.');
   }
   if (req.method === 'POST') {
-    const refused = presetRefused(parsedJson(body), access.token);
+    const call = parsedJson(body);
+    const refused = presetRefused(call, access.token);
     if (refused) {
       o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
       res.writeHead(200, { 'content-type': 'application/json' });
@@ -202,6 +223,10 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: ServiceOption
       const result = { ...refusalOf(refused.text), resultType: 'complete' };
       return void res.end(JSON.stringify({ jsonrpc: '2.0', id: refused.id, result }));
     }
+    // [AGENT-07] the SDK refuses arguments its schema doesn't take before the tool runs: recorded here, answered there
+    const invalid = invalidArguments(call, o.tools);
+    if (invalid !== null)
+      o.record({ kind: 'call', token: access.token, tool: invalid, outcome: 'refused:input', ids: [] });
   }
   const handler = createMcpHandler(() => serverFor(access.token, o));
   try {

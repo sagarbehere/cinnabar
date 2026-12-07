@@ -123,8 +123,21 @@ describe('the UI changes data only through commands (R-187)', () => {
     expect(await probe('apps/app/src/.cruise-probe.ts', '@cinnabar/core')).toEqual([]);
   });
 
+  it('[AGENT-27] the agent may not import a core operation: its writes are core’s steps, run by the runner; a test may', async () => {
+    const probe = async (path: string) =>
+      refusedImports(
+        lintDeps,
+        path,
+        "import * as o from '../../../packages/core/src/operations/tasks';\nexport const x = o;",
+      );
+    expect(await probe('apps/agent/src/.cruise-probe.ts')).toEqual([
+      'agent-writes-through-runner: packages/core/src/operations/tasks.ts',
+    ]);
+    expect(await probe('apps/agent/src/.cruise-probe.test.ts')).toEqual([]);
+  });
+
   it(
-    '[CMD-02] what core’s entry point passes on from its operations are checks, which write nothing',
+    '[CMD-02] [AGENT-27] what core’s entry points pass on from its operations are checks, which write nothing',
     async () => {
       // By identity, not by how index.ts writes it: a named re-export, `export *`, or one through another module (review F1 of 3d9e753).
       const index = (await import(join(REPO_ROOT, 'packages/core/src/index.ts'))) as Record<string, unknown>;
@@ -133,7 +146,11 @@ describe('the UI changes data only through commands (R-187)', () => {
         for (const [name, value] of Object.entries((await import(join(REPO_ROOT, f))) as Record<string, unknown>))
           if (typeof value === 'function') operations.set(value, name);
       }
-      const passed = Object.entries(index).flatMap(([name, value]) => (operations.has(value) ? [name] : []));
+      // the agent's entry point too: what it passes on from the operations are checks alone (its writes are steps)
+      const agent = (await import(join(REPO_ROOT, 'packages/core/src/agent/index.ts'))) as Record<string, unknown>;
+      const passed = Object.entries({ ...agent, ...index }).flatMap(([name, value]) =>
+        operations.has(value) ? [name] : [],
+      );
       expect(passed).toContain('viewShapeProblem'); // the identity check sees a re-export
       expect(passed.filter((n) => !/Problems?$/.test(n))).toEqual([]);
     },

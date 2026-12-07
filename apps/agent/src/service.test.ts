@@ -14,7 +14,8 @@ import { hashSecret } from './tokens';
 import { coreLogger, createAgentLog } from './log';
 import { servedTools } from './tools';
 import { seedNewAccount } from '@cinnabar/core';
-import { createTestCore, fixedClock, homeZoneSet, sidebarView } from '@cinnabar/core/testing';
+import { createTestCore, fixedClock, homeZoneSet, renameStep, sidebarView, TEST_STEPS } from '@cinnabar/core/testing';
+import { agentTokenOf } from './writes/write-tool';
 
 const token = (name: string, preset: string): TokenEntry => ({
   id: `id-${name}`,
@@ -308,7 +309,7 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
   });
 });
 
-describe('[AGENT-07] [AGENT-34] the read tools’ records', () => {
+describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
   it('[AGENT-07] [AGENT-34] hold none of the account’s text, nor what the calls sent, failing calls included', async () => {
     const MARKER = 'cinnamon';
     const dir = tempDir('agent-records');
@@ -325,9 +326,14 @@ describe('[AGENT-07] [AGENT-34] the read tools’ records', () => {
       clock: t.ctx.clock,
       logger: coreLogger(log),
       jobFailed: (job, error) => log.warn('An agent job failed.', { job, error }),
+      steps: TEST_STEPS,
     });
     runner.start();
-    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token('looker', 'look')] };
+    await runner.settled();
+    const capturer = token('looker', 'assistant'); // its step, then its undo over HTTP
+    await runner.step(agentTokenOf(capturer), { tool: 'update_task' }, renameStep(id, `Pick up more ${MARKER}`));
+    await runner.step(agentTokenOf(capturer), { tool: 'update_task' }, renameStep(id, `Pick up the ${MARKER} jar`));
+    settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [capturer] };
     const s = await startService({
       port: 0,
       settings: () => settings,
@@ -352,6 +358,11 @@ describe('[AGENT-07] [AGENT-34] the read tools’ records', () => {
       ['list_properties', {}],
       ['list_tags', {}],
       ['list_trash', { cursor: MARKER }],
+      ['undo', { dry_run: true, n: 2 }],
+      ['undo', { request_id: MARKER }],
+      ['undo', { request_id: MARKER }], // a retry
+      ['undo', { n: 0 }], // refused by its schema
+      ['undo', { [MARKER]: 1 }], // a field it doesn't take
     ];
     for (const [name, args] of calls) answers.push(JSON.stringify(await client.callTool({ name, arguments: args })));
     expect(answers.join()).toContain(`Pick up the ${MARKER}`); // the account's text reached the answers
@@ -362,6 +373,7 @@ describe('[AGENT-07] [AGENT-34] the read tools’ records', () => {
     ].join('\n');
     expect(kept.split('\n').filter((l) => l.includes('"tool"'))).toHaveLength(calls.length); // each call kept
     expect(kept).toContain(`"ids":["${id}"]`);
+    expect(answers.join()).toContain(': undone.'); // the undo took back the last rename, in the app's words
     expect(kept.toLowerCase()).not.toContain(MARKER);
   });
 });

@@ -5,10 +5,32 @@ export { agentNameKey, agentNameProblem, labelProblem } from '../device';
 export { CATCHING_UP_TEXT, hasCaughtUp, noteCaughtUp } from './caught-up';
 export { agentSync } from '../sync-status';
 export { DAY_MS } from '../clock'; // the day the agent keeps a removed token's name, and its logs by
-export { createAgentRunner, type AgentRunner } from './runner';
+export {
+  createAgentRunner,
+  type AgentRunner,
+  type AgentToken,
+  type StepRefusal,
+  type StepResult,
+  type UndoResult,
+} from './runner';
+export { type RefusalReason } from './checks';
+export { ALREADY_DONE } from './retry';
+export { touchedIds } from './steps';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
-export { contextText, countLine, moreText, PERSON_DATA_TEXT, STALE_CURSOR_TEXT, VIEW_NEEDS_REPAIR_TEXT } from './words';
+export {
+  ANSWERED_AGAIN_TEXT,
+  contextText,
+  countLine,
+  MAY_NOT_BE_STORED_TEXT,
+  moreText,
+  PERSON_DATA_TEXT,
+  STALE_CURSOR_TEXT,
+  stepDoneText,
+  UNDO_LINES_TEXT,
+  UNDO_PREVIEW_TEXT,
+  VIEW_NEEDS_REPAIR_TEXT,
+} from './words';
 export {
   explainQuery,
   listedItems,

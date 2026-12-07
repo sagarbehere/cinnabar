@@ -19,6 +19,9 @@ const REFUSALS_EVERY_MS = 60_000;
 /** [AGENT-07] A tool's name as the log keeps it: one of the agent's tools, or `unknown` (a client names it). */
 const toolName = (name: string) => (AGENT_TOOLS.some((t) => t.name === name) ? name : 'unknown');
 
+/** [AGENT-07] The most ids a record lists: past them it counts the rest, so an allowed large step is still one short line. */
+const AUDIT_IDS_MAX = 100;
+
 /** [AGENT-07] A call as the audit log keeps it: one JSON line. */
 function auditLine(event: Extract<ServiceEvent, { kind: 'call' }>, at: string): string {
   return JSON.stringify({
@@ -27,7 +30,8 @@ function auditLine(event: Extract<ServiceEvent, { kind: 'call' }>, at: string): 
     token: { id: event.token.id, name: event.token.name },
     outcome: event.outcome,
     step: event.step ?? null,
-    ids: event.ids,
+    ids: event.ids.slice(0, AUDIT_IDS_MAX),
+    ...(event.ids.length > AUDIT_IDS_MAX ? { more_ids: event.ids.length - AUDIT_IDS_MAX } : {}),
   });
 }
 

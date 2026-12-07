@@ -35,9 +35,14 @@ import { appendKey, compareOrder, seedKeys } from './ordering';
 import { doneCopyId } from './ids';
 import { createFixtureProperties, FIXTURE_DEVICE } from './seed/build';
 import { createTaskTx, updateTasksTx, type NewTask, type TaskPatch } from './tasks';
-import { createTask, deleteTasks } from './operations/tasks';
+import { createTask, deleteTasks, updateTasks } from './operations/tasks';
 import { HOME_TIME_ZONE_SETTING, setSettingTx } from './settings';
 import { BOOKKEEPING, type Tx, inTx } from './tx';
+import type { AgentStep } from './commands/describe-step';
+import type { StepRefusal } from './agent/checks';
+import { AGENT_TOOLS } from './agent/presets';
+import type { AgentStepOf } from './agent/steps';
+import { createAgentRunner } from './agent/runner';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
@@ -687,3 +692,39 @@ export const NEWER_VERSIONS: readonly (readonly [latest: string, mine: string, n
   ['0.9', '0.9.0', false],
   ['0.9.1-beta', '0.9.0', false],
 ];
+
+/** [AGENT-27] An operation a test runs as a write tool's step. */
+export type TestOp = (tx: Tx, ctx: CoreContext, schema: Schema) => Promise<AgentStep | StepRefusal>;
+const passOp: AgentStepOf<TestOp> = (tx, ctx, schema, op) => op(tx, ctx, schema);
+/** [AGENT-27] A step table for tests: every write tool runs the operation the test passes as its input. */
+export const TEST_STEPS: Readonly<Record<string, AgentStepOf<TestOp>>> = Object.fromEntries(
+  AGENT_TOOLS.filter((t) => t.step).map((t) => [t.name, passOp]),
+);
+
+/**
+ * [AGENT-15] [AGENT-27] An agent's runner over `t` (or `o.storage` in its place) whose account has a home time zone,
+ * started and settled, with `TEST_STEPS`, so its steps may write.
+ */
+export async function startedAgentRunner(
+  t: Pick<TestCore, 'ctx' | 'storage'>,
+  o: { storage?: StorageAdapter; warn?: (message: string, data?: unknown) => void } = {},
+) {
+  await homeZoneSet(t, 'Europe/Berlin');
+  const runner = createAgentRunner({
+    storage: o.storage ?? t.storage,
+    clock: t.ctx.clock,
+    logger: { warn: o.warn ?? (() => {}) },
+    steps: TEST_STEPS,
+  });
+  runner.start();
+  await runner.settled();
+  return runner;
+}
+
+/** [AGENT-27] A test's step: `update_task` renaming `id`, as a tool runs it, worded as the app's edit. */
+export const renameStep =
+  (id: string, title: string): TestOp =>
+  async (tx, ctx, schema) => {
+    await updateTasks(tx, ctx, schema, { ids: [id], patch: { title } });
+    return { kind: 'changed', ids: [id], fields: ['title'], titles: [title] };
+  };

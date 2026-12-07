@@ -1858,3 +1858,93 @@ Output:
   "additionalProperties": false
 }
 ```
+
+## `undo`: Undo
+
+Preset: Capture. Hints: `destructiveHint`.
+
+Take back this token’s own last step, or its last n, newest first, as the app’s ⌘Z does: only what is still as the step left it, so what the person or another device changed since stays (the answer says what was kept). Steps are kept for 24 hours. Use dry_run to see what it would reach.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "n": {
+      "description": "How many of this token’s last steps to take back: 1 unless given.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "dry_run": {
+      "description": "List the steps the call would reach, writing nothing.",
+      "type": "boolean"
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "A line per step reached, in the app’s words; none for a dry run."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "step",
+              "newer",
+              "unreadable"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "description": "For a dry run: the steps it would reach, newest first; else none."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "lines",
+    "steps",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```

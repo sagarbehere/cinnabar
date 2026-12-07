@@ -34,3 +34,20 @@ export function contextText(c: AgentContext): string[] {
 /** [AGENT-03] [PROP-18] What `run_view` says of a view whose list can't be read; why (which may quote the person's words) is in its data. */
 export const VIEW_NEEDS_REPAIR_TEXT =
   'This view needs repair, so its list can’t be read: its problems are below. Fix it in the app’s view editor.';
+
+/** [AGENT-24] [AGENT-28] A write's own line: a step that wrote can be taken back; one that found nothing to change says so. */
+export const stepDoneText = (wrote: boolean): string =>
+  wrote ? 'Done, as one step: undo takes it back.' : 'Done: nothing needed changing.';
+
+/** [AGENT-26] A retry answered again from what the first call kept. */
+export const ANSWERED_AGAIN_TEXT = 'This request_id was answered before: its answer again, nothing written now.';
+
+/** [AGENT-17] A write whose storage failed: it may or may not have been stored, so the agent reads before trying again. */
+export const MAY_NOT_BE_STORED_TEXT =
+  'The change may not have been stored: read the tasks or views it touches before trying again.';
+
+/** [AGENT-28] `undo`'s own line: what follows is a line per step it reached, in the app's words. */
+export const UNDO_LINES_TEXT = 'Undo’s answer, a line per step it reached, newest first:';
+
+/** [AGENT-28] `undo`'s `dry_run`: the steps a call would reach, newest first, nothing written. */
+export const UNDO_PREVIEW_TEXT = 'An undo would reach these steps, newest first (nothing was written):';

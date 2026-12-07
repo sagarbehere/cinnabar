@@ -1,18 +1,30 @@
 // ADR 250 decisions 3 and 5 ([AGENT-03]): the tools the service offers, in core's order (`AGENT_TOOLS`).
 // `docs/generated/agent-tools.md` is generated from this list ([AGENT-08]).
+import { AGENT_TOOLS } from '@cinnabar/core/agent';
 import type { ToolDefinition } from './definition';
 import { GET_CONTEXT, LIST_PROPERTIES, LIST_TAGS, LIST_TRASH, LIST_VIEWS } from './reads/catalogues';
 import { served, type ReadDeps } from './reads/read-tool';
 import { GET_TASK, QUERY, RUN_VIEW } from './reads/tasks';
 import type { ServedTool } from './service';
+import { UNDO } from './writes/undo';
+import { servedWrite } from './writes/write-tool';
 
 export type { ToolDefinition } from './definition';
 
-/** [AGENT-03] The read tools, in core's order; each write arrives with unit 6. */
-const READS = [GET_CONTEXT, LIST_VIEWS, RUN_VIEW, QUERY, GET_TASK, LIST_PROPERTIES, LIST_TAGS, LIST_TRASH] as const;
+/** The tools built so far, each as the service serves it over the replica; the rest of the writes arrive with unit 6. */
+const BUILT = [
+  ...[GET_CONTEXT, LIST_VIEWS, RUN_VIEW, QUERY, GET_TASK, LIST_PROPERTIES, LIST_TAGS, LIST_TRASH].map((r) => ({
+    definition: r.definition,
+    serve: (deps: ReadDeps) => served(r, deps),
+  })),
+  ...[UNDO].map((w) => ({ definition: w.definition, serve: (deps: ReadDeps) => servedWrite(w, deps) })),
+];
+
+/** [AGENT-03] The tools, in core's order. */
+const IN_ORDER = AGENT_TOOLS.flatMap((tool) => BUILT.filter((b) => b.definition.tool === tool));
 
 /** [AGENT-03] The tools the service offers, in core's order. */
-export const TOOL_DEFINITIONS: readonly ToolDefinition[] = READS.map((r) => r.definition);
+export const TOOL_DEFINITIONS: readonly ToolDefinition[] = IN_ORDER.map((b) => b.definition);
 
 /** [AGENT-03] The tools as the service serves them over the replica. */
-export const servedTools = (deps: ReadDeps): ServedTool[] => READS.map((r) => served(r, deps));
+export const servedTools = (deps: ReadDeps): ServedTool[] => IN_ORDER.map((b) => b.serve(deps));

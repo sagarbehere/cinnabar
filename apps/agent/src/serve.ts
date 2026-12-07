@@ -69,10 +69,16 @@ export async function startAgent(
     return {
       port: service.port,
       stop: async () => {
-        await service.close();
-        await open.close();
+        // each part is closed even when one before it fails, and a failure is logged by its kind ([AGENT-34])
+        const failed: unknown[] = [];
+        for (const close of [service.close, open.close])
+          await close().catch((error: unknown) => {
+            log.warn('The agent couldn’t close part of itself.', { error: failureKind(error) });
+            failed.push(error);
+          });
         release();
         log.info('The agent stopped.');
+        if (failed.length) throw new Error(faultText('stop', failed[0]), { cause: failed[0] });
       },
     };
   } catch (error) {

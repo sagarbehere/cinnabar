@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createAgentRunner } from '../../packages/core/src/agent/runner';
-import { AGENT_TOOLS } from '../../packages/core/src/agent/presets';
 import { updateTasks } from '../../packages/core/src/operations/tasks';
-import { readTask } from '../../packages/core/src/testing';
+import { readTask, startedAgentRunner } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { twoReplicas, type TwoReplicas } from './harness';
 
@@ -12,16 +10,14 @@ import { twoReplicas, type TwoReplicas } from './harness';
 let sync: TwoReplicas;
 afterEach(() => sync?.close());
 
-const tool = (name: string) => AGENT_TOOLS.find((x) => x.name === name)!;
-
 describe('the agent’s undo under sync', () => {
   it('[AGENT-28] [CMD-15] an agent’s step undone keeps what another device changed since, and takes back the rest there too', async () => {
     sync = await twoReplicas();
     const { mac, phone } = sync;
-    const runner = createAgentRunner({ storage: mac.storage, clock: mac.ctx.clock, logger: { warn: () => {} } });
+    const runner = await startedAgentRunner(mac);
     const token = { id: 'tok-hermes', name: 'Hermes', preset: 'assistant', ceiling: 100 };
     const [kept, back] = [await mac.task({ title: 'Plan trip' }), await mac.task({ title: 'Call mum' })];
-    await runner.step(token, { tool: tool('update_task') }, async (tx, ctx, schema) => {
+    await runner.step(token, { tool: 'update_task' }, async (tx, ctx, schema) => {
       await updateTasks(tx, ctx, schema, { ids: [kept, back], patch: { title: 'Renamed' } });
       return { kind: 'changed', ids: [kept, back], fields: ['title'], titles: ['Renamed', 'Renamed'] };
     });
