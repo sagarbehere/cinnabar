@@ -25,7 +25,7 @@ const GET_CONTEXT_OUTPUT = z.object({
   }),
   sync: z.object({
     upToDate: z.boolean().describe('Whether this agent is up to date with the account now.'),
-    lastUpToDate: z.string().nullable().describe('When it last was, since it started; null if not since then.'),
+    words: z.string().describe('Its sync status, with since when (an instant).'),
   }),
   newerData: z.boolean().describe('Whether the account holds data from a newer version: then every write is refused.'),
 });

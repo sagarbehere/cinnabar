@@ -1,8 +1,8 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { coreLogger, createAgentLog } from './log';
+import { coreLogger, createAgentLog, LOG_UNWRITABLE_TEXT } from './log';
 
 const AT = '2026-12-07T10:00:00.000Z';
 function folder(): string {
@@ -32,6 +32,30 @@ describe('[AGENT-34] the diagnostic lines', () => {
     expect(readdirSync(dir).sort()).toEqual(['agent.log', 'agent.log.1']);
     expect(readFileSync(join(dir, 'agent.log.1'), 'utf8')).not.toContain('the oldest');
     expect(readFileSync(path, 'utf8')).toContain('Line 4');
+  });
+});
+
+describe('[AGENT-34] a log that can’t be written', () => {
+  it('[AGENT-34] says so on standard error once, and again only after a line was written since', () => {
+    const dir = folder();
+    const into = join(dir, 'logs');
+    const errors: string[] = [];
+    const log = createAgentLog(
+      join(into, 'agent.log'),
+      () => AT,
+      undefined,
+      (line) => void errors.push(line),
+    );
+    log.warn('One.');
+    log.warn('Two.'); // its folder is missing: one report for both
+    expect(errors).toHaveLength(1);
+    mkdirSync(into);
+    log.warn('Three.');
+    expect(readFileSync(join(into, 'agent.log'), 'utf8')).toBe(`${AT} Three.\n`);
+    rmSync(into, { recursive: true });
+    log.warn('Four.');
+    expect(errors).toHaveLength(2);
+    expect(errors.every((e) => e.includes(LOG_UNWRITABLE_TEXT))).toBe(true);
   });
 });
 

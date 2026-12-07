@@ -1,7 +1,9 @@
 // ADR 250 decisions 3, 13 and 23: the values the agent's reads over settings and catalogues answer.
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import type { LocalMutation } from '@cinnabar/storage/adapter';
+import type { LocalMutation, SyncStatus } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
+import { instantMs } from '../clock';
+import { agentSync, LOST_GRACE_MS } from '../sync-status';
 import { FLAGGED_KEY_TEXT, propertyByKey } from '../query';
 import { DEFAULT_WORKDAYS } from '../repeat-rule';
 import { HOME_ZONE_NEEDED_TEXT, setSettingTx, WEEK_START_SETTING } from '../settings';
@@ -24,7 +26,7 @@ import { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, ZONE_
 import { contextText, countLine, moreText } from './words';
 
 const token = { id: 'tok', name: 'claude', preset: 'look', ceiling: 100 };
-const sync = { upToDate: true, lastUpToDate: `${FIXTURE_TODAY}T08:59:00.000Z` };
+const sync = { upToDate: true, words: `Synced. Up to date since ${FIXTURE_TODAY}T08:59:00.000Z.` };
 
 describe('[AGENT-15] the tools that need a home time zone', () => {
   it('[AGENT-15] all but get_context, list_properties and list_tags refuse without one, in its words', () => {
@@ -81,7 +83,7 @@ describe('[AGENT-03] get_context', () => {
 
   it('[AGENT-21] [AGENT-36] the sync as given, and whether the account holds newer data', async () => {
     const t = core();
-    const lost = { upToDate: false, lastUpToDate: null };
+    const lost = { upToDate: false, words: 'Syncing…' };
     expect(await agentContext(t.ctx, { token, zone: null, sync: lost })).toMatchObject({
       sync: lost,
       newerData: false,
@@ -96,24 +98,21 @@ describe('[AGENT-03] get_context', () => {
     expect(contextText(c)).toEqual([
       `Today is ${FIXTURE_TODAY}, 14:30 in Asia/Kolkata.`,
       'This token, “claude”, has the preset Look; it can change 100 more tasks this hour (its ceiling is 100).',
-      'Up to date with the account.',
+      sync.words,
     ]);
     const other = {
       ...c,
       today: null,
       token: { ...c.token, preset: null, ceilingLeft: 1 },
-      sync: { upToDate: false, lastUpToDate: null },
+      sync: { upToDate: false, words: 'Syncing…' },
       newerData: true,
     };
     expect(contextText(other)).toEqual([
       HOME_ZONE_NEEDED_TEXT,
       'This token, “claude”, has a preset this version can’t read: it allows nothing; it can change 1 more task this hour (its ceiling is 100).',
-      'Not up to date with the account, and hasn’t been since the agent started.',
+      'Syncing…',
       'The account holds data from a newer version: writes are refused until the agent is updated.',
     ]);
-    expect(contextText({ ...other, sync: { upToDate: false, lastUpToDate: sync.lastUpToDate } })[2]).toBe(
-      `Not up to date with the account since ${FIXTURE_TODAY}T08:59:00.000Z.`,
-    );
   });
 });
 
@@ -201,5 +200,31 @@ describe('[AGENT-35] the answers’ words', () => {
     expect(countLine(1, 'tag', 'tags')).toBe('1 tag.');
     expect(countLine(12, 'tag', 'tags')).toBe('12 tags.');
     expect(moreText(3, 'abc')).toBe('3 more: call again with cursor "abc", or narrow what you ask for.');
+  });
+});
+
+describe('[AGENT-36] the agent’s sync, as get_context tells it', () => {
+  const at = (time: string) => instantMs(`${FIXTURE_TODAY}T${time}:00.000Z`);
+  const read = (status: SyncStatus, now = at('09:00')) => agentSync({ relay: 'wss://relay.example', status, now });
+
+  it('[AGENT-36] up to date while synced, since when; syncing, and a connection lost within its grace, not yet', () => {
+    expect(read({ state: 'synced', upToDateSince: at('08:59') })).toEqual({
+      upToDate: true,
+      words: `Synced. Up to date since ${FIXTURE_TODAY}T08:59:00.000Z.`,
+    });
+    expect(read({ state: 'syncing' })).toEqual({ upToDate: false, words: 'Syncing…' });
+    expect(read({ state: 'none' })).toEqual({ upToDate: false, words: 'Syncing…' });
+    expect(read({ state: 'lost', since: at('09:00') - LOST_GRACE_MS + 1 })).toEqual({
+      upToDate: false,
+      words: 'Syncing…',
+    });
+  });
+
+  it('[AGENT-36] a connection lost past its grace, a problem, a change skipped: not up to date, in the app’s words', () => {
+    const lost = read({ state: 'lost', since: at('08:00') });
+    expect(lost.upToDate).toBe(false);
+    expect(lost.words.startsWith(`Can’t reach the relay since ${FIXTURE_TODAY}T08:00:00.000Z`)).toBe(true);
+    expect(read({ state: 'failed', problem: 'quota', detail: '' }).upToDate).toBe(false);
+    expect(read({ state: 'skipped', detail: 'x' }).upToDate).toBe(false);
   });
 });

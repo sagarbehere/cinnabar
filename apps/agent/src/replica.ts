@@ -2,9 +2,16 @@
 // from the phrase, synced through the relay, every read and write through core's agent runner (one queue, the repairs
 // after each change heard, the clock in the home time zone). It never creates an account and never seeds one: an agent
 // only joins (architecture §4 rule 4).
-import type { Clock } from '@cinnabar/core';
+import { instantMs, type Clock } from '@cinnabar/core';
 import { STORAGE_NAME } from '@cinnabar/core/app-info';
-import { createAgentRunner, hasCaughtUp, noteCaughtUp, type AgentRunner, type AgentSync } from '@cinnabar/core/agent';
+import {
+  agentSync,
+  createAgentRunner,
+  hasCaughtUp,
+  noteCaughtUp,
+  type AgentRunner,
+  type AgentSync,
+} from '@cinnabar/core/agent';
 import type { StorageAdapter, SyncStatus } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -43,20 +50,19 @@ function runnerOver(storage: StorageAdapter, clock: Clock, logger: AgentLogger):
 }
 
 /**
- * [AGENT-36] The replica's sync as the tools tell it: caught up once (kept on the device), up to date now, and when it
- * last was; `whenCaughtUp` for `join`.
+ * [AGENT-36] The replica's sync as the tools tell it: caught up once (kept on the device), and its status in core's
+ * words (`agentSync`); `whenCaughtUp` for `join`.
  */
 async function watchSync(
   storage: Pick<Awaited<ReturnType<typeof openEvoluNode>>, 'localState' | 'watchSyncStatus'>,
+  relay: string,
   clock: Clock,
   logger: AgentLogger,
 ): Promise<Pick<Replica, 'caughtUp' | 'sync' | 'whenCaughtUp'> & { stop: () => void }> {
   let caught = await hasCaughtUp(storage.localState);
   let status: SyncStatus = { state: 'none' };
-  let leftAt: string | null = null; // when it last stopped being up to date
   const waiting = new Set<() => void>();
   const stop = storage.watchSyncStatus((next) => {
-    if (status.state === 'synced' && next.state !== 'synced') leftAt = clock.now();
     status = next;
     if (status.state !== 'synced' || caught) return;
     noteCaughtUp(storage.localState, next, clock.now()).then(
@@ -70,10 +76,7 @@ async function watchSync(
   return {
     stop,
     caughtUp: () => caught,
-    sync: () =>
-      status.state === 'synced'
-        ? { upToDate: true, lastUpToDate: clock.now() }
-        : { upToDate: false, lastUpToDate: leftAt },
+    sync: () => agentSync({ relay, status, now: instantMs(clock.now()) }),
     whenCaughtUp: (ms) =>
       caught
         ? Promise.resolve(true)
@@ -114,7 +117,7 @@ export async function openReplica(o: {
     },
   });
   const runner = runnerOver(storage.adapter, o.clock, o.logger);
-  const watch = await watchSync(storage, o.clock, o.logger);
+  const watch = await watchSync(storage, o.relay, o.clock, o.logger);
   const stopSync = storage.syncThrough(o.relay);
   return {
     runner,

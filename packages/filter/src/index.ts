@@ -60,6 +60,7 @@ export {
   monthLength,
   monthNamed,
   weekdayNamed,
+  instantOf,
 } from './dates';
 export { namesNow } from './now';
 export { formatDuration, parseDuration } from './durations';

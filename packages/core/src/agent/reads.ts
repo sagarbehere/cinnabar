@@ -22,11 +22,11 @@ export const ZONE_FREE_TOOLS: ReadonlySet<string> = new Set(['get_context', 'lis
 export const homeZoneRefusal = (tool: AgentTool, zone: string | null): string | null =>
   zone === null && !ZONE_FREE_TOOLS.has(tool.name) ? HOME_ZONE_NEEDED_TEXT : null;
 
-/** [AGENT-36] The replica's sync as `get_context` tells it: up to date now, and the last time it was. */
+/** [AGENT-36] The replica's sync as `get_context` tells it (`agentSync`): up to date now, and the app's words for it. */
 export interface AgentSync {
   upToDate: boolean;
-  /** The last instant it was known up to date, since the agent started; null when not since then. */
-  lastUpToDate: string | null;
+  /** "Synced. Up to date since …", "Can’t reach the relay since …", each time an instant. */
+  words: string;
 }
 
 /** [AGENT-03] `get_context`'s token: the one the call came with. */

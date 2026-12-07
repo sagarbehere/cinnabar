@@ -26,7 +26,7 @@ const token: TokenEntry = {
   created: `${FIXTURE_TODAY}T08:00:00.000Z`,
   removed: null,
 };
-const sync = { upToDate: true, lastUpToDate: `${FIXTURE_TODAY}T09:00:00.000Z` };
+const sync = { upToDate: true, words: `Synced. Up to date since ${FIXTURE_TODAY}T09:00:00.000Z.` };
 
 /**
  * A seeded account in `zone`, its runner started; with `zone` null, an account none ever seeded (seeding sets the
@@ -71,7 +71,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
     expect(textOf(a).split('\n').slice(0, 4)).toEqual([
       `Today is ${FIXTURE_TODAY}, 11:00 in Europe/Berlin.`,
       'This token, “claude”, has the preset Look; it can change 100 more tasks this hour (its ceiling is 100).',
-      'Up to date with the account.',
+      sync.words,
       PERSON_DATA_TEXT,
     ]);
     expect(a.ids ?? []).toEqual([]); // [AGENT-07] it names no row

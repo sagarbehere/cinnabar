@@ -24,11 +24,7 @@ export function contextText(c: AgentContext): string[] {
   return [
     c.today === null ? HOME_ZONE_NEEDED_TEXT : `Today is ${c.today}, ${c.time} in ${c.zone}.`,
     `This token, “${token.name}”, ${token.preset === null ? 'has a preset this version can’t read: it allows nothing' : `has the preset ${token.preset}`}; it can change ${plural(token.ceilingLeft, 'more task', 'more tasks')} this hour (its ceiling is ${token.ceiling}).`,
-    sync.upToDate
-      ? 'Up to date with the account.'
-      : sync.lastUpToDate === null
-        ? 'Not up to date with the account, and hasn’t been since the agent started.'
-        : `Not up to date with the account since ${sync.lastUpToDate}.`,
+    sync.words,
     ...(c.newerData
       ? ['The account holds data from a newer version: writes are refused until the agent is updated.']
       : []),

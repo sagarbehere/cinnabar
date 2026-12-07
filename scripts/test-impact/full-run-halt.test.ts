@@ -2,7 +2,7 @@
 // life, so a test that needs a step to start comes first.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
 import { isRunning } from '../lib/temp-dir';
 import { haltSteps, onStopSignal, runStep, stopRunningSteps } from './full-run';
@@ -16,6 +16,7 @@ describe('ADR 252: a full run stopped for memory', () => {
     const pidFile = join(dir, 'step.pid');
     const termed = join(dir, 'termed');
     const script = `const fs = require('node:fs'); process.on('SIGTERM', () => fs.writeFileSync(${JSON.stringify(termed)}, '')); fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setTimeout(() => {}, 3600000);`;
+    onTestFinished(() => void stopRunningSteps('SIGKILL')); // a test that fails early leaves no step behind
     const running = runStep('stubborn', {
       cwd: dir,
       env: process.env,

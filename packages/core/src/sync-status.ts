@@ -1,5 +1,6 @@
 // [UI-76] [UI-77] What the sync status says (ADR 137 decision 6, ADR 142, ADR 143): from storage's `SyncStatus`,
 // this device's relay and the time, the dot's look and its words. The app formats a status's time (`timeOf`, ADR 194).
+import { instantOf } from '@cinnabar/filter';
 import type { SyncProblem, SyncStatus } from '@cinnabar/storage/adapter';
 
 /** [UI-76] ADR 143 decision 3: a connection lost for less than this reads as syncing. */
@@ -88,6 +89,15 @@ export function syncShown(o: {
       return shown('attention', words, { short });
     }
   }
+}
+
+/**
+ * [AGENT-36] The agent's sync as `get_context` tells it: the app's status for it (never paused: the agent has no such
+ * switch), its words with since when, each time an instant; `upToDate` while the status shows synced.
+ */
+export function agentSync(o: { relay: string; status: SyncStatus; now: number }): { upToDate: boolean; words: string } {
+  const s = syncShown({ ...o, paused: false, timeOf: instantOf });
+  return { upToDate: s.tone === 'synced', words: syncTitle(s) };
 }
 
 /** [UI-76] The dot's tooltip and accessible name: the words, and while synced, since when it is up to date. */

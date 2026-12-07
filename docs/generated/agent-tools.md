@@ -114,17 +114,14 @@ Output:
           "type": "boolean",
           "description": "Whether this agent is up to date with the account now."
         },
-        "lastUpToDate": {
-          "description": "When it last was, since it started; null if not since then.",
-          "type": [
-            "string",
-            "null"
-          ]
+        "words": {
+          "type": "string",
+          "description": "Its sync status, with since when (an instant)."
         }
       },
       "required": [
         "upToDate",
-        "lastUpToDate"
+        "words"
       ],
       "additionalProperties": false
     },

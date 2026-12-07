@@ -3,6 +3,7 @@ export { AGENT_TOOLS, PRESET_NAMES, presetRefusal, readPreset, toolsOf, type Age
 export { ceilingProblem, DEFAULT_CEILING } from './ceiling';
 export { agentNameKey, agentNameProblem, labelProblem } from '../device';
 export { CATCHING_UP_TEXT, hasCaughtUp, noteCaughtUp } from './caught-up';
+export { agentSync } from '../sync-status';
 export { createAgentRunner, type AgentRunner } from './runner';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
