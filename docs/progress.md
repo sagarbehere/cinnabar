@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-07, the hundred-and-fortieth session._
+_Last updated: 2026-12-07, the hundred-and-forty-first session._
 
 ## Where we are
 
@@ -20,7 +20,7 @@ _Last updated: 2026-12-07, the hundred-and-fortieth session._
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–4 done (Evolu's issue #759, waiting). **Unit 5 (`apps/agent`) done** (to `docs/reviews/2026-12-07-unit-5-plan.md`): the service runs by hand (`npm run agent -- join | serve | token add …`) with the 8 reads; full run passed on c6b72b0 but for one test's lint, fixed in 1ca9c31. Next: **unit 6** (ADR 250's build order: the write tools and `undo`, the ceiling's question, the 2025 session route), its plan reviewed before code; its first commit also takes the last review's notes (`serve`'s `stop` logs a close that fails; the folder test asserts the folder's refusal). **Left for unit 6:** the unit 4 plan's last section; [AGENT-23]'s section-with-another-field refusal; the 2025 session route; a guard of its own for the agent's operations (5a review F1). B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–5 done (Evolu's issue #759, waiting). **Unit 6 (the writes)** to `docs/reviews/2026-12-07-unit-6-plan.md` (reviewed; its findings section wins; D202–D212): **6a** (the write frame, `undo`, the agent's import rule) and **6b** (`create_task`) done and pushed, 6a's full run passed. **Next: 6c-1** (the 2025 session route), then 6c-2 (the ceiling's question), 6d, 6e, 6f, 6g; full runs after 6c-1, 6c-2 and at the end. 6b's review notes, for 6c-1's first commit: `create_task`'s read repeat said as its phrase (not `NewRepeat`'s object) and `fields` given a schema; a dry-run case of a place that isn't there. B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).
