@@ -13,7 +13,8 @@
     "packages/storage",
     "packages/core",
     "packages/ui",
-    "apps/app"
+    "apps/app",
+    "apps/agent"
   ],
   "scripts": {
     "prepare": "lefthook install || true",
@@ -98,7 +99,8 @@
     "vue-eslint-parser": "10.4.1",
     "vue-tsc": "3.3.11",
     "ws": "8.22.0",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

@@ -1,0 +1,14 @@
+{
+  "name": "@cinnabar/agent",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only AND LicenseRef-Cinnabar-App-Store-Exception",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cinnabar/core": "*",
+    "zod": "4.6.7"
+  }
+}

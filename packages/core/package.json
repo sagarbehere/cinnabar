@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./agent": "./src/agent/index.ts",
     "./app-info": "./src/app-info.ts",
     "./seed": "./src/seed/index.ts",
     "./testing": "./src/testing.ts"

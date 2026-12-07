@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths';
+import { generateAgentTools } from './agent-tools';
 import { generateFilterGrammar } from './filter-grammar';
 import { generateKeyboard } from './keyboard';
 
@@ -36,6 +37,7 @@ export const GENERATORS: Generator[] = [
     title: 'Agent (MCP) tools',
     source: 'apps/agent/src/tools.ts',
     arrives: 'Phase 8',
+    generate: () => generateAgentTools(),
   },
 ];
 

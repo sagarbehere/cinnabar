@@ -24,6 +24,7 @@ const ZONE_TEST_GLOBS = [
   'packages/filter/src/**/*.test.ts',
   'packages/core/src/**/*.test.ts',
   'packages/ui/src/logic/**/*.test.ts',
+  'apps/agent/src/**/*.test.ts', // the agent's clock is the home time zone's, never the host's ([AGENT-15])
 ];
 export const ON_THREE_ZONES = ZONE_TEST_GLOBS.flatMap((g) =>
   globSync(g, { exclude: ['**/node_modules/**', ...PERF_TEST_GLOBS] }),

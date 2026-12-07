@@ -89,7 +89,7 @@ export default tseslint.config(
           packageDir: [
             import.meta.dirname,
             ...['filter', 'storage', 'core', 'ui'].map((p) => `${import.meta.dirname}/packages/${p}`),
-            `${import.meta.dirname}/apps/app`,
+            ...['app', 'agent'].map((a) => `${import.meta.dirname}/apps/${a}`),
           ],
         },
       ],

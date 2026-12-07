@@ -63,6 +63,12 @@
       "entry": ["src/main.ts", "vite.config.ts"],
       "project": ["src/**/*.{ts,vue}"],
     },
+    "apps/agent": {
+      // Its entry, the command line (`src/cli.ts`), arrives with unit 5's last part; until then its tools' list is read
+      // by the docs' generator alone.
+      "entry": ["src/**/*.test.ts", "src/tools.ts"],
+      "project": ["src/**/*.ts"],
+    },
   },
   // jscpd runs through npx from scripts/arch/collect.ts, which knip can't see; stylelint loads postcss-html by name,
   // as the `.vue` override's customSyntax in stylelint.arch.config.js, which knip's stylelint plugin doesn't read;

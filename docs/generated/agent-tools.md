@@ -4,4 +4,4 @@
 
 Source: `apps/agent/src/tools.ts`
 
-Not generated yet: `apps/agent/src/tools.ts` does not exist (arrives in Phase 8).
+No tools yet: the reads arrive with Phase 8’s unit 5, the writes with unit 6.
