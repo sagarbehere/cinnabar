@@ -7,6 +7,7 @@ import { served, type ReadDeps } from './reads/read-tool';
 import { GET_TASK, QUERY, RUN_VIEW } from './reads/tasks';
 import type { ServedTool } from './service';
 import { CREATE_TASK } from './writes/create-task';
+import { COMPLETE_TASK, REOPEN_TASK, SKIP_OCCURRENCE } from './writes/task-status';
 import { UNDO } from './writes/undo';
 import { UPDATE_TASK } from './writes/update-task';
 import { servedWrite, type WriteTool } from './writes/write-tool';
@@ -28,6 +29,9 @@ const BUILT = [
   write(CREATE_TASK),
   write(UNDO),
   write(UPDATE_TASK),
+  write(COMPLETE_TASK),
+  write(REOPEN_TASK),
+  write(SKIP_OCCURRENCE),
 ];
 
 /** [AGENT-03] The tools, in core's order. */

@@ -212,6 +212,12 @@ const GET_TASK_OUTPUT = z.object({
           state: z.enum(['moves', 'last', 'inert', 'unreadable']),
           done: z.boolean(),
           next: z.string().optional().describe('The date completing it moves it to.'),
+          occurrence: z
+            .string()
+            .optional()
+            .describe(
+              'While open, the occurrence a completion or a skip is for: give it to complete_task and skip_occurrence.',
+            ),
         })
         .nullable(),
     })

@@ -8,6 +8,7 @@ import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
 import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
+import { completeTaskStep, reopenTaskStep, skipOccurrenceStep } from './steps/task-status';
 import { updateTaskStep } from './steps/update-task';
 
 /**
@@ -23,6 +24,9 @@ export type StepTable = Readonly<Record<string, AgentStepOf<never>>>;
 export const AGENT_STEPS = {
   create_task: createTaskStep,
   update_task: updateTaskStep,
+  complete_task: completeTaskStep,
+  reopen_task: reopenTaskStep,
+  skip_occurrence: skipOccurrenceStep,
 } satisfies StepTable;
 
 /** A tool's input, as its step takes it. */

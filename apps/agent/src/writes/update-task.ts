@@ -4,7 +4,15 @@
 import { NO_STATUS_TEXT, wholeListText } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { agentTool } from '../definition';
-import { agentTokenOf, REQUEST_ID_INPUT, STEP_OUTPUT, stepAnswer, writeHints, type WriteTool } from './write-tool';
+import {
+  agentTokenOf,
+  REQUEST_ID_INPUT,
+  STEP_OUTPUT,
+  stepAnswer,
+  stepRequest,
+  writeHints,
+  type WriteTool,
+} from './write-tool';
 
 const date = (which: string) =>
   z
@@ -80,11 +88,7 @@ export const UPDATE_TASK: WriteTool<typeof UPDATE_TASK_INPUT> = {
   },
   write: async (args, { token, runner, allowed }) => {
     const { request_id, status: _none, ...input } = args;
-    const request = {
-      tool: 'update_task' as const,
-      ...(request_id === undefined ? {} : { requestId: request_id }),
-      ...(allowed === undefined ? {} : { allowed }),
-    };
+    const request = stepRequest('update_task', request_id, allowed);
     return stepAnswer(await runner.step(agentTokenOf(token), request, input));
   },
 };

@@ -1,7 +1,10 @@
+import { addDays } from '@cinnabar/filter';
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { afterEach, describe, expect, it } from 'vitest';
+import { doneCopyId } from '../../packages/core/src/ids';
 import { createAgentRunner, type AgentRunner, type AgentToken } from '../../packages/core/src/agent/runner';
 import { updateTasks } from '../../packages/core/src/operations/tasks';
-import { homeZoneSet, readTask, storedRows, type TestCore } from '../../packages/core/src/testing';
+import { homeZoneSet, readTask, repeatStored, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
 import { TOOL_DEFINITIONS } from '../../apps/agent/src/tools';
 import { twoReplicas, type TwoReplicas } from './harness';
@@ -31,6 +34,19 @@ const renamedOnPhone = (phone: TestCore, id: string, title: string) =>
     phone.ctx,
     async (tx) => void (await updateTasks(tx, phone.ctx, await phone.schema(), { ids: [id], patch: { title } })),
   );
+
+/** A daily series on `device`, its occurrence today. */
+async function series(device: TestCore): Promise<string> {
+  const id = await device.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
+  await repeatStored(device, id, 'FREQ=DAILY');
+  return id;
+}
+
+/** A step that must go through. */
+async function done(step: ReturnType<AgentRunner['step']>): Promise<void> {
+  const r = await step;
+  if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+}
 
 /** Each write tool's row: the agent's call while the phone edits the same rows, then what both devices must hold. */
 const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Promise<void>>> = {
@@ -77,6 +93,48 @@ const ROWS: Readonly<Record<string, (s: TwoReplicas, agent: AgentRunner) => Prom
       const task = await readTask(device, id);
       expect(task).toMatchObject({ title: 'Call the bank about the loan', due_date: '2026-10-02', due_time: '09:00' });
       expect([...task.tags].sort()).toEqual(['home', 'money', 'urgent']); // each device's addition kept ([AGENT-16])
+    }
+  },
+  complete_task: async ({ mac, phone, ...s }, agent) => {
+    const id = await series(mac);
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'complete_task' }, { tasks: [{ id, occurrence: FIXTURE_TODAY }] }));
+      await renamedOnPhone(phone, id, 'Water the plants');
+    });
+    for (const device of [mac, phone]) {
+      expect(await readTask(device, id)).toMatchObject({
+        title: 'Water the plants',
+        do_date: addDays(FIXTURE_TODAY, 1),
+        status: 'open',
+      });
+      expect(await storedRows(device, 'task', { id: doneCopyId(device.ctx, id, FIXTURE_TODAY) })).toHaveLength(1);
+    }
+  },
+  reopen_task: async ({ mac, phone, ...s }, agent) => {
+    const id = await mac.task({ title: 'Call mum' });
+    await done(agent.step(hermes, { tool: 'complete_task' }, { tasks: [{ id }] }));
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'reopen_task' }, { ids: [id] }));
+      await renamedOnPhone(phone, id, 'Call mum back');
+    });
+    for (const device of [mac, phone])
+      expect(await readTask(device, id)).toMatchObject({ title: 'Call mum back', status: 'open' });
+  },
+  skip_occurrence: async ({ mac, phone, ...s }, agent) => {
+    const id = await series(mac);
+    await s.settled();
+    await s.concurrently(async () => {
+      await done(agent.step(hermes, { tool: 'skip_occurrence' }, { tasks: [{ id, occurrence: FIXTURE_TODAY }] }));
+      await renamedOnPhone(phone, id, 'Water the plants');
+    });
+    for (const device of [mac, phone]) {
+      expect(await readTask(device, id)).toMatchObject({
+        title: 'Water the plants',
+        do_date: addDays(FIXTURE_TODAY, 1),
+      });
+      expect(await storedRows(device, 'task', { id: doneCopyId(device.ctx, id, FIXTURE_TODAY) })).toEqual([]);
     }
   },
   undo: async ({ mac, phone, ...s }, agent) => {

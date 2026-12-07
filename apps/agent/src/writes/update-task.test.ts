@@ -1,48 +1,23 @@
 // [AGENT-23] [AGENT-16] [AGENT-12] `update_task` as the service serves it: its schema held to core's input both ways, a
 // stale edit answered with each field's value now, a whole list and a status refused in words naming what to send.
-import { seedNewAccount } from '@cinnabar/core';
-import { createAgentRunner, readTaskAsRead, type UpdateTaskInput } from '@cinnabar/core/agent';
-import { createTestCore, fixedClock, readTask, writtenElsewhere } from '@cinnabar/core/testing';
+import { readTaskAsRead, type UpdateTaskInput } from '@cinnabar/core/agent';
+import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import type { TokenEntry } from '../settings';
-import { servedTools } from '../tools';
+import { dataOf, servedAccount, tokenOf } from './testing';
 import { UPDATE_TASK, type UPDATE_TASK_INPUT } from './update-task';
 
-const assistant: TokenEntry = {
-  id: 'id-hermes',
-  name: 'Hermes',
-  preset: 'assistant',
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: '2026-12-07T08:00:00.000Z',
-  removed: null,
-};
-
 async function setUp() {
-  const t = createTestCore({ clock: fixedClock() });
-  await seedNewAccount(t.ctx); // seeds the creating device's zone as the home time zone
-  const runner = createAgentRunner({ storage: t.storage, clock: t.ctx.clock, logger: { warn: () => {} } });
-  runner.start();
-  await runner.settled();
-  const served = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
-    (s) => s.definition.tool.name === 'update_task',
-  )!;
-  const call = async (args: Record<string, unknown>) => {
-    const answer = await served.answer(UPDATE_TASK.definition.input.parse(args), assistant);
-    if (!answer.result.isError) UPDATE_TASK.definition.output.parse(answer.result.structuredContent);
-    return answer;
-  };
+  const { t, call } = await servedAccount(tokenOf('assistant'));
   const title = async (id: string) => {
     const r = await readTaskAsRead(t.ctx, await t.schema(), id);
     if (r.kind !== 'task') throw new Error(r.kind);
     return r.task.title;
   };
-  return { t, call, title };
+  return { t, call: (args: Record<string, unknown>) => call('update_task', args), title };
 }
-const data = (a: { result: { structuredContent?: unknown } }) => a.result.structuredContent as Record<string, unknown>;
+const data = dataOf;
 const issues = (args: Record<string, unknown>) =>
   JSON.stringify(UPDATE_TASK.definition.input.safeParse(args).error?.issues);
 

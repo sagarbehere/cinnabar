@@ -84,6 +84,13 @@ export const agentTokenOf = (t: TokenEntry): AgentToken => ({
   ceiling: t.ceiling,
 });
 
+/** [AGENT-26] [AGENT-30] A write call's request to core's runner: its tool, its `request_id`, what the person allowed. */
+export const stepRequest = <T extends string>(tool: T, requestId: string | undefined, allowed: number | undefined) => ({
+  tool,
+  ...(requestId === undefined ? {} : { requestId }),
+  ...(allowed === undefined ? {} : { allowed }),
+});
+
 /** [AGENT-27] A refusal as the model reads it: its words, then what it needs to act (ids, stale fields) as the person's data. */
 export function refusalAnswer(r: Omit<StepRefusal, 'reason'> & { reason: WriteRefusal }): ToolAnswer {
   const data = {

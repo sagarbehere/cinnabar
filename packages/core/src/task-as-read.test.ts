@@ -194,7 +194,7 @@ describe('[AGENT-22] a task as the person reads it', () => {
     expect(notesDigest('Book early.')).not.toBe(a.notesDigest);
   });
 
-  it('[AGENT-22] [UI-103] a repeat: its canonical phrase, and while open the date completing it moves to', async () => {
+  it('[AGENT-22] [AGENT-38] [UI-103] a repeat: its canonical phrase, and while open the date completing it moves to and the occurrence it is for', async () => {
     const t = await inheritingCore();
     const id = await t.task({ title: 'Water plants', do_date: FIXTURE_TODAY });
     await repeatStored(t, id, 'FREQ=DAILY');
@@ -203,10 +203,11 @@ describe('[AGENT-22] a task as the person reads it', () => {
       state: 'moves',
       done: false,
       next: addDays(FIXTURE_TODAY, 1),
+      occurrence: FIXTURE_TODAY,
     });
     const last = await t.task({ title: 'Last one', do_date: FIXTURE_TODAY });
     await repeatStored(t, last, 'FREQ=DAILY;COUNT=1');
-    expect((await asRead(t, last)).repeat).toMatchObject({ state: 'last', done: false });
+    expect((await asRead(t, last)).repeat).toMatchObject({ state: 'last', done: false, occurrence: FIXTURE_TODAY });
     const inert = await t.task({ title: 'No date' });
     await repeatStored(t, inert, 'FREQ=DAILY');
     expect((await asRead(t, inert)).repeat).toEqual({ phrase: 'every day', state: 'inert', done: false });
@@ -227,6 +228,7 @@ describe('[AGENT-22] a task as the person reads it', () => {
     await complete(t, last); // its last occurrence: the series ends, done
     expect((await asRead(t, last)).repeat).toMatchObject({ state: 'last', done: true });
     expect((await asRead(t, last)).repeat).not.toHaveProperty('next');
+    expect((await asRead(t, last)).repeat).not.toHaveProperty('occurrence'); // [AGENT-38] none to complete or skip
   });
 
   it('[AGENT-22] [DATA-57] a done occurrence names its series; a series lists its last done occurrences, newest first', async () => {

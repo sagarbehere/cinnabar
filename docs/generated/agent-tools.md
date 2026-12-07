@@ -1508,6 +1508,10 @@ Output:
                 "next": {
                   "description": "The date completing it moves it to.",
                   "type": "string"
+                },
+                "occurrence": {
+                  "description": "While open, the occurrence a completion or a skip is for: give it to complete_task and skip_occurrence.",
+                  "type": "string"
                 }
               },
               "required": [
@@ -2465,6 +2469,418 @@ Input:
   },
   "required": [
     "ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `complete_task`: Complete tasks
+
+Preset: Assistant. Hints: none.
+
+Complete tasks, as the app does: a repeating one moves to its next date and keeps a done copy, or its series ends. Name a repeating task with the occurrence get_task read, so one already completed on another device isn’t completed twice. A task with open subtasks needs subtasks: the answer says which.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurrence": {
+            "description": "For a repeating task: repeat.occurrence as get_task read it. A task that doesn’t repeat takes none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The tasks to complete."
+    },
+    "subtasks": {
+      "description": "When a task has open subtasks: \"all\" completes them too, \"only-this\" leaves them open.",
+      "type": "string",
+      "enum": [
+        "all",
+        "only-this"
+      ]
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tasks"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `reopen_task`: Reopen tasks
+
+Preset: Assistant. Hints: none.
+
+Reopen done tasks, as the app does; reopening never asks about subtasks.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The done tasks to reopen."
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "step_id": {
+      "description": "The step in this token’s undo list; null when nothing needed changing.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "label": {
+      "description": "The step’s label, as its undo list keeps it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "toast": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "undo": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message",
+            "undo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What the app shows for the same change, and whether it offers Undo."
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more were written past the 100 of each kind listed."
+        }
+      },
+      "required": [
+        "tasks",
+        "views",
+        "more"
+      ],
+      "additionalProperties": false,
+      "description": "The ids of the tasks and views the call wrote."
+    },
+    "again": {
+      "type": "boolean",
+      "description": "Whether this is a retry’s answer, kept from the first call."
+    }
+  },
+  "required": [
+    "step_id",
+    "label",
+    "toast",
+    "changed",
+    "again"
+  ],
+  "additionalProperties": false
+}
+```
+
+## `skip_occurrence`: Skip an occurrence
+
+Preset: Assistant. Hints: none.
+
+Skip the occurrence of repeating tasks, as the app’s Skip this one does: each moves to its next date without a done copy. Name each with the occurrence get_task read.
+
+Input:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurrence": {
+            "description": "For a repeating task: repeat.occurrence as get_task read it. A task that doesn’t repeat takes none.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The repeating tasks whose occurrence to skip, each with the occurrence read."
+    },
+    "request_id": {
+      "description": "Any id of yours for this call. Sent again (a retry after a lost answer), it returns the first answer and writes nothing.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tasks"
   ],
   "additionalProperties": false
 }

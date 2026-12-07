@@ -17,6 +17,7 @@ import {
 } from './query';
 import { formatRepeat } from './repeat-phrase';
 import { repeatAsRead } from './repeat-shown';
+import { seriesOccurrence, subjectOfView } from './series-state';
 import { shownDate, type ShownDate, type ShownField } from './shown-date';
 import { statusIs } from './status';
 import { storedDateSql } from './tasks-view';
@@ -89,6 +90,8 @@ interface RepeatRead {
   state: 'moves' | 'last' | 'inert' | 'unreadable';
   done: boolean;
   next?: IsoDate;
+  /** [AGENT-38] The occurrence a completion or a skip is for, while open: what `complete_task` and `skip_occurrence` name. */
+  occurrence?: IsoDate;
 }
 
 /** [AGENT-22] A task as the person reads it. */
@@ -176,12 +179,14 @@ function repeatOf(t: DecodedTask, schema: Schema, clock: Clock): Pick<TaskAsRead
   if (read.kind === 'unreadable')
     return { repeat: { phrase: null, state: 'unreadable', done: read.done }, occurrenceOf: null };
   const phrase = formatRepeat(read.repeat, schema.workdays);
+  const occurrence = seriesOccurrence(subjectOfView(t));
   return {
     repeat: {
       phrase,
       state: read.kind,
       done: read.done,
       ...(read.kind === 'moves' && !read.done ? { next: read.next } : {}),
+      ...(occurrence === null ? {} : { occurrence }),
     },
     occurrenceOf: null,
   };

@@ -134,13 +134,15 @@ export function seriesState(s: RepeatSubject, clock: Pick<Clock, 'now' | 'today'
   return { kind: 'moves', repeat, occurrence: anchor.date, next: next.date, skipped: next.skipped, count };
 }
 
-/** [DATA-61] Whether *Skip this one* applies (B-132): an open task whose repeat reads and has its anchor's own date (no clock needed). */
-export function skippable(s: RepeatSubject): boolean {
+/**
+ * [AGENT-38] [DATA-54] The occurrence a series' next completion or skip is for: its anchor's own date, while the task is
+ * open and its repeat reads; null otherwise (no clock needed). Completing or skipping it moves the date on.
+ */
+export function seriesOccurrence(s: RepeatSubject): IsoDate | null {
   const repeat = readRecurrence(s.recurrence);
-  return (
-    !s.done &&
-    repeat !== null &&
-    repeat !== 'unreadable' &&
-    ownGroupOf(ANCHOR_FIELD[repeat.anchor], s.own).date !== null
-  );
+  if (s.done || repeat === null || repeat === 'unreadable') return null;
+  return ownGroupOf(ANCHOR_FIELD[repeat.anchor], s.own).date;
 }
+
+/** [DATA-61] Whether *Skip this one* applies (B-132): an open task whose repeat reads and has its anchor's own date. */
+export const skippable = (s: RepeatSubject): boolean => seriesOccurrence(s) !== null;

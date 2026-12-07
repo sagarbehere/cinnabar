@@ -1,6 +1,8 @@
 // [AGENT-35] ADR 250 decision 5: the words of the agent's read tools' answers that no other owner holds: what marks the
 // person's data, paging's, each list's first line, and `get_context`'s summary. `apps/agent` lays them out.
 import { plural } from '../plural';
+import type { CompletionChoice } from '../tasks';
+import { quotedTitle } from '../title-text';
 import { HOME_ZONE_NEEDED_TEXT } from '../settings';
 import type { AgentContext } from './reads';
 
@@ -62,3 +64,24 @@ export const STALE_TEXT =
 /** [AGENT-12] `update_task` takes no status: completing and reopening are their own tools. */
 export const NO_STATUS_TEXT =
   'update_task takes no status: complete_task completes a task, and reopen_task reopens one.';
+
+/** [AGENT-11] [TREE-11] Completing tasks with open subtasks: how to call again, as the app's question asks it. */
+export function subtasksChoiceText(choice: CompletionChoice): string {
+  const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
+  const [one, ...others] = choice.tasks;
+  const [who, only] =
+    one && !others.length
+      ? [`${quotedTitle(one.title)} has ${subtasks}.`, 'only this task']
+      : [`${plural(choice.tasks.length, 'task', 'tasks')} have ${subtasks}.`, 'only these tasks'];
+  return `${who} Call complete_task again with subtasks: "all" to complete them too, or "only-this" to complete ${only}.`;
+}
+
+/** [AGENT-38] A repeating task named without the occurrence the call is for. */
+export const occurrenceNeededText = (title: string): string =>
+  `${quotedTitle(title)} repeats: give the occurrence get_task read for it (repeat.occurrence), so an occurrence completed on another device isn’t completed twice.`;
+
+/** [AGENT-38] A series moved on since it was read: completed or skipped on another device, or its repeat changed. */
+export const occurrenceMovedText = (title: string, read: string, now: string | null): string =>
+  now === null
+    ? `${quotedTitle(title)} has no occurrence for ${read} now: it was completed, or its repeat changed, on another device.`
+    : `${quotedTitle(title)} was already completed or skipped for ${read} on another device: it is now at ${now}.`;

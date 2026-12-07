@@ -9,6 +9,7 @@ import {
   changedOutput,
   refusalAnswer,
   REQUEST_ID_INPUT,
+  stepRequest,
   STEP_OUTPUT,
   stepAnswer,
   writeHints,
@@ -105,11 +106,7 @@ export const CREATE_TASK: WriteTool<typeof CREATE_TASK_INPUT> = {
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, read, dry_run: true };
       return { result: answerOf([DRY_RUN_TEXT], data) };
     }
-    const request = {
-      tool: 'create_task' as const,
-      ...(request_id === undefined ? {} : { requestId: request_id }),
-      ...(allowed === undefined ? {} : { allowed }),
-    };
+    const request = stepRequest('create_task', request_id, allowed);
     const r = await runner.step(agentTokenOf(token), request, task);
     return stepAnswer(r, {
       made: (made) => ({ read: made.kind === 'created' ? (made.read ?? null) : null, dry_run: false }),
