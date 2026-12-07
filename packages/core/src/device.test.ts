@@ -2,6 +2,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import {
   agentLabel,
+  agentNameProblem,
   agentName,
   followDeviceLabel,
   deviceLabel,
@@ -145,5 +146,16 @@ describe('the device label ([DATA-09], ADR 091)', () => {
     await expect(renameDevice(local, t.ctx, 'repair')).rejects.toThrow('“repair” is kept for the app’s own changes.');
     expect(t.ctx.device).toBe('Mac');
     expect(await deviceLabel(local, 'Mac')).toBe('Mac');
+  });
+});
+
+describe('[AGENT-31] an agent token’s name', () => {
+  it('[AGENT-31] is a name a device could have, unique among the live tokens ignoring case and spaces', () => {
+    expect(agentNameProblem('Hermes', ['Claude Code'])).toBeNull();
+    expect(agentNameProblem('  Hermes ', [])).toBeNull();
+    expect(agentNameProblem('hermes', [' Hermes'])).toBe('A token is already called “hermes”.');
+    expect(agentNameProblem('agent:Hermes', [])).toBe(labelProblem('agent:Hermes'));
+    expect(agentNameProblem('', [])).toBe('This device needs a name.');
+    expect(agentNameProblem('x'.repeat(41), [])).not.toBeNull();
   });
 });

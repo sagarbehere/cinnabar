@@ -19,6 +19,7 @@ import {
 } from '../testing';
 import { inTx, type Tx } from '../tx';
 import {
+  ceilingProblem,
   ceilingRefusal,
   ceilingText,
   ceilingUsed,
@@ -158,5 +159,13 @@ describe('[AGENT-30] the rolling hour', () => {
       wouldChange: 1,
       remaining: 0,
     });
+  });
+});
+
+describe('[AGENT-31] a ceiling as typed', () => {
+  it('[AGENT-31] is a whole number of 1 or more', () => {
+    for (const ok of ['1', '100', ' 2500 ', '999999999']) expect(ceilingProblem(ok)).toBeNull();
+    for (const bad of ['0', '-1', '1.5', '', '01', 'ten', '1e3', '1000000000'])
+      expect(ceilingProblem(bad)).toBe('A ceiling is a whole number of tasks, 1 or more.');
   });
 });

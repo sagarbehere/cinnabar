@@ -1,0 +1,137 @@
+// [AGENT-31] ADR 250 decisions 1, 21 and 23: the installation's settings (`settings.json`): its name, the relay, the port,
+// the hosts and origins it allows, and its tokens. A local file the command line writes and the service reads; never
+// synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
+// (a newer version's, or a hand edit), so editing one token never loses another.
+import { instantMs } from '@cinnabar/core';
+
+/** [AGENT-31] A token as stored: its secret only as a hash. `preset` is kept as stored: core's `readPreset` reads it. */
+export interface TokenEntry {
+  id: string;
+  name: string;
+  preset: unknown;
+  ceiling: number;
+  /** [AGENT-19] Whether it may be used on a listed public host (through a tunnel). */
+  remote: boolean;
+  /** SHA-256 of its secret, hex; none once removed. */
+  hash: string | null;
+  created: string;
+  /** [AGENT-25] When it was removed: refused from then on, listed for a day so its steps can still be undone. */
+  removed: string | null;
+}
+
+/** The settings as this version reads them. */
+export interface AgentSettings {
+  name: string | null;
+  relay: string | null;
+  port: number;
+  hosts: string[];
+  origins: string[];
+  tokens: TokenEntry[];
+}
+
+/** A settings file: what this version reads of it, and the whole object as stored, which every edit starts from. */
+export interface SettingsFile {
+  read: AgentSettings;
+  stored: Readonly<Record<string, unknown>>;
+}
+
+/** The port the service listens on unless the installation sets another. */
+export const DEFAULT_PORT = 4791;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const isPort = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 65536;
+
+/** A stored token, or null when a field it needs can't be read. */
+function readToken(v: unknown): TokenEntry | null {
+  if (!isRecord(v)) return null;
+  const { id, name, ceiling, remote, hash, created, removed } = v;
+  if (!text(id) || !text(name) || !text(created) || typeof remote !== 'boolean') return null;
+  if (!Number.isInteger(ceiling) || (ceiling as number) < 1) return null;
+  const live = removed === undefined || removed === null;
+  if (live ? !(typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) : !text(removed)) return null;
+  return {
+    id: id as string,
+    name: name as string,
+    preset: v['preset'],
+    ceiling: ceiling as number,
+    remote,
+    hash: live ? (hash as string) : null,
+    created: created as string,
+    removed: live ? null : (removed as string),
+  };
+}
+
+/** [AGENT-31] The settings an installation starts with. */
+export const NEW_SETTINGS: Readonly<Record<string, unknown>> = {
+  port: DEFAULT_PORT,
+  hosts: [],
+  origins: [],
+  tokens: [],
+};
+
+/**
+ * [AGENT-31] A settings file's text read tolerantly, or why it can't be read at all (not JSON, not an object): then the
+ * service refuses every request until it can be (fail closed: a removed token never outlives a file damaged after).
+ */
+export function readSettings(fileText: string): SettingsFile | { problem: string } {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(fileText);
+  } catch (error) {
+    return { problem: `settings.json isn’t JSON (${error instanceof Error ? error.name : 'unknown error'}).` };
+  }
+  if (!isRecord(stored)) return { problem: 'settings.json doesn’t hold an object.' };
+  return {
+    stored,
+    read: {
+      name: text(stored['name']),
+      relay: text(stored['relay']),
+      port: isPort(stored['port']) ? stored['port'] : DEFAULT_PORT,
+      hosts: texts(stored['hosts']),
+      origins: texts(stored['origins']),
+      tokens: (Array.isArray(stored['tokens']) ? stored['tokens'] : []).flatMap((t) => readToken(t) ?? []),
+    },
+  };
+}
+
+/** [AGENT-31] The file's text for `stored`, as the command line writes it. */
+export const settingsText = (stored: Readonly<Record<string, unknown>>): string =>
+  `${JSON.stringify(stored, null, 2)}\n`;
+
+/** The stored tokens, each as found. */
+const storedTokens = (stored: Readonly<Record<string, unknown>>): unknown[] =>
+  Array.isArray(stored['tokens']) ? stored['tokens'] : [];
+
+/** `stored` with a token appended. */
+export const withTokenAdded = (
+  stored: Readonly<Record<string, unknown>>,
+  entry: TokenEntry,
+): Readonly<Record<string, unknown>> => ({ ...stored, tokens: [...storedTokens(stored), entry] });
+
+/**
+ * `stored` with the token whose id is `id` changed by `patch`, its other fields (a newer version's too) kept; every other
+ * entry kept as found.
+ */
+export const withTokenChanged = (
+  stored: Readonly<Record<string, unknown>>,
+  id: string,
+  patch: Partial<TokenEntry>,
+): Readonly<Record<string, unknown>> => ({
+  ...stored,
+  tokens: storedTokens(stored).map((t) => (isRecord(t) && t['id'] === id ? { ...t, ...patch } : t)),
+});
+
+/** [AGENT-25] `stored` without the removed tokens listed for longer than `keepMs` before `now`; every other entry as found. */
+export const withoutOldRemoved = (
+  stored: Readonly<Record<string, unknown>>,
+  now: number,
+  keepMs: number,
+): Readonly<Record<string, unknown>> => ({
+  ...stored,
+  tokens: storedTokens(stored).filter((t) => {
+    const read = readToken(t);
+    return !read?.removed || now - instantMs(read.removed) <= keepMs;
+  }),
+});

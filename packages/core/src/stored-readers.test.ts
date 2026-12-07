@@ -422,6 +422,10 @@ const EXEMPT: Readonly<Record<string, string>> = {
     'the relay is kept on one device (LocalState): its readers are in `LOCAL_STATE`, asked below, and `readSync` has its own property test in relay.test.ts',
   labelProblem:
     'the device label is kept on one device (LocalState): its reader is in `LOCAL_STATE`, asked below; a synced `updated_by` is only shown, as text',
+  agentNameProblem:
+    'an agent token’s name is kept in the agent’s own settings file, never synced; its synced form, `agent:<name>` in `updated_by`, is only shown, as text',
+  ceilingProblem:
+    'an agent token’s ceiling is kept in the agent’s own settings file, never synced; its reader skips a token whose ceiling isn’t a whole number of 1 or more',
   depthProblem:
     'a chain deeper than MAX_DEPTH that sync stores is read as [TREE-08] says: tree.test.ts holds the schema’s ancestors equal to tasks_v’s past it',
   blockDepthProblem: 'depthProblem for a block moved together (B-103), the same check: depthProblem’s reason',

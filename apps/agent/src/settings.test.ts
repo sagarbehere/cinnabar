@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_PORT,
+  NEW_SETTINGS,
+  readSettings,
+  settingsText,
+  withoutOldRemoved,
+  withTokenAdded,
+  withTokenChanged,
+  type SettingsFile,
+  type TokenEntry,
+} from './settings';
+
+const HASH = 'a'.repeat(64);
+const token = (o: Partial<TokenEntry> = {}): TokenEntry => ({
+  id: 't1',
+  name: 'Hermes',
+  preset: 'look',
+  ceiling: 100,
+  remote: false,
+  hash: HASH,
+  created: '2026-12-07T10:00:00.000Z',
+  removed: null,
+  ...o,
+});
+const read = (stored: unknown): SettingsFile => readSettings(JSON.stringify(stored)) as SettingsFile;
+
+describe('[AGENT-31] the settings file', () => {
+  it('[AGENT-31] reads a new installation’s settings', () => {
+    expect(read(NEW_SETTINGS).read).toEqual({
+      name: null,
+      relay: null,
+      port: DEFAULT_PORT,
+      hosts: [],
+      origins: [],
+      tokens: [],
+    });
+  });
+
+  it('[AGENT-31] can’t be read at all when it isn’t a JSON object, and says so without its text', () => {
+    expect(readSettings('{"tokens": [')).toEqual({ problem: 'settings.json isn’t JSON (SyntaxError).' });
+    expect(readSettings('[]')).toEqual({ problem: 'settings.json doesn’t hold an object.' });
+  });
+
+  it('[AGENT-31] skips a token it can’t read, which then allows nothing, and keeps a preset as stored', () => {
+    const tokens = [
+      token(),
+      token({ id: 't2', preset: 'curator' }), // a newer version's preset: read as stored, core refuses it
+      { ...token({ id: 't3' }), ceiling: 0 },
+      { ...token({ id: 't4' }), hash: 'not a hash' },
+      { ...token({ id: 't5' }), remote: 'yes' },
+      { ...token({ id: 't6' }), hash: null, removed: '' },
+      'a string',
+    ];
+    expect(read({ tokens }).read.tokens.map((t) => [t.id, t.preset])).toEqual([
+      ['t1', 'look'],
+      ['t2', 'curator'],
+    ]);
+  });
+
+  it('[AGENT-31] reads a removed token as removed, with no hash', () => {
+    const removed = token({ hash: null, removed: '2026-12-07T11:00:00.000Z' });
+    expect(read({ tokens: [removed] }).read.tokens).toEqual([removed]);
+  });
+
+  it('[AGENT-31] keeps every entry and field it can’t read when a token is added or changed', () => {
+    const unknown = { id: 'newer', shape: 'from a newer version' };
+    const stored = { ...NEW_SETTINGS, future: { x: 1 }, tokens: [unknown, { ...token(), scopes: ['x'] }] };
+    const changed = withTokenChanged(withTokenAdded(stored, token({ id: 't9', name: 'Claude' })), 't1', {
+      ceiling: 7,
+    });
+    expect(changed).toEqual({
+      ...stored,
+      tokens: [unknown, { ...token(), scopes: ['x'], ceiling: 7 }, token({ id: 't9', name: 'Claude' })],
+    });
+    expect(read(JSON.parse(settingsText(changed))).stored).toEqual(changed);
+  });
+
+  it('[AGENT-25] drops a removed token a day after its removal, and nothing else', () => {
+    const now = Date.parse('2026-12-08T12:00:00.000Z');
+    const day = 24 * 60 * 60 * 1000;
+    const tokens = [
+      token(),
+      token({ id: 'old', hash: null, removed: '2026-12-07T11:59:59.000Z' }),
+      token({ id: 'recent', hash: null, removed: '2026-12-07T12:00:00.000Z' }),
+      { id: 'unreadable' },
+    ];
+    expect((withoutOldRemoved({ tokens }, now, day)['tokens'] as { id: string }[]).map((t) => t.id)).toEqual([
+      't1',
+      'recent',
+      'unreadable',
+    ]);
+  });
+});

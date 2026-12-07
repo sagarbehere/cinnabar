@@ -57,6 +57,22 @@ export function labelProblem(label: string): string | null {
   return null;
 }
 
+/**
+ * [AGENT-31] Why `name` can't be a new agent token's name, or null: a name a device could have (`labelProblem`: it signs as
+ * `agent:<name>`, so it doesn't start with that itself), unique among the installation's live tokens (`taken`) after
+ * trimming and ignoring case, so two tokens never sign alike.
+ */
+export function agentNameProblem(name: string, taken: readonly string[]): string | null {
+  const problem = labelProblem(name);
+  if (problem) return problem;
+  return taken.some((t) => agentNameKey(t) === agentNameKey(name))
+    ? `A token is already called “${name.trim()}”.`
+    : null;
+}
+
+/** [AGENT-31] A token's name as names are compared: trimmed, case ignored. */
+export const agentNameKey = (name: string): string => foldCase(name.trim());
+
 /** [AGENT-06] ADR 250 decision 1: the label an agent signs with, `agent:<its token's name>`; the one maker of one. */
 export const agentLabel = (name: string): string => `${AGENT_LABEL_PREFIX}${name}`;
 
