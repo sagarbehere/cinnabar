@@ -23,4 +23,4 @@ for dir in "$(dirname "$HERE")" "$(dirname "$(dirname "$HERE")")"; do
   [ -z "$(find "$dir" -prune \( \( ! -user 0 ! -user "$person" \) -o -perm -0020 -o -perm -0002 \) ! -perm -1000 -print)" ] || bad=$dir
 done
 [ -z "$bad" ] || { echo "install.sh: $bad belongs to another user, or its group or others may write it (chmod go-w); refusing" >&2; exit 1; }
-exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME="${HOME:-/}" "$HERE/node/bin/node" "$HERE/app/install.mjs" "$@"
+exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME="${HOME:-/}" PERSON_PATH="${PATH:-}" "$HERE/node/bin/node" "$HERE/app/install.mjs" "$@"

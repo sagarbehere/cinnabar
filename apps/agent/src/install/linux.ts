@@ -20,6 +20,8 @@ const node = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.node}`;
 const agent = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.agent}`;
 const installer = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.installer}`;
 const phrase = `${LINUX_PATHS.folder}/phrase`;
+/** [AGENT-43] Left by `join` once it is done: the service starts only then. */
+const joinedMarker = `${LINUX_PATHS.folder}/joined`;
 
 /**
  * The systemd service: started only once the installation has joined (its phrase there), restarted after a failure,
@@ -32,8 +34,8 @@ export const systemdUnit =
 Description=${APP_DISPLAY_NAME} agent (MCP for AI clients)
 After=network-online.target
 Wants=network-online.target
-# Until the installation has joined an account (${USER} join), there is nothing to serve.
-ConditionPathExists=${phrase}
+# Until the installation has joined an account (${USER} join, which leaves this file when done), there is nothing to serve.
+ConditionPathExists=${joinedMarker}
 StartLimitIntervalSec=300
 StartLimitBurst=5
 

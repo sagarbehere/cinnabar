@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
 import {
   AGENT_TARGETS,
+  codesignArgs,
+  notaryZipArgs,
   EVOLU_SQLITE_TARGETS,
   archiveName,
   evoluTargetOf,
@@ -131,5 +133,24 @@ describe('[AGENT-42] the agent’s downloads', () => {
     const dir = testDir('agent-sums');
     writeFileSync(join(dir, 'a.tar.gz'), 'a');
     expect(sha256Sums([join(dir, 'a.tar.gz')])).toBe(`${sha256(new TextEncoder().encode('a'))}  a.tar.gz\n`);
+  });
+
+  it('[AGENT-42] signs a Mac download’s SQLite as notarization asks: the Developer ID, the hardened runtime, a timestamp', () => {
+    expect(codesignArgs('/d/native/darwin-arm64/evolu.node', 'Developer ID Application: Sam (TEAM)')).toEqual([
+      '--force',
+      '--options',
+      'runtime',
+      '--timestamp',
+      '--sign',
+      'Developer ID Application: Sam (TEAM)',
+      '/d/native/darwin-arm64/evolu.node',
+    ]);
+    expect(notaryZipArgs('/d/evolu.node', '/s/n.zip')).toEqual([
+      '-c',
+      '-k',
+      '--keepParent',
+      '/d/evolu.node',
+      '/s/n.zip',
+    ]);
   });
 });

@@ -15,6 +15,8 @@ import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './s
 export const installationFiles = (dir: string) => ({
   settings: join(dir, 'settings.json'),
   phrase: join(dir, 'phrase'),
+  /** [AGENT-43] Left by `join` once it has finished and let go of the lock: what starts the service. */
+  joined: join(dir, 'joined'),
   lock: join(dir, 'service.lock'),
   /** [AGENT-28] The running service's control socket (`control.ts`). */
   control: join(dir, 'control.sock'),
@@ -69,6 +71,7 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
   const nameProblem = labelProblem(asked.name);
   if (nameProblem) throw new Error(nameProblem);
   const release = takeLock(files.lock);
+  let result: Joined;
   try {
     // under the lock: a second join at the same moment finds the first's phrase
     if (existsSync(files.phrase)) throw new Error(ALREADY_JOINED);
@@ -78,7 +81,7 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     writePrivateFile(files.phrase, `${plan.phrase}\n`);
     writePrivateFile(files.settings, settingsText({ ...settings.stored, name: asked.name.trim(), relay: plan.relay }));
     try {
-      return await joined(asked, plan, o);
+      result = await joined(asked, plan, o);
     } catch (error) {
       // not joined after all: as it was before, so `join` can be tried again
       rmSync(files.phrase, { force: true });
@@ -89,6 +92,9 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
   } finally {
     release();
   }
+  // [AGENT-43] after the lock is let go: the service this starts (launchd, systemd) finds it free
+  writePrivateFile(files.joined, '');
+  return result;
 }
 
 /** [AGENT-33] Opens the joined replica, waits for it to catch up, and words what it found; closes it whatever happens. */

@@ -4,7 +4,9 @@ import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { fixedClock, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { afterEach, describe, expect, it } from 'vitest';
-import { joinAccount } from '../../apps/agent/src/installation';
+import { existsSync } from 'node:fs';
+import { takeLock } from '../../apps/agent/src/lock';
+import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
 import { openReplica, type Replica } from '../../apps/agent/src/replica';
 import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
 import { testDir } from '../setup/test-dir';
@@ -59,6 +61,9 @@ describe('the agent joining an account', () => {
       caughtUp: true,
       lines: ['Joined the account as “Studio agent”.'],
     });
+    // [AGENT-43] the file a service starts on, left once the join let go of the lock (a service finds it free)
+    expect(existsSync(installationFiles(dir).joined)).toBe(true);
+    expect(() => takeLock(installationFiles(dir).lock)()).not.toThrow();
     await sync.settled();
     expect(await everything(made.mac)).toBe(before);
     // the service's start: the replica opens caught up, holding the account's tasks, and writes nothing either

@@ -1,0 +1,176 @@
+// [AGENT-43] [SYNC-13] ADR 250 decision 20: the agent on the Mac, run by launchd as the person's own agent (no sudo).
+// The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
+// launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
+// launcher linked from ~/.local/bin.
+import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID } from '@cinnabar/core/app-info';
+import { join } from 'node:path';
+import { agentFolder } from '../folder';
+import { DOWNLOAD_LAYOUT } from './layout';
+import type { InstallCommand, InstallStep } from './steps';
+
+/** The command's name, as the person types it. */
+const COMMAND = 'cinnabar-agent';
+
+/** Where an installation on the Mac keeps each thing, for the person whose home is `home`. */
+export function macPaths(home: string) {
+  const folder = agentFolder(undefined, { platform: 'darwin', home, env: {} });
+  const program = join(folder, 'program');
+  const label = `${BUNDLE_ID}.agent`;
+  return {
+    folder,
+    program,
+    phrase: join(folder, 'phrase'),
+    /** [AGENT-43] Left by `join` once it is done: what keeps the service alive. */
+    joined: join(folder, 'joined'),
+    node: join(program, DOWNLOAD_LAYOUT.node),
+    agent: join(program, DOWNLOAD_LAYOUT.agent),
+    launcher: join(program, 'bin', COMMAND),
+    command: join(home, '.local', 'bin', COMMAND),
+    label,
+    plist: join(home, 'Library', 'LaunchAgents', `${label}.plist`),
+    logs: join(home, 'Library', 'Logs', `${APP_DISPLAY_NAME} Agent`),
+  };
+}
+
+const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * The launchd agent: `serve` on the default folder, kept alive while the installation has joined (the file `join`
+ * leaves once done), so it starts when a join ends and is not started again after `forget`; restarted 10 s after it ends.
+ */
+export function launchdPlist(home: string): string {
+  const p = macPaths(home);
+  const string = (s: string) => `<string>${xml(s)}</string>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The ${xml(APP_DISPLAY_NAME)} agent ([AGENT-43]). Installed by its download's install.sh; removed by: ${COMMAND} uninstall -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  ${string(p.label)}
+  <key>ProgramArguments</key>
+  <array>
+    ${string(p.node)}
+    ${string(p.agent)}
+    ${string('serve')}
+  </array>
+  <key>KeepAlive</key>
+  <dict>
+    <key>PathState</key>
+    <dict>
+      <key>${xml(p.joined)}</key>
+      <true/>
+    </dict>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  ${string('Background')}
+  <key>StandardOutPath</key>
+  ${string(join(p.logs, 'service.log'))}
+  <key>StandardErrorPath</key>
+  ${string(join(p.logs, 'service.log'))}
+</dict>
+</plist>
+`;
+}
+
+/** The command: the installed Node on the installed agent, wherever it is linked from. */
+export function macLauncher(home: string): string {
+  const p = macPaths(home);
+  const quoted = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+  return `#!/bin/sh
+# The ${APP_DISPLAY_NAME} agent's command ([AGENT-43]), installed by its download's install.sh.
+case "\${1:-}" in
+  uninstall) exec ${quoted(p.node)} ${quoted(join(p.program, DOWNLOAD_LAYOUT.installer))} "$@" ;;
+  install) echo "${COMMAND}: install or update from a download: sh <its folder>/install.sh" >&2; exit 2 ;;
+esac
+exec ${quoted(p.node)} ${quoted(p.agent)} "$@"
+`;
+}
+
+/** What the Mac plans are decided from. */
+export interface MacFacts {
+  /** The unpacked download being installed (install only). */
+  download: string;
+  home: string;
+  uid: number;
+  joined: boolean;
+  /** Whether launchd has the agent loaded now. */
+  loaded: boolean;
+  /** The person's `PATH` when they ran install.sh, to say whether the command will be found. */
+  path: string;
+}
+
+function installPlan(f: MacFacts): InstallStep[] {
+  const p = macPaths(f.home);
+  const fresh = `${p.program}.new`;
+  const old = `${p.program}.old`;
+  const onPath = f.path.split(':').includes(join(f.home, '.local', 'bin'));
+  return [
+    { kind: 'say', text: `Installing the ${APP_DISPLAY_NAME} agent ${APP_VERSION} as your launchd agent ${p.label}.` },
+    ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
+    { kind: 'folder', path: p.folder, mode: 0o700 },
+    { kind: 'folder', path: p.logs, mode: 0o700 },
+    { kind: 'remove', path: fresh },
+    { kind: 'remove', path: old },
+    { kind: 'folder', path: fresh, mode: 0o755 },
+    ...DOWNLOAD_LAYOUT.program.map((part): InstallStep => ({
+      kind: 'copy',
+      from: join(f.download, part),
+      to: join(fresh, part),
+    })),
+    { kind: 'folder', path: join(fresh, 'bin'), mode: 0o755 },
+    { kind: 'write', path: join(fresh, 'bin', COMMAND), text: macLauncher(f.home), mode: 0o755 },
+    { kind: 'ifMissing', path: p.program, then: [], otherwise: [{ kind: 'move', from: p.program, to: old }] },
+    { kind: 'move', from: fresh, to: p.program },
+    { kind: 'remove', path: old },
+    { kind: 'folder', path: join(f.home, '.local', 'bin'), mode: 0o755 },
+    { kind: 'link', path: p.command, to: p.launcher },
+    { kind: 'folder', path: join(f.home, 'Library', 'LaunchAgents'), mode: 0o755 },
+    { kind: 'write', path: p.plist, text: launchdPlist(f.home), mode: 0o644 },
+    { kind: 'run', argv: ['launchctl', 'bootstrap', `gui/${f.uid}`, p.plist] },
+    {
+      kind: 'say',
+      text: f.joined
+        ? `Installed and started. ${COMMAND} status says how it is.`
+        : `Installed. Next: ${COMMAND} join; the service starts once it has joined.`,
+    },
+    ...(onPath
+      ? []
+      : [
+          {
+            kind: 'say',
+            text: `${join(f.home, '.local', 'bin')} isn't on your PATH: add it (echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile), or run ${p.command}.`,
+          } as const,
+        ]),
+  ];
+}
+
+function uninstallPlan(f: MacFacts): InstallStep[] {
+  const p = macPaths(f.home);
+  const removed: InstallStep[] = [
+    { kind: 'remove', path: p.plist },
+    { kind: 'remove', path: p.command },
+    { kind: 'remove', path: p.logs },
+    { kind: 'remove', path: p.folder },
+    { kind: 'say', text: `Removed the ${APP_DISPLAY_NAME} agent and its folder.` },
+  ];
+  const kept: InstallStep[] = [
+    {
+      kind: 'say',
+      text: `The service is stopped. Its replica stays in ${p.folder}, so the program stays too: forget it with ${COMMAND} forget, then ${COMMAND} uninstall.`,
+    },
+  ];
+  return [
+    ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
+    // a plist left loaded would start the service again when the phrase is there; once unloaded, forget may run
+    { kind: 'remove', path: p.plist },
+    ...(f.joined ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const] : []),
+    { kind: 'ifMissing', path: p.phrase, then: removed, otherwise: kept },
+  ];
+}
+
+/** [AGENT-43] What `install` or `uninstall` does on the Mac, from the machine's facts. */
+export const macPlan = (command: InstallCommand, facts: MacFacts): InstallStep[] =>
+  command === 'install' ? installPlan(facts) : uninstallPlan(facts);

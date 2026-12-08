@@ -12,6 +12,8 @@ export type InstallStep =
   | { kind: 'move'; from: string; to: string }
   /** Removed with everything in it; nothing there is no failure. */
   | { kind: 'remove'; path: string }
+  /** A symbolic link at `path` to `to`, replacing what was there. */
+  | { kind: 'link'; path: string; to: string }
   /** A file written whole with its mode, replacing what was there. */
   | { kind: 'write'; path: string; text: string; mode: number }
   /** Steps done only if `path` doesn't exist when this step is reached (a `forget` before it may have removed it). */
@@ -39,6 +41,8 @@ export function stepText(step: InstallStep, indent = ''): string {
       return `${indent}remove: ${step.path}`;
     case 'write':
       return `${indent}write: ${step.path} (${octal(step.mode)})`;
+    case 'link':
+      return `${indent}link: ${step.path} → ${step.to}`;
     case 'ifMissing':
       return [
         `${indent}if ${step.path} is gone:`,

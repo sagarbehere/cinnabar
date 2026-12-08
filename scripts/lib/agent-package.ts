@@ -259,3 +259,22 @@ export function writeArchive(out: string, parent: string, folder: string): void 
 /** `SHA256SUMS`'s text for `files`, as `sha256sum -c` reads it. */
 export const sha256Sums = (files: readonly string[]): string =>
   files.map((f) => `${sha256(readFileSync(f))}  ${basename(f)}\n`).join('');
+
+/**
+ * [AGENT-42] `codesign`'s arguments to sign a Mac download's own native file (Evolu's SQLite, signed only ad hoc by its
+ * build) with the release's Developer ID, the hardened runtime and a timestamp, as notarization asks. Gatekeeper
+ * otherwise stops Node loading it on a question nobody running a service sees. The download's Node is the Node.js
+ * project's own, signed and notarized already.
+ */
+export const codesignArgs = (file: string, identity: string): string[] => [
+  '--force',
+  '--options',
+  'runtime',
+  '--timestamp',
+  '--sign',
+  identity,
+  file,
+];
+
+/** `ditto`'s arguments to put `file` in the zip notarization takes. */
+export const notaryZipArgs = (file: string, zip: string): string[] => ['-c', '-k', '--keepParent', file, zip];

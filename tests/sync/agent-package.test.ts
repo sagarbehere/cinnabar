@@ -2,7 +2,7 @@ import { seedNewAccount } from '../../packages/core/src/views';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
 import { installationFiles } from '../../apps/agent/src/installation';
 import {
@@ -76,6 +76,10 @@ async function hostDownload(): Promise<{ work: string; root: string; bundled: Bu
 }
 
 describe('[AGENT-42] the agent’s download', () => {
+  // the agent's commands run under a umask that lets others read, so its own 077 is what keeps its files private
+  let umask = 0;
+  beforeAll(() => void (umask = process.umask(0o022)));
+  afterAll(() => void process.umask(umask));
   it('[AGENT-42] runs with its own files: joins an account, serves it, and answers a client', async () => {
     const { work, root } = await hostDownload();
     // the project's licence and its exception, and every other one it carries: Node's, the SQLite's notices
@@ -127,10 +131,12 @@ describe('[AGENT-42] the agent’s download', () => {
     expect(readFileSync(installationFiles(dir).log, 'utf8')).toContain(versionText(buildFacts()));
   });
 
-  it('[AGENT-43] its installer holds only the install’s modules and the names, since it runs as root', async () => {
+  it('[AGENT-43] its installer holds only the install’s modules, the names and the folder’s owner, since it runs as root', async () => {
     const { bundled } = await hostDownload();
+    // the folder's owner (`agentFolder`) names the Mac's default folder; its module runs nothing when loaded
+    const allowed = new Set(['packages/core/src/app-info.ts', 'apps/agent/src/folder.ts']);
     const outside = bundled.installerInputs.filter(
-      (input) => !input.startsWith('apps/agent/src/install/') && input !== 'packages/core/src/app-info.ts',
+      (input) => !input.startsWith('apps/agent/src/install/') && !allowed.has(input),
     );
     expect(outside).toEqual([]);
   });
@@ -153,7 +159,11 @@ describe('[AGENT-42] the agent’s download', () => {
       ),
     });
     chmodSync(join(root, LAYOUT.agent), 0o644);
-    // past its checks, the download's own Node runs the installer (which, on a Mac, waits for the Mac's plan)
-    expect(ran().said).toMatch(/^install: /);
+    // past its checks, the download's own Node runs the installer: a dry run lists the plan, and on Linux asks for root
+    expect(ran().said).toMatch(
+      process.platform === 'darwin'
+        ? /^It would do this, and has done nothing:\n {2}say: Installing/
+        : /^install: on Linux it runs as root/,
+    );
   });
 });

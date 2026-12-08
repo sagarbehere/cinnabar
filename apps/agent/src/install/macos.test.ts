@@ -1,0 +1,101 @@
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { tempDir } from '../../../../scripts/lib/temp-dir';
+import { launchdPlist, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
+import { stepText, type InstallStep } from './steps';
+
+const HOME = '/Users/sam';
+const facts = (o: Partial<MacFacts> = {}): MacFacts => ({
+  download: '/Users/sam/Downloads/cinnabar-agent-1.0.0-darwin-arm64',
+  home: HOME,
+  uid: 501,
+  joined: false,
+  loaded: false,
+  path: '/usr/bin:/bin',
+  ...o,
+});
+const listed = (steps: readonly InstallStep[]) => steps.map((s) => stepText(s)).join('\n');
+const FOLDER = '/Users/sam/Library/Application Support/Cinnabar Agent';
+
+describe('[AGENT-43] the agent on the Mac', () => {
+  it('[AGENT-43] its places: the program in the installation’s folder, its launchd agent and logs, the command in ~/.local/bin', () => {
+    expect(macPaths(HOME)).toMatchObject({
+      folder: FOLDER,
+      program: `${FOLDER}/program`,
+      plist: '/Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
+      logs: '/Users/sam/Library/Logs/Cinnabar Agent',
+      command: '/Users/sam/.local/bin/cinnabar-agent',
+      launcher: `${FOLDER}/program/bin/cinnabar-agent`,
+    });
+  });
+
+  it('[AGENT-43] a first install: the program whole, the command, the plist loaded; it says how to join and to put the command on the PATH', () => {
+    const plan = listed(macPlan('install', facts()));
+    expect(plan).not.toContain('bootout'); // nothing loaded yet
+    for (const part of ['node', 'app', 'native'])
+      expect(plan).toContain(`copy: ${facts().download}/${part} → ${FOLDER}/program.new/${part}`);
+    expect(plan).not.toContain('quarantine'); // Gatekeeper's check stays: the download's SQLite is notarized
+    expect(plan).toContain(`link: /Users/sam/.local/bin/cinnabar-agent → ${FOLDER}/program/bin/cinnabar-agent`);
+    expect(plan).toContain(
+      'run: launchctl bootstrap gui/501 /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
+    );
+    expect(plan).toContain('say: Installed. Next: cinnabar-agent join; the service starts once it has joined.');
+    expect(plan).toContain("/Users/sam/.local/bin isn't on your PATH");
+    expect(listed(macPlan('install', facts({ path: '/Users/sam/.local/bin:/usr/bin' })))).not.toContain('PATH');
+  });
+
+  it('[AGENT-43] an update unloads it first and loads it again; never as root, never sudo', () => {
+    const plan = listed(macPlan('install', facts({ joined: true, loaded: true })));
+    expect(plan.split('\n')[1]).toBe('run: launchctl bootout gui/501/com.codemastery.cinnabar.agent');
+    expect(plan).toContain(`if ${FOLDER}/program is gone:\nelse:\n  move: ${FOLDER}/program → ${FOLDER}/program.old`);
+    expect(plan).toContain('say: Installed and started.');
+    expect(plan).not.toMatch(/sudo|chown/);
+  });
+
+  it('[AGENT-43] uninstall unloads it, offers forget, and removes everything only once forgotten', () => {
+    const plan = listed(macPlan('uninstall', facts({ joined: true, loaded: true })));
+    const lines = plan.split('\n');
+    expect(lines.slice(0, 3)).toEqual([
+      'run: launchctl bootout gui/501/com.codemastery.cinnabar.agent',
+      'remove: /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
+      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget`,
+    ]);
+    const [gone, kept] = plan.split('\nelse:\n');
+    for (const removed of ['/Users/sam/.local/bin/cinnabar-agent', '/Users/sam/Library/Logs/Cinnabar Agent', FOLDER])
+      expect(gone).toContain(`  remove: ${removed}\n`);
+    expect(kept).not.toContain('remove:');
+    expect(listed(macPlan('uninstall', facts()))).not.toMatch(/bootout|forget\n/);
+  });
+
+  it('[AGENT-43] the plist is one launchd reads: serve kept alive while joined, restarted after 10 s, its output in the logs', () => {
+    const plist = launchdPlist(HOME);
+    expect(plist).toContain(`<key>PathState</key>\n    <dict>\n      <key>${FOLDER}/joined</key>\n      <true/>`);
+    expect(plist).not.toContain('RunAtLoad'); // unjoined, it never starts
+    expect(plist).toContain(`<string>${FOLDER}/program/app/cinnabar-agent.mjs</string>\n    <string>serve</string>`);
+    if (process.platform !== 'darwin') return; // plutil is macOS's
+    const dir = tempDir('plist');
+    onTestFinished(() => dir[Symbol.dispose]());
+    const file = join(dir.path, 'agent.plist');
+    writeFileSync(file, launchdPlist("/Users/O'Brien & <co>"));
+    expect(spawnSync('plutil', ['-lint', file], { encoding: 'utf8' }).status).toBe(0);
+    const read = JSON.parse(
+      spawnSync('plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }).stdout,
+    ) as {
+      ProgramArguments: string[];
+    };
+    expect(read.ProgramArguments[0]).toBe(
+      "/Users/O'Brien & <co>/Library/Application Support/Cinnabar Agent/program/node/bin/node",
+    );
+  });
+
+  it('[AGENT-43] the command runs the installed agent, a home with a quote in it too; install from a download', () => {
+    const launcher = macLauncher("/Users/o'brien");
+    expect(launcher).toContain(
+      `exec '/Users/o'\\''brien/Library/Application Support/Cinnabar Agent/program/node/bin/node'`,
+    );
+    const ran = spawnSync('sh', ['-c', launcher, 'cinnabar-agent', 'install'], { encoding: 'utf8' });
+    expect(ran).toMatchObject({ status: 2, stderr: expect.stringContaining('install or update from a download') });
+  });
+});

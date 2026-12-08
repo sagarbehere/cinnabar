@@ -2,8 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // macOS's speech and audio tools and Homebrew's ffmpeg, which the video scripts run (scripts/video/): not npm packages
   // and macOS's `memory_pressure`, which the full run reads free memory from (ADR 252); macOS's `xattr`, which the agent's
-  // download test sets an attribute with, to see it isn't packed ([AGENT-42])
-  "ignoreBinaries": ["say", "afinfo", "ffmpeg", "memory_pressure", "xattr"],
+  // download test sets an attribute with, to see it isn't packed ([AGENT-42]); macOS's `ditto` and `spctl`, which zip the
+  // Mac download's SQLite for notarization and check it as Gatekeeper will, and `plutil`, which reads a plist back
+  "ignoreBinaries": ["say", "afinfo", "ffmpeg", "memory_pressure", "xattr", "ditto", "spctl", "plutil"],
   "workspaces": {
     ".": {
       "entry": [

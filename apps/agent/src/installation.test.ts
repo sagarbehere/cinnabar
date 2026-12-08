@@ -65,6 +65,7 @@ describe('[AGENT-33] a join that fails to open the replica', () => {
       false,
       '{"tokens": [{"id": "kept as it was"}]}',
     ]);
+    expect(existsSync(installationFiles(dir).joined)).toBe(false); // [AGENT-43] nothing for a service to start on
     const joined = await joinAccount(
       { dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' },
       { ...options, open: openedFine },

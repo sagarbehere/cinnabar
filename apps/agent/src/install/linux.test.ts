@@ -85,7 +85,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     const unit = systemdUnit();
     for (const line of [
       'User=cinnabar-agent',
-      'ConditionPathExists=/var/lib/cinnabar-agent/phrase',
+      'ConditionPathExists=/var/lib/cinnabar-agent/joined',
       'StateDirectory=cinnabar-agent',
       'StateDirectoryMode=0700',
       'ProtectSystem=strict',

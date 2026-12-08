@@ -1,7 +1,7 @@
 // [AGENT-43] Does an install's steps in order, stopping at the first that fails with what was done and what wasn't;
 // `--dry-run` lists them instead. A command it runs has the person's terminal, so `forget` can ask.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { stepText, type InstallStep } from './steps';
 
@@ -40,6 +40,9 @@ function doStep(step: InstallStep, machine: Machine, say: (line: string) => void
       chmodSync(temporary, step.mode);
       return renameSync(temporary, step.path);
     }
+    case 'link':
+      rmSync(step.path, { force: true });
+      return symlinkSync(step.to, step.path);
     case 'ifMissing':
       for (const s of existsSync(step.path) ? step.otherwise : step.then) doStep(s, machine, say);
       return;
