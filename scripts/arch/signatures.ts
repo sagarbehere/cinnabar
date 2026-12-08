@@ -4,7 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 762, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 769, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -651,6 +651,15 @@ export const SIGNATURES: Signature[] = [
     owner: 'APP_DISPLAY_NAME in packages/core/src/app-info.ts',
   },
   ...HOST_SIGNATURES,
+  {
+    // ADR 232 decision 7: a failure is named in a log or a problem by storage's `failureKind` (its type and code,
+    // following its causes); an error's bare `.name` drops its causes and code, and is a second way to name it.
+    id: 'failure-named-by-hand',
+    pattern: /\binstanceof Error\s*\?\s*[\w$.]+\.name\b/,
+    scope: PRODUCT,
+    allowed: ['packages/storage/src/failure-words.ts'],
+    owner: 'failureKind, or failureCode for the person, in packages/storage/src/failure-words.ts',
+  },
   {
     id: 'timer-literal',
     pattern: /\bset(?:Timeout|Interval)\(.*,\s*[1-9][\d_]*\s*,?\s*\)|^\s*\}\)?\s*,\s*[1-9][\d_]*\s*\);?\s*$/,

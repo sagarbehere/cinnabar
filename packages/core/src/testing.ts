@@ -731,6 +731,8 @@ export async function startedAgentRunner<S extends StepTable = typeof AGENT_STEP
     storage: o.storage ?? t.storage,
     clock: t.ctx.clock,
     logger: { warn: o.warn ?? (() => {}) },
+    // the runner's own lines, with their error, to the same warn
+    report: (line, error, about) => (o.warn ?? (() => {}))(line, { ...about, error }),
     ...(o.steps ? { steps: o.steps } : {}),
   });
   runner.start();

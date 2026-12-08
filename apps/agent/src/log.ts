@@ -2,6 +2,7 @@
 // A line is its time, its words (code words, never task text: [SYNC-09]) and its data as JSON, which its callers keep to
 // names, kinds and counts. Past 10 MB the file is moved aside once, so the log never grows without end.
 import { systemClock } from '@cinnabar/core';
+import type { RunnerReport } from '@cinnabar/core/agent';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { appendFileSync, renameSync, statSync } from 'node:fs';
 
@@ -43,8 +44,8 @@ export const LOG_UNWRITABLE_TEXT = 'The agent’s diagnostic log can’t be writ
 
 /**
  * [AGENT-34] [SYNC-09] The logger the agent gives core: core's warnings may quote task text (a repair names the task it
- * moved, a property's key), so their words and data are never kept, only that one came. Core's runner reports a failed
- * job by its name through `jobFailed` instead ([AGENT-20]).
+ * moved, a property's key), so their words and data are never kept, only that one came. Core's runner reports its own
+ * lines through `runnerReport` instead ([AGENT-20], [AGENT-27]).
  */
 export const coreLogger = (log: {
   warn: (message: string, data?: unknown) => void;
@@ -53,3 +54,12 @@ export const coreLogger = (log: {
 } => ({
   warn: () => log.warn('Core reported a warning; its words aren’t kept, as they may quote task text.'),
 });
+
+/**
+ * [AGENT-20] [AGENT-27] [SYNC-09] Where the agent's runner reports its own lines (a job failed, an answer not kept): in
+ * their words, which are code words, with what they are about and the error's kind, never its message.
+ */
+export const runnerReport =
+  (log: { warn: (message: string, data?: unknown) => void }): RunnerReport =>
+  (line, error, about) =>
+    log.warn(line, { ...about, error: failureKind(error) });

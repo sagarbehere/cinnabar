@@ -15,7 +15,7 @@ import {
 import type { StorageAdapter, SyncStatus } from '@cinnabar/storage/adapter';
 import { openEvoluNode } from '@cinnabar/storage/evolu/node';
 import { failureKind } from '@cinnabar/storage/failure-words';
-import { coreLogger } from './log';
+import { coreLogger, runnerReport } from './log';
 
 /** Where the replica's diagnostic lines go: code words and failure kinds only, never task text ([SYNC-09]). */
 export interface AgentLogger {
@@ -35,15 +35,15 @@ export interface Replica {
 }
 
 /**
- * [AGENT-20] [AGENT-34] The agent's runner over the replica, started: core's warnings kept without their words, a failed
- * job by its name.
+ * [AGENT-20] [AGENT-34] The agent's runner over the replica, started: core's warnings kept without their words, the
+ * runner's own lines in theirs.
  */
 function runnerOver(storage: StorageAdapter, clock: Clock, logger: AgentLogger): AgentRunner {
   const runner = createAgentRunner({
     storage,
     clock,
     logger: coreLogger(logger),
-    jobFailed: (job, error) => logger.warn('An agent job failed.', { job, error }),
+    report: runnerReport(logger),
   });
   runner.start();
   return runner;

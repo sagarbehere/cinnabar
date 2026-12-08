@@ -3,6 +3,7 @@
 // synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
 // (a newer version's, or a hand edit), so editing one token never loses another.
 import { instantMs } from '@cinnabar/core';
+import { failureKind } from '@cinnabar/storage/failure-words';
 
 /** [AGENT-31] A token as stored: its secret only as a hash. `preset` is kept as stored: core's `readPreset` reads it. */
 export interface TokenEntry {
@@ -79,7 +80,7 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
   try {
     stored = JSON.parse(fileText);
   } catch (error) {
-    return { problem: `settings.json isn’t JSON (${error instanceof Error ? error.name : 'unknown error'}).` };
+    return { problem: `settings.json isn’t JSON (${failureKind(error)}).` };
   }
   if (!isRecord(stored)) return { problem: 'settings.json doesn’t hold an object.' };
   const tokens = Array.isArray(stored['tokens']) ? stored['tokens'] : [];

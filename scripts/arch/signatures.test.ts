@@ -362,6 +362,11 @@ const CASES = {
     passed:
       'async function carry(from, to) {\n  const kept = await readLocal(from, THEME);\n  await writeLocal(to, THEME, kept);\n}',
   },
+  'failure-named-by-hand': {
+    file: 'apps/agent/src/settings.ts',
+    caught: "return { problem: `isn't JSON (${error instanceof Error ? error.name : 'unknown error'}).` };",
+    passed: "const failure = error instanceof Error ? error : new Error('not an Error');",
+  },
   'timer-literal': {
     file: 'apps/app/src/state/export.ts',
     caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);',

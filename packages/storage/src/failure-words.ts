@@ -68,3 +68,12 @@ export function failureKind(e: unknown): FailureKind {
   for (let at = causeOf(e); at !== undefined && links.length < CAUSE_DEPTH; at = causeOf(at)) links.push(ownKind(at));
   return links.join(CAUSE_ARROW) as FailureKind;
 }
+
+/**
+ * [AGENT-34] A failure as the person is told it: a system call's code alone ("ENOENT"), else its kind (`failureKind`),
+ * never a message.
+ */
+export function failureCode(e: unknown): string {
+  const code = typeof e === 'object' && e !== null && 'code' in e ? codeWord(e.code) : null;
+  return code ?? failureKind(e);
+}

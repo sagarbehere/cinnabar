@@ -131,14 +131,26 @@ export type UndoResult =
 /** [AGENT-28] What the person's undo did: as `undo`'s, never answered again (it keeps no answer). */
 export type PersonUndoResult = Exclude<UndoResult, { kind: 'answered' }>;
 
+/** [AGENT-20] The runner's own line for a job that failed (its job named in `about`). */
+export const JOB_FAILED_LINE = 'An agent job failed.';
+/** [AGENT-27] The runner's own line for a committed step whose answer couldn't be kept for its retry (its tool named). */
+export const ANSWER_NOT_KEPT_LINE = 'The agent couldn’t keep a step’s answer for its retry.';
+
 /**
- * [AGENT-20] The agent's runner over `o.storage`: its queue, with failed jobs reported through the logger by their code
- * words, and its change tracker. Its own context writes only repairs, which sign `repair` (`maintenance`).
+ * [AGENT-20] [AGENT-27] Where the runner reports a line of its own: the line and what it is about in code words, and the
+ * error itself, which the machine names by its kind, never its message, which may quote task text ([SYNC-09]). Apart
+ * from core's logger, whose warnings may quote it.
+ */
+export type RunnerReport = (line: string, error: unknown, about: { job?: string; tool?: string }) => void;
+
+/**
+ * [AGENT-20] The agent's runner over `o.storage`: its queue, with its own lines reported through `report`, and its
+ * change tracker. Its own context writes only repairs, which sign `repair` (`maintenance`).
  */
 export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
   machine: Omit<CoreOptions, 'device' | 'ids'> & {
-    /** [AGENT-20] Where a failed job is reported, by its name (code words) and its error's kind, apart from core's logger. */
-    jobFailed?: (job: string, error: string) => void;
+    /** [AGENT-20] [AGENT-27] Where the runner's own lines go: a failed job, an answer it couldn't keep. */
+    report: RunnerReport;
     /** The write tools' steps: core's, or a test's. */
     steps?: S;
   },
@@ -151,12 +163,7 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
   const base = createContext({ ...o, device: REPAIR_DEVICE });
   const readZone = async () => void (home = await homeTimeZone(base));
   const queue = createSerialQueue({
-    // code words only: an error's message may hold task text, which the agent never logs ([SYNC-09])
-    report: (error, job) => {
-      const kind = error instanceof Error ? error.name : typeof error;
-      if (machine.jobFailed) machine.jobFailed(job, kind);
-      else base.logger.warn(`The agent’s job “${job}” failed.`, { error: kind });
-    },
+    report: (error, job) => machine.report(JOB_FAILED_LINE, error, { job }),
   });
   const tracker = trackChanges({
     post: queue.post,
@@ -183,13 +190,16 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
         const ctx = as(token);
         const step = steps[request.tool] as AgentStepOf<typeof input> | undefined;
         if (!step) throw new Error(`${request.tool} is no write tool.`);
-        const call = { token, tool: agentToolNamed(request.tool), request, zone: home };
+        const call = { token, tool: agentToolNamed(request.tool), request, zone: home, report: machine.report };
         return runStep(ctx, call, (tx, c, schema) => step(tx, c, schema, input));
       }, 'An agent’s step'),
     preview: (token, tool, input) =>
       queue.enqueueOrThrow(() => runPreview(as(token), { token, tool, zone: home }, input), 'An agent’s dry run'),
     undo: (token, request, u = {}) =>
-      queue.enqueueOrThrow(() => runUndo(as(token), { token, tool: UNDO, request, zone: home }, u), 'An agent’s undo'),
+      queue.enqueueOrThrow(
+        () => runUndo(as(token), { token, tool: UNDO, request, zone: home, report: machine.report }, u),
+        'An agent’s undo',
+      ),
     undoForPerson: (token, u = {}) =>
       queue.enqueueOrThrow(() => runPersonUndo(as(token), { token, zone: home }, u), 'The person’s undo'),
   };
@@ -201,6 +211,8 @@ interface Call {
   tool: AgentTool;
   request: Omit<AgentRequest, 'tool'>;
   zone: string | null;
+  /** [AGENT-27] Where a lost answer is reported. */
+  report: RunnerReport;
 }
 
 /** [AGENT-27] A `dry_run`: its preset and the home time zone checked (no request: no retry), then what the call would read. */
@@ -227,7 +239,7 @@ async function runUndo(ctx: CoreContext, call: Call, o: { n?: number; dryRun?: b
   if (stop) return stop;
   if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, token.id, n)) };
   const { doneId, ...undone } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
-  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, undone);
+  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, undone, call.report);
   return { kind: 'undone', ...undone };
 }
 
@@ -339,7 +351,7 @@ async function runStep(
   }
   const label = (words as LabelledStep).label;
   const answer: KeptStep = { stepId, label, toast: await (words as LabelledStep).toast(set), changed: touchedIds(set) };
-  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, answer);
+  if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, answer, call.report);
   return { kind: 'done', set, tasks, completions: set.completions, made: made as AgentStep, ...answer };
 }
 
@@ -348,6 +360,7 @@ async function keepAnswer(
   ctx: CoreContext,
   kept: { token: string; doneId: string; tool: string },
   answer: KeptStep | KeptUndo,
+  report: RunnerReport,
 ): Promise<void> {
   const { token, doneId, tool } = kept;
   try {
@@ -356,9 +369,7 @@ async function keepAnswer(
       ...(await answersPastLimits(ctx, token, answerText(tool, answer))),
     ]);
   } catch (error) {
-    // the step stands; its retry answers that it was done, without its words: logged by kind alone ([SYNC-09])
-    ctx.logger.warn('The agent couldn’t keep a step’s answer for its retry.', {
-      error: error instanceof Error ? error.name : typeof error,
-    });
+    // the step stands; its retry answers that it was done, without its words
+    report(ANSWER_NOT_KEPT_LINE, error, { tool });
   }
 }

@@ -33,7 +33,7 @@ import { checkAccess, type AccessRefusal } from './access';
 import { refusalOf } from './answer';
 import { readSettings, type AgentSettings, type TokenEntry } from './settings';
 import type { ToolDefinition } from './definition';
-import { failureKind } from '@cinnabar/storage/failure-words';
+import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import type { FailureKind } from '@cinnabar/storage/adapter';
 
 /** The path MCP is served on; every other is not found. */
@@ -113,7 +113,7 @@ function readSettingsFile(path: string): ReturnType<typeof readSettings> {
   try {
     return readSettings(readFileSync(path, 'utf8'));
   } catch (error) {
-    return { problem: `settings.json can’t be read (${(error as NodeJS.ErrnoException).code ?? failureKind(error)}).` };
+    return { problem: `settings.json can’t be read (${failureCode(error)}).` };
   }
 }
 

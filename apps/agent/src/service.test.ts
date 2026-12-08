@@ -11,7 +11,7 @@ import { tempDir } from '../../../scripts/lib/temp-dir';
 import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hashSecret } from './tokens';
-import { coreLogger, createAgentLog } from './log';
+import { coreLogger, createAgentLog, runnerReport } from './log';
 import { servedTools } from './tools';
 import { seedNewAccount } from '@cinnabar/core';
 import {
@@ -339,7 +339,7 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
       storage: t.storage,
       clock: t.ctx.clock,
       logger: coreLogger(log),
-      jobFailed: (job, error) => log.warn('An agent job failed.', { job, error }),
+      report: runnerReport(log),
       steps: TEST_STEPS,
     });
     runner.start();

@@ -1,6 +1,6 @@
 import { createUnknownError } from '@evolu/common';
 import { describe, expect, it } from 'vitest';
-import { CAUSE_DEPTH, failureKind, failureWords } from './failure-words';
+import { CAUSE_DEPTH, failureCode, failureKind, failureWords } from './failure-words';
 
 describe('failureWords', () => {
   it('[UI-73] words an error by its message, its name first unless a plain error, its name alone without a message', () => {
@@ -66,5 +66,14 @@ describe('failureKind', () => {
       'null',
       'undefined',
     ]);
+  });
+});
+
+describe('failureCode', () => {
+  const MARK = 'Groceries for Anna';
+  it('[AGENT-34] a system call’s code alone, else the failure’s kind; never a message', () => {
+    expect(failureCode(Object.assign(new Error(`open ${MARK}`), { code: 'ENOENT' }))).toBe('ENOENT');
+    expect(failureCode(new SyntaxError(MARK))).toBe('SyntaxError');
+    expect(failureCode({ code: MARK })).not.toContain(MARK); // a code that isn't a code word is no code
   });
 });

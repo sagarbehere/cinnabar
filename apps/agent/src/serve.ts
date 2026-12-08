@@ -3,7 +3,7 @@
 // records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
-import { failureKind } from '@cinnabar/storage/failure-words';
+import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
 import { controlPathProblem, startControl } from './control';
@@ -68,7 +68,7 @@ async function serviceOver(
  * code or kind, never its message, which may quote a value.
  */
 export const faultText = (doing: string, error: unknown): string =>
-  `The agent couldn’t ${doing} (${(error as NodeJS.ErrnoException | null)?.code ?? failureKind(error)}): see its log.`;
+  `The agent couldn’t ${doing} (${failureCode(error)}): see its log.`;
 
 /**
  * [AGENT-34] Closes each part in turn, even when one before it fails; each failure is logged by its kind. Resolves with

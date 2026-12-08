@@ -112,7 +112,12 @@ describe('[AGENT-28] undo, as served', () => {
     expect(looked).toMatchObject({ refused: 'preset', result: { isError: true } });
     const noZone = createTestCore({ clock: fixedClock() }); // never seeded: no home time zone
     const { createAgentRunner } = await import('@cinnabar/core/agent');
-    const runner = createAgentRunner({ storage: noZone.storage, clock: noZone.ctx.clock, logger: { warn: () => {} } });
+    const runner = createAgentRunner({
+      storage: noZone.storage,
+      clock: noZone.ctx.clock,
+      logger: { warn: () => {} },
+      report: () => {},
+    });
     runner.start();
     await runner.settled();
     const undo = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(

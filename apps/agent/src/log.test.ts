@@ -2,7 +2,9 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { coreLogger, createAgentLog, LOG_UNWRITABLE_TEXT } from './log';
+import { ANSWER_NOT_KEPT_LINE } from '@cinnabar/core/agent';
+import { StorageWriteError } from '@cinnabar/storage/adapter';
+import { coreLogger, createAgentLog, LOG_UNWRITABLE_TEXT, runnerReport } from './log';
 
 const AT = '2026-12-07T10:00:00.000Z';
 function folder(): string {
@@ -68,5 +70,16 @@ describe('[AGENT-34] [SYNC-09] core’s warnings in the agent’s log', () => {
     expect(readFileSync(path, 'utf8')).toBe(
       '2026-12-07T10:00:00.000Z Core reported a warning; its words aren’t kept, as they may quote task text.\n',
     );
+  });
+
+  it('[AGENT-27] [AGENT-20] the runner’s own lines keep their words, what they are about and the error’s kind, never its message', () => {
+    const path = join(folder(), 'agent.log');
+    const error = new StorageWriteError(new RangeError('disk full while writing “Pick up the cinnamon”'));
+    runnerReport(createAgentLog(path, () => AT))(ANSWER_NOT_KEPT_LINE, error, { tool: 'update_task' });
+    const line = readFileSync(path, 'utf8');
+    expect(line).toMatch(
+      /^2026-12-07T10:00:00\.000Z The agent couldn’t keep a step’s answer for its retry\. \{"tool":"update_task","error":"StorageWriteError ← RangeError"\}\n$/,
+    );
+    expect(line).not.toContain('cinnamon');
   });
 });
