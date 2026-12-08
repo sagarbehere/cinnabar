@@ -30,7 +30,6 @@ const sync = { upToDate: true, words: `Synced. Up to date since ${FIXTURE_TODAY}
 
 describe('[AGENT-15] the tools that need a home time zone', () => {
   it('[AGENT-15] all but get_context, list_properties and list_tags refuse without one, in its words', () => {
-    expect([...ZONE_FREE_TOOLS].every((name) => AGENT_TOOLS.some((t) => t.name === name))).toBe(true);
     const refusing = AGENT_TOOLS.filter((t) => homeZoneRefusal(t, null) !== null).map((t) => t.name);
     expect(refusing).toEqual(AGENT_TOOLS.map((t) => t.name).filter((n) => !ZONE_FREE_TOOLS.has(n)));
     expect(homeZoneRefusal(AGENT_TOOLS[1]!, null)).toBe(HOME_ZONE_NEEDED_TEXT);

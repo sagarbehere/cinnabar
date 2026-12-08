@@ -1,4 +1,4 @@
-import { AGENT_TOOLS, createAgentRunner, toolsOf } from '@cinnabar/core/agent';
+import { agentToolNamed, createAgentRunner, toolsOf, type AgentToolName } from '@cinnabar/core/agent';
 import { APP_VERSION } from '@cinnabar/core/app-info';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { request } from 'node:http';
@@ -35,9 +35,9 @@ const token = (name: string, preset: string): TokenEntry => ({
   created: '2026-12-07T10:00:00.000Z',
   removed: null,
 });
-const tool = (name: string): ServedTool => ({
+const tool = (name: AgentToolName): ServedTool => ({
   definition: {
-    tool: AGENT_TOOLS.find((t) => t.name === name)!,
+    tool: agentToolNamed(name),
     title: name,
     description: `The test's ${name}.`,
     input: z.object({ say: z.string().optional() }),

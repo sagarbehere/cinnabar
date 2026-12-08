@@ -8,6 +8,7 @@ export {
   readPreset,
   toolsOf,
   type AgentTool,
+  type AgentToolName,
   type StepToolName,
 } from './presets';
 export {

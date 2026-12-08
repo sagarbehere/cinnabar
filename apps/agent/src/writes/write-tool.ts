@@ -184,10 +184,35 @@ export interface StepCall<T extends StepToolName> {
   preview: T extends PreviewToolName ? (input: PreviewInput<T>) => Promise<PreviewResult<T>> : never;
 }
 
+/** What a schema takes, `request_id` aside: a step tool's input to its step. */
+type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id'>;
+
+/**
+ * [AGENT-27] Whether schema `I` takes exactly tool `T`'s step input (the same fields, each assignable): `[]` when it
+ * does, else a further argument no call can give, so a tool made with another tool's schema doesn't compile.
+ */
+type TakesStepInput<T extends StepToolName, I extends z.ZodObject> = [keyof Taken<I>] extends [keyof AgentStepInput<T>]
+  ? [keyof AgentStepInput<T>] extends [keyof Taken<I>]
+    ? Taken<I> extends AgentStepInput<T>
+      ? []
+      : [schemaIsNotThisToolsInput: never]
+    : [schemaIsNotThisToolsInput: never]
+  : [schemaIsNotThisToolsInput: never];
+
 /**
  * [AGENT-03] [AGENT-27] A write tool whose call is a step of core's: named once, for its definition and its call. Its
  * write answers the step in the app's words (`stepAnswer`) unless given its own; `request_id` is taken from its input.
  */
+export function stepTool<T extends StepToolName, I extends z.ZodObject>(
+  name: T,
+  definition: Omit<ToolDefinition, 'tool'> & { input: I },
+  ...exact: TakesStepInput<T, I>
+): WriteTool<I>;
+export function stepTool<T extends StepToolName, I extends z.ZodObject>(
+  name: T,
+  definition: Omit<ToolDefinition, 'tool'> & { input: I },
+  write: (args: z.infer<I>, call: StepCall<T>) => Promise<ToolAnswer>,
+): WriteTool<I>;
 export function stepTool<T extends StepToolName, I extends z.ZodObject>(
   name: T,
   definition: Omit<ToolDefinition, 'tool'> & { input: I },
