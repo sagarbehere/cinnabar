@@ -3,20 +3,16 @@ import { localIsoDate, systemClock } from '../../packages/core/src/clock';
 import { homeTimeZone } from '../../packages/core/src/settings';
 import { fixedClock } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runCommand } from '../../apps/agent/src/commands';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
 import { NOT_RUNNING_TEXT } from '../../packages/core/src/agent/words';
-import { writePrivateFile } from '../../apps/agent/src/folder';
 import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
-import { readSettings, settingsText, type SettingsFile } from '../../apps/agent/src/settings';
 import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
 import { testDirWithin } from '../setup/test-dir';
+import { connectedClient, onFreePort, serveProcess } from './agent-process';
 import { replicas, type Replicas } from './harness';
 
 // [AGENT-09] (its read half) [AGENT-01] [AGENT-34] ADR 250: `cinnabar-agent serve` as its own process, on an installation
@@ -31,37 +27,6 @@ afterEach(async () => {
   await sync?.close();
   [sync, stopServe] = [undefined, undefined];
 });
-
-/** A port no one listens on now. */
-const freePort = () =>
-  new Promise<number>((resolve, reject) => {
-    const s = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = s.address() as { port: number };
-      s.close(() => resolve(port));
-    });
-    s.on('error', reject);
-  });
-
-/** `serve` in a child process: resolves once it says where it serves, with what it printed so far and how to stop it. */
-function serveProcess(dir: string): Promise<{ output: () => string; stop: () => Promise<number | null> }> {
-  const child = spawn(join('node_modules', '.bin', 'tsx'), ['apps/agent/src/cli.ts', 'serve', '--dir', dir], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let printed = '';
-  const ended = new Promise<number | null>((resolve) => child.on('exit', (code) => resolve(code)));
-  child.stdout.on('data', (d: Buffer) => (printed += d.toString()));
-  child.stderr.on('data', (d: Buffer) => (printed += d.toString()));
-  const stop = async () => {
-    if (child.exitCode === null) child.kill('SIGTERM');
-    return ended;
-  };
-  return new Promise((resolve, reject) => {
-    child.stdout.on('data', () => {
-      if (printed.includes('Serving at')) resolve({ output: () => printed, stop });
-    });
-    child.on('exit', (code) => reject(new Error(`serve ended (${code}): ${printed}`))); // after it said where: no effect
-  });
-}
 
 describe('[AGENT-09] the agent served as its own process', () => {
   it('[AGENT-09] [AGENT-01] [AGENT-34] [AGENT-28] answers run_view and get_task over HTTP, and the person’s undo by its socket; nothing it prints or keeps holds task text', async () => {
@@ -85,8 +50,7 @@ describe('[AGENT-09] the agent served as its own process', () => {
       { ...options, waitMs: REPLICA_TEST_MS / 2, isolated: true },
     );
     const files = installationFiles(dir);
-    const settings = readSettings(readFileSync(files.settings, 'utf8')) as SettingsFile;
-    writePrivateFile(files.settings, settingsText({ ...settings.stored, port: await freePort() }));
+    await onFreePort(dir);
     const said: string[] = [];
     const terminal = { out: (l: string) => void said.push(l), secret: async () => '', confirm: async () => false };
     const token = join(dir, 'claude.token');
@@ -94,16 +58,14 @@ describe('[AGENT-09] the agent served as its own process', () => {
       { kind: 'token-add', name: 'claude', preset: 'look', ceiling: undefined, remote: false, out: token },
       { dir, ...options, terminal, joinWaitMs: 0 },
     );
-    const served = await serveProcess(dir);
+    const served = await serveProcess(join('node_modules', '.bin', 'tsx'), [
+      'apps/agent/src/cli.ts',
+      'serve',
+      '--dir',
+      dir,
+    ]);
     stopServe = async () => void (await served.stop()); // once it has ended, its end again
-    const address = /Serving at (\S+)/.exec(served.output())![1]!;
-    const client = new Client({ name: 'test', version: '1' });
-    const secret = readFileSync(token, 'utf8').trim();
-    await client.connect(
-      new StreamableHTTPClientTransport(new URL(address), {
-        requestInit: { headers: { authorization: `Bearer ${secret}` } },
-      }),
-    );
+    const client = await connectedClient(served.address, readFileSync(token, 'utf8').trim());
     const run = await client.callTool({ name: 'run_view', arguments: { view_id: builtinViewId(mac.ctx, 'today') } });
     expect(run.structuredContent).toMatchObject({ view: { name: 'Today' } });
     const items = (run.structuredContent as { items: { task: { id: string } }[] }).items;

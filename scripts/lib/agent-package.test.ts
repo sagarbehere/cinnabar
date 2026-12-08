@@ -1,0 +1,130 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { nativeSqliteTargets } from '../../packages/storage/node_modules/@evolu/nodejs/dist/src/NativeSqlite.js';
+import { testDir } from '../../tests/setup/test-dir';
+import {
+  AGENT_TARGETS,
+  archiveName,
+  evoluTargetOf,
+  hostTarget,
+  packagesOf,
+  pinnedNode,
+  sha256,
+  sha256Sums,
+  shippedModes,
+  tarArgs,
+  tarKind,
+  writeArchive,
+} from './agent-package';
+import { NODE_SHA256, NODE_VERSION } from './node-pin';
+
+describe('the agent’s downloads', () => {
+  it('names each target’s SQLite as Evolu’s loader does, glibc on Linux, and one Evolu ships', () => {
+    expect(AGENT_TARGETS.map(evoluTargetOf)).toEqual(['darwin-arm64', 'linux-x64-gnu', 'linux-arm64-gnu']);
+    for (const t of AGENT_TARGETS) expect(nativeSqliteTargets).toContain(evoluTargetOf(t));
+  });
+
+  it('pins a Node download for every target, and knows the host’s', () => {
+    expect(Object.keys(NODE_SHA256).sort()).toEqual([...AGENT_TARGETS].sort());
+    expect(hostTarget('darwin', 'arm64')).toBe('darwin-arm64');
+    expect(hostTarget('darwin', 'x64')).toBeNull();
+    expect(hostTarget('win32', 'x64')).toBeNull();
+    expect(archiveName('1.2.3', 'linux-arm64')).toBe('cinnabar-agent-1.2.3-linux-arm64.tar.gz');
+  });
+
+  it('lists the packages a bundle read, scoped ones whole, each once', () => {
+    expect(
+      packagesOf([
+        'apps/agent/src/cli.ts',
+        'node_modules/zod/v4/core/api.js',
+        'node_modules/zod/index.js',
+        'packages/storage/node_modules/@evolu/nodejs/dist/src/index.js',
+        '../node_modules/@modelcontextprotocol/server/dist/index.mjs',
+      ]),
+    ).toEqual(['@evolu/nodejs', '@modelcontextprotocol/server', 'zod']);
+  });
+
+  it('refuses a Node download whose hash isn’t the pinned one, keeping nothing', async () => {
+    const cache = testDir('agent-node');
+    await expect(pinnedNode('linux-x64', cache, async () => new TextEncoder().encode('not node'))).rejects.toThrow(
+      `node-v${NODE_VERSION}-linux-x64.tar.xz: its SHA-256 is ${sha256(new TextEncoder().encode('not node'))}, not the pinned`,
+    );
+    expect(readdirSync(cache)).toEqual([]);
+  });
+
+  it('writes an archive owned by root, without extended attributes or macOS metadata', () => {
+    const dir = testDir('agent-archive');
+    const folder = join(dir, 'cinnabar-agent-test');
+    mkdirSync(join(folder, 'app'), { recursive: true, mode: 0o775 });
+    writeFileSync(join(folder, 'app/a.mjs'), 'x', { mode: 0o664 });
+    writeFileSync(join(folder, 'run'), 'x', { mode: 0o775 });
+    if (process.platform === 'darwin')
+      execFileSync('xattr', ['-w', 'com.apple.quarantine', 'test', join(folder, 'run')]);
+    shippedModes(folder);
+    expect(
+      [
+        statSync(join(folder, 'app')).mode,
+        statSync(join(folder, 'app/a.mjs')).mode,
+        statSync(join(folder, 'run')).mode,
+      ].map((m) => m & 0o777),
+    ).toEqual([0o755, 0o644, 0o755]);
+    const out = join(dir, 'test.tar.gz');
+    writeArchive(out, dir, 'cinnabar-agent-test');
+    const listing = execFileSync('tar', ['-tvzf', out], { encoding: 'utf8' });
+    expect(listing).not.toMatch(/\._|LIBARCHIVE|SCHILY/); // no AppleDouble files or extended-attribute headers
+    for (const line of listing.trim().split('\n')) expect(line).toMatch(/\broot\s+root\b|\b0\s+0\b/);
+    const unpacked = join(dir, 'unpacked');
+    mkdirSync(unpacked);
+    execFileSync('tar', ['-xzf', out, '-C', unpacked]);
+    expect(existsSync(join(unpacked, 'cinnabar-agent-test/app/a.mjs'))).toBe(true);
+    // the attribute set on the packed file didn't travel (macOS adds its own provenance to what this process unpacks)
+    if (process.platform === 'darwin')
+      expect(execFileSync('xattr', [join(unpacked, 'cinnabar-agent-test/run')], { encoding: 'utf8' })).not.toContain(
+        'quarantine',
+      );
+  });
+
+  it('asks each tar for root as the owner and no metadata in its own words', () => {
+    expect(tarKind('bsdtar 3.5.3 - libarchive 3.7.4')).toBe('bsd');
+    expect(tarKind('tar (GNU tar) 1.35')).toBe('gnu');
+    expect(tarArgs('bsd', 'o.tar.gz', '/p', 'f')).toEqual([
+      '-czf',
+      'o.tar.gz',
+      '--uid',
+      '0',
+      '--gid',
+      '0',
+      '--uname',
+      'root',
+      '--gname',
+      'root',
+      '--no-mac-metadata',
+      '--no-xattrs',
+      '--no-acls',
+      '-C',
+      '/p',
+      'f',
+    ]);
+    expect(tarArgs('gnu', 'o.tar.gz', '/p', 'f')).toEqual([
+      '-czf',
+      'o.tar.gz',
+      '--owner=0',
+      '--group=0',
+      '--numeric-owner',
+      '--sort=name',
+      '--no-xattrs',
+      '--no-acls',
+      '-C',
+      '/p',
+      'f',
+    ]);
+  });
+
+  it('writes SHA256SUMS as sha256sum -c reads it', () => {
+    const dir = testDir('agent-sums');
+    writeFileSync(join(dir, 'a.tar.gz'), 'a');
+    expect(sha256Sums([join(dir, 'a.tar.gz')])).toBe(`${sha256(new TextEncoder().encode('a'))}  a.tar.gz\n`);
+  });
+});

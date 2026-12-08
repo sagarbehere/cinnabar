@@ -1,0 +1,204 @@
+// [AGENT-42] ADR 250's *Amendment*: the agent's download for each system and processor. The agent bundled into one ES
+// module with everything it imports; Evolu's SQLite for the target alone, where Evolu's loader looks for it from the
+// bundle; the pinned Node, checked by its hash; laid out in one folder and written as a `.tar.gz` that carries no
+// owner, extended attribute or macOS metadata of the machine that made it.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { build } from 'esbuild';
+import { AGENT_SYSTEM_USER } from '../../packages/core/src/app-info';
+import { nativeSqliteTarget } from '../../packages/storage/node_modules/@evolu/nodejs/dist/src/NativeSqlite.js';
+import { nodeDownload, type NodePlatform } from './node-pin';
+import { REPO_ROOT } from './paths';
+
+/** The systems and processors the agent ships for (the *Amendment*): Linux with glibc only, Node's own builds. */
+export const AGENT_TARGETS = ['darwin-arm64', 'linux-x64', 'linux-arm64'] as const satisfies readonly NodePlatform[];
+export type AgentTarget = (typeof AGENT_TARGETS)[number];
+
+/** Node's names for a target's system and processor. */
+const systemOf = (target: AgentTarget) => {
+  const [platform, arch] = target.split('-') as ['darwin' | 'linux', 'arm64' | 'x64'];
+  return { platform, arch };
+};
+
+/** The folder of Evolu's SQLite for `target`, as Evolu's own loader names it (glibc on Linux). */
+export function evoluTargetOf(target: AgentTarget): string {
+  const found = nativeSqliteTarget({ ...systemOf(target), isMusl: () => false });
+  if (found === null) throw new Error(`@evolu/nodejs ships no SQLite for ${target}.`);
+  return found;
+}
+
+/** The target this machine runs, or null when the agent ships for none like it. */
+export function hostTarget(platform: string = process.platform, arch: string = process.arch): AgentTarget | null {
+  return AGENT_TARGETS.find((t) => t === `${platform}-${arch}`) ?? null;
+}
+
+/** A download's name, and the folder it unpacks into. */
+export const archiveName = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_USER}-${version}-${target}.tar.gz`;
+export const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_USER}-${version}-${target}`;
+
+/** Where each part sits in an unpacked download. */
+export const LAYOUT = {
+  node: 'node/bin/node',
+  nodeLicence: 'node/LICENSE',
+  agent: 'app/cinnabar-agent.mjs',
+  /** Evolu's loader looks at `../native/<target>/evolu.node` from its own module, which is the bundle. */
+  sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
+} as const;
+
+/** The installed `@evolu/nodejs`, whose SQLite the download carries. */
+const EVOLU_NODEJS = join(REPO_ROOT, 'packages/storage/node_modules/@evolu/nodejs');
+
+/**
+ * Bundles the agent's command line into `outFile`: one ES module, Node's own modules left to Node. A CommonJS module
+ * inside it (`ws`) reaches Node's through `require`, which an ES module lacks, so the bundle makes one; `ws`'s optional
+ * native speed-ups stay out (it runs without them). Returns the npm packages bundled, for the licences.
+ */
+export async function bundleAgent(outFile: string): Promise<string[]> {
+  const result = await build({
+    entryPoints: [join(REPO_ROOT, 'apps/agent/src/cli.ts')],
+    outfile: outFile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    metafile: true,
+    logLevel: 'warning',
+    banner: {
+      js: "import { createRequire as cinnabarCreateRequire } from 'node:module'; const require = cinnabarCreateRequire(import.meta.url);",
+    },
+    external: ['bufferutil', 'utf-8-validate'],
+  });
+  return packagesOf(Object.keys(result.metafile.inputs));
+}
+
+/** The npm packages among a bundle's input paths, each once, sorted. */
+export function packagesOf(inputs: readonly string[]): string[] {
+  const names = inputs.flatMap((p) => {
+    const m = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(p);
+    return m ? [m[1]!] : [];
+  });
+  return [...new Set(names)].sort();
+}
+
+/** Node for a target: its binary and licence. */
+export interface NodeFiles {
+  bin: string;
+  licence: string;
+}
+
+/**
+ * The pinned Node for `target`, from `cache` (downloaded there once): the download is checked against its pinned hash
+ * before it is unpacked, and one that differs is deleted and refused.
+ */
+export async function pinnedNode(
+  target: AgentTarget,
+  cache: string,
+  download: (url: string) => Promise<Uint8Array> = async (url) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  },
+): Promise<NodeFiles> {
+  const pin = nodeDownload(target);
+  const unpacked = join(cache, pin.file.replace(/\.tar\.xz$/, ''));
+  const files = { bin: join(unpacked, 'bin/node'), licence: join(unpacked, 'LICENSE') };
+  if (existsSync(files.bin) && existsSync(files.licence)) return files;
+  mkdirSync(cache, { recursive: true });
+  const tarball = join(cache, pin.file);
+  writeFileSync(tarball, await download(pin.url));
+  const found = sha256(readFileSync(tarball));
+  if (found !== pin.sha256) {
+    rmSync(tarball);
+    throw new Error(`${pin.file}: its SHA-256 is ${found}, not the pinned ${pin.sha256}; refused.`);
+  }
+  execFileSync('tar', [
+    '-xJf',
+    tarball,
+    '-C',
+    cache,
+    `${basename(unpacked)}/bin/node`,
+    `${basename(unpacked)}/LICENSE`,
+  ]);
+  rmSync(tarball);
+  return files;
+}
+
+export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+/** What a download is laid out from. `link`: Node linked, not copied (a test's folder, never a download). */
+export interface StageInput {
+  dir: string;
+  target: AgentTarget;
+  bundle: string;
+  node: NodeFiles;
+  link?: boolean;
+}
+
+/** Lays out a download's folder: Node, the bundled agent and the target's SQLite, with the modes it ships with. */
+export function stageTarget(o: StageInput): void {
+  rmSync(o.dir, { recursive: true, force: true });
+  const place = (from: string, to: string, link = false) => {
+    const path = join(o.dir, to);
+    mkdirSync(dirname(path), { recursive: true });
+    if (link) symlinkSync(from, path);
+    else copyFileSync(from, path);
+  };
+  place(o.node.bin, LAYOUT.node, o.link);
+  place(o.node.licence, LAYOUT.nodeLicence);
+  place(o.bundle, LAYOUT.agent);
+  const sqlite = evoluTargetOf(o.target);
+  place(join(EVOLU_NODEJS, 'dist/native', sqlite, 'evolu.node'), LAYOUT.sqlite(sqlite));
+  shippedModes(o.dir);
+}
+
+/** Folders and programs 0755, other files 0644: nothing another user may write, whatever the umask was. */
+export function shippedModes(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    const s = statSync(path, { throwIfNoEntry: false });
+    if (!s) continue; // a link to nothing: not ours to fix
+    if (s.isDirectory()) {
+      chmodSync(path, 0o755);
+      shippedModes(path);
+    } else if (s.isFile()) chmodSync(path, s.mode & 0o100 ? 0o755 : 0o644);
+  }
+}
+
+/** Which `tar` this machine has: macOS's bsdtar, or GNU tar on Linux. */
+export type TarKind = 'bsd' | 'gnu';
+export const tarKind = (version: string): TarKind => (/bsdtar/.test(version) ? 'bsd' : 'gnu');
+
+/**
+ * `tar`'s arguments to write `folder` (inside `parent`) to `out`: owned by root, no extended attributes, ACLs or
+ * macOS metadata (AppleDouble files), so the download carries nothing of the machine it was made on.
+ */
+export function tarArgs(kind: TarKind, out: string, parent: string, folder: string): string[] {
+  const owner =
+    kind === 'bsd'
+      ? ['--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root', '--no-mac-metadata']
+      : ['--owner=0', '--group=0', '--numeric-owner', '--sort=name'];
+  return ['-czf', out, ...owner, '--no-xattrs', '--no-acls', '-C', parent, folder];
+}
+
+/** Writes `parent/folder` as the download `out`. */
+export function writeArchive(out: string, parent: string, folder: string): void {
+  const kind = tarKind(execFileSync('tar', ['--version'], { encoding: 'utf8' }));
+  execFileSync('tar', tarArgs(kind, out, parent, folder), { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+}
+
+/** `SHA256SUMS`'s text for `files`, as `sha256sum -c` reads it. */
+export const sha256Sums = (files: readonly string[]): string =>
+  files.map((f) => `${sha256(readFileSync(f))}  ${basename(f)}\n`).join('');
