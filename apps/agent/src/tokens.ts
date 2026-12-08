@@ -12,7 +12,7 @@ import {
   readPreset,
 } from '@cinnabar/core/agent';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import type { AgentSettings, TokenEntry } from './settings';
+import { stillListed, type AgentSettings, type TokenEntry } from './settings';
 
 /** What starts every secret, so a leaked one is recognisable in a log or a repository. */
 const SECRET_PREFIX = 'cin_';
@@ -140,9 +140,7 @@ export function tokenToUndo(
   o: { added?: string | undefined; now: string },
 ): TokenEntry | { problem: string } {
   const named = settings.tokens.filter(
-    (t) =>
-      agentNameKey(t.name) === agentNameKey(name) &&
-      (t.removed === null || instantMs(o.now) - instantMs(t.removed) <= DAY_MS),
+    (t) => agentNameKey(t.name) === agentNameKey(name) && stillListed(t, instantMs(o.now), DAY_MS),
   );
   const picked = o.added === undefined ? named : named.filter((t) => t.created === o.added);
   if (picked.length === 1) return picked[0] as TokenEntry;

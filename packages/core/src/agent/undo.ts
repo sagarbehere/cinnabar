@@ -15,6 +15,10 @@ import type { LocalMutation } from '@cinnabar/storage/adapter';
 
 /** [AGENT-28] The answer when the token has no step to take back. */
 export const NOTHING_TO_UNDO = 'Nothing to undo.';
+
+/** [AGENT-28] Why `n`, how many steps an undo takes back, can't be: a whole number of 1 or more; else null. */
+export const undoCountProblem = (n: number): string | null =>
+  Number.isSafeInteger(n) && n >= 1 ? null : 'n must be a whole number of 1 or more.';
 /** [AGENT-28] A step a newer version stored: kept, and the call ends there (Amendment 2 point 5). */
 export const NEWER_STEP = `The next step was written by a newer version of ${APP_DISPLAY_NAME}, so this version can’t undo it.`;
 /** [AGENT-28] A step whose contents can't be read: it can never be taken back, so it leaves the list and the call ends. */

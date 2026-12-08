@@ -139,11 +139,19 @@ export const withoutOldRemoved = (
 ): Readonly<Record<string, unknown>> => ({
   ...stored,
   tokens: storedTokens(stored).filter((t) => {
-    const removed = readToken(t)?.removed;
-    const age = removed ? now - instantMs(removed) : NaN;
-    return !(age > keepMs);
+    const token = readToken(t);
+    return !token || stillListed(token, now, keepMs);
   }),
 });
+
+/**
+ * [AGENT-25] Whether a token is still listed at `now`: live, or removed no longer than `keepMs` before (one whose time
+ * of removal isn't a time stays).
+ */
+export function stillListed(token: Pick<TokenEntry, 'removed'>, now: number, keepMs: number): boolean {
+  const age = token.removed ? now - instantMs(token.removed) : NaN;
+  return !(age > keepMs);
+}
 
 /**
  * [AGENT-19] `stored` with `value` added to or removed from its listed hosts or origins (checked by `hostProblem` or

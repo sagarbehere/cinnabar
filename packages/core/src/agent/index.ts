@@ -25,7 +25,7 @@ export {
 } from './runner';
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
-export { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP } from './undo';
+export { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP, undoCountProblem } from './undo';
 export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';
 export { type CompleteTaskInput, type ReopenTaskInput, type SkipOccurrenceInput } from './steps/task-status';

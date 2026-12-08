@@ -10,8 +10,9 @@ import {
   TEST_STEPS,
 } from '@cinnabar/core/testing';
 import { NOT_RUNNING_TEXT, NOTHING_TO_UNDO, UNDO_PREVIEW_TEXT } from '@cinnabar/core/agent';
-import { statSync, writeFileSync } from 'node:fs';
-import { createConnection } from 'node:net';
+import { spawn } from 'node:child_process';
+import { rmSync, statSync, writeFileSync } from 'node:fs';
+import { createConnection, createServer, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDirWithin } from '../../../scripts/lib/temp-dir';
@@ -36,7 +37,7 @@ const entry = (name: string, created: string, removed: string | null = null): To
 });
 const hermes = entry('Hermes', '2026-12-08T08:00:00.000Z');
 
-/** A folder short enough for its socket, removed with the test. */
+/** A folder short enough for its socket, removed with the test (an app's test makes its own: it can't reach tests/). */
 function folder(): string {
   const dir = tempDirWithin('agent-control', CONTROL_PATH_MAX_BYTES - '/control.sock'.length);
   onTestFinished(() => dir[Symbol.dispose]());
@@ -86,6 +87,18 @@ async function listening(options: ControlOptions) {
   return control;
 }
 
+/** A socket at `path` that a process listened on and was killed before it could remove it. */
+async function staleSocket(path: string): Promise<void> {
+  rmSync(path, { force: true });
+  const child = spawn(process.execPath, [
+    '-e',
+    `require('node:net').createServer().listen(${JSON.stringify(path)}, () => console.log('listening'))`,
+  ]);
+  await new Promise((resolve) => child.stdout.once('data', resolve));
+  child.kill('SIGKILL');
+  await new Promise((resolve) => child.once('exit', resolve));
+}
+
 describe('[AGENT-28] cinnabar-agent undo, through the control socket', () => {
   it('[AGENT-28] [AGENT-07] takes back a token’s steps in the app’s words, any preset, audited as the person’s', async () => {
     const s = await setUp();
@@ -126,11 +139,13 @@ describe('[AGENT-28] cinnabar-agent undo, through the control socket', () => {
 
   it('[AGENT-28] refuses a bad n or no token before asking; with no service, or one that ended, says it isn’t running', async () => {
     const s = await setUp();
-    await expect(s.undo({ n: '0' })).rejects.toThrow('n is a whole number of 1 or more');
-    await expect(s.undo({ n: 'two' })).rejects.toThrow('n is a whole number of 1 or more');
+    await expect(s.undo({ n: '0' })).rejects.toThrow('n must be a whole number of 1 or more.');
+    await expect(s.undo({ n: 'two' })).rejects.toThrow('n must be a whole number of 1 or more.');
     await expect(s.undo({ token: ' ' })).rejects.toThrow('undo takes --token <name>');
     await expect(s.undo()).rejects.toThrow(NOT_RUNNING_TEXT); // no socket
     writeFileSync(s.options.path, ''); // a file left where the socket was: no one listens
+    await expect(s.undo()).rejects.toThrow(NOT_RUNNING_TEXT);
+    await staleSocket(s.options.path); // a socket left by a service killed: refused
     await expect(s.undo()).rejects.toThrow(NOT_RUNNING_TEXT);
     const control = await startControl(s.options); // a leftover is removed at start
     await control.close();
@@ -159,6 +174,28 @@ describe('[AGENT-28] cinnabar-agent undo, through the control socket', () => {
     });
     expect(s.events).toEqual([expect.objectContaining({ outcome: 'refused:input', by: 'person' })]);
     expect(await s.title()).toBe('C');
+  });
+
+  it('[AGENT-28] a client that sends nothing doesn’t hold the stop; an answer that can’t be read is said in words', async () => {
+    const s = await setUp();
+    const control = await startControl(s.options);
+    const silent = createConnection(s.options.path);
+    await new Promise((resolve) => silent.once('connect', resolve));
+    const started = performance.now();
+    await control.close(); // with the silent client still connected: at once, not after the request's wait
+    expect(performance.now() - started).toBeLessThan(1_000);
+    silent.destroy();
+    const sockets: Socket[] = [];
+    const broken = createServer({ allowHalfOpen: true }, (socket) => void sockets.push(socket.end('not json')));
+    await new Promise<void>((resolve) => broken.listen(s.options.path, resolve));
+    onTestFinished(() => {
+      for (const socket of sockets) socket.destroy();
+      return new Promise<void>((resolve) => broken.close(() => resolve()));
+    });
+    expect(await askControl(s.options.path, { op: 'undo', token: 'hermes' })).toEqual({
+      ok: false,
+      problem: 'The service’s answer can’t be read: see the agent’s log, then check with --dry-run.',
+    });
   });
 
   it('[AGENT-28] a socket path past what the system takes is refused in words, by the service and the command', async () => {

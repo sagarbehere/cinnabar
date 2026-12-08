@@ -31,7 +31,7 @@ import {
   type KeptUndo,
 } from './retry';
 import { AGENT_PREVIEWS, AGENT_STEPS, touchedIds, type AgentStepOf, type StepInput, type StepTable } from './steps';
-import { undoSteps } from './undo';
+import { undoCountProblem, undoSteps } from './undo';
 import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
 
 /** [AGENT-20] The repairs, unless the account holds newer data, which no repair of this version may rewrite (decision 11 a). */
@@ -220,7 +220,8 @@ async function runPreview<T extends keyof typeof AGENT_PREVIEWS>(
 async function runUndo(ctx: CoreContext, call: Call, o: { n?: number; dryRun?: boolean }): Promise<UndoResult> {
   const { token, request } = call;
   const n = o.n ?? 1;
-  if (!Number.isSafeInteger(n) || n < 1) return refused('input', 'n must be a whole number of 1 or more.');
+  const nProblem = undoCountProblem(n);
+  if (nProblem) return refused('input', nProblem);
   const stop = await firstChecks(ctx, { ...call, requestId: request.requestId });
   if (stop?.kind === 'answered') return { kind: 'answered', kept: readKeptUndo(stop.answer) };
   if (stop) return stop;
@@ -237,7 +238,8 @@ async function runPersonUndo(
   o: { n?: number; dryRun?: boolean },
 ): Promise<PersonUndoResult> {
   const n = o.n ?? 1;
-  if (!Number.isSafeInteger(n) || n < 1) return refused('input', 'n must be a whole number of 1 or more.');
+  const nProblem = undoCountProblem(n);
+  if (nProblem) return refused('input', nProblem);
   const zone = homeZoneRefusal(UNDO, call.zone);
   if (zone !== null) return refused('home-zone', zone);
   if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, call.token.id, n)) };

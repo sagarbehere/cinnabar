@@ -430,6 +430,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
     'a chain deeper than MAX_DEPTH that sync stores is read as [TREE-08] says: tree.test.ts holds the schema’s ancestors equal to tasks_v’s past it',
   blockDepthProblem: 'depthProblem for a block moved together (B-103), the same check: depthProblem’s reason',
   importProblem: 'a check of a file being imported, not of a stored value',
+  undoCountProblem: 'a check of how many steps an undo call takes back, an argument never stored',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',
   dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',
   blockingRuleProblem:

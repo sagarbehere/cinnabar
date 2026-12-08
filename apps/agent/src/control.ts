@@ -28,6 +28,8 @@ export const CONTROL_PATH_MAX_BYTES = 103;
 
 /** The largest request taken: a name, a time and two small values. */
 const MAX_REQUEST_BYTES = 16 * 1024;
+/** How long a connection may take to send its request: the command sends it at once. */
+const REQUEST_WAIT_MS = 5_000;
 
 /** [AGENT-28] Why the control socket can't be at `path` (too long for the system), or null. */
 export function controlPathProblem(path: string): string | null {
@@ -101,7 +103,7 @@ async function answerRequest(text: string, o: ControlOptions): Promise<ControlAn
   return personUndoAnswer(result);
 }
 
-/** The JSON `text` holds, or null when it isn't JSON (refused as a request the service can't read). */
+/** The JSON `text` holds, or null when it isn't JSON (a request the service can't read, or an answer the command can't). */
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -133,12 +135,17 @@ export async function startControl(o: ControlOptions): Promise<{ close: () => Pr
   const problem = controlPathProblem(o.path);
   if (problem) throw new Error(problem);
   rmSync(o.path, { force: true });
+  const open = new Set<Socket>();
   // half open: a request ends the client's side, and the answer still goes back on the socket
   const server = createServer({ allowHalfOpen: true }, (socket) => {
+    open.add(socket);
+    socket.on('close', () => open.delete(socket));
+    socket.setTimeout(REQUEST_WAIT_MS, () => socket.destroy()); // a client that never sends holds nothing
     readAll(socket, MAX_REQUEST_BYTES)
-      .then((text) =>
-        text === null ? { ok: false as const, problem: 'This request is too large.' } : answerRequest(text, o),
-      )
+      .then((text) => {
+        socket.setTimeout(0); // the request is in: the undo takes as long as it takes
+        return text === null ? { ok: false as const, problem: 'This request is too large.' } : answerRequest(text, o);
+      })
       .then(
         (answer) => socket.end(`${JSON.stringify(answer)}\n`),
         (error: unknown) => {
@@ -154,11 +161,16 @@ export async function startControl(o: ControlOptions): Promise<{ close: () => Pr
   chmodSync(o.path, 0o600); // its folder is the user's alone already; the socket says so too
   return {
     close: async () => {
-      await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+      const closed = new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+      for (const socket of open) socket.destroy(); // stopping ends every connection, answered or not
+      await closed;
       rmSync(o.path, { force: true });
     },
   };
 }
+
+/** What the command says when the service's answer can't be read (it ended while answering). */
+const UNREADABLE_ANSWER = 'The service’s answer can’t be read: see the agent’s log, then check with --dry-run.';
 
 /** What connecting says when no service listens: no socket, one a service left as it ended, a file in its place. */
 const NO_SERVICE = ['ENOENT', 'ECONNREFUSED', 'ENOTSOCK'];
@@ -180,5 +192,6 @@ export async function askControl(path: string, request: UndoRequest): Promise<Co
   if (!connected) return { ok: false, problem: NOT_RUNNING_TEXT };
   socket.end(JSON.stringify(request));
   const text = (await readAll(socket, Infinity)) as string; // null only past a limit, and this one has none
-  return CONTROL_ANSWER.parse(JSON.parse(text));
+  const answer = CONTROL_ANSWER.safeParse(parseJson(text));
+  return answer.success ? answer.data : { ok: false, problem: UNREADABLE_ANSWER };
 }

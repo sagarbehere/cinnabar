@@ -2,7 +2,7 @@
 // installation's folder, but `serve` (`serve.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, type Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
-import { DAY_MS, PRESET_NAMES, readPreset } from '@cinnabar/core/agent';
+import { DAY_MS, PRESET_NAMES, readPreset, undoCountProblem } from '@cinnabar/core/agent';
 import { existsSync } from 'node:fs';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, type Command } from './args';
@@ -61,7 +61,6 @@ const WORDS = {
   unreadable: (ids: readonly string[]) =>
     `${ids.length === 1 ? 'An entry this version can’t read, which allows' : `${ids.length} entries this version can’t read, which allow`} nothing: ${ids.join(', ')}.`,
   undoNeedsToken: 'undo takes --token <name>: the token whose steps to take back (token list names them).',
-  undoN: 'n is a whole number of 1 or more: undo [<n>] --token <name>.',
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
 };
@@ -175,12 +174,14 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   },
   undo: async (c, x, say) => {
     if (!c.token.trim()) throw new Error(WORDS.undoNeedsToken);
-    if (c.n !== undefined && !/^[1-9]\d*$/.test(c.n)) throw new Error(WORDS.undoN);
+    const n = c.n === undefined ? undefined : Number(c.n); // core's rule refuses what isn't a whole number
+    const nProblem = n === undefined ? null : undoCountProblem(n);
+    if (nProblem) throw new Error(nProblem); // before asking: a typo needs no service
     const answer = await askControl(installationFiles(x.dir).control, {
       op: 'undo',
       token: c.token,
       ...(c.added === undefined ? {} : { added: c.added }),
-      ...(c.n === undefined ? {} : { n: Number(c.n) }),
+      ...(n === undefined ? {} : { n }),
       ...(c.dryRun ? { dry_run: true } : {}),
     });
     if (!answer.ok) throw new Error(answer.problem);
