@@ -124,16 +124,29 @@ export async function startBridge(o: BridgeOptions): Promise<{ closed: Promise<v
   const { app, target, note } = o;
   let resolveClosed: () => void;
   const closed = new Promise<void>((resolve) => (resolveClosed = resolve));
-  const toApp = (m: JSONRPCMessage) =>
+  const toApp = (m: JSONRPCMessage): void => {
     app.send(m).catch((e: unknown) => note(`bridge: the app’s side couldn’t take a message (${String(e)})`));
+  };
+  const failed = (doing: string) => (e: unknown) => note(`bridge: couldn’t ${doing} (${String(e)})`);
   app.onerror = (e) => note(`bridge: the app’s side: ${e.message}`);
   if ('problem' in target) {
-    app.onmessage = (m) => void (isJSONRPCRequest(m) && toApp(errorAnswer(m.id, target.problem)));
+    app.onmessage = (m) => {
+      if (isJSONRPCRequest(m)) toApp(errorAnswer(m.id, target.problem));
+    };
     app.onclose = () => resolveClosed();
   } else {
     const service = new PassThrough(target, toApp, note);
-    app.onmessage = (m) => void service.pass(m);
-    app.onclose = () => void service.end().then(() => resolveClosed());
+    app.onmessage = (m) => {
+      service.pass(m).catch(failed('pass a message on'));
+    };
+    app.onclose = () => {
+      // closed either way: the app has gone, and the bridge goes with it
+      service
+        .end()
+        .catch(failed('end the session'))
+        .then(() => resolveClosed())
+        .catch(failed('close'));
+    };
     await service.start();
   }
   await app.start();
@@ -164,7 +177,7 @@ class PassThrough {
 
   constructor(
     target: { url: URL; secret: string },
-    private readonly toApp: (m: JSONRPCMessage) => Promise<void>,
+    private readonly toApp: (m: JSONRPCMessage) => void,
     private readonly note: (line: string) => void,
   ) {
     this.service = new StreamableHTTPClientTransport(target.url, {
@@ -190,7 +203,7 @@ class PassThrough {
       // a session gone or a service down, for an app that opened one: its session opened again, the request again
       if (failure.kind !== 'said' && this.initialize !== null && !isInitializeRequest(m))
         return this.sendAgain(m, this.initialize, before);
-      await this.toApp(errorAnswer(m.id, wordsOf(failure)));
+      this.toApp(errorAnswer(m.id, wordsOf(failure)));
     }
   };
 
@@ -211,7 +224,7 @@ class PassThrough {
       this.service.setProtocolVersion(version); // a 2025-era session's header, as the SDK's client sets it
       this.note(`bridge: the app speaks MCP ${version}, passed to ${url}`);
     }
-    void this.toApp(m);
+    this.toApp(m);
   }
 
   /** A request again, once the app's session is open again (by this request or another that failed with it). */
@@ -226,7 +239,7 @@ class PassThrough {
       if (failed !== null) throw failed;
       await this.service.send(m);
     } catch (error) {
-      await this.toApp(errorAnswer(m.id, wordsOf(failureOf(error, false))));
+      this.toApp(errorAnswer(m.id, wordsOf(failureOf(error, false))));
     }
   }
 

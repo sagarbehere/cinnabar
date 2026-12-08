@@ -1,7 +1,8 @@
 // [AGENT-44] [AGENT-31] A token's secret in the person's login Keychain on the Mac, for the bridge to read: an item of
 // the service `Cinnabar Agent`, its account the token's id (the Keychain's own key for an item is its service and
 // account, so an id, never a name two installations may share), its label naming the token for Keychain Access, and the
-// installation's folder as its generic attribute, so `forget` finds all of its own. Through `/usr/bin/security`: the
+// installation's folder as its generic attribute, so `forget` finds all of its own (`security` filters by it only when
+// no account is given, as `removeAll` asks; an id is unique anyway). Through `/usr/bin/security`: the
 // add on its standard input (`security -i`), so the secret is never an argument another process could see.
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import { spawnSync } from 'node:child_process';

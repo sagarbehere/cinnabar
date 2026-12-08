@@ -36,7 +36,8 @@ function fakeSecurity(o: { fail?: string; keeps?: (secret: string) => string } =
     const matches = [...items.keys()].filter((k) => {
       const [account, folder] = k.split('|');
       const a = flag(argv, '-a');
-      return (a === undefined || a === account) && folder === flag(argv, '-G');
+      // as the real one, tried on a throwaway keychain: given an account, -G is ignored; without one, it filters
+      return a === undefined ? folder === flag(argv, '-G') : a === account;
     });
     if (!matches.length) return done(44, '', 'security: The specified item could not be found in the keychain.');
     if (argv[0] === 'find-generic-password') return done(0, `${items.get(matches[0]!)}\n`);
@@ -66,6 +67,7 @@ describe('[AGENT-44] the Keychain’s items', () => {
     // two installations' tokens of one name are two items: the Keychain keys by account, here the token's id
     keychainOf('/another/installation', security.run).store({ id: 'id-2', name: 'Claude' }, 'cin_other');
     expect(keychain.read('id-1')).toBe('cin_secret');
+    expect(security.labels).toEqual(['Cinnabar Agent: Claude', 'Cinnabar Agent: Claude']); // Keychain Access shows the name
   });
 
   it('[AGENT-44] a store that fails, or a secret read back other than given, is an error', () => {
