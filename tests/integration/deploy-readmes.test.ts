@@ -64,9 +64,14 @@ const usageParts = (usage: string) => ({
 const configuredServers = (text: string): string[] =>
   [...text.matchAll(/"mcpServers"\s*:\s*\{\s*"([^"]+)"|mcp_servers:\s*\n\s+([\w-]+):/g)].map((m) => (m[1] ?? m[2])!);
 
+/** `s` matched as itself in a regular expression. */
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** A command as the README names one: in code (`` `token add` ``) or typed (`cinnabar-agent token add`), not in prose. */
 const namesCommand = (text: string, name: string) =>
-  text.includes(`\`${name}`) || text.includes(`${AGENT_SYSTEM_USER} ${name}`);
+  [`\``, `${AGENT_SYSTEM_USER} `].some((before) =>
+    new RegExp(`${escaped(before)}${escaped(name)}(?![\\w.-])`).test(text),
+  );
 
 /**
  * [AGENT-31] [AGENT-43] What the README leaves out: a command or flag the agent or its installer reads (from their own
@@ -96,6 +101,7 @@ describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carri
     expect(namesCommand('run `token add <name>`, or cinnabar-agent status', 'token add')).toBe(true);
     expect(namesCommand('run `token add <name>`, or cinnabar-agent status', 'status')).toBe(true);
     expect(namesCommand('a stop, a start and an update in the prose', 'update')).toBe(false);
+    expect(namesCommand('run `install.sh`', 'install')).toBe(false); // a name's start isn't the name
     expect(configuredServers('{ "mcpServers": {\n "x": {} } }\nmcp_servers:\n  y:\n    url: z')).toEqual(['x', 'y']);
   });
 

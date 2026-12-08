@@ -2,14 +2,14 @@
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
 // launcher linked from ~/.local/bin.
-import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
+import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { DOWNLOAD_LAYOUT } from './layout';
 import { shellWord, type InstallCommand, type InstallStep } from './steps';
 
 /** The command's name, as the person types it. */
-const COMMAND = 'cinnabar-agent';
+const COMMAND = AGENT_SYSTEM_USER; // the system user's name on Linux, the command's on both
 
 /** Where an installation on the Mac keeps each thing, for the person whose home is `home`. */
 export function macPaths(home: string) {

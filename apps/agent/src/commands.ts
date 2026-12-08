@@ -4,7 +4,7 @@ import { instantMs, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
 import { hostProblem, originProblem } from './access';
-import { COMMAND_USAGE, type Command } from './args';
+import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
 import { forgetInstallation, installationFiles, joinAccount, loadSettings, joinState } from './installation';
@@ -50,7 +50,7 @@ export interface CommandContext {
 const WORDS = {
   help: () => [
     `cinnabar-agent: ${AGENT_VERSION_TEXT}`,
-    'Commands (each takes --dir <folder>, else CINNABAR_AGENT_DIR, else your data folder):',
+    `Commands (each takes ${GLOBAL_FLAGS.map((f) => `${f} <folder>`).join(', ')}, else CINNABAR_AGENT_DIR, else your data folder; the installed command always uses the service's own):`,
     ...COMMAND_USAGE.map((usage) => `  ${usage}`),
   ],
   phrasePrompt: 'Recovery phrase, or the text of an Add a device code (not shown as you type): ',

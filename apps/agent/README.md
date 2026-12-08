@@ -245,7 +245,7 @@ your phone, where a connector added on the web appears too) or from another comp
 port that gives it a public `https://` address: a tunnel (for example Cloudflare's) or a TLS reverse proxy, forwarding
 to `127.0.0.1:4791` **with the public name as the request's `Host`** (a Cloudflare tunnel does; nginx needs
 `proxy_set_header Host $host;`). The agent tells a request from elsewhere by that name: a proxy that sends
-`Host: 127.0.0.1` makes every request from the internet look local, any token then taken. Then:
+`Host: 127.0.0.1:4791` (nginx's default) makes every request from the internet look local, any token then taken. Then:
 
 ```sh
 cinnabar-agent host add agent.example.com                        # the public name the agent will answer
