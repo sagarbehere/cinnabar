@@ -75,7 +75,7 @@ describe('[AGENT-34] [SYNC-09] core’s warnings in the agent’s log', () => {
   it('[AGENT-27] [AGENT-20] the runner’s own lines keep their words, what they are about and the error’s kind, never its message', () => {
     const path = join(folder(), 'agent.log');
     const error = new StorageWriteError(new RangeError('disk full while writing “Pick up the cinnamon”'));
-    runnerReport(createAgentLog(path, () => AT))(ANSWER_NOT_KEPT_LINE, error, { tool: 'update_task' });
+    runnerReport(createAgentLog(path, () => AT))({ line: ANSWER_NOT_KEPT_LINE, tool: 'update_task' }, error);
     const line = readFileSync(path, 'utf8');
     expect(line).toMatch(
       /^2026-12-07T10:00:00\.000Z The agent couldn’t keep a step’s answer for its retry\. \{"tool":"update_task","error":"StorageWriteError ← RangeError"\}\n$/,

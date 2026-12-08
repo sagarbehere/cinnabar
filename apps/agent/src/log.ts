@@ -61,5 +61,5 @@ export const coreLogger = (log: {
  */
 export const runnerReport =
   (log: { warn: (message: string, data?: unknown) => void }): RunnerReport =>
-  (line, error, about) =>
+  ({ line, ...about }, error) =>
     log.warn(line, { ...about, error: failureKind(error) });

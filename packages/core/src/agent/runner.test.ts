@@ -38,7 +38,7 @@ function runnerOn(t: TestCore) {
     storage: t.storage,
     clock: t.ctx.clock,
     logger: { warn: (m, data) => void warnings.push(`${m} ${JSON.stringify(data)}`) },
-    report: (line, _error, about) => void warnings.push(`${line} ${JSON.stringify(about)}`),
+    report: (line) => void warnings.push(JSON.stringify(line)),
     steps: TEST_STEPS,
   });
   return { runner, warnings };
@@ -100,18 +100,18 @@ describe('[AGENT-20] the repairs after a change heard', () => {
   it('[AGENT-20] a repair that fails is reported by its job’s name, without its message, and the next change is repaired', async () => {
     const t = createTestCore();
     const { storage, mend } = failingRepairs(t);
-    const reported: [string, unknown, unknown][] = [];
+    const reported: [unknown, unknown][] = [];
     const warnings: string[] = [];
     const runner = createAgentRunner({
       storage,
       clock: t.ctx.clock,
       logger: { warn: (m) => void warnings.push(m) },
-      report: (line, error, about) => void reported.push([line, error, about]),
+      report: (line, error) => void reported.push([line, error]),
     });
     runner.start();
     await runner.settled();
     // its own line, in code words, with the error itself for the machine to name by its kind ([SYNC-09])
-    expect(reported[0]).toEqual([JOB_FAILED_LINE, expect.any(Error), { job: 'Repair the account' }]);
+    expect(reported[0]).toEqual([{ line: JOB_FAILED_LINE, job: 'Repair the account' }, expect.any(Error)]);
     expect(warnings).toEqual([]); // core's logger, whose warnings may quote task text, hears none of it
     mend();
     await cycleArrives(t);
@@ -403,18 +403,26 @@ describe('[AGENT-26] [AGENT-27] a retry', () => {
           ? Promise.reject(new Error('disk full'))
           : t.storage.mutate(ops), // arch-exception(test-storage): as above: every other write passes through
     } as TestCore['storage'];
-    const warnings: [string, unknown][] = [];
+    const warnings: string[] = [];
+    const reported: [unknown, unknown][] = [];
     const runner = await startedAgentRunner(t, {
       steps: TEST_STEPS,
       storage,
-      warn: (m, data) => void warnings.push([m, data]),
+      warn: (m) => void warnings.push(m),
+      report: (line, error) => void reported.push([line, error]),
     });
     const id = await t.task({ title: 'A' });
     expect(await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]))).toMatchObject({
       kind: 'done',
     });
-    // reported as the runner's own line, with its tool and the error itself, never through core's logger
-    expect(warnings).toEqual([[ANSWER_NOT_KEPT_LINE, { tool: 'update_task', error: new Error('disk full') }]]);
+    // reported as the runner's own line, with its tool and the error itself; core's logger, which the agent strips of
+    // its words, hears nothing
+    expect(reported).toEqual([[{ line: ANSWER_NOT_KEPT_LINE, tool: 'update_task' }, new Error('disk full')]]);
+    expect(warnings).toEqual([]);
+    // an undo's answer, lost the same way, is reported the same way
+    await runner.undo(hermes, { requestId: 'r2' });
+    expect(reported.at(-1)).toEqual([{ line: ANSWER_NOT_KEPT_LINE, tool: 'undo' }, new Error('disk full')]);
+    expect(warnings).toEqual([]);
     expect(await runner.step(hermes, { tool: 'update_task', requestId: 'r1' }, dated([id]))).toEqual({
       kind: 'answered',
       kept: null,

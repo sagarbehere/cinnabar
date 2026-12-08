@@ -137,11 +137,17 @@ export const JOB_FAILED_LINE = 'An agent job failed.';
 export const ANSWER_NOT_KEPT_LINE = 'The agent couldn’t keep a step’s answer for its retry.';
 
 /**
- * [AGENT-20] [AGENT-27] Where the runner reports a line of its own: the line and what it is about in code words, and the
- * error itself, which the machine names by its kind, never its message, which may quote task text ([SYNC-09]). Apart
- * from core's logger, whose warnings may quote it.
+ * [AGENT-20] [AGENT-27] A line the runner reports of its own: one of its lines, with what it is about in code words (a
+ * job's name, a tool's), so nothing in it can quote task text ([SYNC-09]).
  */
-export type RunnerReport = (line: string, error: unknown, about: { job?: string; tool?: string }) => void;
+type RunnerLine =
+  { line: typeof JOB_FAILED_LINE; job: string } | { line: typeof ANSWER_NOT_KEPT_LINE; tool: AgentTool['name'] };
+
+/**
+ * [AGENT-20] [AGENT-27] Where the runner reports its own lines, with the error itself, which the machine names by its
+ * kind, never its message. Apart from core's logger, whose warnings may quote task text.
+ */
+export type RunnerReport = (line: RunnerLine, error: unknown) => void;
 
 /**
  * [AGENT-20] The agent's runner over `o.storage`: its queue, with its own lines reported through `report`, and its
@@ -163,7 +169,7 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
   const base = createContext({ ...o, device: REPAIR_DEVICE });
   const readZone = async () => void (home = await homeTimeZone(base));
   const queue = createSerialQueue({
-    report: (error, job) => machine.report(JOB_FAILED_LINE, error, { job }),
+    report: (error, job) => machine.report({ line: JOB_FAILED_LINE, job }, error),
   });
   const tracker = trackChanges({
     post: queue.post,
@@ -358,7 +364,7 @@ async function runStep(
 /** [AGENT-26] [AGENT-27] A committed step's answer, for its retry; a failure is logged, the step standing (`ALREADY_DONE`). */
 async function keepAnswer(
   ctx: CoreContext,
-  kept: { token: string; doneId: string; tool: string },
+  kept: { token: string; doneId: string; tool: AgentTool['name'] },
   answer: KeptStep | KeptUndo,
   report: RunnerReport,
 ): Promise<void> {
@@ -370,6 +376,6 @@ async function keepAnswer(
     ]);
   } catch (error) {
     // the step stands; its retry answers that it was done, without its words
-    report(ANSWER_NOT_KEPT_LINE, error, { tool });
+    report({ line: ANSWER_NOT_KEPT_LINE, tool }, error);
   }
 }

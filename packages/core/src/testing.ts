@@ -42,7 +42,7 @@ import type { AgentStep } from './commands/describe-step';
 import type { StepRefusal } from './agent/checks';
 import { AGENT_TOOLS } from './agent/presets';
 import type { AGENT_STEPS, AgentStepOf, StepTable } from './agent/steps';
-import { createAgentRunner, type AgentRunner } from './agent/runner';
+import { createAgentRunner, type AgentRunner, type RunnerReport } from './agent/runner';
 import type { CommandContext, DeviceActions, UiActions } from './commands/registry';
 import { TEXT_SIZES } from './commands/text-size';
 import { UndoStack } from './commands/undo';
@@ -722,6 +722,8 @@ export async function startedAgentRunner<S extends StepTable = typeof AGENT_STEP
   o: {
     storage?: StorageAdapter;
     warn?: (message: string, data?: unknown) => void;
+    /** The runner's own lines: a test's, else heard by none (core's logger is `warn`, apart). */
+    report?: RunnerReport;
     steps?: S;
     zone?: string | null;
   } = {},
@@ -731,8 +733,7 @@ export async function startedAgentRunner<S extends StepTable = typeof AGENT_STEP
     storage: o.storage ?? t.storage,
     clock: t.ctx.clock,
     logger: { warn: o.warn ?? (() => {}) },
-    // the runner's own lines, with their error, to the same warn
-    report: (line, error, about) => (o.warn ?? (() => {}))(line, { ...about, error }),
+    report: o.report ?? (() => {}),
     ...(o.steps ? { steps: o.steps } : {}),
   });
   runner.start();
