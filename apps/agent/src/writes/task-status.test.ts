@@ -10,7 +10,6 @@ import type { COMPLETE_TASK_INPUT, REOPEN_TASK_INPUT, SKIP_OCCURRENCE_INPUT } fr
 import { dataOf, servedAccount, tokenEntry } from '../testing';
 
 const setUp = () => servedAccount({ token: tokenEntry('Hermes', { preset: 'assistant' }), zone: 'UTC' });
-const data = dataOf;
 type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id'>;
 
 describe('[AGENT-11] [AGENT-38] [AGENT-12] the status tools, as served', () => {
@@ -26,11 +25,11 @@ describe('[AGENT-11] [AGENT-38] [AGENT-12] the status tools, as served', () => {
   it('[AGENT-11] [AGENT-24] completes and reopens, answering in the app’s words', async () => {
     const { t, call } = await setUp();
     const id = await t.task({ title: 'Call mum' });
-    expect(data(await call('complete_task', { tasks: [{ id }] }))).toMatchObject({
+    expect(dataOf(await call('complete_task', { tasks: [{ id }] }))).toMatchObject({
       label: 'Completed “Call mum”',
       changed: { tasks: [id] },
     });
-    expect(data(await call('reopen_task', { ids: [id] }))).toMatchObject({ changed: { tasks: [id] } });
+    expect(dataOf(await call('reopen_task', { ids: [id] }))).toMatchObject({ changed: { tasks: [id] } });
     expect((await readTask(t, id)).status).toBe('open');
   });
 
@@ -40,7 +39,7 @@ describe('[AGENT-11] [AGENT-38] [AGENT-12] the status tools, as served', () => {
     const sub = await t.task({ title: 'Pack', parentId: parent });
     const a = await call('complete_task', { tasks: [{ id: parent }] });
     expect(a).toMatchObject({ refused: 'choice', ids: [sub], result: { isError: true } });
-    expect(data(a)).toEqual({ refused: 'choice', ids: [sub] });
+    expect(dataOf(a)).toEqual({ refused: 'choice', ids: [sub] });
     expect((await readTask(t, parent)).status).toBe('open');
   });
 
@@ -51,7 +50,7 @@ describe('[AGENT-11] [AGENT-38] [AGENT-12] the status tools, as served', () => {
     await call('skip_occurrence', { tasks: [{ id, occurrence: FIXTURE_TODAY }] });
     const a = await call('complete_task', { tasks: [{ id, occurrence: FIXTURE_TODAY }] });
     expect(a).toMatchObject({ refused: 'stale', result: { isError: true } });
-    expect(data(a)).toEqual({
+    expect(dataOf(a)).toEqual({
       refused: 'stale',
       stale: [{ id, field: 'occurrence', current: addDays(FIXTURE_TODAY, 1) }],
     });

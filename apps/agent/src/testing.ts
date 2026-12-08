@@ -43,12 +43,14 @@ export type Call = (name: string, args?: Record<string, unknown>, token?: TokenE
  * device's zone), so it has none. `properties`: the mock properties too. `testSteps`: its runner's writes are the test's
  operations (`TEST_STEPS`), made through `stepping`, and the tools serve only reads and `undo` over it.
  */
-export async function servedAccount(o: {
-  token?: TokenEntry;
-  zone?: string | null;
-  properties?: boolean;
-  testSteps?: boolean;
-}): Promise<{ t: TestCore; call: Call; stepping: AgentRunner<typeof TEST_STEPS> | null }> {
+type AccountOptions = { token?: TokenEntry; zone?: string | null; properties?: boolean };
+export function servedAccount(
+  o: AccountOptions & { testSteps: true },
+): Promise<{ t: TestCore; call: Call; stepping: AgentRunner<typeof TEST_STEPS> }>;
+export function servedAccount(o: AccountOptions): Promise<{ t: TestCore; call: Call; stepping: null }>;
+export async function servedAccount(
+  o: AccountOptions & { testSteps?: boolean },
+): Promise<{ t: TestCore; call: Call; stepping: AgentRunner<typeof TEST_STEPS> | null }> {
   const t = createTestCore({ clock: fixedClock() });
   const zone = o.zone === undefined ? 'Europe/Berlin' : o.zone;
   if (zone !== null) {

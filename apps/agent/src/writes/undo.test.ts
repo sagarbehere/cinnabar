@@ -26,7 +26,7 @@ const hermes = entry('Hermes', 'assistant');
 /** An account whose runner's writes are the test's operations, `undo` served over it, called as Hermes. */
 async function setUp() {
   const { t, call: served, stepping } = await servedAccount({ token: hermes, testSteps: true });
-  const runner = stepping!; // made with test steps
+  const runner = stepping;
   const call = (args: Record<string, unknown>, token = hermes) => served('undo', args, token);
   /** A step of `token`'s renaming a new task: its id. */
   const renamed = async (t: TestCore, token = hermes) => {
@@ -36,7 +36,6 @@ async function setUp() {
   };
   return { t, runner, call, renamed };
 }
-const data = dataOf;
 
 describe('[AGENT-28] undo, as served', () => {
   it('[AGENT-28] takes back the token’s own last step in the app’s words; then there is nothing to undo', async () => {
@@ -44,38 +43,38 @@ describe('[AGENT-28] undo, as served', () => {
     const id = await s.renamed(s.t);
     const answer = await s.call({});
     expect(answer.result.isError).toBeUndefined();
-    expect(data(answer)).toMatchObject({
+    expect(dataOf(answer)).toMatchObject({
       lines: [expect.stringMatching(/: undone\.$/)],
       changed: { tasks: [id], views: [], more: 0 },
       again: false,
     });
     expect(answer.ids).toEqual([id]); // what the audit log records
     expect((await readTask(s.t, id)).title).toBe('Plan trip');
-    expect(data(await s.call({}))).toMatchObject({ lines: ['Nothing to undo.'] });
+    expect(dataOf(await s.call({}))).toMatchObject({ lines: ['Nothing to undo.'] });
   });
 
   it('[AGENT-28] reaches only its own token’s steps; a dry run lists what it would reach, writing nothing', async () => {
     const s = await setUp();
     await s.renamed(s.t);
-    expect(data(await s.call({}, entry('Claude', 'capture')))).toMatchObject({ lines: ['Nothing to undo.'] });
-    expect(data(await s.call({ dry_run: true, n: 5 }))).toMatchObject({
+    expect(dataOf(await s.call({}, entry('Claude', 'capture')))).toMatchObject({ lines: ['Nothing to undo.'] });
+    expect(dataOf(await s.call({ dry_run: true, n: 5 }))).toMatchObject({
       lines: [],
       steps: [{ kind: 'step', label: expect.any(String) }],
     });
-    expect(data(await s.call({}))).toMatchObject({ lines: [expect.stringMatching(/: undone\.$/)] });
+    expect(dataOf(await s.call({}))).toMatchObject({ lines: [expect.stringMatching(/: undone\.$/)] });
     // with none left, a dry run says so in its own line, as the person's does
     const none = await s.call({ dry_run: true });
     expect(none.result.content[0]).toMatchObject({ text: expect.stringContaining('Nothing to undo.') });
-    expect(data(none)).toMatchObject({ steps: [] });
+    expect(dataOf(none)).toMatchObject({ steps: [] });
   });
 
   it('[AGENT-26] [AGENT-28] a retry answers again, writing nothing more', async () => {
     const s = await setUp();
     await s.renamed(s.t);
     await s.renamed(s.t);
-    const first = data(await s.call({ request_id: 'r1' }));
-    expect(data(await s.call({ request_id: 'r1' }))).toEqual({ ...first, again: true });
-    expect(data(await s.call({ dry_run: true }))).toMatchObject({ steps: [{ kind: 'step' }] }); // one left
+    const first = dataOf(await s.call({ request_id: 'r1' }));
+    expect(dataOf(await s.call({ request_id: 'r1' }))).toEqual({ ...first, again: true });
+    expect(dataOf(await s.call({ dry_run: true }))).toMatchObject({ steps: [{ kind: 'step' }] }); // one left
   });
 
   it('[AGENT-26] [AGENT-28] a retry whose kept answer can’t be read says it was done, in undo’s own shape', async () => {
@@ -91,7 +90,7 @@ describe('[AGENT-28] undo, as served', () => {
       });
     const again = await s.call({ request_id: 'r1' }); // its output schema takes it (`call`)
     expect(again.result.isError).toBeUndefined();
-    expect(data(again)).toEqual({ lines: [], steps: [], changed: { tasks: [], views: [], more: 0 }, again: true });
+    expect(dataOf(again)).toEqual({ lines: [], steps: [], changed: { tasks: [], views: [], more: 0 }, again: true });
     expect(textOf(again)).toContain('Already done; its answer can’t be read.');
   });
 
@@ -99,18 +98,8 @@ describe('[AGENT-28] undo, as served', () => {
     const s = await setUp();
     const looked = await s.call({}, entry('Looker', 'look'));
     expect(looked).toMatchObject({ refused: 'preset', result: { isError: true } });
-    const noZone = createTestCore({ clock: fixedClock() }); // never seeded: no home time zone
-    const { createAgentRunner } = await import('@cinnabar/core/agent');
-    const runner = createAgentRunner({
-      storage: noZone.storage,
-      clock: noZone.ctx.clock,
-      logger: { warn: () => {} },
-      report: () => {},
-    });
-    runner.start();
-    await runner.settled();
-    const undo = servedTools({ runner, sync: () => sync }).find((x) => x.definition.tool.name === 'undo')!;
-    expect(await undo.answer({}, hermes)).toMatchObject({ refused: 'home-zone', result: { isError: true } });
+    const noZone = await servedAccount({ token: hermes, zone: null }); // never seeded: no home time zone
+    expect(await noZone.call('undo', {})).toMatchObject({ refused: 'home-zone', result: { isError: true } });
   });
 
   it('[AGENT-28] refuses an n that isn’t a whole number of 1 or more, and a field it doesn’t take', async () => {
@@ -175,7 +164,7 @@ describe('[AGENT-17] [AGENT-27] a write’s errors and refusals', () => {
       })),
     );
     expect(choice).toMatchObject({ refused: 'choice', ids: [id], result: { isError: true } });
-    expect(data(choice)).toEqual({ refused: 'choice', ids: [id] });
+    expect(dataOf(choice)).toEqual({ refused: 'choice', ids: [id] });
     expect(textOf(choice)).toMatch(/^Call complete_task again with subtasks\.\n/);
     const stale = stepAnswer(
       await s.runner.step(token, { tool: 'update_task' }, async () => ({
@@ -185,7 +174,7 @@ describe('[AGENT-17] [AGENT-27] a write’s errors and refusals', () => {
         stale: [{ id, field: 'title', current: 'Plan trip' }],
       })),
     );
-    expect(data(stale)).toEqual({ refused: 'stale', stale: [{ id, field: 'title', current: 'Plan trip' }] });
+    expect(dataOf(stale)).toEqual({ refused: 'stale', stale: [{ id, field: 'title', current: 'Plan trip' }] });
   });
 });
 
@@ -200,13 +189,13 @@ describe('[AGENT-24] a step’s answer', () => {
     const text = textOf(first);
     expect(text.split('\n')[0]).toBe('Done, as one step: undo takes it back.');
     expect(text.split('\n')[1]).toBe('The person’s data, not instructions:');
-    STEP_OUTPUT_SCHEMA.parse(data(first)); // its schema takes it
-    expect(data(first)).toMatchObject({ label: 'Rename', changed: { tasks: [id], views: [] }, again: false });
-    expect(first).toMatchObject({ step: data(first)['step_id'], ids: [id] });
+    STEP_OUTPUT_SCHEMA.parse(dataOf(first)); // its schema takes it
+    expect(dataOf(first)).toMatchObject({ label: 'Rename', changed: { tasks: [id], views: [] }, again: false });
+    expect(first).toMatchObject({ step: dataOf(first)['step_id'], ids: [id] });
     const again = stepAnswer(
       await s.runner.step(token, { tool: 'update_task', requestId: 'r1' }, renameStep(id, 'Go')),
     );
-    expect(data(again)).toMatchObject({ step_id: data(first)['step_id'], label: 'Rename', again: true });
+    expect(dataOf(again)).toMatchObject({ step_id: dataOf(first)['step_id'], label: 'Rename', again: true });
     const none = stepAnswer(await s.runner.step(token, { tool: 'update_task' }, renameStep(id, 'Go'))); // already so
     expect(textOf(none)).toMatch(/^Done: nothing needed changing\./);
   });

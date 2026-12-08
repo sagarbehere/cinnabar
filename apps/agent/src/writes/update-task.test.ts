@@ -17,7 +17,6 @@ async function setUp() {
   };
   return { t, call: (args: Record<string, unknown>) => call('update_task', args), title };
 }
-const data = dataOf;
 const issues = (args: Record<string, unknown>) =>
   JSON.stringify(UPDATE_TASK.definition.input.safeParse(args).error?.issues);
 
@@ -32,7 +31,7 @@ describe('[AGENT-23] update_task, as served', () => {
     const { t, call, title } = await setUp();
     const id = await t.task({ title: 'Call mum' });
     const a = await call({ ids: [id], title: 'Call dad', expected: { [id]: { title: await title(id) } } });
-    expect(data(a)).toMatchObject({ label: 'Rename', changed: { tasks: [id] }, again: false });
+    expect(dataOf(a)).toMatchObject({ label: 'Rename', changed: { tasks: [id] }, again: false });
     expect(a.ids).toEqual([id]);
     expect(await readTask(t, id)).toMatchObject({ title: 'Call dad', updated_by: 'agent:Hermes' });
   });
@@ -44,7 +43,7 @@ describe('[AGENT-23] update_task, as served', () => {
     await writtenElsewhere(t, 'task', id, { title: 'Call mum and dad' });
     const a = await call({ ids: [id], title: 'Ring mum', expected: { [id]: { title: read } } });
     expect(a).toMatchObject({ refused: 'stale', result: { isError: true } });
-    expect(data(a)).toEqual({ refused: 'stale', stale: [{ id, field: 'title', current: 'Call mum and dad' }] });
+    expect(dataOf(a)).toEqual({ refused: 'stale', stale: [{ id, field: 'title', current: 'Call mum and dad' }] });
     expect((await readTask(t, id)).title).toBe('Call mum and dad');
   });
 
@@ -67,6 +66,6 @@ describe('[AGENT-23] update_task, as served', () => {
       expected: { [id]: { repeat: null, title: 'Water plants' } },
     });
     expect(a).toMatchObject({ refused: 'input', result: { isError: true } });
-    expect(data(a)).toEqual({ refused: 'input' });
+    expect(dataOf(a)).toEqual({ refused: 'input' });
   });
 });
