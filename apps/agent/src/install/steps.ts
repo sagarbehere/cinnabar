@@ -62,14 +62,18 @@ export function stepText(step: InstallStep, indent = ''): string {
   }
 }
 
+/** [AGENT-43] The installer's commands and its one flag, as it reads them (and its README names them). */
+export const INSTALL_COMMANDS: readonly InstallCommand[] = ['install', 'uninstall'];
+export const DRY_RUN_FLAG = '--dry-run';
+
 /** [AGENT-43] `install.mjs`'s arguments: the command (`install` unless given) and `--dry-run`; or why they can't be read. */
 export function installArgs(
   argv: readonly string[],
 ): { command: InstallCommand; dryRun: boolean } | { problem: string } {
   const [first, ...rest] = argv[0] === undefined || argv[0].startsWith('--') ? ['install', ...argv] : argv;
-  if (first !== 'install' && first !== 'uninstall')
-    return { problem: `There’s no command “${first}”: install or uninstall.` };
-  const unknown = rest.filter((a) => a !== '--dry-run');
-  if (unknown.length) return { problem: `${first} takes only --dry-run, not ${unknown.join(' ')}.` };
-  return { command: first, dryRun: rest.includes('--dry-run') };
+  const command = INSTALL_COMMANDS.find((c) => c === first);
+  if (!command) return { problem: `There’s no command “${first}”: ${INSTALL_COMMANDS.join(' or ')}.` };
+  const unknown = rest.filter((a) => a !== DRY_RUN_FLAG);
+  if (unknown.length) return { problem: `${command} takes only ${DRY_RUN_FLAG}, not ${unknown.join(' ')}.` };
+  return { command, dryRun: rest.includes(DRY_RUN_FLAG) };
 }

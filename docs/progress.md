@@ -15,12 +15,12 @@ _Last updated: 2026-12-08, the hundred-and-forty-fifth session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D214, AGENT-45, B-250, R-649, Q152, OQ-37, ADR 253, UI-120.
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D214, AGENT-45, B-252, R-649, Q152, OQ-37, ADR 253, UI-120.
 
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–6 done. **Unit 7** to `docs/reviews/2026-12-08-unit-7-plan.md` (its findings sections and logs win over its body): 7a–7d built, reviewed, pushed and checked by the owner (the plan's 7d log). **Next: 7e** (README, runbooks): its README says Claude Desktop (through the bridge) is never asked past the ceiling, as its client declares no elicitation (and the owner's choice on asking through MCP Apps, if he makes one); its first commit takes 7d's last review notes (`bridge.ts`'s three comments still say "after a restart"; the close's last `.catch` can't fire: fold it into `.then`'s second handler). Full runs after 7d and at the end; then the scoped review (ADR 170) with `perf:sweep`. B-246 and B-249 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–6 done. **Unit 7** to `docs/reviews/2026-12-08-unit-7-plan.md` (its findings sections and logs win over its body): 7a–7d done and checked by the owner (the plan's 7d log); 7e's README and its guard built. **Next:** 7e's runbooks (the owner's installs) and ADR 250's *As built*, then the full run at the end, then the scoped review (ADR 170) with `perf:sweep`. B-246 and B-249 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).

@@ -9,6 +9,8 @@ export const DOWNLOAD_LAYOUT = {
   installer: 'app/install.mjs',
   /** What runs it, after checking the download: `apps/agent/install.sh`. */
   installScript: 'install.sh',
+  /** How to install and use it, for a stranger: `apps/agent/README.md`. */
+  readme: 'README.md',
   /** The target the download was made for, which `install.sh` compares with the machine. */
   target: 'target',
   /** Evolu's loader looks at `../native/<target>/evolu.node` from its own module, which is the agent's bundle. */

@@ -211,7 +211,7 @@ export function stageTarget(o: StageInput): void {
   };
   place(o.node.bin, LAYOUT.node, o.link);
   for (const bundle of [LAYOUT.agent, LAYOUT.installer]) place(join(o.bundled, bundle), bundle);
-  place(join(REPO_ROOT, 'apps/agent', LAYOUT.installScript), LAYOUT.installScript);
+  for (const shipped of [LAYOUT.installScript, LAYOUT.readme]) place(join(REPO_ROOT, 'apps/agent', shipped), shipped);
   writeFileSync(join(o.dir, LAYOUT.target), `${o.target}\n`);
   for (const licence of LAYOUT.licences) place(join(REPO_ROOT, licence), licence);
   writeFileSync(join(o.dir, LAYOUT.thirdParty), o.thirdParty);

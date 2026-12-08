@@ -141,11 +141,13 @@ export async function startBridge(o: BridgeOptions): Promise<{ closed: Promise<v
     };
     app.onclose = () => {
       // closed either way: the app has gone, and the bridge goes with it
-      service
-        .end()
-        .catch(failed('end the session'))
-        .then(() => resolveClosed())
-        .catch(failed('close'));
+      service.end().then(
+        () => resolveClosed(),
+        (e: unknown) => {
+          failed('end the session')(e);
+          resolveClosed();
+        },
+      );
     };
     await service.start();
   }
@@ -162,10 +164,10 @@ const versionOf = (m: JSONRPCMessage): string | null => {
   return typeof result?.protocolVersion === 'string' ? result.protocolVersion : null;
 };
 
-/** [AGENT-44] The service's side: the app's messages sent on, the session opened again after a restart. */
+/** [AGENT-44] The service's side: the app's messages sent on, the session opened again whenever it is gone. */
 class PassThrough {
   private readonly service: StreamableHTTPClientTransport;
-  /** The app's `initialize` and `initialized`, kept to open its session again after a restart. */
+  /** The app's `initialize` and `initialized`, kept to open its session again once it is gone. */
   private initialize: JSONRPCRequest | null = null;
   private initialized: JSONRPCNotification | null = null;
   /** Counts the sessions opened again, so requests that failed together open one between them. */
@@ -189,7 +191,7 @@ class PassThrough {
 
   start = () => this.service.start();
 
-  /** Passes one message of the app's on, answering a request that can't be with why; once again after a restart. */
+  /** Passes one message of the app's on, answering a request that can't be with why; once more when its session was gone. */
   pass = async (m: JSONRPCMessage): Promise<void> => {
     if (isInitializeRequest(m) && isJSONRPCRequest(m)) this.initialize = m;
     if (isInitializedNotification(m)) this.initialized = m;

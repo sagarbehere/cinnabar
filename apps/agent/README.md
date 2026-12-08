@@ -1,0 +1,274 @@
+# The Cinnabar agent
+
+The Cinnabar agent lets an AI assistant you choose (Claude Code, Claude Desktop, Hermes, or any client that speaks the
+Model Context Protocol) read and change your Cinnabar tasks. It runs on your own computer as one more device of your
+account: it syncs through your relay like your phone or your Mac, encrypted the same way, and answers clients only on
+`127.0.0.1`. Each client connects with a token you make, which says what it may do (its preset) and how many tasks it
+may change in an hour (its ceiling). Every change an agent makes is one step it can take back, signed with the token's
+name, so you see in the app which agent changed what.
+
+It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc); Windows runs the Linux download under WSL
+(below). Each download holds everything it needs: its own Node, the agent, and the database engine for that system.
+
+## Download and check
+
+Each release has one download per system and a `SHA256SUMS` file beside them, on the project's releases page
+(https://github.com/sagarbehere/cinnabar/releases). With the version and your system's name
+(`darwin-arm64`, `linux-x64` or `linux-arm64`):
+
+```sh
+v=<version>; t=<system>
+curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/v$v/cinnabar-agent-$v-$t.tar.gz"
+curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/v$v/SHA256SUMS"
+shasum -a 256 -c SHA256SUMS --ignore-missing       # on Linux: sha256sum -c SHA256SUMS --ignore-missing
+tar -xzf "cinnabar-agent-$v-$t.tar.gz"
+```
+
+A download from a browser works too. On the Mac the agent's native file is signed and notarized by the project, so
+Gatekeeper lets it load without a question.
+
+## Install, update and uninstall
+
+`install.sh` first checks that the download was made for this system and processor, and that no other user owns or can
+change any file in it; then it runs the download's own Node on a small installer. `--dry-run` lists what it would do
+and does nothing. Running it again from a newer download updates the agent (the service is stopped, the program
+replaced, the service started again); your account, settings and tokens stay.
+
+**On the Mac**, as yourself (never with `sudo`):
+
+```sh
+sh cinnabar-agent-<version>-darwin-arm64/install.sh
+```
+
+The program goes in `~/Library/Application Support/Cinnabar Agent/program/`, beside the installation's own files, and a
+launchd agent of yours runs the service (`~/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist`, its output in
+`~/Library/Logs/Cinnabar Agent/`). The command `cinnabar-agent` is linked from `~/.local/bin`; if that folder isn't on
+your `PATH`, the install says how to add it. The service starts once the installation has joined an account (next
+section), and launchd starts it again if it ends.
+
+**On Linux**, as root:
+
+```sh
+sudo sh cinnabar-agent-<version>-linux-x64/install.sh
+```
+
+The agent runs as its own system user, `cinnabar-agent`, as a sandboxed systemd service (`cinnabar-agent.service`). The
+program is in `/opt/cinnabar-agent`, read-only to the service; the installation's files are in
+`/var/lib/cinnabar-agent`, readable only by that user. The command `/usr/local/bin/cinnabar-agent` runs every command as
+that user on that folder (through `sudo`, so it asks for your password; `sudo`'s logging, if your system turns it on,
+records what you type through it). No sudoers entry is added. Its output goes to the journal
+(`journalctl -u cinnabar-agent`), which, like its own log, holds no task text.
+
+**On Windows**, in WSL with systemd turned on (`[boot] systemd=true` in `/etc/wsl.conf`), follow the Linux steps with
+the Linux download. Claude Desktop on Windows can't reach the agent in WSL yet (it starts local servers only as Windows
+programs); Claude Code inside WSL, or a client given the HTTP address, can.
+
+**To uninstall**, `cinnabar-agent uninstall` on the Mac, `sudo cinnabar-agent uninstall` on Linux. It stops the service
+and offers to forget the installation (below). Once forgotten, it removes everything; if you keep it, the program and
+the command stay, so you can forget and uninstall later.
+
+## Join your account
+
+```sh
+cinnabar-agent join --name "Agent on my Mac"
+```
+
+`join` asks for your recovery phrase, or the text an *Add a device* code holds (Settings → Sync → *Add a device…* in
+the app shows both), with nothing shown as you type. It never takes the phrase as an argument, so it isn't kept in your
+shell's history; `--phrase-stdin` reads it from standard input instead. `--relay <address>` gives the relay your
+devices sync through when the code doesn't carry it, and `--name` the name the agent's device has in your account. It
+joins an existing account and never creates one. It then waits, up to a minute, to catch up with your account; the
+service finishes catching up if it takes longer, and its tools say "still catching up" until it has.
+
+On the Mac the service starts by itself once the join has finished. On Linux, start it:
+
+```sh
+sudo systemctl start cinnabar-agent
+```
+
+`cinnabar-agent status` says how it stands: the folder, whether it has joined, whether the service runs, its address,
+and how many tokens it has.
+
+## Tokens and presets
+
+Each client gets a token of its own. A token has a name (it signs the client's changes as `agent:<name>`), a preset and
+a ceiling:
+
+| Preset | What its client may do |
+|---|---|
+| Look | Read: today and the time zone, views and what they list, a query, a task, properties, tags, the Trash |
+| Capture | Look's, and create tasks, and take back its own steps |
+| Assistant | Capture's, and change, move, complete, reopen, skip, delete (to the Trash) and restore tasks |
+| Organiser | Assistant's, and create, change and delete views, rename and delete tags, and change a select's options |
+
+```sh
+cinnabar-agent token add hermes --preset assistant      # its secret is shown once
+cinnabar-agent token list                               # never a secret
+cinnabar-agent token set hermes --preset capture        # also --ceiling <n>, and --remote or --local
+cinnabar-agent token remove hermes                      # refused at once, the service needing no restart
+```
+
+`token add` shows the secret once; `--out <file>` writes it to a file only you can read instead, and `--out -` writes
+the secret alone to standard output (its words to standard error), so you can put it in a file of your own. On Linux,
+where the command runs as the agent's user, use `--out -`: a file that user writes is one your client can't read. On
+the Mac, `--keychain` keeps it in your login Keychain, for Claude Desktop (below). The agent keeps only a hash of it.
+
+**What a token protects depends on the machine.** On Linux the agent runs as its own user, and a client running as you
+reaches your tasks only through a token, so its preset bounds what that client can do. On the Mac the agent runs as
+you, where any program of yours, an AI client included, can read the Cinnabar app's own data anyway (and a token's secret
+kept in the Keychain for the bridge):
+there a preset and a ceiling guard against an agent's mistakes, not against a program that sets out to get around them.
+
+**The ceiling** bounds how many tasks a token's steps may change in a rolling hour: 100 unless you set another
+(`--ceiling <n>`). A step that would go past it is refused, nothing written, unless you allow it: a client that can ask
+you (Claude Code, Hermes, claude.ai's connectors) shows you the question ("Hermes wants to change 240 tasks …; its
+ceiling is 100 an hour, and 40 are left. Allow this once?"), never the model. A client that can't ask is refused with how
+to raise the ceiling: `cinnabar-agent token set <name> --ceiling <n>`.
+
+## Connect a client
+
+The agent answers at `http://127.0.0.1:4791/mcp` (`status` shows the address; the port is the installation's settings),
+each request carrying its token as `Authorization: Bearer <secret>`.
+
+**Claude Code.** Keep the token in a file only you can read, and let Claude Code read it each time it connects:
+
+```sh
+mkdir -p ~/.config/cinnabar-agent && chmod 700 ~/.config/cinnabar-agent
+(umask 077; cinnabar-agent token add claude-code --preset assistant --out - > ~/.config/cinnabar-agent/claude-code.token)
+cat > ~/.config/cinnabar-agent/claude-code-headers.sh <<EOF
+#!/bin/sh
+printf '{"Authorization": "Bearer %s"}' "\$(cat $HOME/.config/cinnabar-agent/claude-code.token)"
+EOF
+chmod 700 ~/.config/cinnabar-agent/claude-code-headers.sh
+```
+
+Then add the server to Claude Code (`claude mcp add-json cinnabar '<the JSON>' --scope user`, or a project's
+`.mcp.json`), with your home folder's full path:
+
+```json
+{
+  "mcpServers": {
+    "cinnabar": {
+      "type": "http",
+      "url": "http://127.0.0.1:4791/mcp",
+      "headersHelper": "/Users/you/.config/cinnabar-agent/claude-code-headers.sh"
+    }
+  }
+}
+```
+
+**Hermes.** Add the server to Hermes's configuration with the token's secret as a header (on Linux, from a token added
+with `--out -`):
+
+```yaml
+mcp_servers:
+  cinnabar:
+    url: "http://127.0.0.1:4791/mcp"
+    headers:
+      Authorization: "Bearer <the token's secret>"
+```
+
+**Claude Desktop (the Mac).** Claude Desktop starts its own servers as programs speaking over their standard input and
+output, so the agent ships a bridge that passes each message to the service and back, reading the token's secret from
+your Keychain:
+
+```sh
+cinnabar-agent token add "Claude Desktop" --preset capture --keychain
+```
+
+Then add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (the install prints it with your
+path) and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "cinnabar": {
+      "command": "/Users/you/.local/bin/cinnabar-agent",
+      "args": ["bridge", "--token", "Claude Desktop"]
+    }
+  }
+}
+```
+
+Claude Desktop doesn't yet tell its servers it can ask you a question, so through the bridge a step past the ceiling is
+refused rather than asked: give its token a ceiling that fits how you use it. If the service restarts, the bridge
+reconnects by itself. `token remove` deletes the token's secret from the Keychain; `forget` deletes all of the
+installation's.
+
+**Any other client** that speaks MCP over HTTP: the address above and the header. The service speaks the protocol's
+2026-07-28 revision and, for older clients, 2025-11-25.
+
+## Undo
+
+A client can take back its own steps (the `undo` tool). You can too, from the machine, while the service runs:
+
+```sh
+cinnabar-agent undo --token hermes            # its last step
+cinnabar-agent undo 5 --token hermes          # its last five
+cinnabar-agent undo 5 --token hermes --dry-run   # what they would take back, done nothing
+```
+
+A removed token's steps can still be taken back, for what a leaked or mistaken token did: when several tokens had the
+name, `--added <time>`, as `token list` shows it, picks one. Each step is kept for a day. A step whose tasks have changed since (in the app, on
+another device) takes back only what still holds what the step left.
+
+## What to know
+
+- **Reminders.** An agent's change reaches your devices' reminders as any device's change does: each device plans
+  again when the change arrives (an iPhone when it is next woken). The agent itself never reminds you. A task an agent
+  makes overnight may miss your iPhone's morning summary.
+- **Your data and the AI.** What a client reads, it sends to its AI provider as part of your conversation: that is your
+  choice of client. The agent's own log and its audit of calls (in its folder) hold no task text.
+- **A leaked phrase.** The installation keeps your recovery phrase in its folder, readable only by the user it runs as.
+  A phrase that leaked can't be revoked: the only remedy is moving to a new account.
+- **Forget.** `cinnabar-agent forget` removes the installation's copy of your account, its phrase, settings, tokens,
+  undo lists and logs, after asking (`--yes` skips the question); it refuses while the service runs, which `uninstall`
+  stops first. Your account on your other devices is untouched.
+- **The version.** `cinnabar-agent help` lists every command and says the version and build; so does the server
+  information a client sees, with where the source is.
+- **Its folder.** Every command takes `--dir <folder>` for an installation of its own (or `CINNABAR_AGENT_DIR`); the
+  installed command always uses the service's folder. `cinnabar-agent serve` runs the service in the foreground on
+  such a folder, for trying the agent without installing it.
+
+## Reaching it from another machine (advanced)
+
+The agent answers only on `127.0.0.1`. To use it from claude.ai's connectors (on the web, and in the Claude apps on
+your phone, where a connector added on the web appears too) or from another computer, put something in front of the
+port that gives it a public `https://` address: a tunnel (for example Cloudflare's) or a TLS reverse proxy, forwarding
+to `127.0.0.1:4791`. Then:
+
+```sh
+cinnabar-agent host add agent.example.com                        # the public name the agent will answer
+cinnabar-agent token add claude-web --preset assistant --remote  # only a token marked remote is taken there
+cinnabar-agent origin add https://example.com                    # only if a client sends an Origin (connectors don't)
+```
+
+A request arriving on a listed host may use only a token marked remote; what it may do is its token's alone, never
+decided by a header your proxy adds. `host remove` and `origin remove` take them off the list; `token set <name>
+--local` takes the mark off.
+
+In claude.ai, *Add custom connector* with the URL `https://agent.example.com/mcp`; it offers *API key* as the sign-in
+method: the key is the token's secret. claude.ai asks you past the ceiling on its own card, never the model; so does
+Hermes, in its own chat surface.
+
+This sends your task text through your AI provider's cloud each time a client reads it, and puts the agent on the
+internet behind your token: a token marked remote is a password to your tasks, so keep its preset and ceiling to what
+that client needs, and remove it when you stop using it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `install`, `uninstall` (`install.sh`, `--dry-run`) | Install, update or remove the service |
+| `join` (`--name`, `--relay`, `--phrase-stdin`) | Join your account |
+| `status`, `help` | How it stands; every command and the version |
+| `token add <name>` (`--preset`, `--ceiling`, `--out`, `--remote`, `--keychain`) | A new token |
+| `token list`, `token set <name>` (`--preset`, `--ceiling`, `--remote`, `--local`), `token remove <name>` | The tokens |
+| `undo [<n>]` (`--token`, `--added`, `--dry-run`) | Take back a token's steps |
+| `host add`, `host remove`, `origin add`, `origin remove` | Who may reach it from elsewhere |
+| `bridge` (`--token`) | Claude Desktop's way in (the Mac) |
+| `serve` | The service in the foreground |
+| `forget` (`--yes`) | Forget the installation |
+
+Every command takes `--dir <folder>`. The source is at https://github.com/sagarbehere/cinnabar, under the AGPL-3.0
+with the App Store exception its `LICENSE-APP-STORE-EXCEPTION.md` states.

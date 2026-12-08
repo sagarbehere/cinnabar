@@ -83,7 +83,7 @@ describe('[AGENT-42] the agent’s download', () => {
   it('[AGENT-42] runs with its own files: joins an account, serves it, and answers a client', async () => {
     const { work, root } = await hostDownload();
     // the project's licence and its exception, and every other one it carries: Node's, the SQLite's notices
-    for (const file of LAYOUT.licences) expect(existsSync(join(root, file)), file).toBe(true);
+    for (const file of [...LAYOUT.licences, LAYOUT.readme]) expect(existsSync(join(root, file)), file).toBe(true);
     const notices = readFileSync(join(root, LAYOUT.thirdParty), 'utf8');
     for (const shipped of ['- Node.js ', '- @evolu/nodejs ', 'BearSSL', 'Monocypher'])
       expect(notices).toContain(shipped);
