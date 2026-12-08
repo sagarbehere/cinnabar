@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { LINUX_PATHS, linuxPlan, linuxWrapper, systemdUnit, type LinuxFacts } from './linux';
 import { stepText, type InstallStep } from './steps';
@@ -24,7 +25,10 @@ describe('[AGENT-43] the agent on Linux', () => {
         `copy: /home/sam/cinnabar-agent-1.0.0-linux-x64/${part} → /opt/cinnabar-agent.new/${part}`,
       );
     expect(plan.indexOf('copy:')).toBeLessThan(plan.indexOf('move: /opt/cinnabar-agent.new → /opt/cinnabar-agent'));
-    expect(plan).not.toContain('move: /opt/cinnabar-agent → /opt/cinnabar-agent.old'); // nothing installed yet
+    // whatever an earlier install left, moved aside when the step is reached
+    expect(plan).toContain(
+      'if /opt/cinnabar-agent is gone:\nelse:\n  move: /opt/cinnabar-agent → /opt/cinnabar-agent.old',
+    );
     expect(plan).toContain('write: /etc/systemd/system/cinnabar-agent.service (0644)');
     expect(plan).toContain('write: /usr/local/bin/cinnabar-agent (0755)');
     expect(plan).toMatch(
@@ -47,20 +51,34 @@ describe('[AGENT-43] the agent on Linux', () => {
     expect(plan).toContain('say: Installed and started.');
   });
 
-  it('[AGENT-43] uninstall stops the service, offers forget as the agent’s user, and removes the folder and user only once forgotten', () => {
+  it('[AGENT-43] uninstall stops the service, offers forget as the agent’s user, and removes everything only once forgotten', () => {
     const plan = listed(linuxPlan('uninstall', facts({ userExists: true, joined: true, installed: true })));
     expect(plan.split('\n')[0]).toBe('run: systemctl disable --now cinnabar-agent.service');
-    expect(plan).toContain(
+    expect(plan.split('\n')[1]).toBe(
       'run: runuser -u cinnabar-agent -- /opt/cinnabar-agent/node/bin/node /opt/cinnabar-agent/app/cinnabar-agent.mjs forget --dir /var/lib/cinnabar-agent',
     );
-    expect(plan.indexOf('forget')).toBeLessThan(plan.indexOf('remove: /opt/cinnabar-agent\n'));
-    expect(plan).toContain(
-      'if /var/lib/cinnabar-agent/phrase is gone:\n  remove: /var/lib/cinnabar-agent\n  run: userdel cinnabar-agent',
-    );
-    expect(plan).toContain('else:\n  say: Removed the Cinnabar agent. Its replica stays in /var/lib/cinnabar-agent');
+    const [gone, kept] = plan.split('\nelse:\n');
+    for (const removed of [
+      '/etc/systemd/system/cinnabar-agent.service',
+      '/usr/local/bin/cinnabar-agent',
+      '/opt/cinnabar-agent',
+      '/var/lib/cinnabar-agent',
+    ])
+      expect(gone).toContain(`  remove: ${removed}\n`);
+    expect(gone).toContain('  run: userdel cinnabar-agent');
+    // a forget declined keeps the program and its command, so it can still be forgotten and uninstalled
+    expect(kept).not.toContain('remove:');
+    expect(kept).toContain('forget it with cinnabar-agent forget, then sudo cinnabar-agent uninstall.');
     const unjoined = listed(linuxPlan('uninstall', facts({ installed: false })));
     expect(unjoined).not.toContain('runuser');
     expect(unjoined).not.toContain('systemctl disable');
+  });
+
+  it('[AGENT-43] an update interrupted between its two moves can run again: nothing to move aside is no failure', () => {
+    const plan = listed(linuxPlan('install', facts({ userExists: true, installed: true })));
+    expect(plan).toContain(
+      'if /opt/cinnabar-agent is gone:\nelse:\n  move: /opt/cinnabar-agent → /opt/cinnabar-agent.old',
+    );
   });
 
   it('[AGENT-43] the unit: its user, its folder, started only once joined, sandboxed, without hiding /proc/stat from the lock', () => {
@@ -89,6 +107,17 @@ describe('[AGENT-43] the agent on Linux', () => {
       'exec sudo -u cinnabar-agent -- "$NODE" /opt/cinnabar-agent/app/cinnabar-agent.mjs "$@" --dir /var/lib/cinnabar-agent',
     );
     expect(wrapper).toContain('exec sudo "$NODE" /opt/cinnabar-agent/app/install.mjs uninstall "$@"');
-    expect(wrapper).toContain('--dir | --dir=*) echo');
+    const ran = (...args: string[]) =>
+      spawnSync('sh', ['-c', wrapper, 'cinnabar-agent', ...args], { encoding: 'utf8' });
+    expect(ran('status', '--dir', '/home/sam/agent')).toMatchObject({
+      status: 2,
+      stderr: expect.stringContaining('this installation’s folder is /var/lib/cinnabar-agent'.replace('’', "'")),
+    });
+    // a file the agent's user writes is one the person's client can't read: only standard output
+    for (const out of [['--out', '/home/sam/token'], ['--out=/home/sam/token'], ['--out']])
+      expect(ran('token', 'add', 'hermes', '--preset', 'look', ...out)).toMatchObject({
+        status: 2,
+        stderr: expect.stringContaining('give --out -'),
+      });
   });
 });

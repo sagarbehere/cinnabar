@@ -41,9 +41,15 @@ else {
     joined: existsSync(`${LINUX_PATHS.folder}/phrase`),
     installed: existsSync(LINUX_PATHS.unit),
   };
-  applyPlan(linuxPlan(asked.command, facts), {
-    dryRun: asked.dryRun,
-    machine: processMachine,
-    say: (line) => void process.stdout.write(`${line}\n`),
-  });
+  try {
+    applyPlan(linuxPlan(asked.command, facts), {
+      dryRun: asked.dryRun,
+      machine: processMachine,
+      say: (line) => void process.stdout.write(`${line}\n`),
+    });
+  } catch (error) {
+    // the step that failed and how far it got, in the installer's own words rather than a stack
+    process.stderr.write(`install: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
 }

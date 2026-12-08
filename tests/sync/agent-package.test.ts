@@ -58,14 +58,20 @@ async function hostDownload(): Promise<{ work: string; root: string; bundled: Bu
   const licence = join(work, 'LICENSE');
   writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
   const thirdParty = thirdPartyText(bundled.packages, licence);
-  stageTarget({
-    dir: root,
-    target,
-    bundled: bundles,
-    node: { bin: process.execPath, licence },
-    thirdParty,
-    link: true,
-  });
+  // laid out under umask 002, as an Ubuntu user with a group of their own would: nothing their group may write
+  const umask = process.umask(0o002);
+  try {
+    stageTarget({
+      dir: root,
+      target,
+      bundled: bundles,
+      node: { bin: process.execPath, licence },
+      thirdParty,
+      link: true,
+    });
+  } finally {
+    process.umask(umask);
+  }
   return { work, root, bundled };
 }
 
@@ -136,7 +142,9 @@ describe('[AGENT-42] the agent’s download', () => {
     chmodSync(join(root, LAYOUT.agent), 0o664);
     expect(ran()).toMatchObject({
       code: 1,
-      said: expect.stringContaining(`${join(root, LAYOUT.agent)} belongs to another user or others may write it`),
+      said: expect.stringContaining(
+        `${join(root, LAYOUT.agent)} belongs to another user, or its group or others may write it`,
+      ),
     });
     chmodSync(join(root, LAYOUT.agent), 0o644);
     // past its checks, the download's own Node runs the installer (which, on a Mac, waits for the Mac's plan)

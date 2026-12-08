@@ -19,6 +19,7 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { build } from 'esbuild';
 import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { DOWNLOAD_LAYOUT } from '../../apps/agent/src/install/layout';
 import { buildFacts, projectLinks } from './build-info';
 import { installedPackage, licencesText, openSourceList } from './licences';
 import { createRequire } from 'node:module';
@@ -69,20 +70,11 @@ export const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_
 
 /** Where each part sits in an unpacked download. */
 export const LAYOUT = {
-  node: 'node/bin/node',
-  agent: 'app/cinnabar-agent.mjs',
-  /** [AGENT-43] The installer, a bundle of its own holding only the install's modules and the names. */
-  installer: 'app/install.mjs',
-  /** [AGENT-43] What runs it, after checking the download: `apps/agent/install.sh`. */
-  installScript: 'install.sh',
-  /** [AGENT-43] The target the download was made for, which `install.sh` compares with the machine. */
-  target: 'target',
+  ...DOWNLOAD_LAYOUT,
   /** The project's own licence and its exception, as the repository has them. */
   licences: ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'],
   /** Every other package's licence and notices: Node's, and each npm package the bundle holds. */
   thirdParty: 'THIRD-PARTY-LICENSES.txt',
-  /** Evolu's loader looks at `../native/<target>/evolu.node` from its own module, which is the bundle. */
-  sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
 } as const;
 
 /** The two bundles, by their place in the download, and their entry points. */
@@ -225,6 +217,7 @@ export function stageTarget(o: StageInput): void {
   writeFileSync(join(o.dir, LAYOUT.thirdParty), o.thirdParty);
   const sqlite = evoluTargetOf(o.target);
   place(join(EVOLU_NODEJS, 'dist/native', sqlite, 'evolu.node'), LAYOUT.sqlite(sqlite));
+  chmodSync(o.dir, 0o755); // the folder itself too: made under the umask, which may let its group write
   shippedModes(o.dir);
 }
 

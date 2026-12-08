@@ -2,6 +2,7 @@
 // /opt, root's and read-only to the service; the installation's folder in /var/lib, the agent's user's alone; the
 // command a wrapper that runs every command as that user on that folder, and `uninstall` as root.
 import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME, APP_VERSION } from '@cinnabar/core/app-info';
+import { DOWNLOAD_LAYOUT } from './layout';
 import type { InstallCommand, InstallStep } from './steps';
 
 /** The service's user; the command, the service and its folders share its name. */
@@ -15,12 +16,9 @@ export const LINUX_PATHS = {
   command: `/usr/local/bin/${USER}`,
 } as const;
 
-/** The parts of a download the install copies, beside each other as they are in the download. */
-const PROGRAM_PARTS = ['node', 'app', 'native'] as const;
-
-const node = `${LINUX_PATHS.program}/node/bin/node`;
-const agent = `${LINUX_PATHS.program}/app/cinnabar-agent.mjs`;
-const installer = `${LINUX_PATHS.program}/app/install.mjs`;
+const node = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.node}`;
+const agent = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.agent}`;
+const installer = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.installer}`;
 const phrase = `${LINUX_PATHS.folder}/phrase`;
 
 /**
@@ -74,6 +72,7 @@ AmbientCapabilities=
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
+# a ceiling against a runaway, not a measure of its use: a replica of a large account needs a fraction of it
 MemoryMax=1G
 TasksMax=64
 LimitNOFILE=4096
@@ -99,11 +98,18 @@ case "\${1:-}" in
     echo "${USER}: install or update from a download: sudo sh <its folder>/install.sh" >&2
     exit 2 ;;
 esac
+# a file the agent's user writes is one the person's client can't read: the secret goes to standard output instead
+out() { echo "${USER}: through this command, give --out - and put the secret in a file of your own: > <file>" >&2; exit 2; }
+previous=
 for arg in "$@"; do
   case "$arg" in
     --dir | --dir=*) echo "${USER}: this installation's folder is ${LINUX_PATHS.folder}" >&2; exit 2 ;;
+    --out=*) [ "$arg" = --out=- ] || out ;;
   esac
+  if [ "$previous" = --out ] && [ "$arg" != - ]; then out; fi
+  previous=$arg
 done
+if [ "$previous" = --out ]; then out; fi
 # the agent's user may not enter the folder this was run from
 cd /
 if [ "$(id -un)" = ${USER} ]; then exec "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
@@ -145,13 +151,18 @@ function installPlan(f: LinuxFacts): InstallStep[] {
     { kind: 'remove', path: fresh },
     { kind: 'remove', path: old },
     { kind: 'folder', path: fresh, mode: 0o755 },
-    ...PROGRAM_PARTS.map((part): InstallStep => ({
+    ...DOWNLOAD_LAYOUT.program.map((part): InstallStep => ({
       kind: 'copy',
       from: `${f.download}/${part}`,
       to: `${fresh}/${part}`,
     })),
-    ...(f.installed ? [{ kind: 'move', from: LINUX_PATHS.program, to: old } as const] : []),
-    { kind: 'remove', path: LINUX_PATHS.program }, // a program left by an install that ended before its unit
+    // an install that ended between its two moves left no program: then there is nothing to move aside
+    {
+      kind: 'ifMissing',
+      path: LINUX_PATHS.program,
+      then: [],
+      otherwise: [{ kind: 'move', from: LINUX_PATHS.program, to: old }],
+    },
     { kind: 'move', from: fresh, to: LINUX_PATHS.program },
     { kind: 'remove', path: old },
     { kind: 'write', path: LINUX_PATHS.unit, text: systemdUnit(), mode: 0o644 },
@@ -169,15 +180,20 @@ function installPlan(f: LinuxFacts): InstallStep[] {
 }
 
 function uninstallPlan(f: LinuxFacts): InstallStep[] {
-  const forgotten: InstallStep[] = [
+  const removed: InstallStep[] = [
+    { kind: 'remove', path: LINUX_PATHS.unit },
+    systemctl('daemon-reload'),
+    { kind: 'remove', path: LINUX_PATHS.command },
+    { kind: 'remove', path: LINUX_PATHS.program },
     { kind: 'remove', path: LINUX_PATHS.folder },
     ...(f.userExists ? [{ kind: 'run', argv: ['userdel', USER] } as const] : []),
     { kind: 'say', text: `Removed the ${APP_DISPLAY_NAME} agent, its folder and its user.` },
   ];
+  // not forgotten: the program and the command stay, so the replica can still be forgotten and this run again
   const kept: InstallStep[] = [
     {
       kind: 'say',
-      text: `Removed the ${APP_DISPLAY_NAME} agent. Its replica stays in ${LINUX_PATHS.folder}, with the user ${USER}: uninstall again to forget it.`,
+      text: `The service is stopped and disabled. Its replica stays in ${LINUX_PATHS.folder}, so the program stays too: forget it with ${USER} forget, then sudo ${USER} uninstall.`,
     },
   ];
   return [
@@ -191,11 +207,7 @@ function uninstallPlan(f: LinuxFacts): InstallStep[] {
           } as const,
         ]
       : []),
-    { kind: 'remove', path: LINUX_PATHS.unit },
-    systemctl('daemon-reload'),
-    { kind: 'remove', path: LINUX_PATHS.command },
-    { kind: 'remove', path: LINUX_PATHS.program },
-    { kind: 'ifMissing', path: phrase, then: forgotten, otherwise: kept },
+    { kind: 'ifMissing', path: phrase, then: removed, otherwise: kept },
   ];
 }
 
