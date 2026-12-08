@@ -8,13 +8,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
 import { controlPathProblem, startControl } from './control';
 import { prepareFolder } from './folder';
-import { installationFiles } from './installation';
+import { installationFiles, joinState } from './installation';
 import { takeLock } from './lock';
 import { createAgentLog } from './log';
 import { openReplica, type Replica } from './replica';
 import { settingsSource, startService } from './service';
 import { readSettings } from './settings';
 import { servedTools } from './tools';
+
+/** What `serve` says when a join didn't finish. */
+const UNFINISHED_JOIN = 'A join didn’t finish here: cinnabar-agent join again with the same phrase first.';
 
 /** What `serve` says when the installation has joined no account. */
 const NOT_JOINED = 'This installation hasn’t joined an account: cinnabar-agent join first.';
@@ -23,6 +26,8 @@ const NOT_JOINED = 'This installation hasn’t joined an account: cinnabar-agent
 function joinedInstallation(dir: string): { phrase: string; relay: string; port: number } {
   const files = installationFiles(dir);
   if (!existsSync(files.phrase) || !existsSync(files.settings)) throw new Error(NOT_JOINED);
+  // [AGENT-33] a join that didn't finish isn't served: its replica may not have caught up, nor seen the account
+  if (joinState(dir) === 'unfinished') throw new Error(UNFINISHED_JOIN);
   const file = readSettings(readFileSync(files.settings, 'utf8'));
   if ('problem' in file) throw new Error(file.problem);
   if (file.read.relay === null) throw new Error(NOT_JOINED);

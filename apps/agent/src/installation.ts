@@ -89,6 +89,8 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     // account's join; its phrase and settings stay as they are if this one fails too
     const resuming = state === 'unfinished';
     if (resuming && readFileSync(files.phrase, 'utf8').trim() !== plan.phrase) throw new Error(UNFINISHED_OTHER);
+    // [AGENT-43] a mark left without a phrase (a forget or a join stopped partway) marks nothing: gone before a new join
+    if (state === 'not joined') rmSync(files.joined, { force: true });
     const settings = loadSettings(asked.dir);
     if ('problem' in settings) throw new Error(settings.problem);
     const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
@@ -103,11 +105,12 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
       else writePrivateFile(files.settings, before);
       throw error;
     }
+    // [AGENT-43] the mark, under the lock, so no forget comes between; a service it starts (launchd) is a new Node
+    // process, which takes far longer to reach the lock than this takes to let go of it
+    writePrivateFile(files.joined, '');
   } finally {
     release();
   }
-  // [AGENT-43] after the lock is let go: the service this starts (launchd, systemd) finds it free
-  writePrivateFile(files.joined, '');
   return result;
 }
 

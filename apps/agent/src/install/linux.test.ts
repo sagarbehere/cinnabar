@@ -36,6 +36,10 @@ describe('[AGENT-43] the agent on Linux', () => {
       /run: systemctl daemon-reload\nrun: systemctl enable cinnabar-agent.service\nrun: systemctl restart cinnabar-agent.service/,
     );
     expect(plan).toContain('say: Installed. Next: cinnabar-agent join, then sudo systemctl start cinnabar-agent.');
+    // a join that didn't finish (its phrase, no mark): finished by joining again
+    expect(listed(linuxPlan('install', facts({ phrase: true })))).toContain(
+      "say: Installed. A join didn't finish here: cinnabar-agent join again with the same phrase, then sudo systemctl start cinnabar-agent.",
+    );
   });
 
   it('[AGENT-43] an update keeps the user, moves the old program aside and removes it once the new one is in', () => {

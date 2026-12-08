@@ -43,6 +43,9 @@ describe('[AGENT-43] the agent on the Mac', () => {
       'run: launchctl bootstrap gui/501 /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
     );
     expect(plan).toContain('say: Installed. Next: cinnabar-agent join; the service starts once it has joined.');
+    expect(listed(macPlan('install', facts({ phrase: true })))).toContain(
+      "say: Installed. A join didn't finish here: cinnabar-agent join again with the same phrase; the service starts then.",
+    );
     expect(plan).toContain("/Users/sam/.local/bin isn't on your PATH");
     expect(listed(macPlan('install', facts({ path: '/Users/sam/.local/bin:/usr/bin' })))).not.toContain('PATH');
   });

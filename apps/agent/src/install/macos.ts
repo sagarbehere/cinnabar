@@ -144,7 +144,9 @@ function installPlan(f: MacFacts): InstallStep[] {
       kind: 'say',
       text: f.joined
         ? `Installed and started. ${COMMAND} status says how it is.`
-        : `Installed. Next: ${COMMAND} join; the service starts once it has joined.`,
+        : f.phrase
+          ? `Installed. A join didn't finish here: ${COMMAND} join again with the same phrase; the service starts then.`
+          : `Installed. Next: ${COMMAND} join; the service starts once it has joined.`,
     },
     ...(onPath
       ? []

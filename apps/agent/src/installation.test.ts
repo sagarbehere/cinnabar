@@ -56,6 +56,7 @@ describe('[AGENT-33] a join that fails to open the replica', () => {
   it('[AGENT-33] puts the phrase and settings back as they were, so it can be tried again', async () => {
     const dir = folder();
     mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(installationFiles(dir).joined, ''); // [AGENT-43] a stale mark, left without a phrase: cleared
     const settings = installationFiles(dir).settings;
     writeFileSync(settings, '{"tokens": [{"id": "kept as it was"}]}');
     const failing = (() => Promise.reject(new Error('the database couldn’t open'))) as typeof openReplica;
@@ -91,14 +92,17 @@ describe('[AGENT-33] a join that didn’t finish', () => {
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const files = installationFiles(dir);
     writeFileSync(files.phrase, `${PHRASE}\n`); // a join stopped while it caught up: its phrase, no mark
-    const other = [...Array<string>(23).fill('zoo'), 'wrong'].join(' ');
+    const other = [...Array<string>(23).fill('zoo'), 'vote'].join(' '); // another account's, its checksum sound
     const failing = (() => Promise.reject(new Error('the database couldn’t open'))) as typeof openReplica;
     await expect(
       joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: failing }),
     ).rejects.toThrow('couldn’t open');
     // failing again, it stays as it was: the phrase kept, still no mark, nothing for a service to start on
     expect([existsSync(files.phrase), existsSync(files.joined)]).toEqual([true, false]);
-    await expect(joining(dir, { phrase: other })).rejects.toThrow(/isn’t a recovery phrase|another account/);
+    await expect(joining(dir, { phrase: other })).rejects.toThrow(
+      'A join of another account didn’t finish here: join it again with that account’s phrase, or forget it first',
+    );
+    expect([readFileSync(files.phrase, 'utf8'), existsSync(files.joined)]).toEqual([`${PHRASE}\n`, false]);
     const opened = (async () => ({
       whenCaughtUp: async () => true,
       runner: { settled: async () => {}, zone: () => 'Europe/Berlin' },

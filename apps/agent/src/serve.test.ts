@@ -1,9 +1,11 @@
 import { fixedClock } from '@cinnabar/core/testing';
-import { chmodSync, mkdirSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
+import { installationFiles } from './installation';
 import { closeEach, faultText, startAgent } from './serve';
+import { NEW_SETTINGS, settingsText } from './settings';
 
 function folder(): string {
   const dir = tempDir('agent-serve');
@@ -26,6 +28,17 @@ describe('[AGENT-01] [AGENT-32] serve’s refusals', () => {
   it('[AGENT-33] refuses an installation that has joined no account', async () => {
     await expect(start(folder())).rejects.toThrow(
       'This installation hasn’t joined an account: cinnabar-agent join first.',
+    );
+  });
+
+  it('[AGENT-33] refuses a join that didn’t finish: its phrase and settings, no mark', async () => {
+    const dir = folder();
+    mkdirSync(dir, { mode: 0o700 });
+    const files = installationFiles(dir);
+    writeFileSync(files.phrase, 'a phrase\n');
+    writeFileSync(files.settings, settingsText({ ...NEW_SETTINGS, relay: 'wss://relay.example' }));
+    await expect(start(dir)).rejects.toThrow(
+      'A join didn’t finish here: cinnabar-agent join again with the same phrase first.',
     );
   });
 });

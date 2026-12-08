@@ -178,7 +178,9 @@ function installPlan(f: LinuxFacts): InstallStep[] {
       kind: 'say',
       text: f.joined
         ? `Installed and started. ${USER} status says how it is.`
-        : `Installed. Next: ${USER} join, then sudo systemctl start ${USER}.`,
+        : f.phrase
+          ? `Installed. A join didn't finish here: ${USER} join again with the same phrase, then sudo systemctl start ${USER}.`
+          : `Installed. Next: ${USER} join, then sudo systemctl start ${USER}.`,
     },
   ];
 }
