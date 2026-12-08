@@ -22,8 +22,11 @@ const SHIPPED_WORKSPACES = ['apps/app', 'packages/core', 'packages/filter', 'pac
 /** Dependencies of a shipped workspace that the app never loads: storage's Node adapters, for tests and scripts alone. */
 const NOT_SHIPPED: readonly string[] = ['@evolu/nodejs', 'better-sqlite3'];
 
-/** A file that holds a licence, or the notices a licence asks to pass on (Apache's NOTICE). */
-const LICENCE_FILE = /^(licen[cs]e|copying|unlicense|notice)/i;
+/**
+ * A file that holds a licence, or the notices a licence asks to pass on (Apache's NOTICE; the notices of code a package
+ * carries inside it, as `@evolu/nodejs`'s SQLite carries BearSSL's and Monocypher's in `THIRD_PARTY_NOTICES.md`).
+ */
+const LICENCE_FILE = /^(licen[cs]e|copying|unlicense|notice|third[-_]party[-_]notices)/i;
 
 /** The texts of the licence files in `dir`, in name order. */
 function licenceTexts(dir: string): string[] {
@@ -211,4 +214,40 @@ export function shippedPackages(o: { native: boolean; target?: string | undefine
     ),
   ) as CargoMetadata;
   return [...npm, ...cargoShipped(meta, licenceTexts)];
+}
+
+/** [AGENT-42] The npm package installed at `dir`: its name, version and licence as its `package.json` says, and its texts. */
+export function installedPackage(dir: string): ShippedPackage {
+  const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+    name?: string;
+    version?: string;
+    license?: string;
+  };
+  if (!manifest.name) throw new Error(`${dir}/package.json names no package`);
+  return {
+    name: manifest.name,
+    version: manifest.version ?? '',
+    licence: manifest.license ?? '',
+    texts: licenceTexts(dir),
+  };
+}
+
+/** A line of `=` under a heading, as long as it. */
+const rule = (heading: string): string => `${heading}\n${'='.repeat(heading.length)}`;
+
+/** An entry as the text names it: "zod 4.6.7 (MIT)", its copyright lines under it. */
+const entryText = (e: OpenSourceEntry): string =>
+  [`- ${e.name} ${e.version}${e.licence ? ` (${e.licence})` : ''}`, ...e.copyright.map((c) => `  ${c}`)].join('\n');
+
+/**
+ * [AGENT-42] The list as plain text, as a download carries it (`THIRD-PARTY-LICENSES.txt`): each licence text once,
+ * after the packages that ship it with their copyright lines; then the packages that ship no licence file.
+ */
+export function licencesText(list: OpenSourceList, heading: string): string {
+  const groups = list.groups.map((g) => [g.packages.map(entryText).join('\n'), '', g.text].join('\n'));
+  const unfiled =
+    list.unfiled.length === 0
+      ? []
+      : [`${rule('Shipped without a licence file')}\n\n${list.unfiled.map(entryText).join('\n')}`];
+  return [rule(heading), ...groups, ...unfiled].join('\n\n' + '-'.repeat(72) + '\n\n') + '\n';
 }

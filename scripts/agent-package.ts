@@ -15,6 +15,7 @@ import {
   pinnedNode,
   sha256Sums,
   stageTarget,
+  thirdPartyText,
   writeArchive,
   type AgentTarget,
 } from './lib/agent-package';
@@ -31,12 +32,12 @@ const stage = join(out, 'stage');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
 const bundle = join(stage, 'cinnabar-agent.mjs');
-await bundleAgent(bundle);
+const bundled = await bundleAgent(bundle);
 const archives: string[] = [];
 for (const target of targets) {
   const folder = archiveFolder(APP_VERSION, target);
   const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
-  stageTarget({ dir: join(stage, folder), target, bundle, node });
+  stageTarget({ dir: join(stage, folder), target, bundle, node, thirdParty: thirdPartyText(bundled, node.licence) });
   const archive = join(out, archiveName(APP_VERSION, target));
   writeArchive(archive, stage, folder);
   archives.push(archive);

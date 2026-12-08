@@ -18,16 +18,23 @@ export async function startDevServer(port: number = VIDEO_PORT): Promise<DevServ
   });
   let errors = '';
   child.stderr.on('data', (d: Buffer) => (errors += d.toString()));
-  const exited = new Promise<void>((r) => child.once('exit', () => r()));
+  // 'close', not 'exit': by then its stderr is read whole, so a server that stopped says all of why
+  let closed = false;
+  const ended = new Promise<void>((r) =>
+    child.once('close', () => {
+      closed = true;
+      r();
+    }),
+  );
   const stop = async () => {
-    if (child.exitCode !== null || child.pid === undefined) return;
+    if (closed || child.pid === undefined) return;
     process.kill(-child.pid, 'SIGTERM'); // the group: npm, vite and esbuild
-    await exited;
+    await ended;
   };
   const url = `http://localhost:${port}`;
   const deadline = Date.now() + 60_000;
   for (;;) {
-    if (child.exitCode !== null) throw new Error(`the development server stopped:\n${errors}`);
+    if (closed) throw new Error(`the development server stopped:\n${errors}`);
     const answered = await fetch(url).then(
       (r) => r.ok,
       () => false,

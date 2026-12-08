@@ -1,7 +1,7 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, type Clock } from '@cinnabar/core';
-import { versionText } from '@cinnabar/core/app-info';
+import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
 import { existsSync } from 'node:fs';
 import { hostProblem, originProblem } from './access';
@@ -44,7 +44,7 @@ export interface CommandContext {
 /** The command line's words, in one place. */
 const WORDS = {
   help: () => [
-    `cinnabar-agent: ${versionText(null)}`,
+    `cinnabar-agent: ${AGENT_VERSION_TEXT}`,
     'Commands (each takes --dir <folder>, else CINNABAR_AGENT_DIR, else your data folder):',
     ...COMMAND_USAGE.map((usage) => `  ${usage}`),
   ],

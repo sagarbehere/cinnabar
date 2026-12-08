@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { NODE_SHA256, NODE_VERSION } from '../../scripts/lib/node-pin';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
-// Node is pinned in six places, each held here to `.nvmrc`: `.node-version`, both `engines` ranges, the agent's downloads
-// (`scripts/lib/node-pin.ts`) and the relay's `infra/relay/stage.sh`, which keeps its own copy beside the hashes of that
-// version's download, since it runs from a folder copied to the server without the repository.
+// Node is pinned in six places, each held here to `.nvmrc`: `.node-version`, both `engines` ranges, the agent's
+// downloads (`scripts/lib/node-pin.ts`) and the relay's `infra/relay/stage.sh`, which keeps its own copy beside the
+// hashes of that version's download, since it runs from a folder copied to the server without the repository.
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 const NODE = read('.nvmrc').trim();
 const engines = (path: string) => (JSON.parse(read(path)) as { engines: { node: string } }).engines.node;

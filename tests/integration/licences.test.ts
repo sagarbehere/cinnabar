@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   cargoShipped,
   copyrightLines,
+  installedPackage,
+  licencesText,
   npmShipped,
   openSourceList,
   shippedPackages,
@@ -10,6 +12,8 @@ import {
 } from '../../scripts/lib/licences';
 import { findCargo } from '../../scripts/lib/format-rust';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../../scripts/lib/paths';
 
 const MIT = (who: string, title = 'MIT License') =>
   `${title}\n\nCopyright (c) 2020 ${who}\n\nPermission is hereby granted, free of charge, to any person…\n`;
@@ -139,5 +143,26 @@ describe('the list (ADR 235 decision 8)', () => {
     expect(native.some((p) => p.name === 'cinnabar')).toBe(false); // the app's own crate
     const nativeIds = native.map((p) => `${p.name}@${p.version}`);
     expect(nativeIds.length).toBe(new Set(nativeIds).size);
+  });
+});
+
+describe('[AGENT-42] the agent download’s licences', () => {
+  it('[AGENT-42] reads a package as installed, its notices of the code it carries among its texts', () => {
+    const evolu = installedPackage(join(REPO_ROOT, 'packages/storage/node_modules/@evolu/nodejs'));
+    expect(evolu).toMatchObject({ name: '@evolu/nodejs', licence: 'MIT' });
+    expect(evolu.texts.join('\n')).toMatch(/BearSSL/); // THIRD_PARTY_NOTICES.md: the SQLite's own
+  });
+
+  it('[AGENT-42] writes the list as text: a heading, each text once after its packages, then those without a file', () => {
+    const list = openSourceList([
+      { name: 'a', version: '1.0.0', licence: 'MIT', texts: [MIT('A')] },
+      { name: 'b', version: '2.0.0', licence: 'MIT', texts: [MIT('B')] },
+      { name: 'c', version: '3.0.0', licence: 'ISC', texts: [] },
+    ]);
+    const text = licencesText(list, 'Shipped');
+    expect(text).toMatch(/^Shipped\n=======\n/);
+    expect(text).toContain('- a 1.0.0 (MIT)\n  Copyright (c) 2020 A\n- b 2.0.0 (MIT)\n  Copyright (c) 2020 B\n');
+    expect(text.match(/Permission is hereby granted/g)).toHaveLength(1);
+    expect(text).toContain('Shipped without a licence file\n==============================\n\n- c 3.0.0 (ISC)');
   });
 });

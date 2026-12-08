@@ -4,7 +4,6 @@
 // before the body is read. The settings are read again when their file changes, so a token added or removed takes
 // effect without a restart.
 import { parsedJson } from '@cinnabar/core';
-import { APP_VERSION, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import {
   CATCHING_UP_TEXT,
   findAgentTool,
@@ -36,6 +35,7 @@ import { readSettings, type AgentSettings, type TokenEntry } from './settings';
 import type { ToolDefinition } from './definition';
 import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import type { FailureKind } from '@cinnabar/storage/adapter';
+import { serverInfo } from './build';
 
 /** The path MCP is served on; every other is not found. */
 const MCP_PATH = '/mcp';
@@ -139,7 +139,7 @@ const authInfoOf = (token: TokenEntry): AuthInfo => ({
  * "still catching up" until the replica has caught up once.
  */
 function serverFor(listed: TokenEntry, o: Serving): McpServer {
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: APP_VERSION });
+  const server = new McpServer(serverInfo());
   const preset = readPreset(listed.preset);
   const allowed = preset ? toolsOf(preset) : [];
   for (const served of o.tools) {

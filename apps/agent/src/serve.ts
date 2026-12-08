@@ -2,7 +2,7 @@
 // and the service over it with its control socket (the person's undo), its settings read again as they change, its
 // records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
-import { versionText } from '@cinnabar/core/app-info';
+import { AGENT_VERSION_TEXT } from './build';
 import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
@@ -105,7 +105,7 @@ export async function startAgent(
   const release = takeLock(files.lock);
   let replica: Replica | undefined;
   try {
-    log.info('The agent started.', { version: versionText(null) });
+    log.info('The agent started.', { version: AGENT_VERSION_TEXT });
     replica = await openReplica({ dir, phrase: joined.phrase, relay: joined.relay, logger: log, clock: o.clock });
     const service = await serviceOver(dir, replica, { port: joined.port, log, clock: o.clock });
     const open = replica;

@@ -18,7 +18,9 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { build } from 'esbuild';
-import { AGENT_SYSTEM_USER } from '../../packages/core/src/app-info';
+import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { buildFacts, projectLinks } from './build-info';
+import { installedPackage, licencesText, openSourceList } from './licences';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
@@ -68,8 +70,11 @@ export const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_
 /** Where each part sits in an unpacked download. */
 export const LAYOUT = {
   node: 'node/bin/node',
-  nodeLicence: 'node/LICENSE',
   agent: 'app/cinnabar-agent.mjs',
+  /** The project's own licence and its exception, as the repository has them. */
+  licences: ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'],
+  /** Every other package's licence and notices: Node's, and each npm package the bundle holds. */
+  thirdParty: 'THIRD-PARTY-LICENSES.txt',
   /** Evolu's loader looks at `../native/<target>/evolu.node` from its own module, which is the bundle. */
   sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
 } as const;
@@ -77,10 +82,11 @@ export const LAYOUT = {
 /**
  * Bundles the agent's command line into `outFile`: one ES module, Node's own modules left to Node. A CommonJS module
  * inside it (`ws`) reaches Node's through `require`, which an ES module lacks, so the bundle makes one; `ws`'s optional
- * native speed-ups stay out (it runs without them). Returns the npm packages bundled, for the licences.
+ * native speed-ups stay out (it runs without them). Returns the folders of the npm packages bundled, for the licences.
  */
 export async function bundleAgent(outFile: string): Promise<string[]> {
   const result = await build({
+    absWorkingDir: REPO_ROOT,
     entryPoints: [join(REPO_ROOT, 'apps/agent/src/cli.ts')],
     outfile: outFile,
     bundle: true,
@@ -93,17 +99,31 @@ export async function bundleAgent(outFile: string): Promise<string[]> {
       js: "import { createRequire as cinnabarCreateRequire } from 'node:module'; const require = cinnabarCreateRequire(import.meta.url);",
     },
     external: ['bufferutil', 'utf-8-validate'],
+    // [AGENT-42] which build this is and the project's links, as the app's own build compiles them in (`build.ts`)
+    define: { __AGENT_BUILD__: JSON.stringify(buildFacts()), __AGENT_LINKS__: JSON.stringify(projectLinks()) },
   });
-  return packagesOf(Object.keys(result.metafile.inputs));
+  return packageDirsOf(Object.keys(result.metafile.inputs)).map((dir) => join(REPO_ROOT, dir));
 }
 
-/** The npm packages among a bundle's input paths, each once, sorted. */
-export function packagesOf(inputs: readonly string[]): string[] {
-  const names = inputs.flatMap((p) => {
-    const m = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(p);
+/** The folders of the npm packages among a bundle's input paths (relative to the repository), each once, sorted. */
+export function packageDirsOf(inputs: readonly string[]): string[] {
+  const dirs = inputs.flatMap((p) => {
+    const m = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(p); // the last node_modules: a nested copy is its own
     return m ? [m[1]!] : [];
   });
-  return [...new Set(names)].sort();
+  return [...new Set(dirs)].sort();
+}
+
+/**
+ * [AGENT-42] The download's `THIRD-PARTY-LICENSES.txt`: Node's licence, and each bundled package's licence files and
+ * notices (Evolu's SQLite's among them), each text once.
+ */
+export function thirdPartyText(packageDirs: readonly string[], nodeLicence: string): string {
+  const node = { name: 'Node.js', version: NODE_VERSION, licence: 'MIT', texts: [readFileSync(nodeLicence, 'utf8')] };
+  return licencesText(
+    openSourceList([node, ...packageDirs.map(installedPackage)]),
+    `Open-source software the ${APP_DISPLAY_NAME} agent ships`,
+  );
 }
 
 /** Node for a target: its binary and licence. */
@@ -157,10 +177,12 @@ export interface StageInput {
   target: AgentTarget;
   bundle: string;
   node: NodeFiles;
+  /** `THIRD-PARTY-LICENSES.txt`'s text (`thirdPartyText`). */
+  thirdParty: string;
   link?: boolean;
 }
 
-/** Lays out a download's folder: Node, the bundled agent and the target's SQLite, with the modes it ships with. */
+/** Lays out a download's folder: Node, the agent, the target's SQLite and the licences, with the modes it ships with. */
 export function stageTarget(o: StageInput): void {
   rmSync(o.dir, { recursive: true, force: true });
   const place = (from: string, to: string, link = false) => {
@@ -170,8 +192,9 @@ export function stageTarget(o: StageInput): void {
     else copyFileSync(from, path);
   };
   place(o.node.bin, LAYOUT.node, o.link);
-  place(o.node.licence, LAYOUT.nodeLicence);
   place(o.bundle, LAYOUT.agent);
+  for (const licence of LAYOUT.licences) place(join(REPO_ROOT, licence), licence);
+  writeFileSync(join(o.dir, LAYOUT.thirdParty), o.thirdParty);
   const sqlite = evoluTargetOf(o.target);
   place(join(EVOLU_NODEJS, 'dist/native', sqlite, 'evolu.node'), LAYOUT.sqlite(sqlite));
   shippedModes(o.dir);

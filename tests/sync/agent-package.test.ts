@@ -1,10 +1,12 @@
 import { seedNewAccount } from '../../packages/core/src/views';
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
-import { bundleAgent, hostTarget, LAYOUT, stageTarget } from '../../scripts/lib/agent-package';
+import { bundleAgent, hostTarget, LAYOUT, stageTarget, thirdPartyText } from '../../scripts/lib/agent-package';
+import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
+import { versionText } from '../../packages/core/src/app-info';
 import { testDir, testDirWithin } from '../setup/test-dir';
 import { connectedClient, onFreePort, serveProcess } from './agent-process';
 import { replicas, type Replicas } from './harness';
@@ -43,11 +45,17 @@ describe('[AGENT-42] the agent’s download', () => {
     if (target === null) throw new Error(`The agent ships for no system like ${process.platform}-${process.arch}.`);
     const work = testDir('agent-package');
     const bundle = join(work, 'bundle.mjs');
-    await bundleAgent(bundle);
+    const bundled = await bundleAgent(bundle);
     const root = join(work, 'download');
     const licence = join(work, 'LICENSE');
     writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
-    stageTarget({ dir: root, target, bundle, node: { bin: process.execPath, licence }, link: true });
+    const thirdParty = thirdPartyText(bundled, licence);
+    stageTarget({ dir: root, target, bundle, node: { bin: process.execPath, licence }, thirdParty, link: true });
+    // the project's licence and its exception, and every other one it carries: Node's, the SQLite's notices
+    for (const file of LAYOUT.licences) expect(existsSync(join(root, file)), file).toBe(true);
+    const notices = readFileSync(join(root, LAYOUT.thirdParty), 'utf8');
+    for (const shipped of ['- Node.js ', '- @evolu/nodejs ', 'BearSSL', 'Monocypher'])
+      expect(notices).toContain(shipped);
 
     sync = await replicas(['mac']);
     await seedNewAccount(sync.devices['mac']!.ctx);
@@ -66,7 +74,14 @@ describe('[AGENT-42] the agent’s download', () => {
 
     const served = await serveProcess(join(root, LAYOUT.node), [join(root, LAYOUT.agent), 'serve', '--dir', dir], root);
     stopServe = async () => void (await served.stop());
+    const help = await agent(root, ['help']);
+    expect(help).toContain(`cinnabar-agent: ${versionText(buildFacts())}`); // the build compiled in, not "Development"
     const client = await connectedClient(served.address, readFileSync(token, 'utf8').trim());
+    expect(client.getServerVersion()).toMatchObject({
+      name: 'cinnabar',
+      description: versionText(buildFacts()),
+      websiteUrl: projectLinks().source,
+    });
     const context = await client.callTool({ name: 'get_context', arguments: {} });
     expect(context.isError).toBeFalsy();
     // the account's own data, read through the download's SQLite: the home time zone the Mac seeded, and its views

@@ -9,7 +9,7 @@ import {
   archiveName,
   evoluTargetOf,
   hostTarget,
-  packagesOf,
+  packageDirsOf,
   pinnedNode,
   sha256,
   sha256Sums,
@@ -34,16 +34,16 @@ describe('[AGENT-42] the agent’s downloads', () => {
     expect(archiveName('1.2.3', 'linux-arm64')).toBe('cinnabar-agent-1.2.3-linux-arm64.tar.gz');
   });
 
-  it('[AGENT-42] lists the packages a bundle read, scoped ones whole, each once', () => {
+  it('[AGENT-42] lists the folders of the packages a bundle read, a nested copy apart, scoped ones whole, each once', () => {
     expect(
-      packagesOf([
+      packageDirsOf([
         'apps/agent/src/cli.ts',
         'node_modules/zod/v4/core/api.js',
         'node_modules/zod/index.js',
         'packages/storage/node_modules/@evolu/nodejs/dist/src/index.js',
-        '../node_modules/@modelcontextprotocol/server/dist/index.mjs',
+        'node_modules/a/node_modules/b/index.js',
       ]),
-    ).toEqual(['@evolu/nodejs', '@modelcontextprotocol/server', 'zod']);
+    ).toEqual(['node_modules/a/node_modules/b', 'node_modules/zod', 'packages/storage/node_modules/@evolu/nodejs']);
   });
 
   it('[AGENT-42] refuses a Node download whose hash isn’t the pinned one, keeping nothing', async () => {
