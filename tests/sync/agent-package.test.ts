@@ -30,7 +30,8 @@ function agent(root: string, args: readonly string[], input = ''): Promise<strin
   child.stderr.on('data', (d: Buffer) => (printed += d.toString()));
   child.stdin.end(input);
   return new Promise((resolve, reject) =>
-    child.on('exit', (code) =>
+    child.on('close', (code) =>
+      // once its output is read whole, not at its exit
       code === 0 ? resolve(printed) : reject(new Error(`${args[0]} ended (${code}): ${printed}`)),
     ),
   );

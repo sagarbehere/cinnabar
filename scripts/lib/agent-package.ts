@@ -12,20 +12,36 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
+  lstatSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { build } from 'esbuild';
 import { AGENT_SYSTEM_USER } from '../../packages/core/src/app-info';
-import { nativeSqliteTarget } from '../../packages/storage/node_modules/@evolu/nodejs/dist/src/NativeSqlite.js';
-import { nodeDownload, type NodePlatform } from './node-pin';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
 import { REPO_ROOT } from './paths';
 
 /** The systems and processors the agent ships for (the *Amendment*): Linux with glibc only, Node's own builds. */
 export const AGENT_TARGETS = ['darwin-arm64', 'linux-x64', 'linux-arm64'] as const satisfies readonly NodePlatform[];
 export type AgentTarget = (typeof AGENT_TARGETS)[number];
+
+/** The `@evolu/nodejs` storage resolves, wherever npm put it: its entry is `dist/src/index.js`. */
+const EVOLU_NODEJS = join(
+  dirname(createRequire(join(REPO_ROOT, 'packages/storage/package.json')).resolve('@evolu/nodejs')),
+  '../..',
+);
+
+/** Evolu's own naming of its SQLite builds (`NativeSqlite.js`, which its package doesn't export by name). */
+const evoluNative = (await import(pathToFileURL(join(EVOLU_NODEJS, 'dist/src/NativeSqlite.js')).href)) as {
+  nativeSqliteTargets: readonly string[];
+  nativeSqliteTarget: (o: { platform: string; arch: string; isMusl: () => boolean }) => string | null;
+};
+
+/** Every target Evolu ships its SQLite for. */
+export const EVOLU_SQLITE_TARGETS = evoluNative.nativeSqliteTargets;
 
 /** Node's names for a target's system and processor. */
 const systemOf = (target: AgentTarget) => {
@@ -35,7 +51,7 @@ const systemOf = (target: AgentTarget) => {
 
 /** The folder of Evolu's SQLite for `target`, as Evolu's own loader names it (glibc on Linux). */
 export function evoluTargetOf(target: AgentTarget): string {
-  const found = nativeSqliteTarget({ ...systemOf(target), isMusl: () => false });
+  const found = evoluNative.nativeSqliteTarget({ ...systemOf(target), isMusl: () => false });
   if (found === null) throw new Error(`@evolu/nodejs ships no SQLite for ${target}.`);
   return found;
 }
@@ -58,9 +74,6 @@ export const LAYOUT = {
   sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
 } as const;
 
-/** The installed `@evolu/nodejs`, whose SQLite the download carries. */
-const EVOLU_NODEJS = join(REPO_ROOT, 'packages/storage/node_modules/@evolu/nodejs');
-
 /**
  * Bundles the agent's command line into `outFile`: one ES module, Node's own modules left to Node. A CommonJS module
  * inside it (`ws`) reaches Node's through `require`, which an ES module lacks, so the bundle makes one; `ws`'s optional
@@ -73,7 +86,7 @@ export async function bundleAgent(outFile: string): Promise<string[]> {
     bundle: true,
     platform: 'node',
     format: 'esm',
-    target: 'node24',
+    target: `node${NODE_VERSION}`, // the pinned Node the download carries
     metafile: true,
     logLevel: 'warning',
     banner: {
@@ -168,8 +181,8 @@ export function stageTarget(o: StageInput): void {
 export function shippedModes(dir: string): void {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    const s = statSync(path, { throwIfNoEntry: false });
-    if (!s) continue; // a link to nothing: not ours to fix
+    const s = lstatSync(path);
+    if (s.isSymbolicLink()) continue; // a link's mode is its target's, which isn't the download's to change
     if (s.isDirectory()) {
       chmodSync(path, 0o755);
       shippedModes(path);
