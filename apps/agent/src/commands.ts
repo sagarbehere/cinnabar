@@ -3,12 +3,11 @@
 import { instantMs, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
-import { existsSync } from 'node:fs';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
-import { forgetInstallation, installationFiles, joinAccount, loadSettings } from './installation';
+import { forgetInstallation, installationFiles, joinAccount, loadSettings, joinState } from './installation';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
@@ -111,6 +110,13 @@ function tokenLines(file: SettingsFile): string[] {
   return file.unreadable.length ? [...lines, WORDS.unreadable(file.unreadable)] : lines;
 }
 
+/** [AGENT-33] What `status` says of the account, by `joinState`. */
+const ACCOUNT_WORDS = {
+  joined: 'joined',
+  unfinished: 'a join didn’t finish: join again with the same phrase (no service starts until then)',
+  'not joined': 'not joined: cinnabar-agent join',
+} as const;
+
 /** `status`: the installation as it stands, and whether its service runs. */
 function statusLines(dir: string): string[] {
   const files = installationFiles(dir);
@@ -118,7 +124,7 @@ function statusLines(dir: string): string[] {
   const running = lockProblem(files.lock) !== null; // a live service holds the lock
   const lines = [
     `Folder: ${dir}`,
-    `Account: ${existsSync(files.phrase) ? 'joined' : 'not joined: cinnabar-agent join'}`,
+    `Account: ${ACCOUNT_WORDS[joinState(dir)]}`,
     `Service: ${running ? 'running' : 'not running'}`,
   ];
   if ('problem' in file) return [...lines, `Settings: ${file.problem}`];

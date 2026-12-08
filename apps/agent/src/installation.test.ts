@@ -33,6 +33,7 @@ describe('[AGENT-33] joining', () => {
     const joined = folder();
     mkdirSync(joined, { recursive: true, mode: 0o700 });
     writeFileSync(installationFiles(joined).phrase, PHRASE);
+    writeFileSync(installationFiles(joined).joined, ''); // a join that finished
     await expect(joining(joined)).rejects.toThrow('has joined an account already: forget it first');
     const running = folder();
     mkdirSync(running, { recursive: true, mode: 0o700 });
@@ -84,14 +85,44 @@ describe('[AGENT-33] a join that fails to open the replica', () => {
   });
 });
 
+describe('[AGENT-33] a join that didn’t finish', () => {
+  it('[AGENT-33] [AGENT-43] is finished by the same account’s join, its mark left only then; another account’s is refused', async () => {
+    const dir = folder();
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const files = installationFiles(dir);
+    writeFileSync(files.phrase, `${PHRASE}\n`); // a join stopped while it caught up: its phrase, no mark
+    const other = [...Array<string>(23).fill('zoo'), 'wrong'].join(' ');
+    const failing = (() => Promise.reject(new Error('the database couldn’t open'))) as typeof openReplica;
+    await expect(
+      joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: failing }),
+    ).rejects.toThrow('couldn’t open');
+    // failing again, it stays as it was: the phrase kept, still no mark, nothing for a service to start on
+    expect([existsSync(files.phrase), existsSync(files.joined)]).toEqual([true, false]);
+    await expect(joining(dir, { phrase: other })).rejects.toThrow(/isn’t a recovery phrase|another account/);
+    const opened = (async () => ({
+      whenCaughtUp: async () => true,
+      runner: { settled: async () => {}, zone: () => 'Europe/Berlin' },
+      close: async () => {},
+    })) as unknown as typeof openReplica;
+    expect(
+      (await joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: opened }))
+        .lines,
+    ).toEqual(['Joined the account as “Studio agent”.']);
+    expect(existsSync(files.joined)).toBe(true);
+    await expect(joining(dir)).rejects.toThrow('has joined an account already');
+  });
+});
+
 describe('[AGENT-33] forgetting', () => {
   it('[AGENT-33] removes the replica, the phrase, the settings, the logs and the lock left behind, and nothing else', () => {
     const dir = folder();
     mkdirSync(join(dir, 'audit'), { recursive: true });
-    const kept = ['notes.txt'];
+    const kept = ['notes.txt', 'program']; // [AGENT-32] the Mac's install keeps its program here: not forget's
+    mkdirSync(join(dir, 'program'));
     const theirs = [
       'settings.json',
       'phrase',
+      'joined', // [AGENT-43] the mark a finished join left: no service starts after a forget
       'agent.log',
       'agent.log.1',
       'service.lock',
@@ -100,14 +131,14 @@ describe('[AGENT-33] forgetting', () => {
       'a1b2.db',
       'a1b2.db-wal',
     ];
-    for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', ...kept]) writeFileSync(join(dir, name), '');
+    for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', 'notes.txt']) writeFileSync(join(dir, name), '');
     const minuteAgo = new Date(Date.now() - 60_000);
     utimesSync(join(dir, 'service.lock.takeover'), minuteAgo, minuteAgo); // left by a taker that ended
     writeFileSync(join(dir, 'audit', '2026-12-07.jsonl'), '');
     // the old takeover file goes as forget takes the lock, so it isn't among the names forget removes itself
     const byForget = theirs.filter((name) => name !== 'service.lock.takeover');
     expect(forgetInstallation(dir)).toEqual([...byForget, 'a1b2.db-shm', 'a1b2.db-journal', 'audit'].sort());
-    expect(readdirSync(dir)).toEqual(kept);
+    expect(readdirSync(dir).sort()).toEqual(kept);
   });
 
   it('[AGENT-33] refuses while the service runs, removing nothing', () => {

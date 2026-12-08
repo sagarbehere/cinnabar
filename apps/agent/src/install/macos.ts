@@ -64,8 +64,6 @@ export function launchdPlist(home: string): string {
   </dict>
   <key>ThrottleInterval</key>
   <integer>10</integer>
-  <key>ProcessType</key>
-  ${string('Background')}
   <key>StandardOutPath</key>
   ${string(join(p.logs, 'service.log'))}
   <key>StandardErrorPath</key>
@@ -75,7 +73,10 @@ export function launchdPlist(home: string): string {
 `;
 }
 
-/** The command: the installed Node on the installed agent, wherever it is linked from. */
+/**
+ * The command: the installed Node on the installed agent, wherever it is linked from, on the folder the service
+ * serves (a folder of one's own, by `--dir` or the variable, would be one no service starts on: refused).
+ */
 export function macLauncher(home: string): string {
   const p = macPaths(home);
   const quoted = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
@@ -85,7 +86,13 @@ case "\${1:-}" in
   uninstall) exec ${quoted(p.node)} ${quoted(join(p.program, DOWNLOAD_LAYOUT.installer))} "$@" ;;
   install) echo "${COMMAND}: install or update from a download: sh <its folder>/install.sh" >&2; exit 2 ;;
 esac
-exec ${quoted(p.node)} ${quoted(p.agent)} "$@"
+for arg in "$@"; do
+  case "$arg" in
+    --dir | --dir=*) echo "${COMMAND}: this installation's folder is ${p.folder}" >&2; exit 2 ;;
+  esac
+done
+unset CINNABAR_AGENT_DIR
+exec ${quoted(p.node)} ${quoted(p.agent)} "$@" --dir ${quoted(p.folder)}
 `;
 }
 
@@ -95,6 +102,9 @@ export interface MacFacts {
   download: string;
   home: string;
   uid: number;
+  /** Whether the folder holds an account's phrase: a replica for `uninstall` to offer to forget. */
+  phrase: boolean;
+  /** Whether a join finished there (its mark): the service starts. */
   joined: boolean;
   /** Whether launchd has the agent loaded now. */
   loaded: boolean;
@@ -125,9 +135,9 @@ function installPlan(f: MacFacts): InstallStep[] {
     { kind: 'ifMissing', path: p.program, then: [], otherwise: [{ kind: 'move', from: p.program, to: old }] },
     { kind: 'move', from: fresh, to: p.program },
     { kind: 'remove', path: old },
-    { kind: 'folder', path: join(f.home, '.local', 'bin'), mode: 0o755 },
+    { kind: 'folder', path: join(f.home, '.local', 'bin'), mode: 0o755, keepMode: true },
     { kind: 'link', path: p.command, to: p.launcher },
-    { kind: 'folder', path: join(f.home, 'Library', 'LaunchAgents'), mode: 0o755 },
+    { kind: 'folder', path: join(f.home, 'Library', 'LaunchAgents'), mode: 0o755, keepMode: true },
     { kind: 'write', path: p.plist, text: launchdPlist(f.home), mode: 0o644 },
     { kind: 'run', argv: ['launchctl', 'bootstrap', `gui/${f.uid}`, p.plist] },
     {
@@ -164,9 +174,9 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
   ];
   return [
     ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
-    // a plist left loaded would start the service again when the phrase is there; once unloaded, forget may run
+    // a plist left loaded would start the service again while the join's mark is there; once unloaded, forget may run
     { kind: 'remove', path: p.plist },
-    ...(f.joined ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const] : []),
+    ...(f.phrase ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const] : []),
     { kind: 'ifMissing', path: p.phrase, then: removed, otherwise: kept },
   ];
 }

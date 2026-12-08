@@ -31,6 +31,15 @@ export function loadSettings(dir: string): SettingsFile | { problem: string } {
 }
 
 const ALREADY_JOINED = 'This installation has joined an account already: forget it first (cinnabar-agent forget).';
+const UNFINISHED_OTHER =
+  'A join of another account didn’t finish here: join it again with that account’s phrase, or forget it first (cinnabar-agent forget).';
+
+/** [AGENT-33] Whether the installation has joined: its phrase there and the join finished (the mark it leaves). */
+export const joinState = (dir: string): 'joined' | 'unfinished' | 'not joined' => {
+  const files = installationFiles(dir);
+  if (!existsSync(files.phrase)) return 'not joined';
+  return existsSync(files.joined) ? 'joined' : 'unfinished';
+};
 
 /** [AGENT-33] What `join` was given. */
 interface JoinAsked {
@@ -74,7 +83,12 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
   let result: Joined;
   try {
     // under the lock: a second join at the same moment finds the first's phrase
-    if (existsSync(files.phrase)) throw new Error(ALREADY_JOINED);
+    const state = joinState(asked.dir);
+    if (state === 'joined') throw new Error(ALREADY_JOINED);
+    // [AGENT-33] a join that didn't finish (stopped while catching up, its mark not written) is finished by the same
+    // account's join; its phrase and settings stay as they are if this one fails too
+    const resuming = state === 'unfinished';
+    if (resuming && readFileSync(files.phrase, 'utf8').trim() !== plan.phrase) throw new Error(UNFINISHED_OTHER);
     const settings = loadSettings(asked.dir);
     if ('problem' in settings) throw new Error(settings.problem);
     const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
@@ -83,8 +97,8 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     try {
       result = await joined(asked, plan, o);
     } catch (error) {
-      // not joined after all: as it was before, so `join` can be tried again
-      rmSync(files.phrase, { force: true });
+      // not joined after all: as it was before, so `join` can be tried again (a resumed one's phrase stays, unfinished)
+      if (!resuming) rmSync(files.phrase, { force: true });
       if (before === null) rmSync(files.settings, { force: true });
       else writePrivateFile(files.settings, before);
       throw error;
@@ -133,6 +147,9 @@ export function forgetInstallation(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const release = takeLock(files.lock);
   try {
+    // [AGENT-43] the mark first: a forget stopped partway never leaves a service starting on a replica going away
+    const marked = existsSync(files.joined);
+    rmSync(files.joined, { force: true });
     const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
     const removed = readdirSync(dir).filter(
       (name) =>
@@ -142,7 +159,7 @@ export function forgetInstallation(dir: string): string[] {
         /^service\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended
     );
     for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
-    return [...removed, 'service.lock'].sort();
+    return [...removed, ...(marked ? ['joined'] : []), 'service.lock'].sort();
   } finally {
     release();
   }

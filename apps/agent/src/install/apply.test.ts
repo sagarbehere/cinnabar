@@ -51,6 +51,21 @@ describe('[AGENT-43] doing an install’s steps', () => {
     expect(r.said).toEqual(['Done.']);
   });
 
+  it('[AGENT-43] a folder of the person’s own keeps its mode; the install’s own get theirs', () => {
+    const dir = testDir('install-folder');
+    mkdirSync(join(dir, 'bin'), { mode: 0o700 });
+    mkdirSync(join(dir, 'ours'), { mode: 0o777 });
+    applyPlan(
+      [
+        { kind: 'folder', path: join(dir, 'bin'), mode: 0o755, keepMode: true },
+        { kind: 'folder', path: join(dir, 'ours'), mode: 0o700 },
+        { kind: 'folder', path: join(dir, 'new'), mode: 0o755, keepMode: true },
+      ],
+      { dryRun: false, ...run().o },
+    );
+    expect(['bin', 'ours', 'new'].map((f) => statSync(join(dir, f)).mode & 0o777)).toEqual([0o700, 0o700, 0o755]);
+  });
+
   it('[AGENT-43] decides a conditional step when it is reached, so a forget before it counts', () => {
     const dir = testDir('install-if');
     writeFileSync(join(dir, 'phrase'), 'p');

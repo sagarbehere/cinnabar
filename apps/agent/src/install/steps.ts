@@ -5,8 +5,11 @@
 export type InstallStep =
   | { kind: 'say'; text: string }
   | { kind: 'run'; argv: readonly string[] }
-  /** A folder made if missing, then given its mode (and owner, when one is named). */
-  | { kind: 'folder'; path: string; mode: number; owner?: string }
+  /**
+   * A folder made if missing, then given its mode (and owner, when one is named); with `keepMode`, a folder of the
+   * person's own that exists already (`~/.local/bin`) keeps the mode they gave it.
+   */
+  | { kind: 'folder'; path: string; mode: number; owner?: string; keepMode?: boolean }
   /** A copy of a folder's whole tree, which must not exist yet. */
   | { kind: 'copy'; from: string; to: string }
   | { kind: 'move'; from: string; to: string }

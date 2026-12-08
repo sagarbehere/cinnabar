@@ -15,6 +15,22 @@ export const processMachine: Machine = {
   run: (argv) => void execFileSync(argv[0]!, argv.slice(1), { stdio: 'inherit' }),
 };
 
+/** A folder made if missing and given its mode and owner; one of the person's own that exists keeps its mode. */
+function makeFolder(step: Extract<InstallStep, { kind: 'folder' }>, machine: Machine): void {
+  const existed = existsSync(step.path);
+  mkdirSync(step.path, { recursive: true, mode: step.mode });
+  if (!(existed && step.keepMode)) chmodSync(step.path, step.mode);
+  if (step.owner) machine.run(['chown', `${step.owner}:${step.owner}`, step.path]);
+}
+
+/** A file written whole, then put in place: a reader never sees half of it. */
+function writeWhole(step: Extract<InstallStep, { kind: 'write' }>): void {
+  const temporary = `${step.path}.${randomBytes(6).toString('hex')}.tmp`;
+  writeFileSync(temporary, step.text, { mode: step.mode, flag: 'wx' });
+  chmodSync(temporary, step.mode);
+  renameSync(temporary, step.path);
+}
+
 function doStep(step: InstallStep, machine: Machine, say: (line: string) => void): void {
   switch (step.kind) {
     case 'say':
@@ -22,10 +38,7 @@ function doStep(step: InstallStep, machine: Machine, say: (line: string) => void
     case 'run':
       return machine.run(step.argv);
     case 'folder':
-      mkdirSync(step.path, { recursive: true, mode: step.mode });
-      chmodSync(step.path, step.mode);
-      if (step.owner) machine.run(['chown', `${step.owner}:${step.owner}`, step.path]);
-      return;
+      return makeFolder(step, machine);
     case 'copy':
       if (existsSync(step.to)) throw new Error(`${step.to} exists already.`);
       return cpSync(step.from, step.to, { recursive: true, verbatimSymlinks: true, errorOnExist: true });
@@ -33,13 +46,8 @@ function doStep(step: InstallStep, machine: Machine, say: (line: string) => void
       return renameSync(step.from, step.to);
     case 'remove':
       return rmSync(step.path, { recursive: true, force: true });
-    case 'write': {
-      // whole, then put in place: a reader never sees half of it
-      const temporary = `${step.path}.${randomBytes(6).toString('hex')}.tmp`;
-      writeFileSync(temporary, step.text, { mode: step.mode, flag: 'wx' });
-      chmodSync(temporary, step.mode);
-      return renameSync(temporary, step.path);
-    }
+    case 'write':
+      return writeWhole(step);
     case 'link':
       rmSync(step.path, { force: true });
       return symlinkSync(step.to, step.path);

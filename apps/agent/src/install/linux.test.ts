@@ -6,6 +6,7 @@ import { stepText, type InstallStep } from './steps';
 const facts = (o: Partial<LinuxFacts> = {}): LinuxFacts => ({
   download: '/home/sam/cinnabar-agent-1.0.0-linux-x64',
   userExists: false,
+  phrase: false,
   joined: false,
   installed: false,
   ...o,
@@ -38,7 +39,7 @@ describe('[AGENT-43] the agent on Linux', () => {
   });
 
   it('[AGENT-43] an update keeps the user, moves the old program aside and removes it once the new one is in', () => {
-    const plan = listed(linuxPlan('install', facts({ userExists: true, joined: true, installed: true })));
+    const plan = listed(linuxPlan('install', facts({ userExists: true, phrase: true, joined: true, installed: true })));
     expect(plan).not.toContain('useradd');
     const order = [
       'move: /opt/cinnabar-agent → /opt/cinnabar-agent.old',
@@ -52,7 +53,9 @@ describe('[AGENT-43] the agent on Linux', () => {
   });
 
   it('[AGENT-43] uninstall stops the service, offers forget as the agent’s user, and removes everything only once forgotten', () => {
-    const plan = listed(linuxPlan('uninstall', facts({ userExists: true, joined: true, installed: true })));
+    const plan = listed(
+      linuxPlan('uninstall', facts({ userExists: true, phrase: true, joined: true, installed: true })),
+    );
     expect(plan.split('\n')[0]).toBe('run: systemctl disable --now cinnabar-agent.service');
     expect(plan.split('\n')[1]).toBe(
       'run: runuser -u cinnabar-agent -- /opt/cinnabar-agent/node/bin/node /opt/cinnabar-agent/app/cinnabar-agent.mjs forget --dir /var/lib/cinnabar-agent',

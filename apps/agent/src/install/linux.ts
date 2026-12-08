@@ -24,7 +24,7 @@ const phrase = `${LINUX_PATHS.folder}/phrase`;
 const joinedMarker = `${LINUX_PATHS.folder}/joined`;
 
 /**
- * The systemd service: started only once the installation has joined (its phrase there), restarted after a failure,
+ * The systemd service: started only once a join has finished (the mark it leaves), restarted after a failure,
  * sandboxed to its own folder. Not `ProcSubset=pid`, which hides `/proc/stat`: the lock reads a process's start with
  * `ps`, which needs it.
  */
@@ -123,7 +123,9 @@ export interface LinuxFacts {
   /** The unpacked download being installed (install only). */
   download: string;
   userExists: boolean;
-  /** Whether the installation has joined an account (its phrase is in the folder). */
+  /** Whether the folder holds an account's phrase: a replica for `uninstall` to offer to forget. */
+  phrase: boolean;
+  /** Whether a join finished there (its mark): the service starts. */
   joined: boolean;
   /** Whether the service's unit is installed. */
   installed: boolean;
@@ -171,7 +173,7 @@ function installPlan(f: LinuxFacts): InstallStep[] {
     { kind: 'write', path: LINUX_PATHS.command, text: linuxWrapper(), mode: 0o755 },
     systemctl('daemon-reload'),
     systemctl('enable', `${USER}.service`),
-    systemctl('restart', `${USER}.service`), // with no phrase yet, its condition keeps it stopped
+    systemctl('restart', `${USER}.service`), // until a join has finished, its condition keeps it stopped
     {
       kind: 'say',
       text: f.joined
@@ -201,7 +203,7 @@ function uninstallPlan(f: LinuxFacts): InstallStep[] {
   return [
     ...(f.installed ? [systemctl('disable', '--now', `${USER}.service`)] : []),
     // forget asks the person, as the agent's user: root is refused by the folder's owner check
-    ...(f.joined
+    ...(f.phrase
       ? [
           {
             kind: 'run',

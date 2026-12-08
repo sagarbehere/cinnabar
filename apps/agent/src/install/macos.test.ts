@@ -11,6 +11,7 @@ const facts = (o: Partial<MacFacts> = {}): MacFacts => ({
   download: '/Users/sam/Downloads/cinnabar-agent-1.0.0-darwin-arm64',
   home: HOME,
   uid: 501,
+  phrase: false,
   joined: false,
   loaded: false,
   path: '/usr/bin:/bin',
@@ -47,15 +48,16 @@ describe('[AGENT-43] the agent on the Mac', () => {
   });
 
   it('[AGENT-43] an update unloads it first and loads it again; never as root, never sudo', () => {
-    const plan = listed(macPlan('install', facts({ joined: true, loaded: true })));
+    const plan = listed(macPlan('install', facts({ phrase: true, joined: true, loaded: true })));
     expect(plan.split('\n')[1]).toBe('run: launchctl bootout gui/501/com.codemastery.cinnabar.agent');
     expect(plan).toContain(`if ${FOLDER}/program is gone:\nelse:\n  move: ${FOLDER}/program → ${FOLDER}/program.old`);
     expect(plan).toContain('say: Installed and started.');
     expect(plan).not.toMatch(/sudo|chown/);
+    expect(launchdPlist(HOME)).not.toContain('ProcessType'); // it answers the person's requests: never throttled
   });
 
   it('[AGENT-43] uninstall unloads it, offers forget, and removes everything only once forgotten', () => {
-    const plan = listed(macPlan('uninstall', facts({ joined: true, loaded: true })));
+    const plan = listed(macPlan('uninstall', facts({ phrase: true, joined: true, loaded: true })));
     const lines = plan.split('\n');
     expect(lines.slice(0, 3)).toEqual([
       'run: launchctl bootout gui/501/com.codemastery.cinnabar.agent',
@@ -97,5 +99,9 @@ describe('[AGENT-43] the agent on the Mac', () => {
     );
     const ran = spawnSync('sh', ['-c', launcher, 'cinnabar-agent', 'install'], { encoding: 'utf8' });
     expect(ran).toMatchObject({ status: 2, stderr: expect.stringContaining('install or update from a download') });
+    // the folder the service serves, never one of the person's own, which no service would start on
+    expect(launcher).toContain(`"$@" --dir '/Users/o'\\''brien/Library/Application Support/Cinnabar Agent'`);
+    const dir = spawnSync('sh', ['-c', launcher, 'cinnabar-agent', 'status', '--dir=/tmp/x'], { encoding: 'utf8' });
+    expect(dir).toMatchObject({ status: 2, stderr: expect.stringContaining("this installation's folder is") });
   });
 });

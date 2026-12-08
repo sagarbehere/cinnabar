@@ -52,7 +52,8 @@ function planHere(command: InstallCommand, download: string): InstallStep[] {
       download,
       home,
       uid: uid!,
-      joined: existsSync(paths.phrase),
+      phrase: existsSync(paths.phrase),
+      joined: existsSync(paths.joined),
       loaded: loaded(`gui/${uid}/${paths.label}`),
       path: process.env['PERSON_PATH'] ?? process.env['PATH'] ?? '',
     });
@@ -64,7 +65,8 @@ function planHere(command: InstallCommand, download: string): InstallStep[] {
   const facts: LinuxFacts = {
     download,
     userExists: userExists(AGENT_SYSTEM_USER),
-    joined: existsSync(`${LINUX_PATHS.folder}/phrase`),
+    phrase: existsSync(`${LINUX_PATHS.folder}/phrase`),
+    joined: existsSync(`${LINUX_PATHS.folder}/joined`),
     installed: existsSync(LINUX_PATHS.unit),
   };
   return linuxPlan(command, facts);
