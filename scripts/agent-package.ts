@@ -31,13 +31,14 @@ const out = join(REPO_ROOT, 'dist/agent');
 const stage = join(out, 'stage');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
-const bundle = join(stage, 'cinnabar-agent.mjs');
-const bundled = await bundleAgent(bundle);
+const bundles = join(stage, 'bundles');
+const bundled = await bundleAgent(bundles);
 const archives: string[] = [];
 for (const target of targets) {
   const folder = archiveFolder(APP_VERSION, target);
   const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
-  stageTarget({ dir: join(stage, folder), target, bundle, node, thirdParty: thirdPartyText(bundled, node.licence) });
+  const thirdParty = thirdPartyText(bundled.packages, node.licence);
+  stageTarget({ dir: join(stage, folder), target, bundled: bundles, node, thirdParty });
   const archive = join(out, archiveName(APP_VERSION, target));
   writeArchive(archive, stage, folder);
   archives.push(archive);

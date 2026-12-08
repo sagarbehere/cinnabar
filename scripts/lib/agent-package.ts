@@ -71,6 +71,12 @@ export const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_
 export const LAYOUT = {
   node: 'node/bin/node',
   agent: 'app/cinnabar-agent.mjs',
+  /** [AGENT-43] The installer, a bundle of its own holding only the install's modules and the names. */
+  installer: 'app/install.mjs',
+  /** [AGENT-43] What runs it, after checking the download: `apps/agent/install.sh`. */
+  installScript: 'install.sh',
+  /** [AGENT-43] The target the download was made for, which `install.sh` compares with the machine. */
+  target: 'target',
   /** The project's own licence and its exception, as the repository has them. */
   licences: ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'],
   /** Every other package's licence and notices: Node's, and each npm package the bundle holds. */
@@ -79,16 +85,30 @@ export const LAYOUT = {
   sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
 } as const;
 
+/** The two bundles, by their place in the download, and their entry points. */
+const ENTRIES = { [LAYOUT.agent]: 'apps/agent/src/cli.ts', [LAYOUT.installer]: 'apps/agent/src/install/main.ts' };
+
+/** What bundling made: the folders of the npm packages bundled (for the licences), and what the installer holds. */
+export interface Bundled {
+  packages: string[];
+  /** [AGENT-43] Every file the installer's bundle read, relative to the repository. */
+  installerInputs: string[];
+}
+
 /**
- * Bundles the agent's command line into `outFile`: one ES module, Node's own modules left to Node. A CommonJS module
- * inside it (`ws`) reaches Node's through `require`, which an ES module lacks, so the bundle makes one; `ws`'s optional
- * native speed-ups stay out (it runs without them). Returns the folders of the npm packages bundled, for the licences.
+ * Bundles the agent's command line and its installer into `outDir`'s `app/`: each one ES module, Node's own modules
+ * left to Node. A CommonJS module inside (`ws`) reaches Node's through `require`, which an ES module lacks, so each
+ * bundle makes one; `ws`'s optional native speed-ups stay out (it runs without them).
  */
-export async function bundleAgent(outFile: string): Promise<string[]> {
+export async function bundleAgent(outDir: string): Promise<Bundled> {
   const result = await build({
     absWorkingDir: REPO_ROOT,
-    entryPoints: [join(REPO_ROOT, 'apps/agent/src/cli.ts')],
-    outfile: outFile,
+    entryPoints: Object.entries(ENTRIES).map(([out, entry]) => ({
+      in: join(REPO_ROOT, entry),
+      out: out.replace(/\.mjs$/, ''),
+    })),
+    outdir: outDir,
+    outExtension: { '.js': '.mjs' },
     bundle: true,
     platform: 'node',
     format: 'esm',
@@ -102,7 +122,12 @@ export async function bundleAgent(outFile: string): Promise<string[]> {
     // [AGENT-42] which build this is and the project's links, as the app's own build compiles them in (`build.ts`)
     define: { __AGENT_BUILD__: JSON.stringify(buildFacts()), __AGENT_LINKS__: JSON.stringify(projectLinks()) },
   });
-  return packageDirsOf(Object.keys(result.metafile.inputs)).map((dir) => join(REPO_ROOT, dir));
+  const installer = Object.entries(result.metafile.outputs).find(([path]) => path.endsWith(LAYOUT.installer));
+  if (!installer) throw new Error(`esbuild wrote no ${LAYOUT.installer}`);
+  return {
+    packages: packageDirsOf(Object.keys(result.metafile.inputs)).map((dir) => join(REPO_ROOT, dir)),
+    installerInputs: Object.keys(installer[1].inputs).sort(),
+  };
 }
 
 /** The folders of the npm packages among a bundle's input paths (relative to the repository), each once, sorted. */
@@ -175,7 +200,8 @@ export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update
 export interface StageInput {
   dir: string;
   target: AgentTarget;
-  bundle: string;
+  /** The folder `bundleAgent` wrote into. */
+  bundled: string;
   node: NodeFiles;
   /** `THIRD-PARTY-LICENSES.txt`'s text (`thirdPartyText`). */
   thirdParty: string;
@@ -192,7 +218,9 @@ export function stageTarget(o: StageInput): void {
     else copyFileSync(from, path);
   };
   place(o.node.bin, LAYOUT.node, o.link);
-  place(o.bundle, LAYOUT.agent);
+  for (const bundle of [LAYOUT.agent, LAYOUT.installer]) place(join(o.bundled, bundle), bundle);
+  place(join(REPO_ROOT, 'apps/agent', LAYOUT.installScript), LAYOUT.installScript);
+  writeFileSync(join(o.dir, LAYOUT.target), `${o.target}\n`);
   for (const licence of LAYOUT.licences) place(join(REPO_ROOT, licence), licence);
   writeFileSync(join(o.dir, LAYOUT.thirdParty), o.thirdParty);
   const sqlite = evoluTargetOf(o.target);

@@ -20,6 +20,7 @@ function folder(): string {
 /** Runs commands on `dir` as the person would, collecting what they say; `answers` for the questions asked. */
 function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['clock'] } = {}) {
   const said: string[] = [];
+  const noted: string[] = [];
   const answers = [...(o.answers ?? [])];
   const x: CommandContext = {
     dir,
@@ -29,11 +30,12 @@ function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['cloc
     joinWaitMs: 0,
     terminal: {
       out: (line) => void said.push(line),
+      note: (line) => void noted.push(line),
       secret: () => Promise.reject(new Error('no phrase in this test')),
       confirm: () => Promise.resolve(answers.shift() ?? false),
     },
   };
-  return { said, run: (c: Exclude<Command, { kind: 'serve' }>) => runCommand(c, x) };
+  return { said, noted, run: (c: Exclude<Command, { kind: 'serve' }>) => runCommand(c, x) };
 }
 
 const settings = (dir: string): SettingsFile =>
@@ -68,6 +70,19 @@ describe('[AGENT-31] tokens on the command line', () => {
     expect(statSync(out).mode & 0o777).toBe(0o600);
     expect(said.join('\n')).not.toContain(secret);
     expect(tokenOf(settings(dir).read, secret)?.name).toBe('claude');
+  });
+
+  it('[AGENT-31] add --out -: the secret alone on standard output, its words beside it on standard error', async () => {
+    const dir = folder();
+    const { said, noted, run } = cli(dir);
+    await run(add('hermes', { out: '-' }));
+    expect(said).toHaveLength(1);
+    expect(tokenOf(settings(dir).read, said[0]!)?.name).toBe('hermes');
+    expect(noted).toEqual([
+      'Added the token “hermes” (Look).',
+      'Its secret is on standard output, alone: keep it where only you can read it.',
+    ]);
+    expect(existsSync(join(dir, '-'))).toBe(false);
   });
 
   it('[AGENT-31] a preset is required and one of the four; a name a token has already is refused', async () => {

@@ -52,7 +52,12 @@ describe('[AGENT-09] the agent served as its own process', () => {
     const files = installationFiles(dir);
     await onFreePort(dir);
     const said: string[] = [];
-    const terminal = { out: (l: string) => void said.push(l), secret: async () => '', confirm: async () => false };
+    const terminal = {
+      out: (l: string) => void said.push(l),
+      note: (l: string) => void said.push(l),
+      secret: async () => '',
+      confirm: async () => false,
+    };
     const token = join(dir, 'claude.token');
     await runCommand(
       { kind: 'token-add', name: 'claude', preset: 'look', ceiling: undefined, remote: false, out: token },

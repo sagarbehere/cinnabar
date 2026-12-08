@@ -24,6 +24,8 @@ import { addToken, changeToken, removeToken } from './tokens';
 /** How a command talks to the person. */
 export interface Terminal {
   out: (line: string) => void;
+  /** [AGENT-31] A line for the person beside what a command writes for a program (standard error). */
+  note: (line: string) => void;
   /** The recovery phrase: typed with the terminal's echo off, or, `fromStdin`, all of standard input. */
   secret: (prompt: string, fromStdin: boolean) => Promise<string>;
   /** A yes-or-no question; true for yes. */
@@ -55,6 +57,7 @@ const WORDS = {
   tokenAdded: (name: string, preset: string) => `Added the token “${name}” (${preset}).`,
   secretOnce: 'Its secret, shown only now: give it to the client as a Bearer token.',
   secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
+  secretToOutput: 'Its secret is on standard output, alone: keep it where only you can read it.',
   tokenChanged: (name: string) => `Changed the token “${name}”.`,
   tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
   noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
@@ -154,9 +157,16 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   'token-add': async (c, x, say) => {
     const file = settingsOf(x.dir);
     const added = orThrow(addToken(file.read, c, x.clock.now()));
-    if (c.out !== undefined) writePrivateFile(c.out, `${added.secret}\n`); // before the token exists: none unshown
+    const toOutput = c.out === '-'; // [AGENT-31] the secret alone for a file of the person's, the words beside it
+    if (c.out !== undefined && !toOutput) writePrivateFile(c.out, `${added.secret}\n`); // before the token exists
     saveSettings(x, withTokenAdded(file.stored, added.entry));
-    say([WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset))]);
+    const addedWords = WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset));
+    if (toOutput) {
+      x.terminal.note(addedWords);
+      x.terminal.note(WORDS.secretToOutput);
+      return x.terminal.out(added.secret);
+    }
+    say([addedWords]);
     say(c.out === undefined ? [WORDS.secretOnce, added.secret] : [WORDS.secretWritten(c.out)]);
   },
   'token-list': async (_c, x, say) => say(tokenLines(settingsOf(x.dir))),

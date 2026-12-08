@@ -135,6 +135,8 @@ describe('the list (ADR 235 decision 8)', () => {
     for (const notShipped of ['better-sqlite3', '@evolu/nodejs', 'vite', 'vitest', 'esbuild', 'typescript'])
       expect(names.has(notShipped), notShipped).toBe(false);
     expect(web.find((p) => p.name === 'vue')?.texts.join('')).toContain('Permission is hereby granted');
+    // the notices of the code a package carries inside it: Evolu's SQLite, built to WebAssembly, ships its own
+    expect(web.find((p) => p.name === '@evolu/sqlite-wasm')?.texts.length).toBeGreaterThan(1);
     const ids = web.map((p) => `${p.name}@${p.version}`);
     expect(ids.length).toBe(new Set(ids).size); // each package once
     if (findCargo(process.env, existsSync) === null) return; // a machine without Rust builds no native app

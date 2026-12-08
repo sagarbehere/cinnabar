@@ -1,0 +1,70 @@
+// [AGENT-43] Does an install's steps in order, stopping at the first that fails with what was done and what wasn't;
+// `--dry-run` lists them instead. A command it runs has the person's terminal, so `forget` can ask.
+import { execFileSync } from 'node:child_process';
+import { chmodSync, cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { stepText, type InstallStep } from './steps';
+
+/** How a step reaches the machine: running a command (its argv), the file system being Node's own. */
+export interface Machine {
+  run: (argv: readonly string[]) => void;
+}
+
+/** The process's own machine: a command run with the terminal, its failure thrown. */
+export const processMachine: Machine = {
+  run: (argv) => void execFileSync(argv[0]!, argv.slice(1), { stdio: 'inherit' }),
+};
+
+function doStep(step: InstallStep, machine: Machine, say: (line: string) => void): void {
+  switch (step.kind) {
+    case 'say':
+      return say(step.text);
+    case 'run':
+      return machine.run(step.argv);
+    case 'folder':
+      mkdirSync(step.path, { recursive: true, mode: step.mode });
+      chmodSync(step.path, step.mode);
+      if (step.owner) machine.run(['chown', `${step.owner}:${step.owner}`, step.path]);
+      return;
+    case 'copy':
+      if (existsSync(step.to)) throw new Error(`${step.to} exists already.`);
+      return cpSync(step.from, step.to, { recursive: true, verbatimSymlinks: true, errorOnExist: true });
+    case 'move':
+      return renameSync(step.from, step.to);
+    case 'remove':
+      return rmSync(step.path, { recursive: true, force: true });
+    case 'write': {
+      // whole, then put in place: a reader never sees half of it
+      const temporary = `${step.path}.${randomBytes(6).toString('hex')}.tmp`;
+      writeFileSync(temporary, step.text, { mode: step.mode, flag: 'wx' });
+      chmodSync(temporary, step.mode);
+      return renameSync(temporary, step.path);
+    }
+    case 'ifMissing':
+      for (const s of existsSync(step.path) ? step.otherwise : step.then) doStep(s, machine, say);
+      return;
+  }
+}
+
+/**
+ * [AGENT-43] Does `steps`, or with `dryRun` lists them. A step that fails stops it, its error saying which step it was
+ * and how many were done before it.
+ */
+export function applyPlan(
+  steps: readonly InstallStep[],
+  o: { dryRun: boolean; machine: Machine; say: (line: string) => void },
+): void {
+  if (o.dryRun) {
+    o.say('It would do this, and has done nothing:');
+    for (const step of steps) o.say(stepText(step, '  '));
+    return;
+  }
+  steps.forEach((step, done) => {
+    try {
+      doStep(step, o.machine, o.say);
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+      throw new Error(`${stepText(step)} failed after ${done} of ${steps.length} steps: ${why}`, { cause: error });
+    }
+  });
+}

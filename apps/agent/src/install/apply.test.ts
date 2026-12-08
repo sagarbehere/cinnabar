@@ -1,0 +1,101 @@
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { tempDir } from '../../../../scripts/lib/temp-dir';
+import { applyPlan } from './apply';
+import { installArgs, type InstallStep } from './steps';
+
+/** A folder removed when the test ends. */
+function testDir(name: string): string {
+  const dir = tempDir(name);
+  onTestFinished(() => dir[Symbol.dispose]());
+  return dir.path;
+}
+
+const run = () => {
+  const ran: string[] = [];
+  const said: string[] = [];
+  return {
+    ran,
+    said,
+    o: {
+      machine: { run: (argv: readonly string[]) => void ran.push(argv.join(' ')) },
+      say: (l: string) => void said.push(l),
+    },
+  };
+};
+
+describe('[AGENT-43] doing an install’s steps', () => {
+  it('[AGENT-43] does each step in order: folders with their modes, copies, moves, removals, files written whole', () => {
+    const dir = testDir('install-apply');
+    mkdirSync(join(dir, 'download/app'), { recursive: true });
+    writeFileSync(join(dir, 'download/app/a.mjs'), 'x');
+    const r = run();
+    const steps: InstallStep[] = [
+      { kind: 'folder', path: join(dir, 'program.new'), mode: 0o755 },
+      { kind: 'copy', from: join(dir, 'download/app'), to: join(dir, 'program.new/app') },
+      { kind: 'move', from: join(dir, 'program.new'), to: join(dir, 'program') },
+      { kind: 'write', path: join(dir, 'unit'), text: 'u', mode: 0o644 },
+      { kind: 'folder', path: join(dir, 'data'), mode: 0o700, owner: 'agent' },
+      { kind: 'remove', path: join(dir, 'nothing-there') },
+      { kind: 'run', argv: ['systemctl', 'restart', 'x'] },
+      { kind: 'say', text: 'Done.' },
+    ];
+    applyPlan(steps, { dryRun: false, ...r.o });
+    expect(readFileSync(join(dir, 'program/app/a.mjs'), 'utf8')).toBe('x');
+    expect(existsSync(join(dir, 'program.new'))).toBe(false);
+    expect([statSync(join(dir, 'unit')).mode & 0o777, statSync(join(dir, 'data')).mode & 0o777]).toEqual([
+      0o644, 0o700,
+    ]);
+    expect(r.ran).toEqual([`chown agent:agent ${join(dir, 'data')}`, 'systemctl restart x']);
+    expect(r.said).toEqual(['Done.']);
+  });
+
+  it('[AGENT-43] decides a conditional step when it is reached, so a forget before it counts', () => {
+    const dir = testDir('install-if');
+    writeFileSync(join(dir, 'phrase'), 'p');
+    const r = run();
+    const branch: InstallStep = {
+      kind: 'ifMissing',
+      path: join(dir, 'phrase'),
+      then: [{ kind: 'say', text: 'gone' }],
+      otherwise: [{ kind: 'say', text: 'kept' }],
+    };
+    applyPlan([{ kind: 'remove', path: join(dir, 'phrase') }, branch], { dryRun: false, ...r.o });
+    applyPlan([branch], { dryRun: false, ...r.o });
+    expect(r.said).toEqual(['gone', 'gone']);
+  });
+
+  it('[AGENT-43] stops at the first step that fails, saying which and how far it got; a dry run does nothing', () => {
+    const dir = testDir('install-fail');
+    const r = run();
+    const steps: InstallStep[] = [
+      { kind: 'say', text: 'one' },
+      { kind: 'move', from: join(dir, 'missing'), to: join(dir, 'there') },
+      { kind: 'say', text: 'never' },
+    ];
+    expect(() => applyPlan(steps, { dryRun: false, ...r.o })).toThrow(
+      `move: ${join(dir, 'missing')} → ${join(dir, 'there')} failed after 1 of 3 steps:`,
+    );
+    expect(r.said).toEqual(['one']);
+    const dry = run();
+    applyPlan(
+      [
+        { kind: 'remove', path: dir },
+        { kind: 'run', argv: ['userdel', 'x'] },
+      ],
+      { dryRun: true, ...dry.o },
+    );
+    expect(existsSync(dir)).toBe(true);
+    expect(dry.ran).toEqual([]);
+    expect(dry.said).toEqual(['It would do this, and has done nothing:', `  remove: ${dir}`, '  run: userdel x']);
+  });
+
+  it('[AGENT-43] reads its arguments: install unless told, --dry-run, nothing else', () => {
+    expect(installArgs([])).toEqual({ command: 'install', dryRun: false });
+    expect(installArgs(['--dry-run'])).toEqual({ command: 'install', dryRun: true });
+    expect(installArgs(['uninstall', '--dry-run'])).toEqual({ command: 'uninstall', dryRun: true });
+    expect(installArgs(['remove'])).toEqual({ problem: 'There’s no command “remove”: install or uninstall.' });
+    expect(installArgs(['install', '--force'])).toEqual({ problem: 'install takes only --dry-run, not --force.' });
+  });
+});

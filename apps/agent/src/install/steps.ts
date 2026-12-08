@@ -1,0 +1,61 @@
+// [AGENT-43] ADR 250 decision 20: an install, update or removal as a list of steps, decided from the machine's facts
+// without touching it (`linux.ts`, `macos.ts`) and then done by `apply.ts`, or listed by `--dry-run` (`stepText`).
+
+/** One thing an install does. Paths are absolute; a user is a name. */
+export type InstallStep =
+  | { kind: 'say'; text: string }
+  | { kind: 'run'; argv: readonly string[] }
+  /** A folder made if missing, then given its mode (and owner, when one is named). */
+  | { kind: 'folder'; path: string; mode: number; owner?: string }
+  /** A copy of a folder's whole tree, which must not exist yet. */
+  | { kind: 'copy'; from: string; to: string }
+  | { kind: 'move'; from: string; to: string }
+  /** Removed with everything in it; nothing there is no failure. */
+  | { kind: 'remove'; path: string }
+  /** A file written whole with its mode, replacing what was there. */
+  | { kind: 'write'; path: string; text: string; mode: number }
+  /** Steps done only if `path` doesn't exist when this step is reached (a `forget` before it may have removed it). */
+  | { kind: 'ifMissing'; path: string; then: readonly InstallStep[]; otherwise: readonly InstallStep[] };
+
+/** What `install.mjs` was asked. */
+export type InstallCommand = 'install' | 'uninstall';
+
+const octal = (mode: number) => mode.toString(8).padStart(4, '0');
+
+/** A step as `--dry-run` lists it, one line or more. */
+export function stepText(step: InstallStep, indent = ''): string {
+  switch (step.kind) {
+    case 'say':
+      return `${indent}say: ${step.text}`;
+    case 'run':
+      return `${indent}run: ${step.argv.join(' ')}`;
+    case 'folder':
+      return `${indent}folder: ${step.path} (${octal(step.mode)}${step.owner ? `, ${step.owner}'s` : ''})`;
+    case 'copy':
+      return `${indent}copy: ${step.from} → ${step.to}`;
+    case 'move':
+      return `${indent}move: ${step.from} → ${step.to}`;
+    case 'remove':
+      return `${indent}remove: ${step.path}`;
+    case 'write':
+      return `${indent}write: ${step.path} (${octal(step.mode)})`;
+    case 'ifMissing':
+      return [
+        `${indent}if ${step.path} is gone:`,
+        ...step.then.map((s) => stepText(s, `${indent}  `)),
+        ...(step.otherwise.length ? [`${indent}else:`, ...step.otherwise.map((s) => stepText(s, `${indent}  `))] : []),
+      ].join('\n');
+  }
+}
+
+/** [AGENT-43] `install.mjs`'s arguments: the command (`install` unless given) and `--dry-run`; or why they can't be read. */
+export function installArgs(
+  argv: readonly string[],
+): { command: InstallCommand; dryRun: boolean } | { problem: string } {
+  const [first, ...rest] = argv[0] === undefined || argv[0].startsWith('--') ? ['install', ...argv] : argv;
+  if (first !== 'install' && first !== 'uninstall')
+    return { problem: `There’s no command “${first}”: install or uninstall.` };
+  const unknown = rest.filter((a) => a !== '--dry-run');
+  if (unknown.length) return { problem: `${first} takes only --dry-run, not ${unknown.join(' ')}.` };
+  return { command: first, dryRun: rest.includes('--dry-run') };
+}

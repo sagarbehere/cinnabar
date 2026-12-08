@@ -1,10 +1,18 @@
 import { seedNewAccount } from '../../packages/core/src/views';
-import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
-import { bundleAgent, hostTarget, LAYOUT, stageTarget, thirdPartyText } from '../../scripts/lib/agent-package';
+import { installationFiles } from '../../apps/agent/src/installation';
+import {
+  bundleAgent,
+  hostTarget,
+  LAYOUT,
+  stageTarget,
+  thirdPartyText,
+  type Bundled,
+} from '../../scripts/lib/agent-package';
 import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
 import { versionText } from '../../packages/core/src/app-info';
 import { testDir, testDirWithin } from '../setup/test-dir';
@@ -39,18 +47,31 @@ function agent(root: string, args: readonly string[], input = ''): Promise<strin
   );
 }
 
+/** The host's download laid out in a test's folder, its Node linked to this machine's: its folder, and what was bundled. */
+async function hostDownload(): Promise<{ work: string; root: string; bundled: Bundled }> {
+  const target = hostTarget();
+  if (target === null) throw new Error(`The agent ships for no system like ${process.platform}-${process.arch}.`);
+  const work = testDir('agent-package');
+  const bundles = join(work, 'bundles');
+  const bundled = await bundleAgent(bundles);
+  const root = join(work, 'download');
+  const licence = join(work, 'LICENSE');
+  writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
+  const thirdParty = thirdPartyText(bundled.packages, licence);
+  stageTarget({
+    dir: root,
+    target,
+    bundled: bundles,
+    node: { bin: process.execPath, licence },
+    thirdParty,
+    link: true,
+  });
+  return { work, root, bundled };
+}
+
 describe('[AGENT-42] the agent’s download', () => {
   it('[AGENT-42] runs with its own files: joins an account, serves it, and answers a client', async () => {
-    const target = hostTarget();
-    if (target === null) throw new Error(`The agent ships for no system like ${process.platform}-${process.arch}.`);
-    const work = testDir('agent-package');
-    const bundle = join(work, 'bundle.mjs');
-    const bundled = await bundleAgent(bundle);
-    const root = join(work, 'download');
-    const licence = join(work, 'LICENSE');
-    writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
-    const thirdParty = thirdPartyText(bundled, licence);
-    stageTarget({ dir: root, target, bundle, node: { bin: process.execPath, licence }, thirdParty, link: true });
+    const { work, root } = await hostDownload();
     // the project's licence and its exception, and every other one it carries: Node's, the SQLite's notices
     for (const file of LAYOUT.licences) expect(existsSync(join(root, file)), file).toBe(true);
     const notices = readFileSync(join(root, LAYOUT.thirdParty), 'utf8');
@@ -90,5 +111,35 @@ describe('[AGENT-42] the agent’s download', () => {
     expect((views.structuredContent as { views: unknown[] }).views.length).toBeGreaterThan(0);
     await client.close();
     expect(await served.stop()).toBe(0);
+    // the log's first line names the build too
+    expect(readFileSync(installationFiles(dir).log, 'utf8')).toContain(versionText(buildFacts()));
+  });
+
+  it('[AGENT-43] its installer holds only the install’s modules and the names, since it runs as root', async () => {
+    const { bundled } = await hostDownload();
+    const outside = bundled.installerInputs.filter(
+      (input) => !input.startsWith('apps/agent/src/install/') && input !== 'packages/core/src/app-info.ts',
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it('[AGENT-43] install.sh refuses a download made for another machine, or one another user could have changed', async () => {
+    const { root } = await hostDownload();
+    const script = join(root, LAYOUT.installScript);
+    const ran = (): { code: number | null; said: string } => {
+      const r = spawnSync('sh', [script, '--dry-run'], { encoding: 'utf8' });
+      return { code: r.status, said: `${r.stdout}${r.stderr}` };
+    };
+    writeFileSync(join(root, LAYOUT.target), 'linux-riscv64\n');
+    expect(ran()).toMatchObject({ code: 1, said: expect.stringContaining('this download is for linux-riscv64') });
+    writeFileSync(join(root, LAYOUT.target), `${hostTarget()}\n`);
+    chmodSync(join(root, LAYOUT.agent), 0o664);
+    expect(ran()).toMatchObject({
+      code: 1,
+      said: expect.stringContaining(`${join(root, LAYOUT.agent)} belongs to another user or others may write it`),
+    });
+    chmodSync(join(root, LAYOUT.agent), 0o644);
+    // past its checks, the download's own Node runs the installer (which, on a Mac, waits for the Mac's plan)
+    expect(ran().said).toMatch(/^install: /);
   });
 });

@@ -66,9 +66,9 @@
       "project": ["src/**/*.{ts,vue}"],
     },
     "apps/agent": {
-      // Its entry, the command line (`src/cli.ts`), arrives with unit 5's last part; until then its tools' list is read
-      // by the docs' generator alone.
-      "entry": ["src/**/*.test.ts", "src/tools.ts"],
+      // Its two programs, each bundled into its download ([AGENT-42], [AGENT-43]): the command line and the installer;
+      // its tools' list, which the docs' generator reads too.
+      "entry": ["src/**/*.test.ts", "src/cli.ts", "src/install/main.ts", "src/tools.ts"],
       "project": ["src/**/*.ts"],
     },
   },

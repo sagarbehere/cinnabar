@@ -63,7 +63,12 @@ async function setUp(tokens: TokenEntry[] = [hermes], o: { path?: string } = {})
     clock: fixedClock(),
     logger: { warn: () => {} },
     joinWaitMs: 0,
-    terminal: { out: (l) => void said.push(l), secret: async () => '', confirm: async () => false },
+    terminal: {
+      out: (l) => void said.push(l),
+      note: (l) => void said.push(l),
+      secret: async () => '',
+      confirm: async () => false,
+    },
   };
   const undo = (more: { token?: string; n?: string; added?: string; dryRun?: boolean } = {}) =>
     runCommand(

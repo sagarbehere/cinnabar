@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-08, the hundred-and-forty-third session._
+_Last updated: 2026-12-08, the hundred-and-forty-fourth session._
 
 ## Where we are
 
@@ -20,7 +20,7 @@ _Last updated: 2026-12-08, the hundred-and-forty-third session._
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–6 done (Evolu's issue #759, waiting), and the scoped review of Phase 8 so far (`docs/reviews/2026-12-08-scoped-review.md`, R-641–R-648) fixed and reviewed. **Next: a full run** on the last of those fixes (they touched the runner, undo and the service), then **unit 7** (the Linux service, the Mac launchd agent, the desktop bridge, the README) to ADR 250's build order: a plan first, reviewed before code. B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–6 done (Evolu's issue #759, waiting). **Unit 7 (the installs)** to its plan, `docs/reviews/2026-12-08-unit-7-plan.md` (reviewed; the owner's answers in it: downloads ship after the rollout; 7b ends with a real throwaway install on the VPS, needing his `sudo` once; the desktop app on Windows to the backlog): 7a-1 (the downloads, `npm run agent:package`) and 7a-2 (licences, build line, source link) done; **next 7b** (the install plan and the Linux service), then 7c (Mac), 7d (bridge), 7e (README, runbooks). Full runs after 7d and at the end. B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).
