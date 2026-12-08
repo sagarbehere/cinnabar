@@ -7,6 +7,7 @@ import type { CoreContext } from '../context';
 import type { Schema } from '../query';
 import type { Tx } from '../tx';
 import type { StepRefusal } from './checks';
+import type { StepToolName } from './presets';
 import { createTaskStep, newTaskRead, readNewTask } from './steps/create-task';
 import { deleteTaskStep, moveTaskStep, moveToViewStep, previewMoveToViewStep, restoreTaskStep } from './steps/moves';
 import { deleteTagStep, renameTagStep, updatePropertyStep } from './steps/organise';
@@ -40,7 +41,7 @@ export const AGENT_STEPS = {
   rename_tag: renameTagStep,
   delete_tag: deleteTagStep,
   update_property: updatePropertyStep,
-} satisfies StepTable;
+} satisfies { readonly [T in StepToolName]: AgentStepOf<never> }; // each step tool's step, and no other
 
 /** A tool's input, as its step takes it. */
 export type StepInput<S extends StepTable, T extends keyof S> = S[T] extends AgentStepOf<infer I> ? I : never;
@@ -61,4 +62,14 @@ export const AGENT_PREVIEWS = {
     return 'kind' in task ? task : newTaskRead(task, schema);
   },
   move_to_view: previewMoveToViewStep,
-} satisfies Readonly<Record<string, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;
+} satisfies Partial<Record<StepToolName, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;
+
+/** [AGENT-27] A step tool's input, as core's step takes it. */
+export type AgentStepInput<T extends StepToolName> = StepInput<typeof AGENT_STEPS, T>;
+
+/** [AGENT-27] A tool with a `dry_run`. */
+export type PreviewToolName = keyof typeof AGENT_PREVIEWS;
+
+/** [AGENT-27] A dry run's input, and what it answers. */
+export type PreviewInput<T extends PreviewToolName> = Parameters<(typeof AGENT_PREVIEWS)[T]>[2];
+export type PreviewResult<T extends PreviewToolName> = Awaited<ReturnType<(typeof AGENT_PREVIEWS)[T]>> | StepRefusal;

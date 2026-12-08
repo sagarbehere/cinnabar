@@ -5,8 +5,8 @@
 // effect without a restart.
 import { APP_VERSION, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import {
-  AGENT_TOOLS,
   CATCHING_UP_TEXT,
+  findAgentTool,
   presetRefusal,
   toolsOf,
   readPreset,
@@ -219,7 +219,7 @@ async function callTool(
 function presetRefused(body: unknown, token: TokenEntry): { id: unknown; tool: AgentTool; text: string } | null {
   const call = body as { method?: unknown; id?: unknown; params?: { name?: unknown } } | null;
   if (call?.method !== 'tools/call' || call.id === undefined) return null; // a notification is answered by none
-  const tool = AGENT_TOOLS.find((t) => t.name === call.params?.name);
+  const tool = findAgentTool(call.params?.name);
   const text = tool ? presetRefusal(token.preset, tool) : null;
   return tool && text ? { id: call.id, tool, text } : null;
 }

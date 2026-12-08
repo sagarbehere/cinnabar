@@ -3,16 +3,7 @@
 // own tools).
 import { NO_STATUS_TEXT, wholeListText } from '@cinnabar/core/agent';
 import { z } from 'zod';
-import { agentTool } from '../definition';
-import {
-  agentTokenOf,
-  REQUEST_ID_INPUT,
-  STEP_OUTPUT,
-  stepAnswer,
-  stepRequest,
-  writeHints,
-  type WriteTool,
-} from './write-tool';
+import { REQUEST_ID_INPUT, STEP_OUTPUT, stepAnswer, writeHints, stepTool } from './write-tool';
 
 const date = (which: string) =>
   z
@@ -76,9 +67,9 @@ export const UPDATE_TASK_INPUT = z.strictObject({
   ...REQUEST_ID_INPUT,
 });
 
-export const UPDATE_TASK: WriteTool<typeof UPDATE_TASK_INPUT> = {
-  definition: {
-    tool: agentTool('update_task'),
+export const UPDATE_TASK = stepTool(
+  'update_task',
+  {
     title: 'Change tasks',
     description:
       'Change fields of one or several tasks. Read each with get_task first and give, in expected, each field you set as you read it: if any changed since, nothing is written and the answer gives each one’s value now. Dates as phrases, tags and a multi-select’s options as additions and removals, a repeat in a call of its own. To complete or reopen a task, use complete_task or reopen_task. Due dates and deadlines are set in the home time zone.',
@@ -86,9 +77,5 @@ export const UPDATE_TASK: WriteTool<typeof UPDATE_TASK_INPUT> = {
     output: z.object(STEP_OUTPUT),
     hints: writeHints(true),
   },
-  write: async (args, { token, runner, allowed }) => {
-    const { request_id, status: _none, ...input } = args;
-    const request = stepRequest('update_task', request_id, allowed);
-    return stepAnswer(await runner.step(agentTokenOf(token), request, input));
-  },
-};
+  async ({ request_id: _id, status: _none, ...input }, { step }) => stepAnswer(await step(input)),
+);

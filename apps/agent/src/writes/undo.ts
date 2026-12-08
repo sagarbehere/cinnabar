@@ -1,6 +1,7 @@
 // [AGENT-28] ADR 250 decision 9: `undo`, the agent's ⌘Z: takes back the token's own last steps through core's runner,
 // each in the app's words, or with `dry_run` lists the steps a call would reach.
 import {
+  agentToolNamed,
   ALREADY_DONE,
   ANSWERED_AGAIN_TEXT,
   UNDO_LINES_TEXT,
@@ -10,7 +11,6 @@ import {
 } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf } from '../answer';
-import { agentTool } from '../definition';
 import type { ToolAnswer } from '../service';
 import {
   agentTokenOf,
@@ -64,7 +64,7 @@ export function undoAnswer(r: UndoResult): ToolAnswer {
 
 export const UNDO: WriteTool<typeof input> = {
   definition: {
-    tool: agentTool('undo'),
+    tool: agentToolNamed('undo'),
     title: 'Undo',
     description:
       'Take back this token’s own last step, or its last n, newest first, as the app’s ⌘Z does: only what is still as the step left it, so what the person or another device changed since stays (the answer says what was kept). Steps are kept for 24 hours. Use dry_run to see what it would reach.',

@@ -4,17 +4,14 @@
 import { MOVE_PREVIEW_TEXT } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf } from '../answer';
-import { agentTool } from '../definition';
 import {
-  agentTokenOf,
   changedOutput,
   refusalAnswer,
   REQUEST_ID_INPUT,
   STEP_OUTPUT,
   stepAnswer,
-  stepRequest,
   writeHints,
-  type WriteTool,
+  stepTool,
 } from './write-tool';
 
 const IDS = z.array(z.string()).min(1);
@@ -71,23 +68,18 @@ const moveToViewOutput = z.object({
   dry_run: z.boolean(),
 });
 
-export const MOVE_TASK: WriteTool<typeof MOVE_TASK_INPUT> = {
-  definition: {
-    tool: agentTool('move_task'),
-    title: 'Move tasks',
-    description:
-      'Move tasks under another task, or to the top level, as dragging them does: last among its subtasks, or after or before one of them. A move into a task’s own subtasks is refused.',
-    input: MOVE_TASK_INPUT,
-    output,
-    hints: writeHints(false),
-  },
-  write: async ({ request_id, ...input }, { token, runner, allowed }) =>
-    stepAnswer(await runner.step(agentTokenOf(token), stepRequest('move_task', request_id, allowed), input)),
-};
+export const MOVE_TASK = stepTool('move_task', {
+  title: 'Move tasks',
+  description:
+    'Move tasks under another task, or to the top level, as dragging them does: last among its subtasks, or after or before one of them. A move into a task’s own subtasks is refused.',
+  input: MOVE_TASK_INPUT,
+  output,
+  hints: writeHints(false),
+});
 
-export const MOVE_TO_VIEW: WriteTool<typeof MOVE_TO_VIEW_INPUT> = {
-  definition: {
-    tool: agentTool('move_to_view'),
+export const MOVE_TO_VIEW = stepTool(
+  'move_to_view',
+  {
     title: 'Move tasks to a view',
     description:
       'Move tasks to a view by its rules, as the app’s Move to… does: each task takes what the view’s filter needs (a date, a tag, Someday…). Use dry_run first to see what that would change; it doesn’t ask about open subtasks, which only the move does.',
@@ -95,43 +87,33 @@ export const MOVE_TO_VIEW: WriteTool<typeof MOVE_TO_VIEW_INPUT> = {
     output: moveToViewOutput,
     hints: writeHints(false),
   },
-  write: async ({ request_id, dry_run, ...input }, { token, runner, allowed }) => {
+  async ({ request_id: _id, dry_run, ...input }, { step, preview }) => {
     if (dry_run) {
-      const plan = await runner.preview(agentTokenOf(token), 'move_to_view', input);
+      const plan = await preview(input);
       if ('kind' in plan) return refusalAnswer(plan);
       const none = changedOutput({ tasks: [], views: [] });
       const planned = { view: plan.viewName, tasks: plan.results };
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, planned, dry_run: true };
       return { result: answerOf([MOVE_PREVIEW_TEXT], data) };
     }
-    const r = await runner.step(agentTokenOf(token), stepRequest('move_to_view', request_id, allowed), input);
+    const r = await step(input);
     return stepAnswer(r, { made: () => ({ planned: null, dry_run: false }), again: { planned: null, dry_run: false } });
   },
-};
+);
 
-export const DELETE_TASK: WriteTool<typeof DELETE_TASK_INPUT> = {
-  definition: {
-    tool: agentTool('delete_task'),
-    title: 'Delete tasks',
-    description:
-      'Move tasks to the Trash with their subtasks, as the app’s Delete does. Never forever: restore_task brings one back, and the person empties the Trash.',
-    input: DELETE_TASK_INPUT,
-    output,
-    hints: writeHints(true),
-  },
-  write: async ({ request_id, ...input }, { token, runner, allowed }) =>
-    stepAnswer(await runner.step(agentTokenOf(token), stepRequest('delete_task', request_id, allowed), input)),
-};
+export const DELETE_TASK = stepTool('delete_task', {
+  title: 'Delete tasks',
+  description:
+    'Move tasks to the Trash with their subtasks, as the app’s Delete does. Never forever: restore_task brings one back, and the person empties the Trash.',
+  input: DELETE_TASK_INPUT,
+  output,
+  hints: writeHints(true),
+});
 
-export const RESTORE_TASK: WriteTool<typeof RESTORE_TASK_INPUT> = {
-  definition: {
-    tool: agentTool('restore_task'),
-    title: 'Restore a task',
-    description: 'Bring a task back from the Trash with its branch, as the Trash’s Restore does.',
-    input: RESTORE_TASK_INPUT,
-    output,
-    hints: writeHints(false),
-  },
-  write: async ({ request_id, ...input }, { token, runner, allowed }) =>
-    stepAnswer(await runner.step(agentTokenOf(token), stepRequest('restore_task', request_id, allowed), input)),
-};
+export const RESTORE_TASK = stepTool('restore_task', {
+  title: 'Restore a task',
+  description: 'Bring a task back from the Trash with its branch, as the Trash’s Restore does.',
+  input: RESTORE_TASK_INPUT,
+  output,
+  hints: writeHints(false),
+});

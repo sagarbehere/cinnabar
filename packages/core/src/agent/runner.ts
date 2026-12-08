@@ -18,9 +18,9 @@ import { homeTimeZone } from '../settings';
 import { createContext } from '../wiring';
 import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepTaskCount } from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
-import { agentToolNamed, firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
+import { firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
 import { homeZoneRefusal } from './reads';
-import type { AgentTool } from './presets';
+import { agentToolNamed, findAgentTool, type AgentTool } from './presets';
 import {
   answerRow,
   answersPastLimits,
@@ -30,7 +30,17 @@ import {
   type KeptStep,
   type KeptUndo,
 } from './retry';
-import { AGENT_PREVIEWS, AGENT_STEPS, touchedIds, type AgentStepOf, type StepInput, type StepTable } from './steps';
+import {
+  AGENT_PREVIEWS,
+  AGENT_STEPS,
+  touchedIds,
+  type AgentStepOf,
+  type PreviewInput,
+  type PreviewResult,
+  type PreviewToolName,
+  type StepInput,
+  type StepTable,
+} from './steps';
 import { undoCountProblem, undoSteps } from './undo';
 import { listSteps, pruneSteps, stepBody, stepRow, type StoredStep } from './undo-list';
 
@@ -100,11 +110,7 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
    * [AGENT-27] A tool's `dry_run` (`AGENT_PREVIEWS`), in its turn: its preset and the home time zone checked, then what
    * the call would read, writing nothing and keeping nothing.
    */
-  preview: <T extends keyof typeof AGENT_PREVIEWS>(
-    token: AgentToken,
-    tool: T,
-    input: Parameters<(typeof AGENT_PREVIEWS)[T]>[2],
-  ) => Promise<Awaited<ReturnType<(typeof AGENT_PREVIEWS)[T]>> | StepRefusal>;
+  preview: <T extends PreviewToolName>(token: AgentToken, tool: T, input: PreviewInput<T>) => Promise<PreviewResult<T>>;
   /**
    * [AGENT-28] `undo`: takes back the token's last `n` steps (`undoSteps`), or, with `dryRun`, lists them without
    * writing. Checked for its preset and a retry's answer, never for newer data: it writes back only what the agent wrote.
@@ -195,8 +201,9 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
       queue.enqueueOrThrow(() => {
         const ctx = as(token);
         const step = steps[request.tool] as AgentStepOf<typeof input> | undefined;
-        if (!step) throw new Error(`${request.tool} is no write tool.`);
-        const call = { token, tool: agentToolNamed(request.tool), request, zone: home, report: machine.report };
+        const tool = findAgentTool(request.tool); // a test's table may name any tool
+        if (!step || !tool) throw new Error(`${String(request.tool)} is no write tool.`);
+        const call = { token, tool, request, zone: home, report: machine.report };
         return runStep(ctx, call, (tx, c, schema) => step(tx, c, schema, input));
       }, 'An agent’s step'),
     preview: (token, tool, input) =>

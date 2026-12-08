@@ -1,10 +1,16 @@
 // [AGENT-03] The read tools over the account's settings and catalogues: `get_context`, `list_views`,
 // `list_properties`, `list_tags` and `list_trash`. Each reads through core and lays its answer out (`answer.ts`).
 import { listTrash, loadSchema, tagUsage } from '@cinnabar/core';
-import { agentContext, contextText, countLine, propertiesAsListed, viewsAsListed } from '@cinnabar/core/agent';
+import {
+  agentContext,
+  agentToolNamed,
+  contextText,
+  countLine,
+  propertiesAsListed,
+  viewsAsListed,
+} from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf, PAGE_INPUT, PAGE_OUTPUT, pageLines, pageOf, refusalOf } from '../answer';
-import { agentTool } from '../definition';
 import { READ_HINTS, type ReadTool } from './read-tool';
 
 const NO_INPUT = z.object({});
@@ -33,7 +39,7 @@ const GET_CONTEXT_OUTPUT = z.object({
 /** [AGENT-03] `get_context`. */
 export const GET_CONTEXT: ReadTool<typeof NO_INPUT> = {
   definition: {
-    tool: agentTool('get_context'),
+    tool: agentToolNamed('get_context'),
     title: 'Get context',
     description:
       'Today and the time in the person’s home time zone, the week’s settings, this token’s preset and how many more tasks it may change this hour, and whether this agent is up to date with the account. Call it first: dates you read or write are in that zone.',
@@ -81,7 +87,7 @@ const LIST_VIEWS_OUTPUT = z.object({
 /** [AGENT-03] [AGENT-13] `list_views`. */
 export const LIST_VIEWS: ReadTool<typeof NO_INPUT> = {
   definition: {
-    tool: agentTool('list_views'),
+    tool: agentToolNamed('list_views'),
     title: 'List views',
     description:
       'Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, and why it needs repair if it does.',
@@ -112,7 +118,7 @@ const LIST_PROPERTIES_OUTPUT = z.object({
 /** [AGENT-03] `list_properties`. */
 export const LIST_PROPERTIES: ReadTool<typeof NO_INPUT> = {
   definition: {
-    tool: agentTool('list_properties'),
+    tool: agentToolNamed('list_properties'),
     title: 'List properties',
     description:
       'The account’s properties: each one’s key (its name in filters and in a task’s props), label, type, a select’s options by id and label, and whether subtasks inherit it.',
@@ -139,7 +145,7 @@ const LIST_TAGS_OUTPUT = z.object({
 /** [AGENT-03] `list_tags`. */
 export const LIST_TAGS: ReadTool<typeof NO_INPUT> = {
   definition: {
-    tool: agentTool('list_tags'),
+    tool: agentToolNamed('list_tags'),
     title: 'List tags',
     description:
       'Every tag some task outside the Trash has, alphabetically, with how many tasks have it and how many of those are done.',
@@ -169,7 +175,7 @@ const LIST_TRASH_OUTPUT = z.object({
 /** [AGENT-03] `list_trash`. */
 export const LIST_TRASH: ReadTool<typeof LIST_TRASH_INPUT> = {
   definition: {
-    tool: agentTool('list_trash'),
+    tool: agentToolNamed('list_trash'),
     title: 'List the Trash',
     description:
       'What is in the Trash, newest first: each task deleted with its subtasks once, with when it was deleted and how many subtasks went with it. Paged.',

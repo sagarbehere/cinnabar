@@ -8,12 +8,18 @@ import {
   ANSWERED_AGAIN_TEXT,
   MAY_NOT_BE_STORED_TEXT,
   stepDoneText,
+  agentToolNamed,
   type AgentRunner,
+  type AgentStepInput,
   type AgentToken,
   type KeptStep,
+  type PreviewInput,
+  type PreviewResult,
+  type PreviewToolName,
   type RefusalReason,
   type StepRefusal,
   type StepResult,
+  type StepToolName,
 } from '@cinnabar/core/agent';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { z } from 'zod';
@@ -85,7 +91,7 @@ export const agentTokenOf = (t: TokenEntry): AgentToken => ({
 });
 
 /** [AGENT-26] [AGENT-30] A write call's request to core's runner: its tool, its `request_id`, what the person allowed. */
-export const stepRequest = <T extends string>(tool: T, requestId: string | undefined, allowed: number | undefined) => ({
+const stepRequest = <T extends string>(tool: T, requestId: string | undefined, allowed: number | undefined) => ({
   tool,
   ...(requestId === undefined ? {} : { requestId }),
   ...(allowed === undefined ? {} : { allowed }),
@@ -170,6 +176,40 @@ export interface WriteTool<I extends z.ZodObject> {
   definition: ToolDefinition & { input: I };
   /** `allowed`: the tasks the person allowed this call to change past the ceiling, when they were asked ([AGENT-30]). */
   write: (args: z.infer<I>, call: { token: TokenEntry; runner: AgentRunner; allowed?: number }) => Promise<ToolAnswer>;
+}
+
+/** [AGENT-27] What a step tool's write calls: its step, and its dry run for a tool with one, its name given once. */
+export interface StepCall<T extends StepToolName> {
+  step: (input: AgentStepInput<T>) => Promise<StepResult>;
+  preview: T extends PreviewToolName ? (input: PreviewInput<T>) => Promise<PreviewResult<T>> : never;
+}
+
+/**
+ * [AGENT-03] [AGENT-27] A write tool whose call is a step of core's: named once, for its definition and its call. Its
+ * write answers the step in the app's words (`stepAnswer`) unless given its own; `request_id` is taken from its input.
+ */
+export function stepTool<T extends StepToolName, I extends z.ZodObject>(
+  name: T,
+  definition: Omit<ToolDefinition, 'tool'> & { input: I },
+  write?: (args: z.infer<I>, call: StepCall<T>) => Promise<ToolAnswer>,
+): WriteTool<I> {
+  return {
+    definition: { ...definition, tool: agentToolNamed(name) },
+    write: (args, { token, runner, allowed }) => {
+      const as = agentTokenOf(token);
+      const call = {
+        step: (input: AgentStepInput<T>) =>
+          runner.step(as, stepRequest(name, (args as { request_id?: string }).request_id, allowed), input),
+        // only a tool with a dry run is given one (`StepCall`'s type)
+        preview: ((input: PreviewInput<PreviewToolName>) =>
+          runner.preview(as, name as PreviewToolName, input)) as StepCall<T>['preview'],
+      };
+      if (write) return write(args, call);
+      // a tool's schema is held to its step's input both ways by its type test (writes/*.test.ts)
+      const { request_id: _id, ...input } = args as { request_id?: string };
+      return call.step(input as AgentStepInput<T>).then((r) => stepAnswer(r));
+    },
+  };
 }
 
 /** [AGENT-03] A write tool as the service serves it, over the replica's runner; its errors answered (`answered`). */

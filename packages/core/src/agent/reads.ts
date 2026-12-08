@@ -13,10 +13,14 @@ import { countByDefault, countChoice, viewCounts, type ViewCount } from '../view
 import { loadSidebarGroups, loadViews, viewProblems, type CountChoice } from '../views';
 import { ceilingUsed } from './ceiling';
 import { accountIsNewer } from './gate';
-import { PRESET_NAMES, readPreset, type AgentTool } from './presets';
+import { PRESET_NAMES, readPreset, type AgentTool, type AgentToolName } from './presets';
 
 /** [AGENT-15] The tools that answer without a home time zone: they read no task, no date and no count. */
-export const ZONE_FREE_TOOLS: ReadonlySet<string> = new Set(['get_context', 'list_properties', 'list_tags']);
+export const ZONE_FREE_TOOLS: ReadonlySet<AgentToolName> = new Set<AgentToolName>([
+  'get_context',
+  'list_properties',
+  'list_tags',
+]);
 
 /** [AGENT-15] Why `tool` can't answer while the account has no home time zone (`zone` null), or null when it can. */
 export const homeZoneRefusal = (tool: AgentTool, zone: string | null): string | null =>

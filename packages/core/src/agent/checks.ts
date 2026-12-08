@@ -3,7 +3,7 @@
 import type { CoreContext } from '../context';
 import type { StaleField } from '../operations/if-unchanged';
 import type { CeilingRefusal } from './ceiling';
-import { AGENT_TOOLS, presetRefusal, type AgentTool } from './presets';
+import { presetRefusal, type AgentTool } from './presets';
 import { homeZoneRefusal } from './reads';
 import { storedAnswer, type StoredAnswer } from './retry';
 
@@ -43,13 +43,6 @@ export const refused = (
 export interface Answered {
   kind: 'answered';
   answer: StoredAnswer;
-}
-
-/** Core's tool of this name. */
-export function agentToolNamed(name: string): AgentTool {
-  const tool = AGENT_TOOLS.find((t) => t.name === name);
-  if (!tool) throw new Error(`${name} is none of the agent’s tools.`);
-  return tool;
 }
 
 /**

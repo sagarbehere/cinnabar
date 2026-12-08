@@ -3,17 +3,14 @@
 import { DRY_RUN_TEXT } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf } from '../answer';
-import { agentTool } from '../definition';
 import {
-  agentTokenOf,
   changedOutput,
   refusalAnswer,
   REQUEST_ID_INPUT,
-  stepRequest,
   STEP_OUTPUT,
   stepAnswer,
   writeHints,
-  type WriteTool,
+  stepTool,
 } from './write-tool';
 
 const date = (which: string) =>
@@ -87,9 +84,9 @@ const output = z.object({
   dry_run: z.boolean().describe('Whether this was a dry run, which wrote nothing.'),
 });
 
-export const CREATE_TASK: WriteTool<typeof CREATE_TASK_INPUT> = {
-  definition: {
-    tool: agentTool('create_task'),
+export const CREATE_TASK = stepTool(
+  'create_task',
+  {
     title: 'Create a task',
     description:
       'Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone.',
@@ -97,20 +94,18 @@ export const CREATE_TASK: WriteTool<typeof CREATE_TASK_INPUT> = {
     output,
     hints: writeHints(false),
   },
-  write: async (args, { token, runner, allowed }) => {
-    const { dry_run, request_id, ...task } = args;
+  async ({ dry_run, request_id: _id, ...task }, { step, preview }) => {
     if (dry_run) {
-      const read = await runner.preview(agentTokenOf(token), 'create_task', task);
+      const read = await preview(task);
       if ('kind' in read) return refusalAnswer(read);
       const none = changedOutput({ tasks: [], views: [] });
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, read, dry_run: true };
       return { result: answerOf([DRY_RUN_TEXT], data) };
     }
-    const request = stepRequest('create_task', request_id, allowed);
-    const r = await runner.step(agentTokenOf(token), request, task);
+    const r = await step(task);
     return stepAnswer(r, {
       made: (made) => ({ read: made.kind === 'created' ? (made.read ?? null) : null, dry_run: false }),
       again: { read: null, dry_run: false }, // what was read isn't kept for a retry
     });
   },
-};
+);

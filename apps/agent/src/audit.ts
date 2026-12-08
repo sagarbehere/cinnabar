@@ -4,7 +4,7 @@
 // anyone can send one; a request the service couldn't answer is a diagnostic line by its error's kind.
 import { instantMs, systemClock } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { AGENT_TOOLS, DAY_MS } from '@cinnabar/core/agent';
+import { DAY_MS, findAgentTool } from '@cinnabar/core/agent';
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -17,7 +17,7 @@ const AUDIT_KEEP_DAYS = 90;
 const REFUSALS_EVERY_MS = 60_000;
 
 /** [AGENT-07] A tool's name as the log keeps it: one of the agent's tools, or `unknown` (a client names it). */
-const toolName = (name: string) => (AGENT_TOOLS.some((t) => t.name === name) ? name : 'unknown');
+const toolName = (name: string) => (findAgentTool(name) ? name : 'unknown');
 
 /** [AGENT-07] The most ids a record lists: past them it counts the rest, so an allowed large step is still one short line. */
 const AUDIT_IDS_MAX = 100;

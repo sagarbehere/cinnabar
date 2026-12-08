@@ -2,6 +2,7 @@
 // (`agent/task-reads.ts`, `readTaskAsRead`), pages a list by its outline and lays its answer out (`answer.ts`).
 import { loadSchema, viewCountText, type CoreContext, type Schema } from '@cinnabar/core';
 import {
+  agentToolNamed,
   countLine,
   explainQuery,
   listedItems,
@@ -16,7 +17,6 @@ import {
 } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf, PAGE_INPUT, PAGE_OUTPUT, pageLines, pageOf, refusalOf } from '../answer';
-import { agentTool } from '../definition';
 import type { ToolAnswer } from '../service';
 import { READ_HINTS, type ReadTool } from './read-tool';
 
@@ -93,7 +93,7 @@ const RUN_VIEW_OUTPUT = z.object({
 /** [AGENT-03] `run_view`. */
 export const RUN_VIEW: ReadTool<typeof RUN_VIEW_INPUT> = {
   definition: {
-    tool: agentTool('run_view'),
+    tool: agentToolNamed('run_view'),
     title: 'Run a view',
     description:
       'A view’s list as the app shows it, by the view’s id (from list_views): its tasks in its order, each with its depth, its group, whether it is shown only for context, and the task as read. Paged.',
@@ -156,7 +156,7 @@ const QUERY_OUTPUT = z.object({
 /** [AGENT-05] `query`. */
 export const QUERY: ReadTool<typeof QUERY_INPUT> = {
   definition: {
-    tool: agentTool('query'),
+    tool: agentToolNamed('query'),
     title: 'Query tasks',
     description:
       'The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged.',
@@ -232,7 +232,7 @@ const GET_TASK_OUTPUT = z.object({
 /** [AGENT-22] `get_task`. */
 export const GET_TASK: ReadTool<typeof GET_TASK_INPUT> = {
   definition: {
-    tool: agentTool('get_task'),
+    tool: agentToolNamed('get_task'),
     title: 'Get a task',
     description:
       'One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its open subtasks and a series’ recent done occurrences. Says so when it is in the Trash or gone.',

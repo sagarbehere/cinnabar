@@ -1,5 +1,15 @@
 // ADR 250: what `apps/agent` takes from core's agent (`@cinnabar/core/agent`), named as the package's barrel is (ADR 117).
-export { AGENT_TOOLS, PRESET_NAMES, presetRefusal, readPreset, toolsOf, type AgentTool } from './presets';
+export {
+  AGENT_TOOLS,
+  agentToolNamed,
+  findAgentTool,
+  PRESET_NAMES,
+  presetRefusal,
+  readPreset,
+  toolsOf,
+  type AgentTool,
+  type StepToolName,
+} from './presets';
 export {
   ALLOW_FIELD_TEXT,
   ANSWER_NOT_THIS_CALL_TEXT,
@@ -28,6 +38,7 @@ export {
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
 export { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP, undoCountProblem } from './undo';
+export { type AgentStepInput, type PreviewInput, type PreviewResult, type PreviewToolName } from './steps';
 export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';
 export { type CompleteTaskInput, type ReopenTaskInput, type SkipOccurrenceInput } from './steps/task-status';
