@@ -7,9 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { DEPLOY_FLAGS } from '../../scripts/lib/deploy-web';
 import { RELAY_DEPLOY_FLAGS } from '../../scripts/lib/deploy-relay';
 import { REPO_ROOT } from '../../scripts/lib/paths';
-import { COMMAND_USAGE } from '../../apps/agent/src/args';
+import { COMMAND_USAGE, GLOBAL_FLAGS } from '../../apps/agent/src/args';
+import { DEFAULT_PORT } from '../../apps/agent/src/settings';
+import { DEFAULT_CEILING } from '../../packages/core/src/agent/ceiling';
+import links from '../../project-links.json';
 import { DRY_RUN_FLAG, INSTALL_COMMANDS } from '../../apps/agent/src/install/steps';
-import { MCP_SERVER_NAME } from '../../packages/core/src/app-info';
+import { AGENT_SYSTEM_USER, MCP_SERVER_NAME } from '../../packages/core/src/app-info';
 
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 
@@ -61,28 +64,51 @@ const usageParts = (usage: string) => ({
 const configuredServers = (text: string): string[] =>
   [...text.matchAll(/"mcpServers"\s*:\s*\{\s*"([^"]+)"|mcp_servers:\s*\n\s+([\w-]+):/g)].map((m) => (m[1] ?? m[2])!);
 
+/** A command as the README names one: in code (`` `token add` ``) or typed (`cinnabar-agent token add`), not in prose. */
+const namesCommand = (text: string, name: string) =>
+  text.includes(`\`${name}`) || text.includes(`${AGENT_SYSTEM_USER} ${name}`);
+
+/**
+ * [AGENT-31] [AGENT-43] What the README leaves out: a command or flag the agent or its installer reads (from their own
+ * tables), or a value they hold (the port, the ceiling, the source).
+ */
+function readmeMissing(text: string): string[] {
+  const commands = [...COMMAND_USAGE.map((u) => usageParts(u).name), ...INSTALL_COMMANDS];
+  const flags = [...COMMAND_USAGE.flatMap((u) => usageParts(u).flags), DRY_RUN_FLAG, ...GLOBAL_FLAGS];
+  const values = [`127.0.0.1:${DEFAULT_PORT}`, `${DEFAULT_CEILING} unless you set another`, links.source];
+  return [
+    ...new Set([
+      ...commands.filter((c) => !namesCommand(text, c)),
+      ...[...flags, ...values].filter((w) => !text.includes(w)),
+    ]),
+  ];
+}
+
 describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carries', () => {
   const readme = read('apps/agent/README.md');
 
-  it('reads a usage line’s name and flags, and each client configuration’s server, in JSON and in YAML', () => {
+  it('reads a usage line’s name and flags, a command named in code, and each client configuration’s server', () => {
     expect(usageParts('token add <name> [--preset <preset>] [--remote]')).toEqual({
       name: 'token add',
       flags: ['--preset', '--remote'],
     });
     expect(usageParts('status')).toEqual({ name: 'status', flags: [] });
+    expect(namesCommand('run `token add <name>`, or cinnabar-agent status', 'token add')).toBe(true);
+    expect(namesCommand('run `token add <name>`, or cinnabar-agent status', 'status')).toBe(true);
+    expect(namesCommand('a stop, a start and an update in the prose', 'update')).toBe(false);
     expect(configuredServers('{ "mcpServers": {\n "x": {} } }\nmcp_servers:\n  y:\n    url: z')).toEqual(['x', 'y']);
   });
 
-  it('names every command and flag the agent and its installer read, from their own tables', () => {
-    const named = COMMAND_USAGE.map(usageParts);
-    expect(named.length).toBeGreaterThan(10); // the table read, not an empty one
-    const missing = [
-      ...named.flatMap(({ name, flags }) => [name, ...flags]),
-      ...INSTALL_COMMANDS,
-      DRY_RUN_FLAG,
-      '--dir',
-    ].filter((word) => !readme.includes(word));
-    expect([...new Set(missing)]).toEqual([]);
+  it('names every command and flag the agent and its installer read, and the values they hold', () => {
+    expect(COMMAND_USAGE.length).toBeGreaterThan(10); // the table read, not an empty one
+    expect(readmeMissing(readme)).toEqual([]);
+    // and says what it lacks: a flag renamed, a command only in prose, the port changed
+    const broken = readme
+      .replaceAll('--phrase-stdin', '--phrase-in')
+      .replaceAll('`bridge', 'bridge')
+      .replaceAll('cinnabar-agent bridge', 'the bridge')
+      .replaceAll(`:${DEFAULT_PORT}`, ':1');
+    expect(readmeMissing(broken)).toEqual(['bridge', '--phrase-stdin', `127.0.0.1:${DEFAULT_PORT}`]);
   });
 
   it('shows client configurations that name the server as the agent does', () => {

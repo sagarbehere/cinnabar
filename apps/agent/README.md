@@ -114,7 +114,8 @@ where the command runs as the agent's user, use `--out -`: a file that user writ
 the Mac, `--keychain` keeps it in your login Keychain, for Claude Desktop (below). The agent keeps only a hash of it.
 
 **What a token protects depends on the machine.** On Linux the agent runs as its own user, and a client running as you
-reaches your tasks only through a token, so its preset bounds what that client can do. On the Mac the agent runs as
+reaches your tasks only through a token, so its preset bounds what that client can do, as long as your user can't
+`sudo` without a password (many cloud servers let it): a client that can `sudo` can become the agent's user. On the Mac the agent runs as
 you, where any program of yours, an AI client included, can read the Cinnabar app's own data anyway (and a token's secret
 kept in the Keychain for the bridge):
 there a preset and a ceiling guard against an agent's mistakes, not against a program that sets out to get around them.
@@ -142,8 +143,14 @@ EOF
 chmod 700 ~/.config/cinnabar-agent/claude-code-headers.sh
 ```
 
-Then add the server to Claude Code (`claude mcp add-json cinnabar '<the JSON>' --scope user`, or a project's
-`.mcp.json`), with your home folder's full path:
+Then add the server to Claude Code, with your home folder's full path, for all your projects:
+
+```sh
+claude mcp add-json cinnabar --scope user \
+  '{"type": "http", "url": "http://127.0.0.1:4791/mcp", "headersHelper": "/Users/you/.config/cinnabar-agent/claude-code-headers.sh"}'
+```
+
+or for one project, in its `.mcp.json`:
 
 ```json
 {
@@ -226,16 +233,19 @@ another device) takes back only what still holds what the step left.
   stops first. Your account on your other devices is untouched.
 - **The version.** `cinnabar-agent help` lists every command and says the version and build; so does the server
   information a client sees, with where the source is.
-- **Its folder.** Every command takes `--dir <folder>` for an installation of its own (or `CINNABAR_AGENT_DIR`); the
-  installed command always uses the service's folder. `cinnabar-agent serve` runs the service in the foreground on
-  such a folder, for trying the agent without installing it.
+- **Trying it without installing.** The unpacked download runs as it is, on a folder of its own (`--dir`, or
+  `CINNABAR_AGENT_DIR`): `cinnabar-agent-<version>-<system>/node/bin/node cinnabar-agent-<version>-<system>/app/cinnabar-agent.mjs
+  join --dir ~/agent-trial`, then the same with `serve` for the service in the foreground, and in another terminal
+  `token add …`. The installed command always uses the service's own folder, and refuses `--dir`.
 
 ## Reaching it from another machine (advanced)
 
 The agent answers only on `127.0.0.1`. To use it from claude.ai's connectors (on the web, and in the Claude apps on
 your phone, where a connector added on the web appears too) or from another computer, put something in front of the
 port that gives it a public `https://` address: a tunnel (for example Cloudflare's) or a TLS reverse proxy, forwarding
-to `127.0.0.1:4791`. Then:
+to `127.0.0.1:4791` **with the public name as the request's `Host`** (a Cloudflare tunnel does; nginx needs
+`proxy_set_header Host $host;`). The agent tells a request from elsewhere by that name: a proxy that sends
+`Host: 127.0.0.1` makes every request from the internet look local, any token then taken. Then:
 
 ```sh
 cinnabar-agent host add agent.example.com                        # the public name the agent will answer
@@ -244,7 +254,8 @@ cinnabar-agent origin add https://example.com                    # only if a cli
 ```
 
 A request arriving on a listed host may use only a token marked remote; what it may do is its token's alone, never
-decided by a header your proxy adds. `host remove` and `origin remove` take them off the list; `token set <name>
+decided by a header your proxy adds. Check it from another machine: a token not marked remote must be refused (403)
+at the public address. `host remove` and `origin remove` take them off the list; `token set <name>
 --local` takes the mark off.
 
 In claude.ai, *Add custom connector* with the URL `https://agent.example.com/mcp`; it offers *API key* as the sign-in

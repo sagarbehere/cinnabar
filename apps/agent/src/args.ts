@@ -56,6 +56,11 @@ const value = (flags: Flags, name: string): string | undefined => {
   return typeof v === 'string' ? v : undefined;
 };
 
+/** The flag every command takes: the installation's folder. */
+const DIR = 'dir';
+/** [AGENT-31] The flags every command takes, as typed (the help and the README name them). */
+export const GLOBAL_FLAGS: readonly string[] = [`--${DIR}`];
+
 const SHAPES: Readonly<Record<string, Shape>> = {
   join: {
     words: [],
@@ -204,9 +209,9 @@ export function parseArgs(argv: readonly string[]): Asked | { problem: string } 
   const read = wordsAndFlags(argv);
   if ('problem' in read) return read;
   const { words, flags } = read;
-  const dir = flags['dir'];
-  delete flags['dir'];
-  if (dir === true) return { problem: '--dir needs a value.' };
+  const dir = flags[DIR];
+  delete flags[DIR];
+  if (dir === true) return { problem: `--${DIR} needs a value.` };
   const named = commandOf(words);
   if (!named)
     return {
@@ -224,7 +229,7 @@ function splitFlag(text: string): [string, string | undefined] {
 
 /** Whether `--name` takes the next argument as its value, for the command its words so far name (`--dir` for any). */
 function takesValue(name: string, words: readonly string[]): boolean {
-  if (name === 'dir') return true;
+  if (name === DIR) return true;
   const named = commandOf(words);
   return named ? named.shape.values.includes(name) : false;
 }
