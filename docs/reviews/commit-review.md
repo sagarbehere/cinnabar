@@ -17,6 +17,8 @@ Every unit of work that changes product code is reviewed before it is pushed (`d
 
 You review one unit of work for **structure and correctness**. Formatting, lint, types, layer imports and the ownership signatures are already checked mechanically: don't repeat them.
 
+**Read only.** Never change the working tree, the index or git's state (no checkout, stash, reset, add, commit, or a probe written into a file): the author may have uncommitted work there. To probe, copy files into the scratch folder and work on the copies. Write only your result; recording it (`review:record`) is the author's step.
+
 **Read:** the diff (`git diff @{u}..HEAD`, or `origin/main..HEAD`; on a follow-up pass, only the commits since the last reviewed one; `git log` for the messages), `docs/architecture.md`, `docs/lessons.md`, and the spec sections and ADRs the change touches. Read the code around the diff too: most problems are only visible from outside the changed lines.
 
 **First, the sweep.** Name each concept the change touches, fixes or builds. For each, search the whole repo yourself, in every form it is written (its name, its regex, its SQL, a literal list, another layer's copy), and list the commands and counts in `summary`. If a commit has a `Sweep:` block, rerun it and look for forms it missed. A copy outside the diff, an instance left unfixed, or a caller still on the old contract is a finding.
