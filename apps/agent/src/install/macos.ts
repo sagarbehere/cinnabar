@@ -2,11 +2,11 @@
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
 // launcher linked from ~/.local/bin.
-import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID } from '@cinnabar/core/app-info';
+import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { DOWNLOAD_LAYOUT } from './layout';
-import type { InstallCommand, InstallStep } from './steps';
+import { shellWord, type InstallCommand, type InstallStep } from './steps';
 
 /** The command's name, as the person types it. */
 const COMMAND = 'cinnabar-agent';
@@ -79,7 +79,7 @@ export function launchdPlist(home: string): string {
  */
 export function macLauncher(home: string): string {
   const p = macPaths(home);
-  const quoted = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+  const quoted = shellWord;
   return `#!/bin/sh
 # The ${APP_DISPLAY_NAME} agent's command ([AGENT-43]), installed by its download's install.sh.
 case "\${1:-}" in
@@ -94,6 +94,15 @@ done
 unset CINNABAR_AGENT_DIR
 exec ${quoted(p.node)} ${quoted(p.agent)} "$@" --dir ${quoted(p.folder)}
 `;
+}
+
+/**
+ * [AGENT-44] Claude Desktop's configuration for the bridge (`claude_desktop_config.json`), the command by its
+ * full path (the app's programs don't see the person's PATH).
+ */
+export function desktopConfig(home: string): string {
+  const server = { command: macPaths(home).command, args: ['bridge', '--token', '<name>'] };
+  return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: server } }, null, 2);
 }
 
 /** What the Mac plans are decided from. */
@@ -148,6 +157,10 @@ function installPlan(f: MacFacts): InstallStep[] {
           ? `Installed. A join didn't finish here: ${COMMAND} join again with the same phrase; the service starts then.`
           : `Installed. Next: ${COMMAND} join; the service starts once it has joined.`,
     },
+    {
+      kind: 'say',
+      text: `For Claude Desktop: add a token with ${COMMAND} token add <name> --preset <preset> --keychain, then this to its claude_desktop_config.json:\n${desktopConfig(f.home)}`,
+    },
     ...(onPath
       ? []
       : [
@@ -178,7 +191,9 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
     ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
     // a plist left loaded would start the service again while the join's mark is there; once unloaded, forget may run
     { kind: 'remove', path: p.plist },
-    ...(f.phrase ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const] : []),
+    // forget asks when there's an account to lose; an installation that never joined holds only its settings and its
+    // tokens' Keychain items, forgotten without asking ([AGENT-43])
+    { kind: 'run', argv: [p.node, p.agent, 'forget', ...(f.phrase ? [] : ['--yes'])] },
     { kind: 'ifMissing', path: p.phrase, then: removed, otherwise: kept },
   ];
 }

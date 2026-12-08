@@ -7,7 +7,15 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
       parseArgs(['token', 'add', 'claude', '--preset', 'look', '--ceiling=40', '--remote', '--dir', '/x']),
     ).toEqual({
       dir: '/x',
-      command: { kind: 'token-add', name: 'claude', preset: 'look', ceiling: '40', remote: true, out: undefined },
+      command: {
+        kind: 'token-add',
+        name: 'claude',
+        preset: 'look',
+        ceiling: '40',
+        remote: true,
+        out: undefined,
+        keychain: false,
+      },
     });
     expect(parseArgs(['--dir=/y', 'token', 'set', 'claude', '--local'])).toEqual({
       dir: '/y',
@@ -62,8 +70,22 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
 
   it('[AGENT-31] the help lists each command with its words and flags', () => {
     expect(COMMAND_USAGE).toContain(
-      'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote]',
+      'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote] [--keychain]',
     );
     expect(COMMAND_USAGE).toContain('host add <host>');
+    expect(COMMAND_USAGE).toContain('bridge [--token <token>]');
+  });
+
+  it('[AGENT-44] [AGENT-31] bridge takes the token by name; token add keeps its secret in one place, the Keychain or --out', () => {
+    expect(parseArgs(['bridge', '--token', 'Claude desktop'])).toEqual({
+      dir: undefined,
+      command: { kind: 'bridge', token: 'Claude desktop' },
+    });
+    expect(parseArgs(['token', 'add', 'c', '--preset', 'look', '--keychain'])).toMatchObject({
+      command: { kind: 'token-add', keychain: true, out: undefined },
+    });
+    expect(parseArgs(['token', 'add', 'c', '--preset', 'look', '--keychain', '--out', '-'])).toEqual({
+      problem: 'Give --out or --keychain, not both.',
+    });
   });
 });

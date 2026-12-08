@@ -25,6 +25,9 @@ export type InstallStep =
 /** What `install.mjs` was asked. */
 export type InstallCommand = 'install' | 'uninstall';
 
+/** A word as a POSIX shell reads it back unchanged: as it is when plain, else in single quotes. */
+export const shellWord = (s: string): string => (/^[\w./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+
 const octal = (mode: number) => mode.toString(8).padStart(4, '0');
 
 /** A step as `--dry-run` lists it, one line or more. */

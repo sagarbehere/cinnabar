@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../../scripts/lib/temp-dir';
-import { launchdPlist, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
+import { desktopConfig, launchdPlist, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
 import { stepText, type InstallStep } from './steps';
 
 const HOME = '/Users/sam';
@@ -71,7 +71,23 @@ describe('[AGENT-43] the agent on the Mac', () => {
     for (const removed of ['/Users/sam/.local/bin/cinnabar-agent', '/Users/sam/Library/Logs/Cinnabar Agent', FOLDER])
       expect(gone).toContain(`  remove: ${removed}\n`);
     expect(kept).not.toContain('remove:');
-    expect(listed(macPlan('uninstall', facts()))).not.toMatch(/bootout|forget\n/);
+    // [AGENT-43] never joined: nothing of an account to lose, so its settings and Keychain items go without a question
+    const unjoined = listed(macPlan('uninstall', facts()));
+    expect(unjoined).not.toContain('bootout');
+    expect(unjoined).toContain(
+      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes`,
+    );
+  });
+
+  it('[AGENT-44] install shows Claude Desktop’s configuration for the bridge, the command by its full path', () => {
+    expect(JSON.parse(desktopConfig(HOME))).toEqual({
+      mcpServers: {
+        cinnabar: { command: '/Users/sam/.local/bin/cinnabar-agent', args: ['bridge', '--token', '<name>'] },
+      },
+    });
+    const plan = listed(macPlan('install', facts()));
+    expect(plan).toContain('--keychain, then this to its claude_desktop_config.json:');
+    expect(plan).toContain(desktopConfig(HOME));
   });
 
   it('[AGENT-43] the plist is one launchd reads: serve kept alive while joined, restarted after 10 s, its output in the logs', () => {

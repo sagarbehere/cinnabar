@@ -1,4 +1,4 @@
-// [AGENT-31] [AGENT-33] [AGENT-28] The command line's arguments, read without effect: each command, its words and its flags, or why
+// [AGENT-31] [AGENT-33] [AGENT-28] [AGENT-44] The command line's arguments, read without effect: each command, its words and its flags, or why
 // they can't be read. `cli.ts` runs what this reads.
 
 /** A command as read. */
@@ -13,6 +13,7 @@ export type Command =
       ceiling: string | undefined;
       remote: boolean;
       out: string | undefined;
+      keychain: boolean;
     }
   | { kind: 'token-list' }
   | {
@@ -26,6 +27,7 @@ export type Command =
   | { kind: 'undo'; token: string; added: string | undefined; n: string | undefined; dryRun: boolean }
   | { kind: 'listed'; list: 'hosts' | 'origins'; value: string; listed: boolean }
   | { kind: 'status' }
+  | { kind: 'bridge'; token: string }
   | { kind: 'help' };
 
 /** What the command line asked: the installation's folder, if given, and the command. */
@@ -41,7 +43,7 @@ interface Shape {
   optional?: readonly string[];
   values: readonly string[];
   switches: readonly string[];
-  /** Switches that say opposite things: at most one of them. */
+  /** Flags that exclude each other: at most one of them. */
   either?: readonly [string, string];
   read: (words: readonly string[], flags: Flags) => Command;
 }
@@ -71,7 +73,8 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'token add': {
     words: ['name'],
     values: ['preset', 'ceiling', 'out'],
-    switches: ['remote'],
+    switches: ['remote', 'keychain'],
+    either: ['out', 'keychain'],
     read: ([name], f) => ({
       kind: 'token-add',
       name: name ?? '',
@@ -79,6 +82,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
       ceiling: value(f, 'ceiling'),
       remote: f['remote'] === true,
       out: value(f, 'out'),
+      keychain: f['keychain'] === true,
     }),
   },
   'token list': { words: [], values: [], switches: [], read: () => ({ kind: 'token-list' }) },
@@ -119,6 +123,12 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'origin add': listedShape('origins', true),
   'origin remove': listedShape('origins', false),
   status: { words: [], values: [], switches: [], read: () => ({ kind: 'status' }) },
+  bridge: {
+    words: [],
+    values: ['token'],
+    switches: [],
+    read: (_, f) => ({ kind: 'bridge', token: value(f, 'token') ?? '' }),
+  },
   help: { words: [], values: [], switches: [], read: () => ({ kind: 'help' }) },
 };
 

@@ -1,5 +1,5 @@
-// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] What each command of the command line does to the
-// installation's folder, but `serve` (`serve.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
+// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
+// installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
@@ -8,6 +8,8 @@ import { COMMAND_USAGE, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
 import { forgetInstallation, installationFiles, joinAccount, loadSettings, joinState } from './installation';
+import { shellWord } from './install/steps';
+import type { Keychain } from './keychain';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
@@ -40,6 +42,8 @@ export interface CommandContext {
   logger: AgentLogger;
   /** How long `join` waits to catch up before it says the service will finish. */
   joinWaitMs: number;
+  /** [AGENT-44] The installation's secrets in the Keychain: the Mac's; null where there is none. */
+  keychain: Keychain | null;
 }
 
 /** The command line's words, in one place. */
@@ -57,6 +61,10 @@ const WORDS = {
   secretOnce: 'Its secret, shown only now: give it to the client as a Bearer token.',
   secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
   secretToOutput: 'Its secret is on standard output, alone: keep it where only you can read it.',
+  secretInKeychain: (name: string) =>
+    `Its secret is in your Keychain, for Claude Desktop’s bridge: cinnabar-agent bridge --token ${shellWord(name)}.`,
+  noKeychain:
+    'There’s no Keychain here: the Keychain and the bridge are the Mac’s. On Linux, give a client the HTTP address (status says it) and the secret.',
   tokenChanged: (name: string) => `Changed the token “${name}”.`,
   tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
   noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
@@ -82,6 +90,12 @@ function saveSettings(x: CommandContext, stored: Readonly<Record<string, unknown
   prepareFolder(x.dir, x.uid);
   const kept = withoutOldRemoved(stored, instantMs(x.clock.now()), DAY_MS);
   writePrivateFile(installationFiles(x.dir).settings, settingsText(kept));
+}
+
+/** [AGENT-44] The Keychain, or the error saying this system has none. */
+function keychainOf(x: CommandContext): Keychain {
+  if (!x.keychain) throw new Error(WORDS.noKeychain);
+  return x.keychain;
 }
 
 /** A result's problem as the command's error, else its value. */
@@ -142,7 +156,7 @@ function statusLines(dir: string): string[] {
 
 /** A command of the given kind, but `serve`. */
 type Of<K extends Command['kind']> = Extract<Command, { kind: K }>;
-type Ran = Exclude<Command['kind'], 'serve'>;
+type Ran = Exclude<Command['kind'], 'serve' | 'bridge'>;
 
 /** What each command does, saying its lines through `say`. */
 const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void> } = {
@@ -158,15 +172,20 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   },
   forget: async (c, x, say) => {
     if (!c.yes && !(await x.terminal.confirm(WORDS.forgetQuestion))) return say([WORDS.notForgotten]);
-    say([WORDS.forgot(forgetInstallation(x.dir))]);
+    const removed = forgetInstallation(x.dir);
+    x.keychain?.removeAll(); // [AGENT-33] its tokens' secrets, kept for the bridge
+    say([WORDS.forgot(removed)]);
   },
   'token-add': async (c, x, say) => {
     const file = settingsOf(x.dir);
     const added = orThrow(addToken(file.read, c, x.clock.now()));
     const toOutput = c.out === '-'; // [AGENT-31] the secret alone for a file of the person's, the words beside it
-    if (c.out !== undefined && !toOutput) writePrivateFile(c.out, `${added.secret}\n`); // before the token exists
+    // where the secret is kept, before the token exists
+    if (c.out !== undefined && !toOutput) writePrivateFile(c.out, `${added.secret}\n`);
+    if (c.keychain) keychainOf(x).store(added.entry.name, added.secret);
     saveSettings(x, withTokenAdded(file.stored, added.entry));
     const addedWords = WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset));
+    if (c.keychain) return say([addedWords, WORDS.secretInKeychain(added.entry.name)]);
     if (toOutput) {
       x.terminal.note(addedWords);
       x.terminal.note(WORDS.secretToOutput);
@@ -186,6 +205,7 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     const file = settingsOf(x.dir);
     const edit = orThrow(removeToken(file.read, c.name, x.clock.now()));
     saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    x.keychain?.remove(edit.name); // [AGENT-31] its secret, if kept there
     say([WORDS.tokenRemoved(c.name.trim())]);
   },
   undo: async (c, x, say) => {

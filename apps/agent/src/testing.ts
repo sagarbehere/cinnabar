@@ -8,13 +8,16 @@ import {
   fixedClock,
   homeZoneSet,
   startedAgentRunner,
+  storedRows,
   TEST_STEPS,
   type TestCore,
 } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import { onTestFinished } from 'vitest';
 import type { AgentRunner } from '@cinnabar/core/agent';
-import type { ToolAnswer } from './service';
-import type { TokenEntry } from './settings';
+import { Client } from '@modelcontextprotocol/client';
+import { startService, type ServiceEvent, type ToolAnswer } from './service';
+import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
 import { hashSecret } from './tokens';
 import { servedTools } from './tools';
 
@@ -79,3 +82,56 @@ export const readsAccount = (zone?: string | null) =>
 /** An answer's text, and its structured part. */
 export const textOf = (a: ToolAnswer) => (a.result.content[0] as { text: string }).text;
 export const dataOf = (a: ToolAnswer) => a.result.structuredContent as Record<string, unknown>;
+
+/** [AGENT-30] Hermes, Capture, its secret `cin_hermes`, its ceiling 1 task an hour. */
+export const hermesCapture = tokenEntry('Hermes', { preset: 'capture', ceiling: 1, hash: hashSecret('cin_hermes') });
+
+/**
+ * A seeded account served over HTTP on `port` (any, if 0), to the settings `holder` holds (Hermes alone, unless given):
+ * the service's port and records, how many tasks have a title, and its close, which the test's end calls too.
+ */
+export async function servedOverHttp(o: { port?: number; holder?: { settings: AgentSettings } } = {}) {
+  const t = createTestCore({ clock: fixedClock() });
+  await seedNewAccount(t.ctx);
+  const runner = await startedAgentRunner(t, { zone: null }); // the seeded zone
+  const holder = o.holder ?? { settings: { ...(readSettings('{}') as SettingsFile).read, tokens: [hermesCapture] } };
+  const events: ServiceEvent[] = [];
+  const s = await startService({
+    port: o.port ?? 0,
+    settings: () => holder.settings,
+    tools: servedTools({ runner, sync: () => sync }),
+    caughtUp: () => true,
+    record: (e) => void events.push(e),
+  });
+  const titled = async (title: string) => (await storedRows(t, 'task')).filter((r) => r['title'] === title).length;
+  let closed = false;
+  const close = async () => {
+    if (closed) return; // a test that stopped it itself
+    closed = true;
+    await s.close();
+  };
+  onTestFinished(close);
+  return { port: s.port, holder, events, titled, close };
+}
+
+/**
+ * [AGENT-30] An MCP client of `era`, not yet connected, answering the person's question with `answer` (none: it can't
+ * ask); the questions it was asked in `asked`. The test's end closes it.
+ */
+export function askingClient(era: 'modern' | 'legacy', answer?: { action: string; content?: unknown }) {
+  const c = new Client(
+    { name: 'test', version: '1' },
+    {
+      ...(era === 'modern' ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : {}),
+      ...(answer ? { capabilities: { elicitation: { form: {} } } } : {}),
+    },
+  );
+  const asked: string[] = [];
+  if (answer)
+    c.setRequestHandler('elicitation/create', async (request) => {
+      asked.push((request.params as { message: string }).message);
+      return answer as never;
+    });
+  onTestFinished(() => c.close());
+  return { c, asked };
+}

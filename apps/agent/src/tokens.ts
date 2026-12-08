@@ -118,10 +118,17 @@ export function changeToken(
   return { id: token.id, patch };
 }
 
-/** [AGENT-31] [AGENT-25] `token remove`: refused from now on, its hash gone, its name listed as removed for a day. */
-export function removeToken(settings: AgentSettings, name: string, now: string): TokenEdit {
+/**
+ * [AGENT-31] [AGENT-25] `token remove`: refused from now on, its hash gone, its name listed as removed for a day; its
+ * name as stored, for the Keychain's item.
+ */
+export function removeToken(
+  settings: AgentSettings,
+  name: string,
+  now: string,
+): { id: string; name: string; patch: Partial<TokenEntry> } | { problem: string } {
   const token = liveToken(settings, name);
-  return token ? { id: token.id, patch: { hash: null, removed: now } } : noToken(name);
+  return token ? { id: token.id, name: token.name, patch: { hash: null, removed: now } } : noToken(name);
 }
 
 /** A token as the person's undo lists it among several of one name: when it was added, and removed. */

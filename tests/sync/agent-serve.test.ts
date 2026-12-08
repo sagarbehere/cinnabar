@@ -60,8 +60,16 @@ describe('[AGENT-09] the agent served as its own process', () => {
     };
     const token = join(dir, 'claude.token');
     await runCommand(
-      { kind: 'token-add', name: 'claude', preset: 'look', ceiling: undefined, remote: false, out: token },
-      { dir, ...options, terminal, joinWaitMs: 0 },
+      {
+        kind: 'token-add',
+        name: 'claude',
+        preset: 'look',
+        ceiling: undefined,
+        remote: false,
+        out: token,
+        keychain: false,
+      },
+      { dir, ...options, terminal, joinWaitMs: 0, keychain: null },
     );
     const served = await serveProcess(join('node_modules', '.bin', 'tsx'), [
       'apps/agent/src/cli.ts',
@@ -82,12 +90,14 @@ describe('[AGENT-09] the agent served as its own process', () => {
     await client.close();
     // [AGENT-28] the person's undo asks the running service through its socket; with none running, says so
     const undo = { kind: 'undo', token: 'claude', added: undefined, n: undefined, dryRun: false } as const;
-    await runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0 });
+    await runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0, keychain: null });
     expect(said.at(-1)).toBe('Nothing to undo.');
     expect(statSync(files.control).mode & 0o777).toBe(0o600);
     expect(await served.stop()).toBe(0); // stopped by SIGTERM, cleanly
     expect(existsSync(files.control)).toBe(false);
-    await expect(runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0 })).rejects.toThrow(NOT_RUNNING_TEXT);
+    await expect(runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0, keychain: null })).rejects.toThrow(
+      NOT_RUNNING_TEXT,
+    );
     const kept = [
       served.output(),
       readFileSync(files.log, 'utf8'),

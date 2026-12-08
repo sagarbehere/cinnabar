@@ -18,7 +18,10 @@ function folder(): string {
 }
 
 /** Runs commands on `dir` as the person would, collecting what they say; `answers` for the questions asked. */
-function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['clock'] } = {}) {
+function cli(
+  dir: string,
+  o: { answers?: boolean[]; clock?: CommandContext['clock']; keychain?: CommandContext['keychain'] } = {},
+) {
   const said: string[] = [];
   const noted: string[] = [];
   const answers = [...(o.answers ?? [])];
@@ -28,6 +31,7 @@ function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['cloc
     clock: o.clock ?? fixedClock(),
     logger: { warn: () => {} },
     joinWaitMs: 0,
+    keychain: o.keychain ?? null,
     terminal: {
       out: (line) => void said.push(line),
       note: (line) => void noted.push(line),
@@ -35,13 +39,22 @@ function cli(dir: string, o: { answers?: boolean[]; clock?: CommandContext['cloc
       confirm: () => Promise.resolve(answers.shift() ?? false),
     },
   };
-  return { said, noted, run: (c: Exclude<Command, { kind: 'serve' }>) => runCommand(c, x) };
+  return { said, noted, run: (c: Exclude<Command, { kind: 'serve' | 'bridge' }>) => runCommand(c, x) };
 }
 
 const settings = (dir: string): SettingsFile =>
   readSettings(readFileSync(installationFiles(dir).settings, 'utf8')) as SettingsFile;
 const add = (name: string, more: Partial<Extract<Command, { kind: 'token-add' }>> = {}) =>
-  ({ kind: 'token-add', name, preset: 'look', ceiling: undefined, remote: false, out: undefined, ...more }) as const;
+  ({
+    kind: 'token-add',
+    name,
+    preset: 'look',
+    ceiling: undefined,
+    remote: false,
+    out: undefined,
+    keychain: false,
+    ...more,
+  }) as const;
 
 describe('[AGENT-31] tokens on the command line', () => {
   it('[AGENT-31] [AGENT-32] add: its secret shown once and kept only as its hash, in a file only its user reads', async () => {
@@ -164,5 +177,61 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'forget', yes: false });
     expect(said.at(-1)).toMatch(/^Forgot the installation: removed .*settings\.json/);
     expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+});
+
+/** A Keychain in memory, as `keychain.ts` keeps one installation's secrets; `failing`, one whose writes fail. */
+function memoryKeychain(o: { failing?: boolean } = {}) {
+  const items = new Map<string, string>();
+  const keychain: CommandContext['keychain'] = {
+    store: (name, secret) => {
+      if (o.failing) throw new Error('The Keychain couldn’t keep the token’s secret (security’s exit 45): locked.');
+      items.set(name, secret);
+    },
+    read: (name) => items.get(name) ?? null,
+    remove: (name) => void items.delete(name),
+    removeAll: () => items.clear(),
+  };
+  return { items, keychain };
+}
+
+describe('[AGENT-31] [AGENT-44] a token’s secret in the Keychain', () => {
+  it('[AGENT-31] [AGENT-44] token add --keychain keeps it there, never shown; token remove deletes it', async () => {
+    const dir = folder();
+    const { items, keychain } = memoryKeychain();
+    const { said, noted, run } = cli(dir, { keychain });
+    await run(add('Claude desktop', { keychain: true }));
+    const secret = items.get('Claude desktop')!;
+    expect(tokenOf(settings(dir).read, secret)).toMatchObject({ name: 'Claude desktop' });
+    expect(said).toEqual([
+      'Added the token “Claude desktop” (Look).',
+      "Its secret is in your Keychain, for Claude Desktop’s bridge: cinnabar-agent bridge --token 'Claude desktop'.",
+    ]);
+    expect([...said, ...noted].join('\n')).not.toContain(secret);
+    await run({ kind: 'token-remove', name: ' claude DESKTOP ' }); // as the person types it: the item by its stored name
+    expect(items.size).toBe(0);
+  });
+
+  it('[AGENT-31] a secret the Keychain didn’t keep adds no token; where there is no Keychain, --keychain is refused', async () => {
+    const dir = folder();
+    const { run } = cli(dir, { keychain: memoryKeychain({ failing: true }).keychain });
+    await expect(run(add('claude', { keychain: true }))).rejects.toThrow('The Keychain couldn’t keep');
+    const linux = cli(folder());
+    await expect(linux.run(add('claude', { keychain: true }))).rejects.toThrow(
+      'There’s no Keychain here: the Keychain and the bridge are the Mac’s.',
+    );
+    expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+
+  it('[AGENT-33] forget deletes the installation’s secrets with it; a forget declined keeps them', async () => {
+    const dir = folder();
+    const { items, keychain } = memoryKeychain();
+    const { run } = cli(dir, { keychain, answers: [false, true] });
+    await run(add('a', { keychain: true }));
+    await run(add('b', { keychain: true }));
+    await run({ kind: 'forget', yes: false });
+    expect(items.size).toBe(2);
+    await run({ kind: 'forget', yes: false });
+    expect(items.size).toBe(0);
   });
 });
