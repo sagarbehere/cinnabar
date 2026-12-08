@@ -1,6 +1,6 @@
 // [AGENT-43] Does an install's steps in order, stopping at the first that fails with what was done and what wasn't;
 // `--dry-run` lists them instead. A command it runs has the person's terminal, so `forget` can ask.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { stepText, type InstallStep } from './steps';
@@ -8,12 +8,34 @@ import { stepText, type InstallStep } from './steps';
 /** How a step reaches the machine: running a command (its argv), the file system being Node's own. */
 export interface Machine {
   run: (argv: readonly string[]) => void;
+  /** Whether a command, run quietly, succeeds (exits 0). */
+  succeeds: (argv: readonly string[]) => boolean;
+  /** Waits `ms`. */
+  pause: (ms: number) => void;
 }
 
 /** The process's own machine: a command run with the terminal, its failure thrown. */
 export const processMachine: Machine = {
   run: (argv) => void execFileSync(argv[0]!, argv.slice(1), { stdio: 'inherit' }),
+  succeeds: (argv) => {
+    const r = spawnSync(argv[0]!, argv.slice(1), { stdio: 'ignore' });
+    if (r.error) throw r.error; // not run at all: no answer either way
+    return r.status === 0;
+  },
+  pause: (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), // the installer runs steps in order
 };
+
+/** How often a wait asks again. */
+const WAIT_STEP_MS = 500;
+
+/** [AGENT-43] Runs the step's command until it fails, or fails itself once its time is up. */
+function waitUntilFails(step: Extract<InstallStep, { kind: 'waitUntilFails' }>, machine: Machine): void {
+  for (let waited = 0; waited < step.seconds * 1000; waited += WAIT_STEP_MS) {
+    if (!machine.succeeds(step.argv)) return;
+    machine.pause(WAIT_STEP_MS);
+  }
+  throw new Error(`still so after ${step.seconds} s.`);
+}
 
 /** A folder made if missing and given its mode and owner; one of the person's own that exists keeps its mode. */
 function makeFolder(step: Extract<InstallStep, { kind: 'folder' }>, machine: Machine): void {
@@ -37,6 +59,8 @@ function doStep(step: InstallStep, machine: Machine, say: (line: string) => void
       return say(step.text);
     case 'run':
       return machine.run(step.argv);
+    case 'waitUntilFails':
+      return waitUntilFails(step, machine);
     case 'folder':
       return makeFolder(step, machine);
     case 'copy':

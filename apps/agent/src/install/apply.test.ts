@@ -12,14 +12,24 @@ function testDir(name: string): string {
   return dir.path;
 }
 
-const run = () => {
+/** A machine that records what it ran; `answers`, a command's successes in turn (then failures), and the pauses. */
+const run = (answers: boolean[] = []) => {
   const ran: string[] = [];
   const said: string[] = [];
+  const paused: number[] = [];
   return {
     ran,
     said,
+    paused,
     o: {
-      machine: { run: (argv: readonly string[]) => void ran.push(argv.join(' ')) },
+      machine: {
+        run: (argv: readonly string[]) => void ran.push(argv.join(' ')),
+        succeeds: (argv: readonly string[]) => {
+          ran.push(`asked: ${argv.join(' ')}`);
+          return answers.shift() ?? false;
+        },
+        pause: (ms: number) => void paused.push(ms),
+      },
       say: (l: string) => void said.push(l),
     },
   };
@@ -112,5 +122,19 @@ describe('[AGENT-43] doing an install’s steps', () => {
     expect(installArgs(['uninstall', '--dry-run'])).toEqual({ command: 'uninstall', dryRun: true });
     expect(installArgs(['remove'])).toEqual({ problem: 'There’s no command “remove”: install or uninstall.' });
     expect(installArgs(['install', '--force'])).toEqual({ problem: 'install takes only --dry-run, not --force.' });
+  });
+
+  it('[AGENT-43] a wait asks until the command fails, half a second apart; past its time it fails', () => {
+    const step: InstallStep = { kind: 'waitUntilFails', argv: ['launchctl', 'print', 'gui/501/x'], seconds: 2 };
+    const ending = run([true, true]); // listed twice, then gone
+    applyPlan([step, { kind: 'say', text: 'next' }], { ...ending.o, dryRun: false });
+    expect(ending.ran).toEqual(Array(3).fill('asked: launchctl print gui/501/x'));
+    expect(ending.paused).toEqual([500, 500]);
+    expect(ending.said).toEqual(['next']);
+    const never = run(Array(10).fill(true));
+    expect(() => applyPlan([step], { ...never.o, dryRun: false })).toThrow(
+      'wait, at most 2 s, until this fails: launchctl print gui/501/x failed after 0 of 1 steps: still so after 2 s.',
+    );
+    expect(never.paused).toHaveLength(4);
   });
 });

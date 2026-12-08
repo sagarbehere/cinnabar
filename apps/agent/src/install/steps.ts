@@ -13,6 +13,8 @@ export type InstallStep =
   /** A copy of a folder's whole tree, which must not exist yet. */
   | { kind: 'copy'; from: string; to: string }
   | { kind: 'move'; from: string; to: string }
+  /** The command run every half second until it fails, for at most `seconds`, then a failure: waiting for a process to end. */
+  | { kind: 'waitUntilFails'; argv: readonly string[]; seconds: number }
   /** Removed with everything in it; nothing there is no failure. */
   | { kind: 'remove'; path: string }
   /** A symbolic link at `path` to `to`, replacing what was there. */
@@ -37,6 +39,8 @@ export function stepText(step: InstallStep, indent = ''): string {
       return `${indent}say: ${step.text}`;
     case 'run':
       return `${indent}run: ${step.argv.join(' ')}`;
+    case 'waitUntilFails':
+      return `${indent}wait, at most ${step.seconds} s, until this fails: ${step.argv.join(' ')}`;
     case 'folder':
       return `${indent}folder: ${step.path} (${octal(step.mode)}${step.owner ? `, ${step.owner}'s` : ''})`;
     case 'copy':

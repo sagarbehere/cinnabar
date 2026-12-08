@@ -105,6 +105,22 @@ export function desktopConfig(home: string): string {
   return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: server } }, null, 2);
 }
 
+/** How long an update or uninstall waits for the service's process to end once launchd unloads it. */
+const STOP_WAIT_S = 30;
+
+/**
+ * [AGENT-43] The service unloaded, and its process ended: `launchctl bootout` returns before the process has (it closes
+ * its replica first), and while it runs it holds the lock `forget` and a new service need. launchd lists the agent until
+ * then.
+ */
+const stopSteps = (f: MacFacts, label: string): InstallStep[] =>
+  f.loaded
+    ? [
+        { kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${label}`] },
+        { kind: 'waitUntilFails', argv: ['launchctl', 'print', `gui/${f.uid}/${label}`], seconds: STOP_WAIT_S },
+      ]
+    : [];
+
 /** What the Mac plans are decided from. */
 export interface MacFacts {
   /** The unpacked download being installed (install only). */
@@ -128,7 +144,7 @@ function installPlan(f: MacFacts): InstallStep[] {
   const onPath = f.path.split(':').includes(join(f.home, '.local', 'bin'));
   return [
     { kind: 'say', text: `Installing the ${APP_DISPLAY_NAME} agent ${APP_VERSION} as your launchd agent ${p.label}.` },
-    ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
+    ...stopSteps(f, p.label),
     { kind: 'folder', path: p.folder, mode: 0o700 },
     { kind: 'folder', path: p.logs, mode: 0o700 },
     { kind: 'remove', path: fresh },
@@ -188,7 +204,7 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
     },
   ];
   return [
-    ...(f.loaded ? [{ kind: 'run', argv: ['launchctl', 'bootout', `gui/${f.uid}/${p.label}`] } as const] : []),
+    ...stopSteps(f, p.label),
     // a plist left loaded would start the service again while the join's mark is there; once unloaded, forget may run
     { kind: 'remove', path: p.plist },
     // forget asks when there's an account to lose; an installation that never joined holds only its settings and its

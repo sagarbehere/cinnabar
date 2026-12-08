@@ -52,7 +52,11 @@ describe('[AGENT-43] the agent on the Mac', () => {
 
   it('[AGENT-43] an update unloads it first and loads it again; never as root, never sudo', () => {
     const plan = listed(macPlan('install', facts({ phrase: true, joined: true, loaded: true })));
-    expect(plan.split('\n')[1]).toBe('run: launchctl bootout gui/501/com.codemastery.cinnabar.agent');
+    expect(plan.split('\n').slice(1, 3)).toEqual([
+      'run: launchctl bootout gui/501/com.codemastery.cinnabar.agent',
+      // bootout returns before the process ends: the old service's lock is gone before the new one starts
+      'wait, at most 30 s, until this fails: launchctl print gui/501/com.codemastery.cinnabar.agent',
+    ]);
     expect(plan).toContain(`if ${FOLDER}/program is gone:\nelse:\n  move: ${FOLDER}/program → ${FOLDER}/program.old`);
     expect(plan).toContain('say: Installed and started.');
     expect(plan).not.toMatch(/sudo|chown/);
@@ -62,8 +66,10 @@ describe('[AGENT-43] the agent on the Mac', () => {
   it('[AGENT-43] uninstall unloads it, offers forget, and removes everything only once forgotten', () => {
     const plan = listed(macPlan('uninstall', facts({ phrase: true, joined: true, loaded: true })));
     const lines = plan.split('\n');
-    expect(lines.slice(0, 3)).toEqual([
+    expect(lines.slice(0, 4)).toEqual([
       'run: launchctl bootout gui/501/com.codemastery.cinnabar.agent',
+      // forget refuses while the service's process holds the lock, which outlives bootout's return
+      'wait, at most 30 s, until this fails: launchctl print gui/501/com.codemastery.cinnabar.agent',
       'remove: /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
       `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget`,
     ]);
