@@ -10,7 +10,7 @@ import { CREATE_TASK } from './create-task';
 import { readSettings, type SettingsFile } from '../settings';
 import { hashSecret } from '../tokens';
 import { servedTools } from '../tools';
-import { tokenEntry } from '../testing';
+import { sync, tokenEntry } from '../testing';
 
 const clients: Client[] = [];
 let stop: (() => Promise<void>) | undefined;
@@ -42,7 +42,7 @@ async function service() {
   const s = await startService({
     port: 0,
     settings: () => settings,
-    tools: servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }),
+    tools: servedTools({ runner, sync: () => sync }),
     caughtUp: () => true,
     record: (e) => void events.push(e),
   });

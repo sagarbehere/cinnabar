@@ -3,13 +3,16 @@
 import { seedNewAccount } from '@cinnabar/core';
 import {
   addMockProperties,
+  asServedRunner,
   createTestCore,
   fixedClock,
   homeZoneSet,
   startedAgentRunner,
+  TEST_STEPS,
   type TestCore,
 } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
+import type { AgentRunner } from '@cinnabar/core/agent';
 import type { ToolAnswer } from './service';
 import type { TokenEntry } from './settings';
 import { hashSecret } from './tokens';
@@ -37,11 +40,15 @@ export type Call = (name: string, args?: Record<string, unknown>, token?: TokenE
 /**
  * An account with its tools served over its runner, called as `o.token` (Look unless given). Seeded, its home time
  * zone `o.zone` (Europe/Berlin unless given); with `zone` null, an account none ever seeded (seeding sets the creating
- * device's zone), so it has none. `properties`: the mock properties too.
+ * device's zone), so it has none. `properties`: the mock properties too. `testSteps`: its runner's writes are the test's
+ operations (`TEST_STEPS`), made through `stepping`, and the tools serve only reads and `undo` over it.
  */
-export async function servedAccount(
-  o: { token?: TokenEntry; zone?: string | null; properties?: boolean } = {},
-): Promise<{ t: TestCore; call: Call; runner: Awaited<ReturnType<typeof startedAgentRunner>> }> {
+export async function servedAccount(o: {
+  token?: TokenEntry;
+  zone?: string | null;
+  properties?: boolean;
+  testSteps?: boolean;
+}): Promise<{ t: TestCore; call: Call; stepping: AgentRunner<typeof TEST_STEPS> | null }> {
   const t = createTestCore({ clock: fixedClock() });
   const zone = o.zone === undefined ? 'Europe/Berlin' : o.zone;
   if (zone !== null) {
@@ -49,7 +56,9 @@ export async function servedAccount(
     await homeZoneSet(t, zone);
   }
   if (o.properties) await addMockProperties(t);
-  const runner = await startedAgentRunner(t, { zone: null }); // the zone set above, or none
+  // the zone set above, or none
+  const stepping = o.testSteps ? await startedAgentRunner(t, { zone: null, steps: TEST_STEPS }) : null;
+  const runner = stepping ? asServedRunner(stepping) : await startedAgentRunner(t, { zone: null });
   const tools = servedTools({ runner, sync: () => sync });
   const call: Call = async (name, args = {}, token = o.token ?? tokenEntry()) => {
     const served = tools.find((s) => s.definition.tool.name === name);
@@ -58,8 +67,12 @@ export async function servedAccount(
     if (!answer.result.isError) served.definition.output.parse(answer.result.structuredContent); // its schema takes it
     return answer;
   };
-  return { t, call, runner };
+  return { t, call, stepping };
 }
+
+/** The read tools' account: as claude (Look), with the mock properties, in Europe/Berlin unless given. */
+export const readsAccount = (zone?: string | null) =>
+  servedAccount({ token: tokenEntry('claude'), properties: true, ...(zone === undefined ? {} : { zone }) });
 
 /** An answer's text, and its structured part. */
 export const textOf = (a: ToolAnswer) => (a.result.content[0] as { text: string }).text;

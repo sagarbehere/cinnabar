@@ -11,21 +11,17 @@ import {
 import { byPriorityView, optionId, trashed, writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { dataOf, servedAccount, textOf, tokenEntry } from '../testing';
-
-/** The read tools' account: as claude (Look), with the mock properties, in Europe/Berlin unless given. */
-const account = (zone?: string | null) =>
-  servedAccount({ token: tokenEntry('claude'), properties: true, ...(zone === undefined ? {} : { zone }) });
+import { dataOf, readsAccount, textOf } from '../testing';
 
 /** The Inbox's id, as list_views names it. */
-async function inboxId(call: Awaited<ReturnType<typeof account>>['call']): Promise<string> {
+async function inboxId(call: Awaited<ReturnType<typeof readsAccount>>['call']): Promise<string> {
   const views = dataOf(await call('list_views'))['views'] as { id: string; fields: { name: string } }[];
   return views.find((v) => v.fields.name === 'Inbox')!.id;
 }
 
 describe('[AGENT-03] run_view', () => {
   it('[AGENT-03] [AGENT-35] a view’s tasks, its count first, the tasks marked as data; the view’s id audited', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     for (const title of ['Call the bank', 'Water plants', 'Pay rent']) await t.task({ title });
     const id = await inboxId(call);
     const a = await call('run_view', { view_id: id, limit: 2 });
@@ -42,7 +38,7 @@ describe('[AGENT-03] run_view', () => {
   });
 
   it('[AGENT-35] [VIEW-18] [VIEW-20] a grouped view pages by place: a parent shown in several groups, a timed task, each once', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     const s = await t.schema();
     const view = await byPriorityView(t, s);
     await writtenElsewhere(t, 'view', view.id, { sort: JSON.stringify({ kind: 'manual', times: 'asc' }) });
@@ -67,7 +63,7 @@ describe('[AGENT-03] run_view', () => {
   });
 
   it('[AGENT-03] a view that isn’t there is refused as input', async () => {
-    const { call } = await account();
+    const { call } = await readsAccount();
     const gone = await call('run_view', { view_id: 'no-such-view' });
     expect(gone).toMatchObject({ refused: 'input', result: { isError: true } });
     expect(textOf(gone)).toBe(VIEW_GONE_TEXT);
@@ -75,7 +71,7 @@ describe('[AGENT-03] run_view', () => {
   });
 
   it('[AGENT-03] a view needing repair: its problems as data, no items', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     const id = await inboxId(call);
     await writtenElsewhere(t, 'view', id, { filter: JSON.stringify({ field: 'gone_prop', op: '=', value: 'x' }) });
     const a = await call('run_view', { view_id: id });
@@ -87,7 +83,7 @@ describe('[AGENT-03] run_view', () => {
 
 describe('[AGENT-05] query', () => {
   it('[AGENT-05] a filter’s matches, flat; explain answers the filter as written and its count', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     await t.task({ title: 'Book the train', tags: ['travel'] });
     await t.task({ title: 'Call the bank' });
     const a = await call('query', { filter: '#travel' });
@@ -99,7 +95,7 @@ describe('[AGENT-05] query', () => {
   });
 
   it('[AGENT-05] [FILT-18] a filter that doesn’t read, a WHERE expression refused, or two forms: refused as input', async () => {
-    const { call } = await account();
+    const { call } = await readsAccount();
     const twice = await call('query', { filter: 'open', sql_where: '1' });
     expect(textOf(twice)).toBe(ONE_QUERY_FORM_TEXT);
     for (const args of [{ filter: 'open & (' }, { sql_where: 'SELECT * FROM task' }, {}])
@@ -109,7 +105,7 @@ describe('[AGENT-05] query', () => {
 
 describe('[AGENT-22] get_task', () => {
   it('[AGENT-22] a task as read, its id audited; in the Trash, or gone, as it says', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     const id = await t.task({ title: 'Call the bank', notes: 'Ask about the fee' });
     const a = await call('get_task', { id });
     expect(dataOf(a)).toMatchObject({
@@ -130,7 +126,7 @@ describe('[AGENT-22] get_task', () => {
 
 describe('[AGENT-15] the reads over tasks without a home time zone', () => {
   it('[AGENT-15] each refuses in its words', async () => {
-    const { call } = await account(null);
+    const { call } = await readsAccount(null);
     for (const [name, args] of [
       ['run_view', { view_id: 'x' }],
       ['query', { filter: 'open' }],

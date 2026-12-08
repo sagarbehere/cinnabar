@@ -23,7 +23,7 @@ import {
   TEST_STEPS,
 } from '@cinnabar/core/testing';
 import { agentTokenOf } from './writes/write-tool';
-import { tokenEntry } from './testing';
+import { sync, tokenEntry } from './testing';
 
 const token = (name: string, preset: string): TokenEntry => tokenEntry(name, { preset });
 const tool = (name: AgentToolName): ServedTool => ({
@@ -342,7 +342,7 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
     const s = await startService({
       port: 0,
       settings: () => settings,
-      tools: servedTools({ runner: asServedRunner(runner), sync: () => ({ upToDate: true, words: 'Synced.' }) }),
+      tools: servedTools({ runner: asServedRunner(runner), sync: () => sync }),
       caughtUp: () => true,
       record: createRecorder(join(dir.path, 'audit'), log),
     });

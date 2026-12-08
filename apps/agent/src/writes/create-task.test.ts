@@ -9,12 +9,11 @@ import { dataOf, servedAccount, textOf, tokenEntry } from '../testing';
 
 const capture = tokenEntry('Hermes', { preset: 'capture' });
 
-/** An account with the mock properties, its home time zone UTC (the seeding device's), create_task called as `capture`. */
+/** An account with the mock properties, its home time zone UTC, create_task called as `capture`. */
 async function setUp() {
   const { t, call } = await servedAccount({ token: capture, zone: 'UTC', properties: true });
   return { t, call: (args: Record<string, unknown>, token = capture) => call('create_task', args, token) };
 }
-const data = dataOf;
 
 describe('[AGENT-10] create_task, as served', () => {
   it('[AGENT-10] takes exactly the fields core’s step reads, besides its own dry_run and request_id', () => {
@@ -27,7 +26,7 @@ describe('[AGENT-10] create_task, as served', () => {
     const { t, call } = await setUp();
     const a = await call({ title: 'Call the plumber', due_date: 'fri 5pm', props: { priority: 'P2' } });
     expect(textOf(a).split('\n')[0]).toBe('Done, as one step: undo takes it back.');
-    const d = data(a);
+    const d = dataOf(a);
     expect(d).toMatchObject({
       read: { title: 'Call the plumber', fields: { due_date: '2026-10-02', due_time: '17:00' } },
     });
@@ -41,7 +40,7 @@ describe('[AGENT-10] create_task, as served', () => {
     const { call } = await setUp();
     const dry = await call({ line: 'Pay rent fri #home', dry_run: true });
     expect(textOf(dry).split('\n')[0]).toBe('A dry run: this is what the call would read; nothing was written.');
-    expect(data(dry)).toMatchObject({
+    expect(dataOf(dry)).toMatchObject({
       dry_run: true,
       step_id: null,
       read: { title: 'Pay rent', fields: { tags: ['home'] } },
@@ -55,8 +54,8 @@ describe('[AGENT-10] create_task, as served', () => {
 
   it('[AGENT-26] a retry answers again without writing; what was read isn’t kept', async () => {
     const { t, call } = await setUp();
-    const first = data(await call({ title: 'Once', request_id: 'r1' }));
-    const again = data(await call({ title: 'Once', request_id: 'r1' }));
+    const first = dataOf(await call({ title: 'Once', request_id: 'r1' }));
+    const again = dataOf(await call({ title: 'Once', request_id: 'r1' }));
     expect(again).toMatchObject({ step_id: first['step_id'], again: true, read: null });
     expect((await storedRows(t, 'task')).filter((r) => r['title'] === 'Once')).toHaveLength(1);
   });

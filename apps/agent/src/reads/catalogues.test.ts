@@ -4,15 +4,11 @@ import { HOME_ZONE_NEEDED_TEXT, PERSON_DATA_TEXT, STALE_CURSOR_TEXT } from '@cin
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { trashed } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { dataOf, servedAccount, sync, textOf, tokenEntry } from '../testing';
-
-/** The read tools' account: as claude (Look), with the mock properties, in Europe/Berlin unless given. */
-const account = (zone?: string | null) =>
-  servedAccount({ token: tokenEntry('claude'), properties: true, ...(zone === undefined ? {} : { zone }) });
+import { dataOf, readsAccount, sync, textOf } from '../testing';
 
 describe('[AGENT-03] the reads over settings and catalogues', () => {
   it('[AGENT-03] get_context: today in the home zone, the token, the sync; its lines, then its data marked', async () => {
-    const { call } = await account();
+    const { call } = await readsAccount();
     const a = await call('get_context');
     expect(dataOf(a)).toMatchObject({
       today: FIXTURE_TODAY,
@@ -32,7 +28,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
   });
 
   it('[AGENT-03] list_views: every view with its id, settings, count choice and counts', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     await t.task({ title: 'Call the bank' });
     const views = dataOf(await call('list_views'))['views'] as {
       builtin: boolean;
@@ -44,7 +40,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
   });
 
   it('[AGENT-03] list_properties and list_tags: the catalogue, its count first', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     await t.task({ title: 'Call the bank', tags: ['errands'] });
     const props = await call('list_properties');
     expect((dataOf(props)['properties'] as { key: string }[]).map((p) => p.key)).toContain('priority');
@@ -54,7 +50,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
   });
 
   it('[AGENT-03] [AGENT-35] list_trash: newest first, paged, a stale cursor refused as input', async () => {
-    const { t, call } = await account();
+    const { t, call } = await readsAccount();
     const ids = [];
     for (const title of ['One', 'Two', 'Three']) ids.push(await t.task({ title }));
     for (const id of ids) await trashed(t, id);
@@ -72,7 +68,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
   });
 
   it('[AGENT-15] without a home time zone, list_views and list_trash refuse in its words; the rest answer', async () => {
-    const { call } = await account(null);
+    const { call } = await readsAccount(null);
     for (const name of ['list_views', 'list_trash']) {
       const a = await call(name);
       expect(a).toMatchObject({ refused: 'home-zone', result: { isError: true } });
