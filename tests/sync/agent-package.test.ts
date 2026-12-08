@@ -1,6 +1,6 @@
 import { seedNewAccount } from '../../packages/core/src/views';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
@@ -95,6 +95,7 @@ describe('[AGENT-42] the agent’s download', () => {
       `${sync.mnemonic}\n`,
     );
     expect(joined).toContain('Joined the account as “Packaged agent”.');
+    expect(joined).not.toMatch(/createEvolu|leaderAcquired/); // Evolu's own lifecycle lines stay out of its words
     await onFreePort(dir);
     const token = join(work, 'claude.token');
     await agent(root, ['token', 'add', 'claude', '--preset', 'look', '--out', token, '--dir', dir]);
@@ -117,6 +118,11 @@ describe('[AGENT-42] the agent’s download', () => {
     expect((views.structuredContent as { views: unknown[] }).views.length).toBeGreaterThan(0);
     await client.close();
     expect(await served.stop()).toBe(0);
+    // [AGENT-32] every file it wrote, Evolu's database among them, is its user's alone, whatever the umask was
+    for (const name of readdirSync(dir)) {
+      const s = lstatSync(join(dir, name));
+      if (s.isFile()) expect(s.mode & 0o077, name).toBe(0);
+    }
     // the log's first line names the build too
     expect(readFileSync(installationFiles(dir).log, 'utf8')).toContain(versionText(buildFacts()));
   });

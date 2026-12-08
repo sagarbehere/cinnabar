@@ -18,6 +18,9 @@ const fail = (message: string, code: number) => {
   process.exitCode = code;
 };
 
+// [AGENT-32] Everything the agent writes is its user's alone, whatever the shell's umask: the files Evolu makes too
+process.umask(0o077);
+
 const asked = parseArgs(process.argv.slice(2));
 if ('problem' in asked) fail(asked.problem, 2);
 else {

@@ -180,6 +180,9 @@ export function createNodeEvoluDeps(
     });
   }
   return createCommonEvoluDeps({
+    // Evolu's warnings and errors only: its lifecycle lines (createEvolu, leaderAcquired, …) would fill a service's
+    // journal and a command's output (the agent, [AGENT-34]) with nothing anyone acts on
+    console: createConsole({ level: 'warn' }),
     createDbWorker,
     createBroadcastChannel: broadcastChannel,
     createMessageChannel,

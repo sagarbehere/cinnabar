@@ -72,7 +72,7 @@ AmbientCapabilities=
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
-# a ceiling against a runaway, not a measure of its use: a replica of a large account needs a fraction of it
+# a ceiling against a runaway, about three times a large account's use: 366 MB served with 10,000 tasks, every view run
 MemoryMax=1G
 TasksMax=64
 LimitNOFILE=4096
