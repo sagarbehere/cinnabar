@@ -3,6 +3,7 @@
 // made for the request's token: it lists only its preset's tools ([AGENT-29]). Who may call is `access.ts`'s, checked
 // before the body is read. The settings are read again when their file changes, so a token added or removed takes
 // effect without a restart.
+import { parsedJson } from '@cinnabar/core';
 import { APP_VERSION, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import {
   CATCHING_UP_TEXT,
@@ -78,7 +79,7 @@ export type ServiceEvent =
       outcome: CallOutcome;
       /** [AGENT-07] The ids the call named or touched. */
       ids: string[];
-      /** [AGENT-07] The step a write made (unit 6); none for a read. */
+      /** [AGENT-07] The step a write made; none for a read. */
       step?: string | null;
       /** [AGENT-07] [AGENT-28] The person's own call, from the agent's machine (`control.ts`), for the token named. */
       by?: 'person';
@@ -285,7 +286,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { s
     return answerPlain(res, 413, 'This request is too large.');
   }
   if (req.method === 'POST') {
-    const call = parsedJson(body);
+    const call = parsedJson(body.toString('utf8'))?.value; // not JSON: none, which the SDK answers itself
     const refused = presetRefused(call, access.token);
     if (refused) {
       o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
@@ -319,7 +320,8 @@ async function answerMcp(
     // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
     ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(o.body) }),
   });
-  const parsedBody = o.body.length ? parsedJson(o.body) : undefined;
+  // not JSON: left for the SDK to read, and answer with its own parse error
+  const parsedBody = o.body.length ? parsedJson(o.body.toString('utf8'))?.value : undefined;
   const authInfo = authInfoOf(o.token);
   if (await isLegacyRequest(request.clone(), parsedBody)) {
     return pipeResponse(res, await o.sessions.handle(request, { token: o.token, body: parsedBody, authInfo }));
@@ -346,15 +348,6 @@ async function pipeResponse(res: ServerResponse, response: Response): Promise<vo
   const body = Readable.fromWeb(response.body as WebReadableStream);
   res.on('close', () => body.destroy());
   body.pipe(res);
-}
-
-/** The JSON a body holds, or null when it isn't JSON (the SDK answers that itself). */
-function parsedJson(body: Buffer): unknown {
-  try {
-    return JSON.parse(body.toString('utf8'));
-  } catch {
-    return null; // not JSON: the SDK's own parse error answers it
-  }
 }
 
 /**

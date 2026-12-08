@@ -47,7 +47,7 @@ export interface NewTaskRead {
   fields: Record<string, unknown>;
 }
 
-/** [AGENT-24] A step of the agent's write tools (but `undo`, 4i's), with what its operation returned and what its words need. */
+/** [AGENT-24] A step of the agent's write tools (but `undo`, whose words are its own), with what its operation returned and what its words need. */
 export type AgentStep =
   /** `create_task`: the task made, where it was added (a view that couldn't hold it sends it elsewhere), its repeat. */
   | {

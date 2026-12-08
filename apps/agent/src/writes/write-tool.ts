@@ -6,6 +6,7 @@ import { CoreError } from '@cinnabar/core';
 import {
   ALREADY_DONE,
   ANSWERED_AGAIN_TEXT,
+  IDS_LISTED,
   MAY_NOT_BE_STORED_TEXT,
   stepDoneText,
   agentToolNamed,
@@ -40,25 +41,22 @@ export const REQUEST_ID_INPUT = {
     ),
 };
 
-/** [AGENT-24] The most ids an answer lists of each kind; past them it counts the rest, as the audit log does. */
-const CHANGED_LISTED = 100;
-
 /** [AGENT-24] The tasks and views a call wrote, as its answer lists them. */
 export const CHANGED_OUTPUT = z
   .object({
     tasks: z.array(z.string()),
     views: z.array(z.string()),
-    more: z.number().int().describe(`How many more were written past the ${CHANGED_LISTED} of each kind listed.`),
+    more: z.number().int().describe(`How many more were written past the ${IDS_LISTED} of each kind listed.`),
   })
   .describe('The ids of the tasks and views the call wrote.');
 
-/** [AGENT-24] `changed` as an answer lists it: at most `CHANGED_LISTED` of each kind, then how many more. */
+/** [AGENT-24] `changed` as an answer lists it: at most `IDS_LISTED` of each kind, then how many more. */
 export function changedOutput(c: {
   tasks: readonly string[];
   views: readonly string[];
 }): z.infer<typeof CHANGED_OUTPUT> {
-  const more = Math.max(0, c.tasks.length - CHANGED_LISTED) + Math.max(0, c.views.length - CHANGED_LISTED);
-  return { tasks: c.tasks.slice(0, CHANGED_LISTED), views: c.views.slice(0, CHANGED_LISTED), more };
+  const more = Math.max(0, c.tasks.length - IDS_LISTED) + Math.max(0, c.views.length - IDS_LISTED);
+  return { tasks: c.tasks.slice(0, IDS_LISTED), views: c.views.slice(0, IDS_LISTED), more };
 }
 
 /** [AGENT-07] Every id a call wrote, for the audit log (which lists 100 and counts the rest). */

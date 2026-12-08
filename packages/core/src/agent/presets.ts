@@ -1,5 +1,5 @@
 // ADR 250 decisions 3, 6 and 14: the agent's tools and the presets that allow them, the one list ([AGENT-03],
-// [AGENT-29]): the spec's table is held to it, the tool listing (unit 5) and the step runner (4i) read it.
+// [AGENT-29]): the spec's table is held to it, the service's tool listing and the step runner read it.
 
 import { APP_DISPLAY_NAME } from '../app-info';
 

@@ -5,6 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { closeSync, linkSync, openSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { writePrivateFile } from './folder';
+import { parsedJson } from '@cinnabar/core';
+import { isRecord } from '@cinnabar/filter';
 
 /** What a lock names: its process and when that process started, as the system tells it. */
 interface Holder {
@@ -28,14 +30,10 @@ export function processStart(pid: number): string | null {
 
 /** The holder a lock's text names; a lock half written or damaged is held by no one. */
 function holderIn(text: string): Holder {
-  try {
-    const held = JSON.parse(text) as Partial<Holder>;
-    if (typeof held.pid === 'number' && typeof held.started === 'string')
-      return { pid: held.pid, started: held.started };
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-  }
-  return { pid: -1, started: '' };
+  const held = parsedJson(text)?.value;
+  return isRecord(held) && typeof held['pid'] === 'number' && typeof held['started'] === 'string'
+    ? { pid: held['pid'], started: held['started'] }
+    : { pid: -1, started: '' };
 }
 
 /** A file's text, or null when it is gone. */

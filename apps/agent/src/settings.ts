@@ -3,6 +3,7 @@
 // synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
 // (a newer version's, or a hand edit), so editing one token never loses another.
 import { instantMs } from '@cinnabar/core';
+import { isRecord } from '@cinnabar/filter';
 import { failureKind } from '@cinnabar/storage/failure-words';
 
 /** [AGENT-31] A token as stored: its secret only as a hash. `preset` is kept as stored: core's `readPreset` reads it. */
@@ -41,7 +42,6 @@ export interface SettingsFile {
 /** The port the service listens on unless the installation sets another. */
 export const DEFAULT_PORT = 4791;
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const isPort = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 65536;

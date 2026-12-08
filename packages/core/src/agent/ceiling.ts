@@ -1,6 +1,6 @@
 // ADR 250 decision 8 and Amendment 2 point 3: a token's task ceiling per rolling hour ([AGENT-30]). A step counts the
 // tasks it changed; the count is kept in `_agent_done`, apart from the step itself, so taking a step back (which removes
-// it from the undo list) gives no count back, and a restart keeps it. The runner (4i) checks it before the step commits.
+// it from the undo list) gives no count back, and a restart keeps it. The runner checks it before the step commits.
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { plural } from '../plural';

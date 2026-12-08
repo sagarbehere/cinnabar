@@ -4,7 +4,7 @@
 // anyone can send one; a request the service couldn't answer is a diagnostic line by its error's kind.
 import { instantMs, systemClock } from '@cinnabar/core';
 import { isIsoDate } from '@cinnabar/filter';
-import { DAY_MS, findAgentTool } from '@cinnabar/core/agent';
+import { DAY_MS, findAgentTool, IDS_LISTED } from '@cinnabar/core/agent';
 import { appendFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { failureKind } from '@cinnabar/storage/failure-words';
@@ -19,9 +19,6 @@ const REFUSALS_EVERY_MS = 60_000;
 /** [AGENT-07] A tool's name as the log keeps it: one of the agent's tools, or `unknown` (a client names it). */
 const toolName = (name: string) => (findAgentTool(name) ? name : 'unknown');
 
-/** [AGENT-07] The most ids a record lists: past them it counts the rest, so an allowed large step is still one short line. */
-const AUDIT_IDS_MAX = 100;
-
 /** [AGENT-07] A call as the audit log keeps it: one JSON line. */
 function auditLine(event: Extract<ServiceEvent, { kind: 'call' }>, at: string): string {
   return JSON.stringify({
@@ -31,8 +28,8 @@ function auditLine(event: Extract<ServiceEvent, { kind: 'call' }>, at: string): 
     outcome: event.outcome,
     step: event.step ?? null,
     ...(event.by ? { by: event.by } : {}),
-    ids: event.ids.slice(0, AUDIT_IDS_MAX),
-    ...(event.ids.length > AUDIT_IDS_MAX ? { more_ids: event.ids.length - AUDIT_IDS_MAX } : {}),
+    ids: event.ids.slice(0, IDS_LISTED),
+    ...(event.ids.length > IDS_LISTED ? { more_ids: event.ids.length - IDS_LISTED } : {}),
   });
 }
 

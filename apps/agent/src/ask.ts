@@ -4,6 +4,7 @@
 // question's state is signed with a key made at start (a restart asks afresh), and bound to the token, the tool, the
 // call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
 // another call or token, or stretched to more tasks. Every failure is the call's refusal, recorded as any is.
+import { canonicalJson } from '@cinnabar/core';
 import {
   ALLOW_FIELD_TEXT,
   ANSWER_NOT_THIS_CALL_TEXT,
@@ -40,22 +41,9 @@ interface Asked {
   nonce: string;
 }
 
-/** A call's arguments as one digest, its keys in order, so the same call reads the same however a client orders them. */
-function digestOf(args: Record<string, unknown>): string {
-  const ordered = (v: unknown): unknown =>
-    Array.isArray(v)
-      ? v.map(ordered)
-      : v !== null && typeof v === 'object'
-        ? Object.fromEntries(
-            Object.keys(v)
-              .sort()
-              .map((k) => [k, ordered((v as Record<string, unknown>)[k])]),
-          )
-        : v;
-  return createHash('sha256')
-    .update(JSON.stringify(ordered(args)))
-    .digest('base64url');
-}
+/** A call's arguments as one digest, of their one JSON form (`canonicalJson`), so the same call reads the same however a client orders them. */
+const digestOf = (args: Record<string, unknown>): string =>
+  createHash('sha256').update(canonicalJson(args)).digest('base64url');
 
 /** [AGENT-30] What a call's retry carries: nothing asked yet; the person's yes, for this many tasks; or a refusal. */
 type Answer = { kind: 'none' } | { kind: 'allowed'; count: number } | { kind: 'refused'; text: string };

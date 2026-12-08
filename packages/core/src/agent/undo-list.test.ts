@@ -8,10 +8,8 @@ import { APP_VERSION } from '../app-info';
 import { completeTasks, updateTasks } from '../operations/tasks';
 import { coreOn, createTestCore, movableClock, repeatStored, committedLocally, type TestCore } from '../testing';
 import { inTx, type ChangeSet } from '../tx';
-import { doneRow } from './ceiling';
 import { BYTES_KEPT, STEPS_KEPT } from './kept';
-import { storedAnswer, answerText } from './retry';
-import { dropStep, forgetToken, listSteps, pruneSteps, STEP_FORM, stepBody, stepRow } from './undo-list';
+import { dropStep, listSteps, pruneSteps, STEP_FORM, stepBody, stepRow } from './undo-list';
 
 const NOON = '2026-09-27T12:00:00.000Z';
 
@@ -180,17 +178,11 @@ describe('[AGENT-25] the list’s limits', () => {
 });
 
 describe('[AGENT-25] leaving the list', () => {
-  it('[AGENT-25] a step dropped is gone; a token forgotten loses its steps, counts and answers, and no other token’s', async () => {
+  it('[AGENT-25] a step dropped is gone, and no other', async () => {
     const t = createTestCore();
     await committedLocally(t, stepAs('a', { seq: 1 }), stepAs('b', { seq: 2 }), stepAs('c', { token: 'other' }));
     await committedLocally(t, dropStep('b'));
     expect(await ids(t)).toEqual(['a']);
-    await committedLocally(t, doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText('create_task', 'ok') }));
-    await committedLocally(t, doneRow(t.ctx, 'other', 2, { requestId: 'r1', text: answerText('create_task', 'ok') }));
-    await forgetToken(t.ctx, 'tok');
-    expect(await ids(t)).toEqual([]);
-    expect(await storedAnswer(t.ctx, 'tok', 'r1')).toBeNull();
     expect(await ids(t, 'other')).toEqual(['c']);
-    expect(await storedAnswer(t.ctx, 'other', 'r1')).toEqual({ kind: 'answer', tool: 'create_task', value: 'ok' });
   });
 });

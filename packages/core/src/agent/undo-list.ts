@@ -1,6 +1,6 @@
 // ADR 250 decisions 9 and 15 (Amendment 2 points 1 and 5): a token's undo list, its steps of the last day kept in the
 // local table `_agent_step` on the agent's device: each step's change set as the app's undo keeps it, its label and the
-// version that wrote it. The runner (4i) adds a step's row to the step's commit and `undo` reads the list back; this
+// version that wrote it. The runner adds a step's row to the step's commit and `undo` reads the list back; this
 // module owns the row's form, its reading and the list's limits. A token is its random id, never its name.
 import type { LocalMutation, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { isRecord, ordinal } from '@cinnabar/filter';
@@ -151,15 +151,3 @@ export async function pruneSteps(ctx: CoreContext, token: string, adding: string
 
 /** [AGENT-25] A step leaving the list: taken back, or one that can't be ([CMD-46]). */
 export const dropStep = (id: string): LocalMutation => ({ type: 'delete', table: '_agent_step', id });
-
-/** [AGENT-25] [AGENT-30] Forgets token `token` (its random id): its steps and its rows of counts and answers, for good. */
-export async function forgetToken(ctx: CoreContext, token: string): Promise<void> {
-  const ops: LocalMutation[] = [];
-  for (const table of ['_agent_step', '_agent_done'] as const)
-    for (const { id } of await ctx.storage.query<{ id: string }>({
-      sql: `SELECT id FROM ${table} WHERE token = ?`,
-      params: [token],
-    }))
-      ops.push({ type: 'delete', table, id });
-  if (ops.length) await ctx.storage.mutate(ops);
-}

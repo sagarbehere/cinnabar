@@ -329,7 +329,7 @@ export { BUSY_TEXT, busyShown, type BusyState } from './busy';
 export { createSerialQueue, oneWaiting, type JobName, type SerialQueue } from './serial-queue'; // ADR 250 decision 16
 export { trackChanges, type ChangeTracker } from './change-tracker';
 export { groupingGoneNotice, readViewList } from './view-list'; // ADR 250 decision 12
-export { dateSources, flagsAsRead } from './task-as-read'; // ADR 250 decision 13: the pane's reading; the agent's reads join with unit 5
+export { dateSources, flagsAsRead } from './task-as-read'; // ADR 250 decision 13: the pane's reading, which the agent's reads share
 export { groupBy } from './group-by';
 export { optionInUseText, previewTypeChange, propertyUsage, type CodeSentence } from './properties';
 export { NOTHING_LOADED, propertyForP } from './property-for-p';
@@ -429,7 +429,7 @@ export {
   groupPropertyOf,
   listGroupingOf,
 } from './grouping';
-export { canonicalJson, sameJson } from './json';
+export { canonicalJson, parsedJson, sameJson } from './json';
 export {
   newTaskInputAt,
   previewNewTaskGroup,

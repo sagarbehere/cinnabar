@@ -48,6 +48,9 @@ export const ANSWERED_AGAIN_TEXT = 'This request_id was answered before: its ans
 export const MAY_NOT_BE_STORED_TEXT =
   'The change may not have been stored: read the tasks or views it touches before trying again.';
 
+/** [AGENT-07] [AGENT-24] The most ids an audit record, and an answer of each kind, lists: past them it counts the rest. */
+export const IDS_LISTED = 100;
+
 /** [AGENT-28] `undo`'s own line: what follows is a line per step it reached, in the app's words. */
 export const UNDO_LINES_TEXT = 'Undo’s answer, a line per step it reached, newest first:';
 

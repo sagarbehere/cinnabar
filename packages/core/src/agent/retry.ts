@@ -1,13 +1,13 @@
 // ADR 250 decision 10: retries are safe. A write call's answer is kept, with its `request_id`, in the call's
 // `_agent_done` row (`doneRow`, `ceiling.ts`) for a day; the same id from the same token within it finds that answer, so
-// the runner (4i) answers again without writing. This module owns the answer as stored: its form, its reading, its limits.
+// the runner answers again without writing. This module owns the answer as stored: its form, its reading, its limits.
 import { isRecord, ordinal } from '@cinnabar/filter';
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { parsedJson } from '../json';
 import { keptAge, pastLimits } from './kept';
 
-/** The stored answer's shape: raised whenever it changes (its `value` is the tool's answer, unit 6's to shape). */
+/** The stored answer's shape: raised whenever it changes (its `value` is the tool's answer, as the tool shapes it). */
 export const ANSWER_FORM = 1;
 
 /** [AGENT-26] What a retry answers when its call's answer can't be read: cleared by the limits, damaged, or newer. */

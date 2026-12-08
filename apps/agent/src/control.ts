@@ -2,6 +2,7 @@
 // running service to take back a token's steps (one process holds the replica). A Unix socket in the installation's
 // folder (`control.sock`, 0600 inside the 0700 folder: only the folder's user reaches it), one JSON request per
 // connection, answered with one JSON line. The person's undo is core's (`runner.undoForPerson`), audited as theirs.
+import { parsedJson } from '@cinnabar/core';
 import { NOT_RUNNING_TEXT, undoPreviewLines, type AgentRunner, type PersonUndoResult } from '@cinnabar/core/agent';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { chmodSync, rmSync } from 'node:fs';
@@ -66,7 +67,7 @@ export interface ControlOptions {
 
 /** [AGENT-28] [AGENT-07] One request's answer: the token its name means, its undo, the audit record as the person's. */
 async function answerRequest(text: string, o: ControlOptions): Promise<ControlAnswer> {
-  const parsed = UNDO_REQUEST.safeParse(parseJson(text));
+  const parsed = UNDO_REQUEST.safeParse(parsedJson(text)?.value);
   if (!parsed.success) return { ok: false, problem: 'The service can’t read this request.' };
   const asked = parsed.data;
   const settings = o.settings();
@@ -89,15 +90,6 @@ async function answerRequest(text: string, o: ControlOptions): Promise<ControlAn
   if (result.kind === 'refused') record(`refused:${result.reason}`);
   else record('ok', result.kind === 'undone' ? [...result.changed.tasks, ...result.changed.views] : []);
   return personUndoAnswer(result);
-}
-
-/** The JSON `text` holds, or null when it isn't JSON (a request the service can't read, or an answer the command can't). */
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null; // not JSON: answered as a request it can't read
-  }
 }
 
 /** A socket's whole text, until its writer ends it; null past `max` bytes. */
@@ -180,6 +172,6 @@ export async function askControl(path: string, request: UndoRequest): Promise<Co
   if (!connected) return { ok: false, problem: NOT_RUNNING_TEXT };
   socket.end(JSON.stringify(request));
   const text = (await readAll(socket, Infinity)) as string; // null only past a limit, and this one has none
-  const answer = CONTROL_ANSWER.safeParse(parseJson(text));
+  const answer = CONTROL_ANSWER.safeParse(parsedJson(text)?.value);
   return answer.success ? answer.data : { ok: false, problem: UNREADABLE_ANSWER };
 }
