@@ -2,9 +2,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { APP_DISPLAY_NAME } from '../app-info';
-import { AGENT_TOOLS, PRESET_NAMES, PRESETS, presetRefusal, readPreset, toolsOf, type Preset } from './presets';
+import {
+  AGENT_TOOLS,
+  agentToolNamed,
+  PRESET_NAMES,
+  PRESETS,
+  presetRefusal,
+  readPreset,
+  toolsOf,
+  type Preset,
+} from './presets';
 
-const tool = (name: string) => AGENT_TOOLS.find((t) => t.name === name)!;
+const tool = agentToolNamed;
 
 /** The spec's tool table (docs/spec/agent-api.md): each tool named in a row's first cell, with the row's preset. */
 function specTable(): Map<string, string> {
