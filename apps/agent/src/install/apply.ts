@@ -30,11 +30,11 @@ const WAIT_STEP_MS = 500;
 
 /** [AGENT-43] Runs the step's command until it fails, or fails itself once its time is up. */
 function waitUntilFails(step: Extract<InstallStep, { kind: 'waitUntilFails' }>, machine: Machine): void {
-  for (let waited = 0; waited < step.seconds * 1000; waited += WAIT_STEP_MS) {
+  for (let waited = 0; ; waited += WAIT_STEP_MS) {
     if (!machine.succeeds(step.argv)) return;
+    if (waited >= step.seconds * 1000) throw new Error(`still so after ${step.seconds} s.`); // asked at the end too
     machine.pause(WAIT_STEP_MS);
   }
-  throw new Error(`still so after ${step.seconds} s.`);
 }
 
 /** A folder made if missing and given its mode and owner; one of the person's own that exists keeps its mode. */

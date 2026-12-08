@@ -28,17 +28,6 @@ const fail = (message: string): never => {
   process.exit(2);
 };
 
-/** Whether launchd has `label` loaded for the person (`launchctl print` says no by a failing exit code). */
-function loaded(target: string): boolean {
-  try {
-    execFileSync('launchctl', ['print', target], { stdio: 'ignore' });
-    return true;
-  } catch (error) {
-    if (typeof (error as { status?: unknown }).status === 'number') return false;
-    throw error;
-  }
-}
-
 /** The plan for this machine, from its facts; or why it can't be made here. */
 function planHere(command: InstallCommand, download: string): InstallStep[] {
   const uid = process.getuid?.();
@@ -54,7 +43,7 @@ function planHere(command: InstallCommand, download: string): InstallStep[] {
       uid: uid!,
       phrase: existsSync(paths.phrase),
       joined: existsSync(paths.joined),
-      loaded: loaded(`gui/${uid}/${paths.label}`),
+      loaded: processMachine.succeeds(['launchctl', 'print', `gui/${uid}/${paths.label}`]), // launchd has it loaded
       path: process.env['PERSON_PATH'] ?? process.env['PATH'] ?? '',
     });
   }

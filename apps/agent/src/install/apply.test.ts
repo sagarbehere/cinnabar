@@ -136,5 +136,8 @@ describe('[AGENT-43] doing an install’s steps', () => {
       'wait, at most 2 s, until this fails: launchctl print gui/501/x failed after 0 of 1 steps: still so after 2 s.',
     );
     expect(never.paused).toHaveLength(4);
+    expect(never.ran).toHaveLength(5); // asked once more at the end: a process that ended in the last pause passes
+    const atTheEnd = run(Array(4).fill(true));
+    applyPlan([step], { ...atTheEnd.o, dryRun: false });
   });
 });
