@@ -20,6 +20,7 @@ import {
 import { inTx, type Tx } from '../tx';
 import {
   ceilingProblem,
+  typedCount,
   ceilingRefusal,
   ceilingText,
   ceilingUsed,
@@ -164,6 +165,14 @@ describe('[AGENT-30] the rolling hour', () => {
       wouldChange: 1,
       remaining: 0,
     });
+  });
+});
+
+describe('[AGENT-28] [AGENT-31] a count as typed (a ceiling, how many steps to undo)', () => {
+  it('[AGENT-28] [AGENT-31] is a whole number of 1 or more in digits, spaces around it allowed', () => {
+    expect(['1', ' 3 ', '2500', '9007199254740991'].map(typedCount)).toEqual([1, 3, 2500, 9007199254740991]);
+    for (const none of ['0x2', '1e1', '2.0', '0', '01', '+2', '-1', '', 'two', '9007199254740992'])
+      expect(typedCount(none)).toBeNull();
   });
 });
 

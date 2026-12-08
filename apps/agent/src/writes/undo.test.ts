@@ -78,6 +78,10 @@ describe('[AGENT-28] undo, as served', () => {
       steps: [{ kind: 'step', label: expect.any(String) }],
     });
     expect(data(await s.call({}))).toMatchObject({ lines: [expect.stringMatching(/: undone\.$/)] });
+    // with none left, a dry run says so in its own line, as the person's does
+    const none = await s.call({ dry_run: true });
+    expect(none.result.content[0]).toMatchObject({ text: expect.stringContaining('Nothing to undo.') });
+    expect(data(none)).toMatchObject({ steps: [] });
   });
 
   it('[AGENT-26] [AGENT-28] a retry answers again, writing nothing more', async () => {

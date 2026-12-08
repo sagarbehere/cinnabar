@@ -17,7 +17,8 @@ import {
 import type { Tx } from '../tx';
 import { ceilingUsed } from './ceiling';
 import type { AgentToken } from './runner';
-import { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP } from './undo';
+import { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP, undoPreviewHeading, undoPreviewLines } from './undo';
+import { UNDO_PREVIEW_TEXT } from './words';
 import { listSteps } from './undo-list';
 
 const ada: AgentToken = { id: 'tok-ada', name: 'Ada', preset: 'capture-and-more', ceiling: 100 };
@@ -197,5 +198,18 @@ describe('[AGENT-28] undo', () => {
       kind: 'answered',
       kept: null,
     });
+  });
+});
+
+describe('[AGENT-28] a dry run in words', () => {
+  it('[AGENT-28] none: "Nothing to undo."; else its heading, each step by its label, a newer or unreadable one by why it stops', () => {
+    expect([undoPreviewHeading([]), undoPreviewLines([])]).toEqual([NOTHING_TO_UNDO, [NOTHING_TO_UNDO]]);
+    const steps = [
+      { kind: 'step' as const, label: 'Edited “Plan trip”' },
+      { kind: 'newer' as const, label: null },
+    ];
+    expect(undoPreviewHeading(steps)).toBe(UNDO_PREVIEW_TEXT);
+    expect(undoPreviewLines(steps)).toEqual([UNDO_PREVIEW_TEXT, '- Edited “Plan trip”', NEWER_STEP]);
+    expect(undoPreviewLines([{ kind: 'unreadable', label: null }])).toEqual([UNDO_PREVIEW_TEXT, UNREADABLE_STEP]);
   });
 });

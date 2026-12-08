@@ -5,7 +5,7 @@ import {
   ALREADY_DONE,
   ANSWERED_AGAIN_TEXT,
   UNDO_LINES_TEXT,
-  UNDO_PREVIEW_TEXT,
+  undoPreviewHeading,
   type KeptUndo,
   type UndoResult,
 } from '@cinnabar/core/agent';
@@ -43,7 +43,9 @@ export function undoAnswer(r: UndoResult): ToolAnswer {
   if (r.kind === 'refused') return refusalAnswer(r);
   const none = changedOutput({ tasks: [], views: [] });
   if (r.kind === 'preview')
-    return { result: answerOf([UNDO_PREVIEW_TEXT], { lines: [], steps: r.steps, changed: none, again: false }) };
+    return {
+      result: answerOf([undoPreviewHeading(r.steps)], { lines: [], steps: r.steps, changed: none, again: false }),
+    };
   if (r.kind === 'answered' && r.kept === null)
     // [AGENT-26] its answer can't be read: in undo's own shape
     return {

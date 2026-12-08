@@ -10,7 +10,8 @@ import { resultOf } from '../commands/undo';
 import { revert } from '../undo-rows';
 import { doneRow } from './ceiling';
 import { touchedIds } from './steps';
-import { dropStep, listSteps } from './undo-list';
+import { dropStep, listSteps, type StoredStep } from './undo-list';
+import { UNDO_PREVIEW_TEXT } from './words';
 import type { LocalMutation } from '@cinnabar/storage/adapter';
 
 /** [AGENT-28] The answer when the token has no step to take back. */
@@ -19,6 +20,24 @@ export const NOTHING_TO_UNDO = 'Nothing to undo.';
 /** [AGENT-28] Why `n`, how many steps an undo takes back, can't be: a whole number of 1 or more; else null. */
 export const undoCountProblem = (n: number): string | null =>
   Number.isSafeInteger(n) && n >= 1 ? null : 'n must be a whole number of 1 or more.';
+/** [AGENT-28] A dry run's steps: each by its label, or the kind that ends the list there. */
+type PreviewStep = { label: string | null; kind: StoredStep['kind'] };
+
+/** [AGENT-28] A dry run's own line: what follows, or "Nothing to undo." when it would reach no step. */
+export const undoPreviewHeading = (steps: readonly PreviewStep[]): string =>
+  steps.length ? UNDO_PREVIEW_TEXT : NOTHING_TO_UNDO;
+
+/**
+ * [AGENT-28] A dry run in words, for the person on the agent's machine (`cinnabar-agent undo --dry-run`): its heading,
+ * then each step it would reach by its label, a newer or unreadable one by why the call stops there.
+ */
+export const undoPreviewLines = (steps: readonly PreviewStep[]): string[] => [
+  undoPreviewHeading(steps),
+  ...steps.map((s) =>
+    s.kind === 'newer' ? NEWER_STEP : s.kind === 'unreadable' ? UNREADABLE_STEP : `- ${s.label ?? ''}`,
+  ),
+];
+
 /** [AGENT-28] A step a newer version stored: kept, and the call ends there (Amendment 2 point 5). */
 export const NEWER_STEP = `The next step was written by a newer version of ${APP_DISPLAY_NAME}, so this version can’t undo it.`;
 /** [AGENT-28] A step whose contents can't be read: it can never be taken back, so it leaves the list and the call ends. */

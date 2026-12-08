@@ -19,6 +19,7 @@ export {
   ceilingRaiseText,
   DEFAULT_CEILING,
   NOT_ALLOWED_TEXT,
+  typedCount,
   type CeilingRefusal,
 } from './ceiling';
 export { agentNameKey, agentNameProblem, labelProblem } from '../device';
@@ -38,7 +39,7 @@ export {
 } from './runner';
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
-export { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP, undoCountProblem } from './undo';
+export { undoCountProblem, undoPreviewHeading, undoPreviewLines } from './undo';
 export { type AgentStepInput, type PreviewInput, type PreviewResult, type PreviewToolName } from './steps';
 export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';

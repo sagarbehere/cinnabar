@@ -11,7 +11,7 @@ import type { CoreContext } from '../context';
 import { parsedJson } from '../json';
 import { SYNCED_TABLES } from '../tables';
 import type { ChangeSet, Completion, RowChange } from '../tx';
-import { BYTES_KEPT, bytesOf, keptAge, STEPS_KEPT } from './kept';
+import { keptAge, pastLimits } from './kept';
 
 /**
  * The stored step's shape, and the synced schema its rows were written under: raised whenever either changes
@@ -145,10 +145,7 @@ export async function pruneSteps(ctx: CoreContext, token: string, adding: string
   const own = all
     .filter((r) => r.token === token && placed(r))
     .sort((a, b) => (placeOf(b.seq) as number) - (placeOf(a.seq) as number) || ordinal(b.id, a.id));
-  let count = 1;
-  let bytes = bytesOf(adding);
-  const past = own.findIndex((r) => ++count > STEPS_KEPT || (bytes += r.bytes ?? 0) > BYTES_KEPT);
-  if (past >= 0) gone.push(...own.slice(past).map((r) => r.id));
+  gone.push(...pastLimits(own, adding));
   return gone.map((id) => ({ type: 'delete', table: '_agent_step', id }));
 }
 

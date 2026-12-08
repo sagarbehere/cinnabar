@@ -14,11 +14,18 @@ import { keptAge } from './kept';
 /** [AGENT-30] A token's ceiling unless the person sets another: tasks changed in a rolling hour. */
 export const DEFAULT_CEILING = 100;
 
+/**
+ * [AGENT-28] [AGENT-31] A count as the person types it on the command line (a ceiling, how many steps to undo): a whole
+ * number of 1 or more in digits, spaces around it allowed; else null ("0x2", "1e1", "2.0" and "0" are none).
+ */
+export function typedCount(text: string): number | null {
+  const trimmed = text.trim();
+  return /^[1-9]\d*$/.test(trimmed) && Number.isSafeInteger(Number(trimmed)) ? Number(trimmed) : null;
+}
+
 /** [AGENT-31] Why `text` can't be a token's ceiling, or null: a whole number of 1 or more, as typed. */
 export const ceilingProblem = (text: string): string | null =>
-  /^[1-9]\d*$/.test(text.trim()) && Number.isSafeInteger(Number(text))
-    ? null
-    : 'A ceiling is a whole number of tasks, 1 or more.';
+  typedCount(text) === null ? 'A ceiling is a whole number of tasks, 1 or more.' : null;
 
 /** The option ids of a stored `options` column whose label or place differ between two of its forms (a relabel or a reorder). */
 function movedOptions(was: unknown, now: unknown): string[] {

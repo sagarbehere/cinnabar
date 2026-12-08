@@ -2,15 +2,7 @@
 // running service to take back a token's steps (one process holds the replica). A Unix socket in the installation's
 // folder (`control.sock`, 0600 inside the 0700 folder: only the folder's user reaches it), one JSON request per
 // connection, answered with one JSON line. The person's undo is core's (`runner.undoForPerson`), audited as theirs.
-import {
-  NEWER_STEP,
-  NOTHING_TO_UNDO,
-  NOT_RUNNING_TEXT,
-  UNDO_PREVIEW_TEXT,
-  UNREADABLE_STEP,
-  type AgentRunner,
-  type PersonUndoResult,
-} from '@cinnabar/core/agent';
+import { NOT_RUNNING_TEXT, undoPreviewLines, type AgentRunner, type PersonUndoResult } from '@cinnabar/core/agent';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { chmodSync, rmSync } from 'node:fs';
 import { createConnection, createServer, type Socket } from 'node:net';
@@ -59,11 +51,7 @@ const CONTROL_ANSWER = z.union([
 /** [AGENT-28] The person's undo's result in words: a line per step it reached, or the steps a dry run would reach. */
 function personUndoAnswer(r: PersonUndoResult): ControlAnswer {
   if (r.kind === 'refused') return { ok: false, problem: r.text };
-  if (r.kind === 'undone') return { ok: true, lines: r.lines };
-  if (!r.steps.length) return { ok: true, lines: [NOTHING_TO_UNDO] };
-  const stepLine = (s: (typeof r.steps)[number]) =>
-    s.kind === 'newer' ? NEWER_STEP : s.kind === 'unreadable' ? UNREADABLE_STEP : `- ${s.label ?? ''}`;
-  return { ok: true, lines: [UNDO_PREVIEW_TEXT, ...r.steps.map(stepLine)] };
+  return { ok: true, lines: r.kind === 'undone' ? r.lines : undoPreviewLines(r.steps) };
 }
 
 /** What the control socket answers with. */

@@ -5,7 +5,7 @@ import { isRecord, ordinal } from '@cinnabar/filter';
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { parsedJson } from '../json';
-import { BYTES_KEPT, bytesOf, keptAge, STEPS_KEPT } from './kept';
+import { keptAge, pastLimits } from './kept';
 
 /** The stored answer's shape: raised whenever it changes (its `value` is the tool's answer, unit 6's to shape). */
 export const ANSWER_FORM = 1;
@@ -71,12 +71,7 @@ export async function answersPastLimits(ctx: CoreContext, token: string, adding:
     return age === null ? [] : [{ ...r, age }];
   });
   kept.sort((a, b) => a.age - b.age || ordinal(b.id, a.id)); // newest first
-  let count = 1;
-  let bytes = bytesOf(adding);
-  const past = kept.findIndex((r) => ++count > STEPS_KEPT || (bytes += r.bytes) > BYTES_KEPT);
-  return past < 0
-    ? []
-    : kept.slice(past).map((r) => ({ type: 'upsert', table: '_agent_done', id: r.id, values: { answer: null } }));
+  return pastLimits(kept, adding).map((id) => ({ type: 'upsert', table: '_agent_done', id, values: { answer: null } }));
 }
 
 /** [AGENT-26] What a committed step keeps for its retry: its row in the undo list, its words, the ids it wrote. */

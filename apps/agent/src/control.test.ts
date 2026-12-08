@@ -9,7 +9,7 @@ import {
   startedAgentRunner,
   TEST_STEPS,
 } from '@cinnabar/core/testing';
-import { NOT_RUNNING_TEXT, NOTHING_TO_UNDO, UNDO_PREVIEW_TEXT } from '@cinnabar/core/agent';
+import { NOT_RUNNING_TEXT, UNDO_PREVIEW_TEXT } from '@cinnabar/core/agent';
 import { spawn } from 'node:child_process';
 import { rmSync, statSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer, type Socket } from 'node:net';
@@ -115,7 +115,7 @@ describe('[AGENT-28] cinnabar-agent undo, through the control socket', () => {
     expect(await s.title()).toBe('A');
     s.said.length = 0;
     await s.undo();
-    expect(s.said).toEqual([NOTHING_TO_UNDO]);
+    expect(s.said).toEqual(['Nothing to undo.']);
     expect(s.events.filter((e) => e.kind === 'call')).toEqual([
       expect.objectContaining({ tool: 'undo', token: hermes, outcome: 'ok', by: 'person', ids: [] }),
       expect.objectContaining({ outcome: 'ok', by: 'person', ids: [expect.any(String)] }),

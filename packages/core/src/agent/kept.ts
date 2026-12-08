@@ -12,6 +12,18 @@ export const BYTES_KEPT = 100_000_000;
 export const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
 
 /**
+ * [AGENT-25] [AGENT-26] Decision 9 (Amendment 2 point 1): the kept rows past the limits once `adding` joins them, by id.
+ * `rows` are a token's kept rows newest first (each kind its own order); `adding`, the newest, counts first and is never
+ * past them: past `STEPS_KEPT` rows in all, or `BYTES_KEPT` bytes, every older row goes.
+ */
+export function pastLimits(rows: readonly { id: string; bytes: number | null }[], adding: string): string[] {
+  let count = 1;
+  let bytes = bytesOf(adding);
+  const past = rows.findIndex((r) => ++count > STEPS_KEPT || (bytes += r.bytes ?? 0) > BYTES_KEPT);
+  return past < 0 ? [] : rows.slice(past).map((r) => r.id);
+}
+
+/**
  * [AGENT-25] [AGENT-30] An agent row's age at `now` (negative ahead of the clock), or null when it is past keeping: its
  * time can't be read, it is older than a day, or it is more than a day ahead of the clock (written while the clock was
  * far ahead, then set right: kept, it would count for as long as the clock had been wrong).
