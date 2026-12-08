@@ -1,5 +1,6 @@
-// [AGENT-35] ADR 250 decision 5: the words of the agent's read tools' answers that no other owner holds: what marks the
-// person's data, paging's, each list's first line, and `get_context`'s summary. `apps/agent` lays them out.
+// [AGENT-35] [AGENT-24] ADR 250 decision 5: the words of the agent's answers that no other owner holds: what marks the
+// person's data, paging's, each list's first line, `get_context`'s summary, a write's and an undo's own lines, and how
+// many ids an answer or an audit record lists. `apps/agent` lays them out.
 import { plural } from '../plural';
 import type { CompletionChoice } from '../tasks';
 import { quotedTitle } from '../title-text';

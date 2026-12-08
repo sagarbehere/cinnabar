@@ -286,7 +286,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { s
     return answerPlain(res, 413, 'This request is too large.');
   }
   if (req.method === 'POST') {
-    const call = parsedJson(body.toString('utf8'))?.value; // not JSON: none, which the SDK answers itself
+    const call = parsedJson(body.toString('utf8'))?.value; // not JSON: no call, so no tool's refusal to give
     const refused = presetRefused(call, access.token);
     if (refused) {
       o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
@@ -320,8 +320,9 @@ async function answerMcp(
     // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
     ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(o.body) }),
   });
-  // not JSON: left for the SDK to read, and answer with its own parse error
-  const parsedBody = o.body.length ? parsedJson(o.body.toString('utf8'))?.value : undefined;
+  // not JSON: null, which the SDK answers as no JSON-RPC message (400); `undefined` would read as no body at all and
+  // send the request down the 2025 route
+  const parsedBody = o.body.length ? (parsedJson(o.body.toString('utf8'))?.value ?? null) : undefined;
   const authInfo = authInfoOf(o.token);
   if (await isLegacyRequest(request.clone(), parsedBody)) {
     return pipeResponse(res, await o.sessions.handle(request, { token: o.token, body: parsedBody, authInfo }));

@@ -31,7 +31,7 @@ describe('[AGENT-31] the settings file', () => {
   });
 
   it('[AGENT-31] can’t be read at all when it isn’t a JSON object, and says so without its text', () => {
-    expect(readSettings('{"tokens": [')).toEqual({ problem: 'settings.json isn’t JSON (SyntaxError).' });
+    expect(readSettings('{"tokens": [')).toEqual({ problem: 'settings.json isn’t JSON.' });
     expect(readSettings('[]')).toEqual({ problem: 'settings.json doesn’t hold an object.' });
   });
 

@@ -1,5 +1,6 @@
 // Importing an export ([EXP-02], [EXP-03], [EXP-05], [EXP-07], ADR 063, ADR 077): an operation that
 // runs inside the caller's transaction, so an import is one undo step.
+import { parsedJson } from '../json';
 import { isRecord, ordinal } from '@cinnabar/filter';
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
@@ -26,11 +27,9 @@ type Tally = Pick<ImportResult, 'inserted' | 'updated' | 'skipped'>;
 
 /** The file's text read as JSON; text that isn't JSON is no export ([EXP-08], R-74). */
 function parsedFile(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw notAnExport();
-  }
+  const parsed = parsedJson(text);
+  if (!parsed) throw notAnExport();
+  return parsed.value;
 }
 
 /** The file, if it is an export this version reads; throws otherwise ([EXP-08]). */

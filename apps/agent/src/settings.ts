@@ -2,9 +2,8 @@
 // the hosts and origins it allows, and its tokens. A local file the command line writes and the service reads; never
 // synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
 // (a newer version's, or a hand edit), so editing one token never loses another.
-import { instantMs } from '@cinnabar/core';
+import { instantMs, parsedJson } from '@cinnabar/core';
 import { isRecord } from '@cinnabar/filter';
-import { failureKind } from '@cinnabar/storage/failure-words';
 
 /** [AGENT-31] A token as stored: its secret only as a hash. `preset` is kept as stored: core's `readPreset` reads it. */
 export interface TokenEntry {
@@ -76,12 +75,9 @@ export const NEW_SETTINGS: Readonly<Record<string, unknown>> = {
 
 /** [AGENT-31] A settings file's text read tolerantly, or why it can't be read at all (not JSON, not an object). */
 export function readSettings(fileText: string): SettingsFile | { problem: string } {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(fileText);
-  } catch (error) {
-    return { problem: `settings.json isn’t JSON (${failureKind(error)}).` };
-  }
+  const parsed = parsedJson(fileText);
+  if (!parsed) return { problem: 'settings.json isn’t JSON.' };
+  const stored = parsed.value;
   if (!isRecord(stored)) return { problem: 'settings.json doesn’t hold an object.' };
   const tokens = Array.isArray(stored['tokens']) ? stored['tokens'] : [];
   const read = tokens.flatMap((t) => readToken(t) ?? []);

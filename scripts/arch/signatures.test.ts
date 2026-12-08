@@ -367,6 +367,11 @@ const CASES = {
     caught: "return { problem: `isn't JSON (${error instanceof Error ? error.name : 'unknown error'}).` };",
     passed: "const failure = error instanceof Error ? error : new Error('not an Error');",
   },
+  'json-read-by-hand': {
+    file: 'packages/core/src/tx.ts',
+    caught: 'try {\n  return canonicalJson(JSON.parse(text));\n} catch {\n  return null;\n}',
+    passed: 'const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;',
+  },
   'timer-literal': {
     file: 'apps/app/src/state/export.ts',
     caught: 'setTimeout(() => URL.revokeObjectURL(url), 1000);',

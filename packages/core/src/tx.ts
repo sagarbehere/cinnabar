@@ -17,7 +17,7 @@ import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinn
 import type { Clock } from './clock';
 import type { CommitWith, DeepReadonly } from './commit-hook';
 import { CoreError } from './errors';
-import { canonicalJson } from './json';
+import { canonicalJson, parsedJson } from './json';
 import { CREATION_UNDONE, revivalOf } from './lifecycle';
 import type { RepeatAnchor, SeriesMove } from './recurrence';
 
@@ -120,11 +120,8 @@ export const BOOKKEEPING = 'updated_by';
 
 /** JSON text in one form (`canonicalJson`), or null when it doesn't parse. */
 function canonicalText(text: string): string | null {
-  try {
-    return canonicalJson(JSON.parse(text));
-  } catch {
-    return null; // not JSON (another version's text, a damaged row): compared as text
-  }
+  const parsed = parsedJson(text); // not JSON (another version's text, a damaged row): compared as text
+  return parsed ? canonicalJson(parsed.value) : null;
 }
 
 /**

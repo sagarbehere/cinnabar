@@ -1,5 +1,6 @@
 // Synced settings ([DATA-27]): preferences that change what filters mean on every device. Changing
 // one is an operation (`operations/settings.ts`, ADR 077).
+import { parsedJson } from './json';
 import {
   asPropId,
   BUILTIN_FIELDS,
@@ -109,13 +110,12 @@ function usable(
   stored: string | null | undefined,
 ): string | number | boolean | undefined {
   if (stored == null) return undefined;
-  let value: unknown;
-  try {
-    value = JSON.parse(stored);
-  } catch {
+  const parsed = parsedJson(stored);
+  if (!parsed) {
     ctx.logger.warn(`setting ${key}: the stored value isn't readable; the default is used (ADR 124)`);
     return undefined;
   }
+  const value = parsed.value;
   const codec = codecOf(key);
   const read = codec?.read(value);
   if (codec && read === undefined)

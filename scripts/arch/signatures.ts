@@ -4,7 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 769, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 780, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -149,6 +149,11 @@ function timerDelay(lines: readonly string[], i: number): boolean {
   return TIMER_START.test(line) || TIMER_START.test(lines.slice(Math.max(0, i - 40), i).join('\n'));
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
+
+/** `json-read-by-hand`: a `JSON.parse` with a `try {` on its line or the three before it: a reader of its own. */
+function insideTry(lines: readonly string[], i: number): boolean {
+  return lines.slice(Math.max(0, i - 3), i + 1).some((line) => /\btry\s*\{/.test(line));
+}
 
 /** `local-read-change-write`: a write of a kept value, its store in group 1 and its value in group 2. */
 const LOCAL_WRITE = /\bwriteLocal\(\s*([\w$.]+)\s*,\s*([\w$.]+)\s*,/;
@@ -659,6 +664,16 @@ export const SIGNATURES: Signature[] = [
     scope: PRODUCT,
     allowed: ['packages/storage/src/failure-words.ts'],
     owner: 'failureKind, or failureCode for the person, in packages/storage/src/failure-words.ts',
+  },
+  {
+    // ADR 124: text that may not be JSON is read by core's `parsedJson` (`{ value }`, or null); storage, which can't
+    // import core, has its own for a kept value. A `JSON.parse` in a `try` elsewhere is a third reader.
+    id: 'json-read-by-hand',
+    pattern: /\bJSON\.parse\(/,
+    context: insideTry,
+    scope: PRODUCT,
+    allowed: ['packages/core/src/json.ts', 'packages/storage/src/evolu/kept-copy.ts'],
+    owner: 'parsedJson in packages/core/src/json.ts (storage: keptValue in packages/storage/src/evolu/kept-copy.ts)',
   },
   {
     id: 'timer-literal',

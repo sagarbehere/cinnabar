@@ -199,6 +199,21 @@ describe('[AGENT-19] the service’s door', () => {
     expect(other.status).toBe(404);
   });
 
+  it('[AGENT-19] answers a body that isn’t JSON as no JSON-RPC message, never as a 2025-era request', async () => {
+    const port = await service();
+    const answer = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer cin_looker',
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: '{not json',
+    });
+    expect(answer.status).toBe(400);
+    expect(await answer.text()).not.toContain('initialize'); // the 2025 route's refusal names initialize
+  });
+
   it('[AGENT-31] [AGENT-19] a token removed takes effect at once, and unreadable settings refuse everything', async () => {
     const port = await service();
     const looker = await connect(port, 'cin_looker', 'modern');
@@ -235,7 +250,7 @@ describe('[AGENT-31] the settings the service reads', () => {
     expect([current(), current()]).toEqual([null, null]);
     expect(problems).toEqual([
       'settings.json is missing.',
-      'settings.json isn’t JSON (SyntaxError).',
+      'settings.json isn’t JSON.',
       'settings.json can’t be read (EACCES).',
     ]);
   });

@@ -59,7 +59,7 @@ export function changedOutput(c: {
   return { tasks: c.tasks.slice(0, IDS_LISTED), views: c.views.slice(0, IDS_LISTED), more };
 }
 
-/** [AGENT-07] Every id a call wrote, for the audit log (which lists 100 and counts the rest). */
+/** [AGENT-07] Every id a call wrote, for the audit log (which lists `IDS_LISTED` and counts the rest). */
 export const changedIds = (c: { tasks: readonly string[]; views: readonly string[] }): string[] => [
   ...c.tasks,
   ...c.views,
