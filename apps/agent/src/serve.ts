@@ -1,10 +1,12 @@
-// [AGENT-01] [AGENT-18] [AGENT-34] `cinnabar-agent serve`: the installation's replica opened under its lock, and the
-// service over it, its settings read again as they change, its records in the folder's audit log and diagnostic lines.
+// [AGENT-01] [AGENT-18] [AGENT-34] [AGENT-28] `cinnabar-agent serve`: the installation's replica opened under its lock,
+// and the service over it with its control socket (the person's undo), its settings read again as they change, its
+// records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
+import { controlPathProblem, startControl } from './control';
 import { prepareFolder } from './folder';
 import { installationFiles } from './installation';
 import { takeLock } from './lock';
@@ -27,16 +29,38 @@ function joinedInstallation(dir: string): { phrase: string; relay: string; port:
   return { phrase: readFileSync(files.phrase, 'utf8').trim(), relay: file.read.relay, port: file.read.port };
 }
 
-/** The service over an open replica: its port and how to stop it. */
-async function serviceOver(dir: string, replica: Replica, port: number, log: ReturnType<typeof createAgentLog>) {
+/**
+ * The service over an open replica, and its control socket for the person's undo ([AGENT-28]), sharing its settings and
+ * its records: the port, and each part's close.
+ */
+async function serviceOver(
+  dir: string,
+  replica: Replica,
+  o: { port: number; log: ReturnType<typeof createAgentLog>; clock: Clock },
+): Promise<{ port: number; closes: (() => Promise<void>)[] }> {
   const files = installationFiles(dir);
-  return startService({
-    port,
-    settings: settingsSource(files.settings, (problem) => log.warn('The settings can’t be read.', { problem })),
+  const settings = settingsSource(files.settings, (problem) => o.log.warn('The settings can’t be read.', { problem }));
+  const record = createRecorder(files.audit, o.log);
+  const service = await startService({
+    port: o.port,
+    settings,
     tools: servedTools({ runner: replica.runner, sync: replica.sync }),
     caughtUp: replica.caughtUp,
-    record: createRecorder(files.audit, log),
+    record,
   });
+  try {
+    const control = await startControl({
+      path: files.control,
+      settings,
+      runner: replica.runner,
+      record,
+      now: () => o.clock.now(),
+    });
+    return { port: service.port, closes: [control.close, service.close] };
+  } catch (error) {
+    await service.close();
+    throw error;
+  }
 }
 
 /**
@@ -76,17 +100,19 @@ export async function startAgent(
   const joined = joinedInstallation(dir);
   const files = installationFiles(dir);
   const log = createAgentLog(files.log);
+  const pathProblem = controlPathProblem(files.control);
+  if (pathProblem) throw new Error(pathProblem);
   const release = takeLock(files.lock);
   let replica: Replica | undefined;
   try {
     log.info('The agent started.', { version: versionText(null) });
     replica = await openReplica({ dir, phrase: joined.phrase, relay: joined.relay, logger: log, clock: o.clock });
-    const service = await serviceOver(dir, replica, joined.port, log);
+    const service = await serviceOver(dir, replica, { port: joined.port, log, clock: o.clock });
     const open = replica;
     return {
       port: service.port,
       stop: async () => {
-        const failed = await closeEach([service.close, open.close], log);
+        const failed = await closeEach([...service.closes, open.close], log);
         release();
         log.info('The agent stopped.');
         if (failed !== null) throw failed; // the command line says it by its code or kind (`faultText`)

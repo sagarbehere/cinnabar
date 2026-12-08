@@ -8,7 +8,7 @@ import {
   type SettingsFile,
   type TokenEntry,
 } from './settings';
-import { addToken, changeToken, hashSecret, removeToken, tokenOf } from './tokens';
+import { addToken, changeToken, hashSecret, removeToken, tokenOf, tokenToUndo } from './tokens';
 
 const NOW = '2026-12-07T10:00:00.000Z';
 const empty = (readSettings('{}') as SettingsFile).read;
@@ -95,5 +95,44 @@ describe('[AGENT-31] tokens', () => {
     stored = withTokenChanged(stored, edit.id, edit.patch);
     expect(file().stored['tokens']).toEqual([{ ...hermes.entry, hash: null, removed: NOW }, newer]);
     expect([tokenOf(file().read, hermes.secret), tokenOf(file().read, claude.secret)]).toEqual([null, null]);
+  });
+});
+
+describe('[AGENT-28] the token cinnabar-agent undo means', () => {
+  const entry = (name: string, created: string, removed: string | null = null): TokenEntry => ({
+    id: `id-${created}`,
+    name,
+    preset: 'capture',
+    ceiling: 100,
+    remote: false,
+    hash: removed ? null : 'a'.repeat(64),
+    created,
+    removed,
+  });
+  const LATER = '2026-12-08T09:00:00.000Z';
+  const old = entry('Hermes', '2026-12-06T08:00:00.000Z', '2026-12-08T08:00:00.000Z');
+  const live = entry('Hermes', '2026-12-08T08:30:00.000Z');
+
+  it('[AGENT-28] [AGENT-25] the one token of the name, live or removed within a day, named in any case', () => {
+    expect(tokenToUndo(withTokens(live), ' hermes ', { now: LATER })).toBe(live);
+    expect(tokenToUndo(withTokens(old), 'HERMES', { now: LATER })).toBe(old);
+    expect(tokenToUndo(withTokens(old), 'Hermes', { now: '2026-12-09T08:00:00.001Z' })).toEqual({
+      problem: 'No token is called “Hermes”.',
+    });
+    expect(tokenToUndo(withTokens(live), 'Ada', { now: LATER })).toEqual({ problem: 'No token is called “Ada”.' });
+  });
+
+  it('[AGENT-28] a name two tokens have had is refused, listing each; --added picks one, or says it matched none', () => {
+    const both = withTokens(old, live);
+    expect(tokenToUndo(both, 'Hermes', { now: LATER })).toEqual({
+      problem:
+        'More than one token has been called “Hermes”: added 2026-12-06T08:00:00.000Z, removed 2026-12-08T08:00:00.000Z; added 2026-12-08T08:30:00.000Z. Give --added <time> to pick one.',
+    });
+    expect(tokenToUndo(both, 'Hermes', { now: LATER, added: old.created })).toBe(old);
+    expect(tokenToUndo(both, 'Hermes', { now: LATER, added: live.created })).toBe(live);
+    expect(tokenToUndo(both, 'Hermes', { now: LATER, added: '2026-12-01T00:00:00.000Z' })).toEqual({
+      problem:
+        'No token called “Hermes” was added at 2026-12-01T00:00:00.000Z: added 2026-12-06T08:00:00.000Z, removed 2026-12-08T08:00:00.000Z; added 2026-12-08T08:30:00.000Z.',
+    });
   });
 });

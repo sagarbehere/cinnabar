@@ -80,6 +80,8 @@ export type ServiceEvent =
       ids: string[];
       /** [AGENT-07] The step a write made (unit 6); none for a read. */
       step?: string | null;
+      /** [AGENT-07] [AGENT-28] The person's own call, from the agent's machine (`control.ts`), for the token named. */
+      by?: 'person';
     }
   /** A request the service couldn't answer: its error's kind alone, never its message ([SYNC-09]). */
   | { kind: 'failed'; error: FailureKind };

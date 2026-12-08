@@ -16,6 +16,8 @@ export const installationFiles = (dir: string) => ({
   settings: join(dir, 'settings.json'),
   phrase: join(dir, 'phrase'),
   lock: join(dir, 'service.lock'),
+  /** [AGENT-28] The running service's control socket (`control.ts`). */
+  control: join(dir, 'control.sock'),
   audit: join(dir, 'audit'),
   log: join(dir, 'agent.log'),
 });

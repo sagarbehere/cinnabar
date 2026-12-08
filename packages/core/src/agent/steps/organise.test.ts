@@ -4,8 +4,8 @@ import { parseFilter } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import { createView } from '../../operations/views';
 import { propertyByKey } from '../../query';
-import { tagUsage } from '../../tags';
-import { addMockProperties, agentAccount, readTask, runOp, storedRows, writtenElsewhere } from '../../testing';
+import { tagUsage, tasksWithTag } from '../../tags';
+import { addMockProperties, agentAccount, readTask, runOp, storedRows, trashed, writtenElsewhere } from '../../testing';
 import type { AgentToken } from '../runner';
 
 const hermes: AgentToken = { id: 'tok-hermes', name: 'Hermes', preset: 'organiser', ceiling: 100 };
@@ -32,6 +32,17 @@ describe('[AGENT-14] rename_tag', () => {
     expect((await readTask(t, a)).tags).toEqual(['wrk']);
     expect(await run('rename_tag', { from: 'wrk', to: 'work', merge: true })).toMatchObject({ kind: 'done' });
     expect((await readTask(t, a)).tags).toEqual(['work']);
+    expect(await storedRows(t, '_agent_step')).toHaveLength(1);
+  });
+
+  it('[AGENT-14] takes a tag only tasks in the Trash have, renaming it there; into one only the Trash has, no choice', async () => {
+    const { t, run } = await setUp();
+    const a = await t.task({ title: 'A', tags: ['old'] });
+    const b = await t.task({ title: 'B', tags: ['work'] });
+    await trashed(t, a, b);
+    expect(await run('rename_tag', { from: 'old', to: 'work' })).toMatchObject({ kind: 'done' });
+    expect((await tasksWithTag(t.ctx, 'work')).sort()).toEqual([a, b].sort());
+    expect(await tasksWithTag(t.ctx, 'old')).toEqual([]);
     expect(await storedRows(t, '_agent_step')).toHaveLength(1);
   });
 });

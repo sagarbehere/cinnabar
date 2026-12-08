@@ -159,6 +159,24 @@ describe('[AGENT-28] undo', () => {
     expect(await titleOf(s.t, id)).toBe('D');
   });
 
+  it('[AGENT-28] the person’s undo: any preset, even one it can’t read; a dry run; no answer kept; n must be 1 or more', async () => {
+    const s = await setUp();
+    const id = await threeSteps(s);
+    const done = async () => (await storedRows(s.t, '_agent_done')).length;
+    const before = await done();
+    expect(await s.runner.undoForPerson({ ...token, preset: 'look' }, { n: 2, dryRun: true })).toMatchObject({
+      kind: 'preview',
+      steps: [{ kind: 'step' }, { kind: 'step' }],
+    });
+    expect(await titleOf(s.t, id)).toBe('D');
+    expect(await s.runner.undoForPerson({ ...token, preset: 'look' })).toMatchObject({ kind: 'undone' });
+    expect(await s.runner.undoForPerson(ada, { n: 2 })).toMatchObject({ kind: 'undone' }); // a preset it can't read
+    expect(await titleOf(s.t, id)).toBe('A');
+    expect(await done()).toBe(before); // no request_id: no answer kept
+    for (const n of [0, -1, 1.5])
+      expect(await s.runner.undoForPerson(token, { n })).toMatchObject({ kind: 'refused', reason: 'input' });
+  });
+
   it('[AGENT-28] a call stopped between its commits: the steps undone stay undone, the rest stay listed, its retry says it was done', async () => {
     const t = createTestCore();
     let commits = 0;

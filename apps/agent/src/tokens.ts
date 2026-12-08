@@ -1,10 +1,12 @@
 // [AGENT-31] ADR 250 decision 1: the installation's tokens. A secret is 32 random bytes, shown once and kept only as its
 // SHA-256 (256 random bits need no slow hash: nothing can be guessed from a fast one); a request's is compared with every
 // live token's in constant time. Names and ceilings are core's rules (`agentNameProblem`, `ceilingProblem`).
+import { instantMs } from '@cinnabar/core';
 import {
   agentNameKey,
   agentNameProblem,
   ceilingProblem,
+  DAY_MS,
   DEFAULT_CEILING,
   PRESET_NAMES,
   readPreset,
@@ -122,4 +124,34 @@ export function changeToken(
 export function removeToken(settings: AgentSettings, name: string, now: string): TokenEdit {
   const token = liveToken(settings, name);
   return token ? { id: token.id, patch: { hash: null, removed: now } } : noToken(name);
+}
+
+/** A token as the person's undo lists it among several of one name: when it was added, and removed. */
+const whenText = (t: TokenEntry): string => `added ${t.created}${t.removed ? `, removed ${t.removed}` : ''}`;
+
+/**
+ * [AGENT-28] [AGENT-25] The token `cinnabar-agent undo --token <name>` means: the one token, live or removed within a
+ * day, that has had the name (names compared as core compares them); `added`, its time as `token list` shows it, picks
+ * one of several. Several left, or none: why, listing each with when it was added and removed.
+ */
+export function tokenToUndo(
+  settings: AgentSettings,
+  name: string,
+  o: { added?: string | undefined; now: string },
+): TokenEntry | { problem: string } {
+  const named = settings.tokens.filter(
+    (t) =>
+      agentNameKey(t.name) === agentNameKey(name) &&
+      (t.removed === null || instantMs(o.now) - instantMs(t.removed) <= DAY_MS),
+  );
+  const picked = o.added === undefined ? named : named.filter((t) => t.created === o.added);
+  if (picked.length === 1) return picked[0] as TokenEntry;
+  if (picked.length > 1)
+    return {
+      problem: `More than one token has been called “${name.trim()}”: ${picked.map(whenText).join('; ')}. Give --added <time> to pick one.`,
+    };
+  if (o.added === undefined || !named.length) return noToken(name);
+  return {
+    problem: `No token called “${name.trim()}” was added at ${o.added}: ${named.map(whenText).join('; ')}.`,
+  };
 }

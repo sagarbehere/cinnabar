@@ -1,4 +1,4 @@
-// [AGENT-31] [AGENT-33] The command line's arguments, read without effect: each command, its words and its flags, or why
+// [AGENT-31] [AGENT-33] [AGENT-28] The command line's arguments, read without effect: each command, its words and its flags, or why
 // they can't be read. `cli.ts` runs what this reads.
 
 /** A command as read. */
@@ -23,6 +23,7 @@ export type Command =
       remote: boolean | undefined;
     }
   | { kind: 'token-remove'; name: string }
+  | { kind: 'undo'; token: string; added: string | undefined; n: string | undefined; dryRun: boolean }
   | { kind: 'listed'; list: 'hosts' | 'origins'; value: string; listed: boolean }
   | { kind: 'status' }
   | { kind: 'help' };
@@ -36,6 +37,8 @@ export interface Asked {
 /** A command's shape: its words after its name, the flags taking a value, and those that are only there or not. */
 interface Shape {
   words: readonly string[];
+  /** Words that may follow those, each in its turn: `undo [<n>]`. */
+  optional?: readonly string[];
   values: readonly string[];
   switches: readonly string[];
   /** Switches that say opposite things: at most one of them. */
@@ -98,6 +101,19 @@ const SHAPES: Readonly<Record<string, Shape>> = {
     switches: [],
     read: ([name]) => ({ kind: 'token-remove', name: name ?? '' }),
   },
+  undo: {
+    words: [],
+    optional: ['n'],
+    values: ['token', 'added'],
+    switches: ['dry-run'],
+    read: ([n], f) => ({
+      kind: 'undo',
+      token: value(f, 'token') ?? '',
+      added: value(f, 'added'),
+      n,
+      dryRun: f['dry-run'] === true,
+    }),
+  },
   'host add': listedShape('hosts', true),
   'host remove': listedShape('hosts', false),
   'origin add': listedShape('origins', true),
@@ -120,6 +136,7 @@ export const COMMAND_USAGE: readonly string[] = Object.entries(SHAPES).map(([nam
   [
     name,
     ...shape.words.map((w) => `<${w}>`),
+    ...(shape.optional ?? []).map((w) => `[<${w}>]`),
     ...shape.values.map((v) => `[--${v} <${v}>]`),
     ...shape.switches.map((v) => `[--${v}]`),
   ].join(' '),
@@ -162,10 +179,10 @@ function shapeProblem(named: { name: string; shape: Shape; rest: readonly string
   }
   if (shape.either && shape.either.every((s) => s in flags))
     return `Give --${shape.either[0]} or --${shape.either[1]}, not both.`;
-  if (rest.length === shape.words.length) return null;
-  return shape.words.length
-    ? `${name} takes ${shape.words.map((w) => `<${w}>`).join(' ')}.`
-    : `${name} takes no other words.`;
+  const optional = shape.optional ?? [];
+  if (rest.length >= shape.words.length && rest.length <= shape.words.length + optional.length) return null;
+  const words = [...shape.words.map((w) => `<${w}>`), ...optional.map((w) => `[<${w}>]`)];
+  return words.length ? `${name} takes ${words.join(' ')}.` : `${name} takes no other words.`;
 }
 
 /**

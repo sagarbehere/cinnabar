@@ -54,6 +54,9 @@ export const UNDO_LINES_TEXT = 'Undo’s answer, a line per step it reached, new
 /** [AGENT-28] `undo`'s `dry_run`: the steps a call would reach, newest first, nothing written. */
 export const UNDO_PREVIEW_TEXT = 'An undo would reach these steps, newest first (nothing was written):';
 
+/** [AGENT-28] `cinnabar-agent undo` with no service to ask: the person's undo needs the running service (one holds the replica). */
+export const NOT_RUNNING_TEXT = 'The service isn’t running: start it, or undo from a client.';
+
 /** [AGENT-39] `move_to_view`'s `dry_run`: what the view's rules would change, per task, nothing written. */
 export const MOVE_PREVIEW_TEXT =
   'A dry run: this is what moving there would change for each task; nothing was written.';

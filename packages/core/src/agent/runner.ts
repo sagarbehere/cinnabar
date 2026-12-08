@@ -19,6 +19,7 @@ import { createContext } from '../wiring';
 import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepTaskCount } from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
 import { agentToolNamed, firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
+import { homeZoneRefusal } from './reads';
 import type { AgentTool } from './presets';
 import {
   answerRow,
@@ -113,6 +114,11 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
     request: Omit<AgentRequest, 'tool' | 'allowed'>,
     o?: { n?: number; dryRun?: boolean },
   ) => Promise<UndoResult>;
+  /**
+   * [AGENT-28] The person's undo of a token's steps, from the agent's machine (`cinnabar-agent undo`): as `undo`, without
+   * the preset's check or a `request_id` (no answer kept); the home time zone still needed ([AGENT-15]).
+   */
+  undoForPerson: (token: AgentToken, o?: { n?: number; dryRun?: boolean }) => Promise<PersonUndoResult>;
 }
 
 /** [AGENT-28] What an `undo` call did: a line per step it reached; the steps it would take back; answered; refused. */
@@ -121,6 +127,9 @@ export type UndoResult =
   | { kind: 'preview'; steps: { label: string | null; kind: StoredStep['kind'] }[] }
   | { kind: 'answered'; kept: KeptUndo | null }
   | StepRefusal;
+
+/** [AGENT-28] What the person's undo did: as `undo`'s, never answered again (it keeps no answer). */
+export type PersonUndoResult = Exclude<UndoResult, { kind: 'answered' }>;
 
 /**
  * [AGENT-20] The agent's runner over `o.storage`: its queue, with failed jobs reported through the logger by their code
@@ -159,6 +168,8 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
       await job();
     },
   });
+  /** A context per request, made whole: its writer of decisions signs with the token's label ([AGENT-06]). */
+  const as = (token: AgentToken) => createContext({ ...o, device: agentLabel(token.name) });
   return {
     start: () => {
       queue.post(readZone, 'Read the home time zone');
@@ -168,29 +179,19 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
     read: (job, name) => queue.enqueueOrThrow(() => job(base), name),
     settled: queue.settled,
     step: (token, request, input) =>
-      // a context per request, made whole: its writer of decisions signs with this token's label ([AGENT-06])
       queue.enqueueOrThrow(() => {
-        const ctx = createContext({ ...o, device: agentLabel(token.name) });
+        const ctx = as(token);
         const step = steps[request.tool] as AgentStepOf<typeof input> | undefined;
         if (!step) throw new Error(`${request.tool} is no write tool.`);
         const call = { token, tool: agentToolNamed(request.tool), request, zone: home };
         return runStep(ctx, call, (tx, c, schema) => step(tx, c, schema, input));
       }, 'An agent’s step'),
     preview: (token, tool, input) =>
-      queue.enqueueOrThrow(
-        () => runPreview(createContext({ ...o, device: agentLabel(token.name) }), { token, tool, zone: home }, input),
-        'An agent’s dry run',
-      ),
+      queue.enqueueOrThrow(() => runPreview(as(token), { token, tool, zone: home }, input), 'An agent’s dry run'),
     undo: (token, request, u = {}) =>
-      queue.enqueueOrThrow(
-        () =>
-          runUndo(
-            createContext({ ...o, device: agentLabel(token.name) }),
-            { token, tool: UNDO, request, zone: home },
-            u,
-          ),
-        'An agent’s undo',
-      ),
+      queue.enqueueOrThrow(() => runUndo(as(token), { token, tool: UNDO, request, zone: home }, u), 'An agent’s undo'),
+    undoForPerson: (token, u = {}) =>
+      queue.enqueueOrThrow(() => runPersonUndo(as(token), { token, zone: home }, u), 'The person’s undo'),
   };
 }
 
@@ -226,6 +227,21 @@ async function runUndo(ctx: CoreContext, call: Call, o: { n?: number; dryRun?: b
   if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, token.id, n)) };
   const { doneId, ...undone } = await undoSteps(ctx, token.id, { n, requestId: request.requestId });
   if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, undone);
+  return { kind: 'undone', ...undone };
+}
+
+/** [AGENT-28] [AGENT-15] The person's undo: the home time zone, then the steps taken back (or listed); nothing kept. */
+async function runPersonUndo(
+  ctx: CoreContext,
+  call: { token: AgentToken; zone: string | null },
+  o: { n?: number; dryRun?: boolean },
+): Promise<PersonUndoResult> {
+  const n = o.n ?? 1;
+  if (!Number.isSafeInteger(n) || n < 1) return refused('input', 'n must be a whole number of 1 or more.');
+  const zone = homeZoneRefusal(UNDO, call.zone);
+  if (zone !== null) return refused('home-zone', zone);
+  if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, call.token.id, n)) };
+  const { doneId: _none, ...undone } = await undoSteps(ctx, call.token.id, { n });
   return { kind: 'undone', ...undone };
 }
 

@@ -46,6 +46,20 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     });
   });
 
+  it('[AGENT-28] undo: an optional n, the token by name, --added and --dry-run; at most one n', () => {
+    expect(parseArgs(['undo', '--token', 'Hermes'])).toEqual({
+      dir: undefined,
+      command: { kind: 'undo', token: 'Hermes', added: undefined, n: undefined, dryRun: false },
+    });
+    expect(parseArgs(['undo', '3', '--token=Hermes', '--added', '2026-12-08T08:30:00.000Z', '--dry-run'])).toEqual({
+      dir: undefined,
+      command: { kind: 'undo', token: 'Hermes', added: '2026-12-08T08:30:00.000Z', n: '3', dryRun: true },
+    });
+    expect(parseArgs(['undo', '3', '4', '--token', 'Hermes'])).toEqual({ problem: 'undo takes [<n>].' });
+    expect(parseArgs(['undo', '--dry-run=yes'])).toEqual({ problem: '--dry-run takes no value.' });
+    expect(COMMAND_USAGE).toContain('undo [<n>] [--token <token>] [--added <added>] [--dry-run]');
+  });
+
   it('[AGENT-31] the help lists each command with its words and flags', () => {
     expect(COMMAND_USAGE).toContain(
       'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote]',

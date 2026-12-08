@@ -30,6 +30,7 @@ function auditLine(event: Extract<ServiceEvent, { kind: 'call' }>, at: string): 
     token: { id: event.token.id, name: event.token.name },
     outcome: event.outcome,
     step: event.step ?? null,
+    ...(event.by ? { by: event.by } : {}),
     ids: event.ids.slice(0, AUDIT_IDS_MAX),
     ...(event.ids.length > AUDIT_IDS_MAX ? { more_ids: event.ids.length - AUDIT_IDS_MAX } : {}),
   });

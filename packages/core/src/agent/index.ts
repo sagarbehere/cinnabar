@@ -18,12 +18,14 @@ export {
   createAgentRunner,
   type AgentRunner,
   type AgentToken,
+  type PersonUndoResult,
   type StepRefusal,
   type StepResult,
   type UndoResult,
 } from './runner';
 export { type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
+export { NEWER_STEP, NOTHING_TO_UNDO, UNREADABLE_STEP } from './undo';
 export { type CreateTaskInput } from './steps/create-task';
 export { type UpdateTaskInput } from './steps/update-task';
 export { type CompleteTaskInput, type ReopenTaskInput, type SkipOccurrenceInput } from './steps/task-status';
@@ -42,6 +44,7 @@ export {
   MOVE_PREVIEW_TEXT,
   moreText,
   NO_STATUS_TEXT,
+  NOT_RUNNING_TEXT,
   PERSON_DATA_TEXT,
   STALE_CURSOR_TEXT,
   stepDoneText,

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { deadRunFolders, isRunning, runFolderPid, startTestRun, tempDir } from './temp-dir';
+import { deadRunFolders, isRunning, runFolderPid, startTestRun, tempDir, tempDirWithin } from './temp-dir';
 
 /** The pid of a process that has exited. */
 const exitedPid = (): number => {
@@ -22,6 +22,22 @@ describe('temporary folders (ADR 163)', () => {
       return dir.path;
     };
     expect(existsSync(made())).toBe(false);
+  });
+
+  it('tempDirWithin makes its folder in the temporary folder when the path fits, else in /tmp; removed when disposed', () => {
+    const fits = Buffer.byteLength(join(tmpdir(), 'cinnabar-probe-XXXXXX'));
+    for (const [max, parent] of [
+      [fits, tmpdir()],
+      [fits - 1, '/tmp'],
+    ] as const) {
+      const made = (): string => {
+        using dir = tempDirWithin('probe', max);
+        expect(dirname(dir.path)).toBe(parent);
+        expect(basename(dir.path)).toMatch(/^cinnabar-probe-/);
+        return dir.path;
+      };
+      expect(existsSync(made())).toBe(false);
+    }
   });
 
   it('a run folder names its process; a run folder whose process is gone is dead, a running one and other folders are not', () => {

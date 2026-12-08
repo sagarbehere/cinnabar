@@ -254,6 +254,11 @@ describe('[AGENT-27] each check refuses with nothing written', () => {
       reason: 'home-zone',
       text: HOME_ZONE_NEEDED_TEXT,
     });
+    expect(await runner.undoForPerson(hermes)).toEqual({
+      kind: 'refused',
+      reason: 'home-zone',
+      text: HOME_ZONE_NEEDED_TEXT,
+    });
     // the preset is checked first: its refusal says what the token can never do, whatever the account's zone
     expect(await runner.step({ ...hermes, preset: 'look' }, { tool: 'update_task' }, dated([id]))).toMatchObject({
       reason: 'preset',

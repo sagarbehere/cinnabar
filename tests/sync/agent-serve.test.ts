@@ -5,16 +5,18 @@ import { fixedClock } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { spawn } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runCommand } from '../../apps/agent/src/commands';
+import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
+import { NOT_RUNNING_TEXT } from '../../packages/core/src/agent/words';
 import { writePrivateFile } from '../../apps/agent/src/folder';
 import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
 import { readSettings, settingsText, type SettingsFile } from '../../apps/agent/src/settings';
 import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
-import { testDir } from '../setup/test-dir';
+import { testDirWithin } from '../setup/test-dir';
 import { replicas, type Replicas } from './harness';
 
 // [AGENT-09] (its read half) [AGENT-01] [AGENT-34] ADR 250: `cinnabar-agent serve` as its own process, on an installation
@@ -62,7 +64,7 @@ function serveProcess(dir: string): Promise<{ output: () => string; stop: () => 
 }
 
 describe('[AGENT-09] the agent served as its own process', () => {
-  it('[AGENT-09] [AGENT-01] [AGENT-34] answers run_view and get_task over HTTP; nothing it prints or keeps holds task text', async () => {
+  it('[AGENT-09] [AGENT-01] [AGENT-34] [AGENT-28] answers run_view and get_task over HTTP, and the person’s undo by its socket; nothing it prints or keeps holds task text', async () => {
     sync = await replicas(['mac']);
     const mac = sync.devices['mac']!;
     await seedNewAccount(mac.ctx);
@@ -75,7 +77,7 @@ describe('[AGENT-09] the agent served as its own process', () => {
       do_date: today,
     });
     await sync.settled();
-    const dir = testDir('agent-serve');
+    const dir = testDirWithin('agent-serve', CONTROL_PATH_MAX_BYTES - '/control.sock'.length); // a socket's path is short
     const quiet = { warn: () => {} };
     const options = { uid: process.getuid!(), clock: fixedClock(), logger: quiet };
     await joinAccount(
@@ -111,7 +113,14 @@ describe('[AGENT-09] the agent served as its own process', () => {
     const task = await client.callTool({ name: 'get_task', arguments: { id } });
     expect(task.structuredContent).toMatchObject({ state: 'task', task: { title: `Pick up the ${MARKER}` } });
     await client.close();
+    // [AGENT-28] the person's undo asks the running service through its socket; with none running, says so
+    const undo = { kind: 'undo', token: 'claude', added: undefined, n: undefined, dryRun: false } as const;
+    await runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0 });
+    expect(said.at(-1)).toBe('Nothing to undo.');
+    expect(statSync(files.control).mode & 0o777).toBe(0o600);
     expect(await served.stop()).toBe(0); // stopped by SIGTERM, cleanly
+    expect(existsSync(files.control)).toBe(false);
+    await expect(runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0 })).rejects.toThrow(NOT_RUNNING_TEXT);
     const kept = [
       served.output(),
       readFileSync(files.log, 'utf8'),

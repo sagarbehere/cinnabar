@@ -17,6 +17,17 @@ export function tempDir(name: string): TempDir {
   return { path, [Symbol.dispose]: () => rmSync(path, { recursive: true, force: true }) };
 }
 
+/**
+ * A new folder `cinnabar-<name>-*` whose path is at most `maxBytes` long: in the temporary folder when it fits, else in
+ * the system's `/tmp`, for a path with a hard limit (a Unix socket's: 104 bytes on macOS, whose per-user temporary
+ * folder, a test run's folder inside it, is too deep). Removed, with everything in it, when disposed.
+ */
+export function tempDirWithin(name: string, maxBytes: number): TempDir {
+  const fits = Buffer.byteLength(join(tmpdir(), `cinnabar-${name}-XXXXXX`), 'utf8') <= maxBytes;
+  const path = mkdtempSync(join(fits ? tmpdir() : '/tmp', `cinnabar-${name}-`));
+  return { path, [Symbol.dispose]: () => rmSync(path, { recursive: true, force: true }) };
+}
+
 /** The variables Node and the tools read for the temporary folder (`os.tmpdir()` reads them on every call). */
 const TEMP_VARS = ['TMPDIR', 'TMP', 'TEMP'] as const;
 

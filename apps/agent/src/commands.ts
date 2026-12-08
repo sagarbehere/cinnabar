@@ -1,11 +1,12 @@
-// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] What each command of the command line does to the installation's folder,
-// but `serve` (`serve.ts`), with the words it says. The terminal is passed in, so each runs on a test's folder.
+// [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] What each command of the command line does to the
+// installation's folder, but `serve` (`serve.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, type Clock } from '@cinnabar/core';
 import { versionText } from '@cinnabar/core/app-info';
 import { DAY_MS, PRESET_NAMES, readPreset } from '@cinnabar/core/agent';
 import { existsSync } from 'node:fs';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, type Command } from './args';
+import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
 import { forgetInstallation, installationFiles, joinAccount, loadSettings } from './installation';
 import { lockProblem } from './lock';
@@ -59,6 +60,8 @@ const WORDS = {
   noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
   unreadable: (ids: readonly string[]) =>
     `${ids.length === 1 ? 'An entry this version can’t read, which allows' : `${ids.length} entries this version can’t read, which allow`} nothing: ${ids.join(', ')}.`,
+  undoNeedsToken: 'undo takes --token <name>: the token whose steps to take back (token list names them).',
+  undoN: 'n is a whole number of 1 or more: undo [<n>] --token <name>.',
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
 };
@@ -124,6 +127,7 @@ function statusLines(dir: string): string[] {
     `Name: ${name ?? 'none yet'}`,
     `Relay: ${relay ?? 'none yet'}`,
     `Address: http://127.0.0.1:${port}/mcp`,
+    `Control socket: ${files.control} (cinnabar-agent undo asks the service there)`,
     `Tokens: ${live} (token list names them)`,
   ];
 }
@@ -168,6 +172,19 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     const edit = orThrow(removeToken(file.read, c.name, x.clock.now()));
     saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
     say([WORDS.tokenRemoved(c.name.trim())]);
+  },
+  undo: async (c, x, say) => {
+    if (!c.token.trim()) throw new Error(WORDS.undoNeedsToken);
+    if (c.n !== undefined && !/^[1-9]\d*$/.test(c.n)) throw new Error(WORDS.undoN);
+    const answer = await askControl(installationFiles(x.dir).control, {
+      op: 'undo',
+      token: c.token,
+      ...(c.added === undefined ? {} : { added: c.added }),
+      ...(c.n === undefined ? {} : { n: Number(c.n) }),
+      ...(c.dryRun ? { dry_run: true } : {}),
+    });
+    if (!answer.ok) throw new Error(answer.problem);
+    say(answer.lines);
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);
