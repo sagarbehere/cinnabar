@@ -15,12 +15,12 @@ _Last updated: 2026-12-08, the hundred-and-forty-third session._
 
 ## Next
 
-**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D214, AGENT-42, B-248, R-641, Q152, OQ-37, ADR 253, UI-120.
+**Deployed:** the web app and TestFlight build 2553 at b449c45 (2026-12-04); 0.10.1 at 77dea68 (the Mac app; build 2532 on the App Store); the relay on Evolu 8.27.2. **Next numbers:** D214, AGENT-42, B-249, R-649, Q152, OQ-37, ADR 253, UI-120.
 
 **Undeployed, waiting for 0.10.2** (the owner's choice): the filter pill's cap removed; the key queue's fix ([CMD-28]; watch `repeat.spec.ts:14`); R-634–R-640; ADR 080's amendment (undo); Today's summary and reminders with its grouping gone (4d); the `agent:` label; **the home time zone ([DATA-42], ebf2efa), a new synced setting: the native apps first, then the web (ADR 240 decision 4), so no web deploy from main before 0.10.2's native release** (a web hotfix deploys from a commit before ebf2efa).
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–6 done (Evolu's issue #759, waiting); unit 6 ended with 6g-2 (`cinnabar-agent undo` through the control socket, 3c9b010) and its full run. **Next: the scoped review** (range `a08d227..HEAD`, all of Phase 8 so far; `perf:sweep` alone first, on a quiet machine), lifted from its hold by the owner (2026-12-08: "do the pending scoped review after unit 6"); its findings before unit 7 (the Linux service, the Mac launchd agent, the desktop bridge, the README). B-246 before the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–6 done (Evolu's issue #759, waiting), and the scoped review of Phase 8 so far (`docs/reviews/2026-12-08-scoped-review.md`, R-641–R-648) fixed and reviewed. **Next: a full run** on the last of those fixes (they touched the runner, undo and the service), then **unit 7** (the Linux service, the Mac launchd agent, the desktop bridge, the README) to ADR 250's build order: a plan first, reviewed before code. B-246 before the rollout.
 2. **0.10.2** on the iPhone and the Mac together, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2553 (the header, the quick filter's bar); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).

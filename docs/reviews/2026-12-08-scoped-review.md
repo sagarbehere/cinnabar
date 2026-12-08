@@ -63,7 +63,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
 - **Spec/ADR:** none.
 - **Guard:** the types (the literal union; mapped types over it). A tool added to the list without its step, or a step without its tool, then fails to compile.
 - **Lesson:** 3, an owner that callers can't reach. Core's lookup isn't exported from the agent barrel, so `apps/agent` wrote its own.
-- **Status:** open
+- **Status:** fixed (0e294d3, 99be032, 34977b9: `AgentToolName` and `StepToolName` from core's list; `AGENT_STEPS` satisfies a mapped type over the step tools; one lookup, `agentToolNamed`/`findAgentTool`; `stepTool` names each write tool once, its schema held to its step's input by type, tested under `@ts-expect-error`)
 
 #### R-642 The agent's failure lines are named three ways, and the runner's own warning about a lost answer is stripped of its words before it is logged
 - **Severity:** debt
@@ -92,7 +92,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - A runner test in which `keepAnswer`'s write fails, asserting that the hook hears its line with the error.
   - An `apps/agent` test that the line reaches `agent.log` in its words.
   - A signature for `instanceof Error ? … .name` outside `failure-words.ts`.
-- **Status:** open
+- **Status:** fixed (f5f70e0, 98ff169: the runner's own lines through one `report`, a typed `RunnerLine`; `runnerReport` writes them in their words with `failureKind`; `failureCode`; signature `failure-named-by-hand`)
 
 #### R-643 The limits of the undo list and of the kept answers are one rule written twice
 - **Severity:** debt
@@ -104,7 +104,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - A change to either limit's meaning, such as whether the newest counts toward the bytes, has to be made in both, and their tests are separate (`undo-list.test.ts`, `retry.test.ts`).
 - **Canonical:** `kept.ts` owns the rule: `pastLimits(rows: readonly { id: string; bytes: number }[], adding: string): string[]`, given the rows newest first. Each module keeps only its own reading and order, and maps the ids it returns to its own deletes (steps) or clears (answers).
 - **Guard:** one `kept.test.ts` covers the edges (2,500 with the new one; the newest alone past 100 MB). The two modules' tests keep only their ordering and their writes.
-- **Status:** open
+- **Status:** fixed (5e71a54: `pastLimits` in kept.ts, with kept.test.ts; each module keeps its own reading and order)
 
 #### R-644 `apps/agent`'s tests build the same token and the same served account a dozen ways
 - **Severity:** debt
@@ -127,7 +127,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - `reads/testing.ts` and `writes/testing.ts` fold into it.
   - The test maker gets a name that isn't `tokenOf`.
 - **Guard:** jscpd over test files already sees part of this, but each copy is under its threshold. A reviewer item, since no check sees fixtures that are this short.
-- **Status:** open
+- **Status:** fixed (33abeec, 56b7179, 1f4f28c: `apps/agent/src/testing.ts`: `tokenEntry`, `servedAccount` with `testSteps`, `readsAccount`, `dataOf`, `textOf`; core's hand-written `AgentToken`s are B-248)
 
 #### R-645 The undo's preview is worded twice, and the two say different things about the same state; the agent's and the person's undo duplicate their checks
 - **Severity:** minor
@@ -141,7 +141,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - **The words:** core words a preview once, for example `undoPreviewLines(steps)` in `agent/words.ts`, giving "Nothing to undo." for none. Both the control socket and the tool use it.
   - **The runs:** one `runUndo(ctx, call, o, { asPerson })` in the runner, whose first checks are skipped for the person.
 - **Guard:** a core test of `undoPreviewLines` for none, a step, and a newer step. The two callers' tests then assert they use it.
-- **Status:** open
+- **Status:** fixed (5e71a54, 4cb8511: `undoPreviewHeading`/`undoPreviewLines`; one `runUndo`, typed by who calls)
 
 #### R-646 A count typed on the command line is read two ways: a ceiling by a whole-number pattern, undo's `n` by `Number()`
 - **Severity:** minor
@@ -151,7 +151,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - So `cinnabar-agent undo --token x 0x2` undoes 2 steps, and `1e1` undoes 10, while `token set x --ceiling 0x2` is refused.
 - **Canonical:** one reader in core of a count as typed, a whole number of 1 or more, returning the number or why not. `ceilingProblem`/`ceilingOf` and the command's `n` both use it, and `undoCountProblem` stays for a number that arrives as JSON.
 - **Guard:** the reader's tests for `0x2`, `1e1`, `2.0`, ` 3 ` and `0`.
-- **Status:** open
+- **Status:** fixed (5e71a54, 4cb8511: `typedCount` and `typedCeiling`; the command's n through it, tested)
 
 #### R-647 Small owners `apps/agent` copies rather than imports: JSON parsing, `isRecord`, canonical JSON
 - **Severity:** minor
@@ -168,7 +168,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
   - `digestOf` hashes `canonicalJson(args)`.
 - **Guard:** jscpd can't see one-line copies. A signature for a `JSON.parse` in a `try` outside `json.ts`, or the reviewer.
 - **Lesson:** 3. The owner exists but isn't exported where the caller can reach it.
-- **Status:** open
+- **Status:** fixed (2796816, 4575c0b: every reader of text that may not be JSON through core's `parsedJson`, the core copies too by the owner's choice; filter's `isRecord`; `canonicalJson` in `digestOf`; signature `json-read-by-hand`)
 
 #### R-648 Records the range left: an export with no caller, a branch for "no tools yet", a limit written twice, and comments naming build units
 - **Severity:** minor
@@ -191,7 +191,7 @@ The core of the range holds up well. The runner's checks run in the spec's order
 - **Guard:**
   - knip doesn't count an export used only by its test as dead: the reviewer.
   - `cinnabar/history-reference` covers R-, B- and D- numbers but not unit names. Extending it to `unit N`/`(4i)`-style references would need the owner's yes (rule 11). Recommended only if this comes back.
-- **Status:** open
+- **Status:** fixed (2796816: `forgetToken` gone; the empty branch gone; `IDS_LISTED`; the comments reworded)
 
 ## Open questions
 
