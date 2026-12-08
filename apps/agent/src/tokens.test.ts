@@ -63,7 +63,7 @@ describe('[AGENT-31] tokens', () => {
     const hermes = added(empty, 'Hermes');
     const edit = removeToken(withTokens(hermes.entry), 'hermes', NOW);
     if ('problem' in edit) throw new Error(edit.problem);
-    expect(edit).toEqual({ id: hermes.entry.id, name: 'Hermes', patch: { hash: null, removed: NOW } }); // its name as stored
+    expect(edit).toEqual({ id: hermes.entry.id, patch: { hash: null, removed: NOW } });
     const removed = withTokens({ ...hermes.entry, ...edit.patch });
     expect(tokenOf(removed, hermes.secret)).toBeNull();
     expect(removeToken(removed, 'Hermes', NOW)).toEqual({ problem: 'No token is called “Hermes”.' });

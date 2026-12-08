@@ -74,8 +74,9 @@ describe('[AGENT-43] the agent on the Mac', () => {
     // [AGENT-43] never joined: nothing of an account to lose, so its settings and Keychain items go without a question
     const unjoined = listed(macPlan('uninstall', facts()));
     expect(unjoined).not.toContain('bootout');
+    // only when an install got as far as the program: one stopped before has nothing to forget it with
     expect(unjoined).toContain(
-      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes`,
+      `if ${FOLDER}/program/app/cinnabar-agent.mjs is gone:\nelse:\n  run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes`,
     );
   });
 

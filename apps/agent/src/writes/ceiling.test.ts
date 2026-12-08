@@ -8,7 +8,6 @@ import { CREATE_TASK } from './create-task';
 import { readSettings, type SettingsFile } from '../settings';
 import { askingClient, hermesCapture, servedOverHttp } from '../testing';
 
-const hermesToken = hermesCapture;
 /** A step's answer, as the output schema takes it. */
 const done = {
   step_id: null,
@@ -95,7 +94,7 @@ describe('[AGENT-30] a yes for fewer tasks than the call then changes', () => {
         };
       },
     };
-    const token = { ...hermesToken, ceiling: 1 };
+    const token = { ...hermesCapture, ceiling: 1 };
     const settings = { ...(readSettings('{}') as SettingsFile).read, tokens: [token] };
     const s = await startService({
       port: 0,

@@ -16,7 +16,8 @@ import {
 } from '@modelcontextprotocol/client';
 import { parsedJson } from '@cinnabar/core';
 import { failureCode } from '@cinnabar/storage/failure-words';
-import type { Keychain } from './keychain';
+import { LINUX_CLIENT_TEXT, type Keychain } from './keychain';
+import { liveToken } from './tokens';
 import { loadSettings } from './installation';
 
 /** [AGENT-44] What every request is answered with while the service can't be reached. */
@@ -28,21 +29,40 @@ const BRIDGE_ERROR = -32000;
 /** Where the bridge sends, and with which secret; or why it can't, which answers every request. */
 export type BridgeTarget = { url: URL; secret: string } | { problem: string };
 
-/** [AGENT-44] The service's address from the installation's settings, and the token `name`'s secret from the Keychain. */
+/**
+ * [AGENT-44] The service's address from the installation's settings, and the secret of the token `name` means (as the
+ * person types it) from the Keychain; or why the bridge can't reach it, which answers every request. Only where there
+ * is no Keychain (Linux) is it no bridge at all: `bridgeRefusal`.
+ */
 export function bridgeTarget(dir: string, name: string, keychain: Keychain): BridgeTarget {
   const file = loadSettings(dir);
   if ('problem' in file) return { problem: file.problem };
-  const token = name.trim();
-  const secret = keychain.read(token);
+  const token = liveToken(file.read, name);
+  if (!token) return { problem: `No token is called “${name.trim()}”: cinnabar-agent token list names them.` };
+  let secret: string | null;
+  try {
+    secret = keychain.read(token.id);
+  } catch (error) {
+    // a locked Keychain, a question declined: said to the app on each request, rather than a server that won't start
+    return { problem: error instanceof Error ? error.message : String(error) };
+  }
   if (secret === null)
     return {
-      problem: `The Keychain holds no token “${token}” of this installation: cinnabar-agent token add ${token} --preset <preset> --keychain.`,
+      problem: `The Keychain holds no secret for the token “${token.name}”: add a token with cinnabar-agent token add <name> --preset <preset> --keychain.`,
     };
   return { url: new URL(`http://127.0.0.1:${file.read.port}/mcp`), secret };
 }
 
+/** [AGENT-44] The Keychain `bridge` reads, or why it can't run at all here: no Keychain (Linux), or no token named. */
+export function bridgeKeychain(name: string, keychain: Keychain | null): Keychain | { problem: string } {
+  if (!keychain) return { problem: `The bridge is for Claude Desktop on the Mac. ${LINUX_CLIENT_TEXT}` };
+  if (!name.trim())
+    return { problem: 'bridge takes --token <name>: the token whose secret the Keychain keeps for it.' };
+  return keychain;
+}
+
 /** Why a message couldn't be passed on: the session gone (the service restarted), the service down, or its own words. */
-type Failure = { kind: 'gone' } | { kind: 'down' } | { kind: 'said'; text: string };
+export type Failure = { kind: 'gone' } | { kind: 'down' } | { kind: 'said'; text: string };
 
 /** The service's words in a refusal: a JSON-RPC error's message, else its text. */
 function serviceWords(text: string | undefined, fallback: string): string {
@@ -52,11 +72,14 @@ function serviceWords(text: string | undefined, fallback: string): string {
   return text?.trim() || fallback;
 }
 
-/** Codes of a connection that found no service listening, or lost it. */
-const DOWN_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
+/**
+ * Codes of a connection lost once it was made: the service may have done the request, so it is never sent again, and
+ * the app is told it may have been done.
+ */
+const LOST_CODES = new Set(['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET']);
 
 /** [AGENT-44] A failed send as the bridge answers it. */
-function failureOf(error: unknown, inSession: boolean): Failure {
+export function failureOf(error: unknown, inSession: boolean): Failure {
   if (error instanceof SessionRefused) return { kind: 'said', text: error.message };
   if (error instanceof SdkHttpError) {
     if (error.status === 404 && inSession) return { kind: 'gone' }; // [AGENT-37] an unknown session
@@ -66,7 +89,12 @@ function failureOf(error: unknown, inSession: boolean): Failure {
     };
   }
   const code = (error as { cause?: { code?: unknown } }).cause?.code;
-  if (typeof code === 'string' && DOWN_CODES.has(code)) return { kind: 'down' };
+  if (code === 'ECONNREFUSED') return { kind: 'down' }; // nothing listening: nothing was done
+  if (typeof code === 'string' && LOST_CODES.has(code))
+    return {
+      kind: 'said',
+      text: `The connection to the agent closed before it answered (${code}): this call may have been done, so check before trying again.`,
+    };
   return {
     kind: 'said',
     text: `The bridge couldn’t reach the agent (${failureCode(error)}).`,
@@ -214,7 +242,7 @@ class PassThrough {
       const version = versionOf(answer);
       if (version) this.service.setProtocolVersion(version);
       if (this.initialized) await this.service.send(this.initialized);
-      this.note('bridge: the agent restarted; the app’s session was opened again.');
+      this.note('bridge: the app’s session was gone at the agent: opened again.');
     } finally {
       this.answers.delete(id);
     }

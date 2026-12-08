@@ -192,8 +192,17 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
     // a plist left loaded would start the service again while the join's mark is there; once unloaded, forget may run
     { kind: 'remove', path: p.plist },
     // forget asks when there's an account to lose; an installation that never joined holds only its settings and its
-    // tokens' Keychain items, forgotten without asking ([AGENT-43])
-    { kind: 'run', argv: [p.node, p.agent, 'forget', ...(f.phrase ? [] : ['--yes'])] },
+    // tokens' Keychain items, forgotten without asking ([AGENT-43]), when an install got as far as the program
+    ...(f.phrase
+      ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const]
+      : [
+          {
+            kind: 'ifMissing',
+            path: p.agent,
+            then: [],
+            otherwise: [{ kind: 'run', argv: [p.node, p.agent, 'forget', '--yes'] }],
+          } as const,
+        ]),
     { kind: 'ifMissing', path: p.phrase, then: removed, otherwise: kept },
   ];
 }

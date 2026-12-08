@@ -180,16 +180,16 @@ describe('[AGENT-33] status and forget', () => {
   });
 });
 
-/** A Keychain in memory, as `keychain.ts` keeps one installation's secrets; `failing`, one whose writes fail. */
+/** A Keychain in memory, as `keychain.ts` keeps one installation's secrets by token id; `failing`, one whose writes fail. */
 function memoryKeychain(o: { failing?: boolean } = {}) {
   const items = new Map<string, string>();
   const keychain: CommandContext['keychain'] = {
-    store: (name, secret) => {
+    store: (token, secret) => {
       if (o.failing) throw new Error('The Keychain couldn’t keep the token’s secret (security’s exit 45): locked.');
-      items.set(name, secret);
+      items.set(token.id, secret);
     },
-    read: (name) => items.get(name) ?? null,
-    remove: (name) => void items.delete(name),
+    read: (id) => items.get(id) ?? null,
+    remove: (id) => void items.delete(id),
     removeAll: () => items.clear(),
   };
   return { items, keychain };
@@ -201,8 +201,8 @@ describe('[AGENT-31] [AGENT-44] a token’s secret in the Keychain', () => {
     const { items, keychain } = memoryKeychain();
     const { said, noted, run } = cli(dir, { keychain });
     await run(add('Claude desktop', { keychain: true }));
-    const secret = items.get('Claude desktop')!;
-    expect(tokenOf(settings(dir).read, secret)).toMatchObject({ name: 'Claude desktop' });
+    const [id, secret] = [...items][0]!;
+    expect(tokenOf(settings(dir).read, secret)).toMatchObject({ id, name: 'Claude desktop' });
     expect(said).toEqual([
       'Added the token “Claude desktop” (Look).',
       "Its secret is in your Keychain, for Claude Desktop’s bridge: cinnabar-agent bridge --token 'Claude desktop'.",

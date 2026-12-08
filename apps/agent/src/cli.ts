@@ -4,7 +4,7 @@ import { systemClock } from '@cinnabar/core';
 import { homedir } from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { parseArgs } from './args';
-import { bridgeTarget, startBridge } from './bridge';
+import { bridgeKeychain, bridgeTarget, startBridge } from './bridge';
 import { keychainOf, runSecurity } from './keychain';
 import { runCommand } from './commands';
 import { agentFolder } from './folder';
@@ -15,10 +15,6 @@ import { processTerminal } from './terminal';
 
 /** How long `join` waits to catch up before it leaves the rest to the service. */
 const JOIN_WAIT_MS = 60_000;
-
-/** [AGENT-44] `bridge` where there's no Claude Desktop to bridge. */
-const BRIDGE_ON_LINUX =
-  'The bridge is for Claude Desktop on the Mac. On Linux, give a client the HTTP address (status says it) and a token.';
 
 const fail = (message: string, code: number) => {
   process.stderr.write(`cinnabar-agent: ${message}\n`);
@@ -39,9 +35,9 @@ else {
     // [AGENT-44] the Keychain is the Mac's: on Linux `--keychain`, `bridge` and the secrets' removal have none
     const keychain = process.platform === 'darwin' ? keychainOf(dir, runSecurity) : null;
     if (command.kind === 'bridge') {
-      if (!keychain) throw new Error(BRIDGE_ON_LINUX);
-      if (!command.token.trim()) throw new Error('bridge takes --token <name>: the token kept in the Keychain for it.');
-      const target = bridgeTarget(dir, command.token, keychain);
+      const bridging = bridgeKeychain(command.token, keychain);
+      if ('problem' in bridging) throw new Error(bridging.problem);
+      const target = bridgeTarget(dir, command.token, bridging);
       const note = (line: string) => void process.stderr.write(`${line}\n`);
       const bridge = await startBridge({ app: new StdioServerTransport(), target, note });
       await bridge.closed; // the app closed its side

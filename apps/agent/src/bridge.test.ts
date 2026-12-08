@@ -1,12 +1,18 @@
 // [AGENT-44] The bridge as Claude Desktop runs it: its own process, the SDK's stdio client on one side, a service
 // in the test on the other, in each revision; the person asked past the ceiling through it; the service stopped,
-// restarted under it, or refusing its token.
+// restarted under it, closing the session, or refusing its token; where it sends, and when it sends again.
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { NOT_RUNNING_BRIDGE_TEXT, type BridgeTarget } from './bridge';
-import type { AgentSettings } from './settings';
-import { askingClient, hermesCapture, servedOverHttp } from './testing';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { SdkHttpError, SdkErrorCode } from '@modelcontextprotocol/client';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tempDir } from '../../../scripts/lib/temp-dir';
+import { bridgeKeychain, bridgeTarget, failureOf, NOT_RUNNING_BRIDGE_TEXT, type BridgeTarget } from './bridge';
+import { installationFiles } from './installation';
+import type { Keychain } from './keychain';
+import { settingsText, withTokenAdded, type AgentSettings } from './settings';
+import { askingClient, hermesCapture, servedOverHttp, tokenEntry } from './testing';
 
 const BRIDGE = fileURLToPath(new URL('./bridge.ts', import.meta.url));
 const AGENT_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -79,7 +85,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients'
     await service(s.port, s.holder); // a new service: the app's 2025-era session is unknown to it
     const r = await c.callTool({ name: 'get_context', arguments: {} });
     expect(r.isError).toBeFalsy();
-    if (era === 'legacy') expect(lines).toContain('bridge: the agent restarted; the app’s session was opened again.');
+    if (era === 'legacy') expect(lines).toContain('bridge: the app’s session was gone at the agent: opened again.');
   });
 
   it('[AGENT-44] a token the service refuses: the service’s own words', async () => {
@@ -95,9 +101,99 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients'
   });
 });
 
+describe('[AGENT-37] [AGENT-44] a session the service closed', () => {
+  it('[AGENT-37] [AGENT-44] its token changed: the bridge opens the session again and the call goes through', async () => {
+    const s = await service();
+    const { c, lines } = await throughBridge(to(s.port), 'legacy');
+    await c.callTool({ name: 'get_context', arguments: {} });
+    s.holder.settings = { ...s.holder.settings, tokens: [{ ...hermesCapture, ceiling: 5 }] }; // closes its sessions
+    expect((await c.callTool({ name: 'get_context', arguments: {} })).isError).toBeFalsy();
+    expect(lines).toContain('bridge: the app’s session was gone at the agent: opened again.');
+  });
+});
+
+/** An installation's folder holding `Hermes` (its id `id-Hermes`) on port 4567. */
+function installation(): string {
+  const dir = tempDir('agent-bridge');
+  onTestFinished(() => dir[Symbol.dispose]());
+  const path = join(dir.path, 'agent');
+  mkdirSync(path, { mode: 0o700 });
+  writeFileSync(installationFiles(path).settings, settingsText(withTokenAdded({ port: 4567 }, tokenEntry('Hermes'))));
+  return path;
+}
+
+/** A Keychain holding `secrets` by token id; reading throws `fails` when given. */
+const keychainWith = (secrets: Record<string, string>, fails?: string): Keychain => ({
+  store: () => {},
+  read: (id) => {
+    if (fails) throw new Error(fails);
+    return secrets[id] ?? null;
+  },
+  remove: () => {},
+  removeAll: () => {},
+});
+
+describe('[AGENT-44] where the bridge sends', () => {
+  it('[AGENT-44] the settings’ port, and the secret of the token the name means, its case and spaces as typed', () => {
+    expect(bridgeTarget(installation(), ' hermes ', keychainWith({ 'id-Hermes': 'cin_x' }))).toEqual({
+      url: new URL('http://127.0.0.1:4567/mcp'),
+      secret: 'cin_x',
+    });
+  });
+
+  it('[AGENT-44] else why, for every request: no such token, no secret kept, a Keychain that can’t be read, settings', () => {
+    const dir = installation();
+    expect(bridgeTarget(dir, 'Claude', keychainWith({}))).toEqual({
+      problem: 'No token is called “Claude”: cinnabar-agent token list names them.',
+    });
+    expect(bridgeTarget(dir, 'Hermes', keychainWith({}))).toMatchObject({
+      problem: expect.stringContaining('The Keychain holds no secret for the token “Hermes”'),
+    });
+    expect(bridgeTarget(dir, 'Hermes', keychainWith({}, 'The Keychain couldn’t read it (security’s exit 51)'))).toEqual(
+      {
+        problem: 'The Keychain couldn’t read it (security’s exit 51)',
+      },
+    );
+    writeFileSync(installationFiles(dir).settings, '{ not json');
+    expect(bridgeTarget(dir, 'Hermes', keychainWith({}))).toHaveProperty('problem');
+  });
+
+  it('[AGENT-44] no bridge at all without a Keychain (Linux) or a token named', () => {
+    expect(bridgeKeychain('Hermes', null)).toEqual({
+      problem:
+        'The bridge is for Claude Desktop on the Mac. On Linux, give a client the HTTP address (status says it) and the secret.',
+    });
+    expect(bridgeKeychain(' ', keychainWith({}))).toMatchObject({ problem: expect.stringContaining('--token <name>') });
+  });
+
+  it('[AGENT-44] sends again only when nothing was done: a session gone, a connection refused; never a connection lost', () => {
+    const cause = (code: string) => new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) });
+    const http = (status: number, text: string) =>
+      new SdkHttpError(SdkErrorCode.ClientHttpNotImplemented, 'Error POSTing', { status, statusText: '', text });
+    expect(failureOf(http(404, 'Session not found.'), true)).toEqual({ kind: 'gone' });
+    expect(failureOf(cause('ECONNREFUSED'), true)).toEqual({ kind: 'down' });
+    for (const code of ['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'])
+      expect(failureOf(cause(code), true)).toMatchObject({
+        kind: 'said',
+        text: expect.stringContaining('may have been done'),
+      });
+    // the service's own words, a JSON-RPC error's message or its text
+    expect(
+      failureOf(http(404, '{"jsonrpc":"2.0","error":{"code":-32001,"message":"Session not found."}}'), false),
+    ).toEqual({
+      kind: 'said',
+      text: 'Session not found.',
+    });
+    expect(failureOf(http(413, 'This request is too large.\n'), true)).toEqual({
+      kind: 'said',
+      text: 'This request is too large.',
+    });
+  });
+});
+
 describe('[AGENT-44] a bridge with no way to the service', () => {
   it('[AGENT-44] answers every request with why: no such token in the Keychain', async () => {
-    const problem = 'The Keychain holds no token “Hermes” of this installation: cinnabar-agent token add Hermes …';
+    const problem = 'The Keychain holds no secret for the token “Hermes”: add a token with cinnabar-agent token add …';
     await expect(throughBridge({ problem }, 'legacy')).rejects.toThrow(problem);
   });
 });
