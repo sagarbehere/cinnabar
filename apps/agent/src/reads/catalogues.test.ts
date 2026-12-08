@@ -4,13 +4,17 @@ import { HOME_ZONE_NEEDED_TEXT, PERSON_DATA_TEXT, STALE_CURSOR_TEXT } from '@cin
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { trashed } from '@cinnabar/core/testing';
 import { describe, expect, it } from 'vitest';
-import { account, data, sync, textOf } from './testing';
+import { dataOf, servedAccount, sync, textOf, tokenEntry } from '../testing';
+
+/** The read tools' account: as claude (Look), with the mock properties, in Europe/Berlin unless given. */
+const account = (zone?: string | null) =>
+  servedAccount({ token: tokenEntry('claude'), properties: true, ...(zone === undefined ? {} : { zone }) });
 
 describe('[AGENT-03] the reads over settings and catalogues', () => {
   it('[AGENT-03] get_context: today in the home zone, the token, the sync; its lines, then its data marked', async () => {
     const { call } = await account();
     const a = await call('get_context');
-    expect(data(a)).toMatchObject({
+    expect(dataOf(a)).toMatchObject({
       today: FIXTURE_TODAY,
       time: '11:00',
       zone: 'Europe/Berlin',
@@ -30,7 +34,7 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
   it('[AGENT-03] list_views: every view with its id, settings, count choice and counts', async () => {
     const { t, call } = await account();
     await t.task({ title: 'Call the bank' });
-    const views = data(await call('list_views'))['views'] as {
+    const views = dataOf(await call('list_views'))['views'] as {
       builtin: boolean;
       fields: { name: string };
       counts: unknown;
@@ -43,9 +47,9 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
     const { t, call } = await account();
     await t.task({ title: 'Call the bank', tags: ['errands'] });
     const props = await call('list_properties');
-    expect((data(props)['properties'] as { key: string }[]).map((p) => p.key)).toContain('priority');
+    expect((dataOf(props)['properties'] as { key: string }[]).map((p) => p.key)).toContain('priority');
     const tags = await call('list_tags');
-    expect(data(tags)).toEqual({ tags: [{ tag: 'errands', tasks: 1, done: 0 }] });
+    expect(dataOf(tags)).toEqual({ tags: [{ tag: 'errands', tasks: 1, done: 0 }] });
     expect(textOf(tags).startsWith(`1 tag.\n${PERSON_DATA_TEXT}\n`)).toBe(true);
   });
 
@@ -55,13 +59,13 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
     for (const title of ['One', 'Two', 'Three']) ids.push(await t.task({ title }));
     for (const id of ids) await trashed(t, id);
     const first = await call('list_trash', { limit: 2 });
-    expect(data(first)).toMatchObject({ total: 3, more: 1 });
+    expect(dataOf(first)).toMatchObject({ total: 3, more: 1 });
     expect(textOf(first).split('\n').slice(0, 2)).toEqual([
       '3 tasks in the Trash.',
-      `1 more: call again with cursor "${String(data(first)['cursor'])}", or narrow what you ask for.`,
+      `1 more: call again with cursor "${String(dataOf(first)['cursor'])}", or narrow what you ask for.`,
     ]);
-    const rest = await call('list_trash', { cursor: data(first)['cursor'] });
-    expect(data(rest)).toMatchObject({ total: 3, more: 0, cursor: null });
+    const rest = await call('list_trash', { cursor: dataOf(first)['cursor'] });
+    expect(dataOf(rest)).toMatchObject({ total: 3, more: 0, cursor: null });
     const stale = await call('list_trash', { cursor: 'gone' });
     expect(stale).toMatchObject({ refused: 'input', result: { isError: true } });
     expect(textOf(stale)).toBe(STALE_CURSOR_TEXT);
@@ -76,6 +80,6 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
     }
     for (const name of ['get_context', 'list_properties', 'list_tags'])
       expect((await call(name)).refused).toBeUndefined();
-    expect(data(await call('get_context'))).toMatchObject({ today: null, zone: null });
+    expect(dataOf(await call('get_context'))).toMatchObject({ today: null, zone: null });
   });
 });

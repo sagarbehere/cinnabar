@@ -12,19 +12,10 @@ import {
   type SettingsFile,
   type TokenEntry,
 } from './settings';
+import { tokenEntry } from './testing';
 
 const HASH = 'a'.repeat(64);
-const token = (o: Partial<TokenEntry> = {}): TokenEntry => ({
-  id: 't1',
-  name: 'Hermes',
-  preset: 'look',
-  ceiling: 100,
-  remote: false,
-  hash: HASH,
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-  ...o,
-});
+const token = (o: Partial<TokenEntry> = {}): TokenEntry => tokenEntry('Hermes', { id: 't1', hash: HASH, ...o });
 const read = (stored: unknown): SettingsFile => readSettings(JSON.stringify(stored)) as SettingsFile;
 
 describe('[AGENT-31] the settings file', () => {

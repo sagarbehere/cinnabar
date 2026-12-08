@@ -7,9 +7,9 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import type { COMPLETE_TASK_INPUT, REOPEN_TASK_INPUT, SKIP_OCCURRENCE_INPUT } from './task-status';
-import { dataOf, servedAccount, tokenOf } from './testing';
+import { dataOf, servedAccount, tokenEntry } from '../testing';
 
-const setUp = () => servedAccount(tokenOf('assistant'));
+const setUp = () => servedAccount({ token: tokenEntry('Hermes', { preset: 'assistant' }), zone: 'UTC' });
 const data = dataOf;
 type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id'>;
 

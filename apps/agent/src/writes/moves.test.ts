@@ -7,9 +7,9 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import type { DELETE_TASK_INPUT, MOVE_TASK_INPUT, MOVE_TO_VIEW_INPUT, RESTORE_TASK_INPUT } from './moves';
-import { dataOf, servedAccount, tokenOf } from './testing';
+import { dataOf, servedAccount, tokenEntry } from '../testing';
 
-const setUp = () => servedAccount(tokenOf('assistant'));
+const setUp = () => servedAccount({ token: tokenEntry('Hermes', { preset: 'assistant' }), zone: 'UTC' });
 type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id' | 'dry_run'>;
 
 describe('[AGENT-39] [TREE-13] the move and Trash tools, as served', () => {

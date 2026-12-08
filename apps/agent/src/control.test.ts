@@ -22,19 +22,13 @@ import { installationFiles } from './installation';
 import type { ServiceEvent } from './service';
 import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
 import { agentTokenOf } from './writes/write-tool';
+import { tokenEntry } from './testing';
 
 const NOW = '2026-12-08T09:00:00.000Z';
 
-const entry = (name: string, created: string, removed: string | null = null): TokenEntry => ({
-  id: `id-${name}-${created}`,
-  name,
-  preset: 'look', // the person's undo asks no preset
-  ceiling: 100,
-  remote: false,
-  hash: removed ? null : 'a'.repeat(64),
-  created,
-  removed,
-});
+// the person's undo asks no preset: Look's
+const entry = (name: string, created: string, removed: string | null = null): TokenEntry =>
+  tokenEntry(name, { id: `id-${name}-${created}`, created, removed, ...(removed ? { hash: null } : {}) });
 const hermes = entry('Hermes', '2026-12-08T08:00:00.000Z');
 
 /** A folder short enough for its socket, removed with the test (an app's test makes its own: it can't reach tests/). */

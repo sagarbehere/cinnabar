@@ -9,6 +9,7 @@ import {
   type TokenEntry,
 } from './settings';
 import { addToken, changeToken, hashSecret, removeToken, tokenOf, tokenToUndo } from './tokens';
+import { tokenEntry } from './testing';
 
 const NOW = '2026-12-07T10:00:00.000Z';
 const empty = (readSettings('{}') as SettingsFile).read;
@@ -99,16 +100,8 @@ describe('[AGENT-31] tokens', () => {
 });
 
 describe('[AGENT-28] the token cinnabar-agent undo means', () => {
-  const entry = (name: string, created: string, removed: string | null = null): TokenEntry => ({
-    id: `id-${created}`,
-    name,
-    preset: 'capture',
-    ceiling: 100,
-    remote: false,
-    hash: removed ? null : 'a'.repeat(64),
-    created,
-    removed,
-  });
+  const entry = (name: string, created: string, removed: string | null = null): TokenEntry =>
+    tokenEntry(name, { id: `id-${created}`, preset: 'capture', created, removed, ...(removed ? { hash: null } : {}) });
   const LATER = '2026-12-08T09:00:00.000Z';
   const old = entry('Hermes', '2026-12-06T08:00:00.000Z', '2026-12-08T08:00:00.000Z');
   const live = entry('Hermes', '2026-12-08T08:30:00.000Z');

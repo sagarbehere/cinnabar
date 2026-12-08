@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checkAccess, hostProblem, originProblem } from './access';
 import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
-import { hashSecret } from './tokens';
+import { tokenEntry } from './testing';
 
 const PORT = 4791;
-const token = (name: string, remote: boolean, o: Partial<TokenEntry> = {}): TokenEntry => ({
-  id: `id-${name}`,
-  name,
-  preset: 'look',
-  ceiling: 100,
-  remote,
-  hash: hashSecret(`cin_${name}`),
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-  ...o,
-});
+const token = (name: string, remote: boolean, o: Partial<TokenEntry> = {}): TokenEntry =>
+  tokenEntry(name, { remote, created: '2026-12-07T10:00:00.000Z', ...o });
 const settings: AgentSettings = {
   ...(readSettings('{}') as SettingsFile).read,
   hosts: ['agent.example.com'],

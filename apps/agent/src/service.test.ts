@@ -10,7 +10,6 @@ import { settingsSource, startService, type ServedTool, type ServiceEvent } from
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { chmodSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hashSecret } from './tokens';
 import { coreLogger, createAgentLog, runnerReport } from './log';
 import { servedTools } from './tools';
 import { seedNewAccount } from '@cinnabar/core';
@@ -24,17 +23,9 @@ import {
   TEST_STEPS,
 } from '@cinnabar/core/testing';
 import { agentTokenOf } from './writes/write-tool';
+import { tokenEntry } from './testing';
 
-const token = (name: string, preset: string): TokenEntry => ({
-  id: `id-${name}`,
-  name,
-  preset,
-  ceiling: 100,
-  remote: false,
-  hash: hashSecret(`cin_${name}`),
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-});
+const token = (name: string, preset: string): TokenEntry => tokenEntry(name, { preset });
 const tool = (name: AgentToolName): ServedTool => ({
   definition: {
     tool: agentToolNamed(name),

@@ -3,11 +3,11 @@
 import type { CreateViewInput, DeleteViewInput, UpdateViewInput } from '@cinnabar/core/agent';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import { dataOf, servedAccount, tokenOf } from './testing';
+import { dataOf, servedAccount, tokenEntry } from '../testing';
 import * as views from './views';
 import type { CREATE_VIEW_INPUT, DELETE_VIEW_INPUT, UPDATE_VIEW_INPUT } from './views';
 
-const setUp = () => servedAccount(tokenOf('organiser'));
+const setUp = () => servedAccount({ token: tokenEntry('Hermes', { preset: 'organiser' }), zone: 'UTC' });
 type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id'>;
 
 describe('[AGENT-40] the view tools, as served', () => {

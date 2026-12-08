@@ -5,9 +5,9 @@ import { readTask } from '@cinnabar/core/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import type { DELETE_TAG_INPUT, RENAME_TAG_INPUT, UPDATE_PROPERTY_INPUT } from './organise';
-import { dataOf, servedAccount, tokenOf } from './testing';
+import { dataOf, servedAccount, tokenEntry } from '../testing';
 
-const setUp = () => servedAccount(tokenOf('organiser'));
+const setUp = () => servedAccount({ token: tokenEntry('Hermes', { preset: 'organiser' }), zone: 'UTC' });
 type Taken<I extends z.ZodObject> = Omit<z.infer<I>, 'request_id'>;
 
 describe('[AGENT-14] [AGENT-41] the tag and property tools, as served', () => {

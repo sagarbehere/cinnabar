@@ -11,11 +11,15 @@ import {
 import { byPriorityView, optionId, trashed, writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { account, data, textOf } from './testing';
+import { dataOf, servedAccount, textOf, tokenEntry } from '../testing';
+
+/** The read tools' account: as claude (Look), with the mock properties, in Europe/Berlin unless given. */
+const account = (zone?: string | null) =>
+  servedAccount({ token: tokenEntry('claude'), properties: true, ...(zone === undefined ? {} : { zone }) });
 
 /** The Inbox's id, as list_views names it. */
 async function inboxId(call: Awaited<ReturnType<typeof account>>['call']): Promise<string> {
-  const views = data(await call('list_views'))['views'] as { id: string; fields: { name: string } }[];
+  const views = dataOf(await call('list_views'))['views'] as { id: string; fields: { name: string } }[];
   return views.find((v) => v.fields.name === 'Inbox')!.id;
 }
 
@@ -26,13 +30,14 @@ describe('[AGENT-03] run_view', () => {
     const id = await inboxId(call);
     const a = await call('run_view', { view_id: id, limit: 2 });
     expect(a.ids).toEqual([id]);
-    expect(data(a)).toMatchObject({ view: { id, name: 'Inbox' }, count: { rest: 3, someday: 0 }, total: 3, more: 1 });
+    expect(dataOf(a)).toMatchObject({ view: { id, name: 'Inbox' }, count: { rest: 3, someday: 0 }, total: 3, more: 1 });
     const lines = textOf(a).split('\n');
     expect(lines.slice(0, 2)).toEqual(['3 tasks shown.', 'It matches 3 tasks.']);
     expect(lines[3]).toBe(PERSON_DATA_TEXT);
     expect(lines.slice(0, 3).join()).not.toContain('Call the bank'); // titles only below the marking words
-    const rest = await call('run_view', { view_id: id, cursor: data(a)['cursor'] });
-    const titles = (page: typeof a) => (data(page)['items'] as { task: { title: string } }[]).map((i) => i.task.title);
+    const rest = await call('run_view', { view_id: id, cursor: dataOf(a)['cursor'] });
+    const titles = (page: typeof a) =>
+      (dataOf(page)['items'] as { task: { title: string } }[]).map((i) => i.task.title);
     expect([...titles(a), ...titles(rest)].sort()).toEqual(['Call the bank', 'Pay rent', 'Water plants']);
   });
 
@@ -45,7 +50,7 @@ describe('[AGENT-03] run_view', () => {
     await t.task({ title: 'Book', parentId: trip, props: { priority: optionId(s, 'priority', 'P1') } });
     await t.task({ title: 'Pack', parentId: trip, props: { priority: optionId(s, 'priority', 'P2') } });
     await t.task({ title: 'Call', do_date: FIXTURE_TODAY, do_time: '10:00' });
-    const whole = data(await call('run_view', { view_id: view.id }));
+    const whole = dataOf(await call('run_view', { view_id: view.id }));
     type Item = { group?: string | null; time?: string; context: boolean; task: { title: string } };
     const place = (i: Item) => [i.time ?? i.group ?? null, i.task.title, i.context];
     const all = (whole['items'] as Item[]).map(place);
@@ -54,7 +59,7 @@ describe('[AGENT-03] run_view', () => {
     const paged: unknown[] = [];
     let cursor: unknown;
     do {
-      const page = data(await call('run_view', { view_id: view.id, limit: 1, ...(cursor ? { cursor } : {}) }));
+      const page = dataOf(await call('run_view', { view_id: view.id, limit: 1, ...(cursor ? { cursor } : {}) }));
       paged.push(...(page['items'] as Item[]).map(place));
       cursor = page['cursor'];
     } while (cursor !== null);
@@ -75,8 +80,8 @@ describe('[AGENT-03] run_view', () => {
     await writtenElsewhere(t, 'view', id, { filter: JSON.stringify({ field: 'gone_prop', op: '=', value: 'x' }) });
     const a = await call('run_view', { view_id: id });
     expect(a.result.isError).toBeFalsy();
-    expect((data(a)['problems'] as string[]).length).toBeGreaterThan(0);
-    expect(data(a)['items']).toEqual([]);
+    expect((dataOf(a)['problems'] as string[]).length).toBeGreaterThan(0);
+    expect(dataOf(a)['items']).toEqual([]);
   });
 });
 
@@ -87,10 +92,10 @@ describe('[AGENT-05] query', () => {
     await t.task({ title: 'Call the bank' });
     const a = await call('query', { filter: '#travel' });
     expect(textOf(a).split('\n')[0]).toBe('1 task matches.');
-    expect((data(a)['items'] as { task: { title: string } }[]).map((i) => i.task.title)).toEqual(['Book the train']);
+    expect((dataOf(a)['items'] as { task: { title: string } }[]).map((i) => i.task.title)).toEqual(['Book the train']);
     expect(a.ids ?? []).toEqual([]);
     const explained = await call('query', { filter: '#travel', explain: true });
-    expect(data(explained)).toEqual({ filter: '#travel', count: { rest: 1, someday: 0 } });
+    expect(dataOf(explained)).toEqual({ filter: '#travel', count: { rest: 1, someday: 0 } });
   });
 
   it('[AGENT-05] [FILT-18] a filter that doesn’t read, a WHERE expression refused, or two forms: refused as input', async () => {
@@ -107,14 +112,17 @@ describe('[AGENT-22] get_task', () => {
     const { t, call } = await account();
     const id = await t.task({ title: 'Call the bank', notes: 'Ask about the fee' });
     const a = await call('get_task', { id });
-    expect(data(a)).toMatchObject({ state: 'task', task: { id, title: 'Call the bank', notes: 'Ask about the fee' } });
+    expect(dataOf(a)).toMatchObject({
+      state: 'task',
+      task: { id, title: 'Call the bank', notes: 'Ask about the fee' },
+    });
     expect(a.ids).toEqual([id]);
     await trashed(t, id);
     const inTrash = await call('get_task', { id });
-    expect(data(inTrash)).toEqual({ state: 'trash' });
+    expect(dataOf(inTrash)).toEqual({ state: 'trash' });
     expect(textOf(inTrash).split('\n')[0]).toBe(TASK_IN_TRASH_TEXT);
     const gone = await call('get_task', { id: 'no-such-task' });
-    expect(data(gone)).toEqual({ state: 'gone' });
+    expect(dataOf(gone)).toEqual({ state: 'gone' });
     expect(textOf(gone).split('\n')[0]).toBe(TASK_GONE_TEXT);
     expect(gone.ids ?? []).toEqual([]);
   });

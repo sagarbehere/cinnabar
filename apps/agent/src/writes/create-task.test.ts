@@ -1,49 +1,20 @@
 // [AGENT-10] `create_task` as the service serves it: its schema held to core's input both ways, what it read in every
 // answer, a dry run writing nothing, a retry answering again.
-import { seedNewAccount } from '@cinnabar/core';
 import { type CreateTaskInput } from '@cinnabar/core/agent';
-import {
-  addMockProperties,
-  createTestCore,
-  fixedClock,
-  readTask,
-  storedRows,
-  startedAgentRunner,
-} from '@cinnabar/core/testing';
+import { readTask, storedRows } from '@cinnabar/core/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import type { TokenEntry } from '../settings';
-import { servedTools } from '../tools';
 import { CREATE_TASK, type CREATE_TASK_INPUT } from './create-task';
+import { dataOf, servedAccount, textOf, tokenEntry } from '../testing';
 
-const capture: TokenEntry = {
-  id: 'id-hermes',
-  name: 'Hermes',
-  preset: 'capture',
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: '2026-12-07T08:00:00.000Z',
-  removed: null,
-};
+const capture = tokenEntry('Hermes', { preset: 'capture' });
 
+/** An account with the mock properties, its home time zone UTC (the seeding device's), create_task called as `capture`. */
 async function setUp() {
-  const t = createTestCore({ clock: fixedClock() });
-  await seedNewAccount(t.ctx); // seeds the creating device's zone as the home time zone
-  await addMockProperties(t);
-  const runner = await startedAgentRunner(t, { zone: null }); // the seeded zone
-  const served = servedTools({ runner, sync: () => ({ upToDate: true, words: 'Synced.' }) }).find(
-    (s) => s.definition.tool.name === 'create_task',
-  )!;
-  const call = async (args: Record<string, unknown>, token = capture) => {
-    const answer = await served.answer(CREATE_TASK.definition.input.parse(args), token);
-    if (!answer.result.isError) CREATE_TASK.definition.output.parse(answer.result.structuredContent);
-    return answer;
-  };
-  return { t, call };
+  const { t, call } = await servedAccount({ token: capture, zone: 'UTC', properties: true });
+  return { t, call: (args: Record<string, unknown>, token = capture) => call('create_task', args, token) };
 }
-const data = (a: { result: { structuredContent?: unknown } }) => a.result.structuredContent as Record<string, unknown>;
-const textOf = (a: { result: { content: unknown[] } }) => (a.result.content[0] as { text: string }).text;
+const data = dataOf;
 
 describe('[AGENT-10] create_task, as served', () => {
   it('[AGENT-10] takes exactly the fields core’s step reads, besides its own dry_run and request_id', () => {

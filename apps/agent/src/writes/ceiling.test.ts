@@ -10,6 +10,7 @@ import { CREATE_TASK } from './create-task';
 import { readSettings, type SettingsFile } from '../settings';
 import { hashSecret } from '../tokens';
 import { servedTools } from '../tools';
+import { tokenEntry } from '../testing';
 
 const clients: Client[] = [];
 let stop: (() => Promise<void>) | undefined;
@@ -19,16 +20,7 @@ afterEach(async () => {
   stop = undefined;
 });
 
-const hermesToken = {
-  id: 'id-hermes',
-  name: 'Hermes',
-  preset: 'capture',
-  ceiling: 1,
-  remote: false,
-  hash: hashSecret('cin_hermes'),
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-};
+const hermesToken = tokenEntry('Hermes', { preset: 'capture', ceiling: 1, hash: hashSecret('cin_hermes') });
 /** A step's answer, as the output schema takes it. */
 const done = {
   step_id: null,

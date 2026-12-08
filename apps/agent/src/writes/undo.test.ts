@@ -18,17 +18,9 @@ import { MAY_NOT_BE_STORED_TEXT } from '@cinnabar/core/agent';
 import { CoreError, seedNewAccount } from '@cinnabar/core';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { agentTokenOf, answered, changedOutput, STEP_OUTPUT_SCHEMA, stepAnswer } from './write-tool';
+import { tokenEntry } from '../testing';
 
-const entry = (name: string, preset: string): TokenEntry => ({
-  id: `id-${name}`,
-  name,
-  preset,
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: '2026-12-07T08:00:00.000Z',
-  removed: null,
-});
+const entry = (name: string, preset: string): TokenEntry => tokenEntry(name, { preset });
 const hermes = entry('Hermes', 'assistant');
 
 async function setUp() {

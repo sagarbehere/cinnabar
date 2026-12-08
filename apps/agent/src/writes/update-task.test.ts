@@ -5,11 +5,11 @@ import { readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import { dataOf, servedAccount, tokenOf } from './testing';
+import { dataOf, servedAccount, tokenEntry } from '../testing';
 import { UPDATE_TASK, type UPDATE_TASK_INPUT } from './update-task';
 
 async function setUp() {
-  const { t, call } = await servedAccount(tokenOf('assistant'));
+  const { t, call } = await servedAccount({ token: tokenEntry('Hermes', { preset: 'assistant' }), zone: 'UTC' });
   const title = async (id: string) => {
     const r = await readTaskAsRead(t.ctx, await t.schema(), id);
     if (r.kind !== 'task') throw new Error(r.kind);

@@ -3,18 +3,9 @@
 import type { ServerContext } from '@modelcontextprotocol/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAsker } from './ask';
-import type { TokenEntry } from './settings';
+import { tokenEntry } from './testing';
 
-const hermes: TokenEntry = {
-  id: 'id-hermes',
-  name: 'Hermes',
-  preset: 'capture',
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-};
+const hermes = tokenEntry('Hermes', { preset: 'capture' });
 const args = { title: 'Plan trip', request_id: 'r1' };
 const over = { wouldChange: 240, remaining: 40 };
 const canAsk = { elicitation: { form: {} } };

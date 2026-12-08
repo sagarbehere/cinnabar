@@ -2,18 +2,9 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { Sessions } from './sessions';
-import type { TokenEntry } from './settings';
+import { tokenEntry } from './testing';
 
-const token: TokenEntry = {
-  id: 'id-hermes',
-  name: 'Hermes',
-  preset: 'look',
-  ceiling: 100,
-  remote: false,
-  hash: 'unused',
-  created: '2026-12-07T10:00:00.000Z',
-  removed: null,
-};
+const token = tokenEntry('Hermes');
 const authInfo = { token: token.id, clientId: token.id, scopes: [], extra: { token } };
 
 /** A 2025-era `initialize`, as a client opens a session with it. */
