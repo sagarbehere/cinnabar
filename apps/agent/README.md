@@ -281,5 +281,6 @@ that client needs, and remove it when you stop using it.
 | `serve` | The service in the foreground |
 | `forget` (`--yes`) | Forget the installation |
 
-Every command takes `--dir <folder>`. The source is at https://github.com/sagarbehere/cinnabar, under the AGPL-3.0
+Run from the unpacked download, each command also takes `--dir <folder>` (above); the installed command doesn't. The
+source is at https://github.com/sagarbehere/cinnabar, under the AGPL-3.0
 with the App Store exception its `LICENSE-APP-STORE-EXCEPTION.md` states.
