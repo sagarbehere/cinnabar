@@ -14,11 +14,11 @@ export {
 export {
   ALLOW_FIELD_TEXT,
   ANSWER_NOT_THIS_CALL_TEXT,
-  ceilingProblem,
   ceilingQuestion,
   ceilingRaiseText,
   DEFAULT_CEILING,
   NOT_ALLOWED_TEXT,
+  typedCeiling,
   typedCount,
   type CeilingRefusal,
 } from './ceiling';

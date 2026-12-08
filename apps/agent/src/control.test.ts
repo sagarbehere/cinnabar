@@ -141,6 +141,9 @@ describe('[AGENT-28] cinnabar-agent undo, through the control socket', () => {
     const s = await setUp();
     await expect(s.undo({ n: '0' })).rejects.toThrow('n must be a whole number of 1 or more.');
     await expect(s.undo({ n: 'two' })).rejects.toThrow('n must be a whole number of 1 or more.');
+    for (const n of ['0x2', '1e1', '2.0'])
+      // digits only: not read as 2 or 10
+      await expect(s.undo({ n })).rejects.toThrow('n must be a whole number of 1 or more.');
     await expect(s.undo({ token: ' ' })).rejects.toThrow('undo takes --token <name>');
     await expect(s.undo()).rejects.toThrow(NOT_RUNNING_TEXT); // no socket
     writeFileSync(s.options.path, ''); // a file left where the socket was: no one listens

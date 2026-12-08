@@ -1,11 +1,11 @@
 // [AGENT-31] ADR 250 decision 1: the installation's tokens. A secret is 32 random bytes, shown once and kept only as its
 // SHA-256 (256 random bits need no slow hash: nothing can be guessed from a fast one); a request's is compared with every
-// live token's in constant time. Names and ceilings are core's rules (`agentNameProblem`, `ceilingProblem`).
+// live token's in constant time. Names and ceilings are core's rules (`agentNameProblem`, `typedCeiling`).
 import { instantMs } from '@cinnabar/core';
 import {
   agentNameKey,
   agentNameProblem,
-  ceilingProblem,
+  typedCeiling,
   DAY_MS,
   DEFAULT_CEILING,
   PRESET_NAMES,
@@ -51,9 +51,7 @@ function presetOf(typed: string): { preset: string } | { problem: string } {
 
 /** A ceiling as typed, `DEFAULT_CEILING` when none is, or why not. */
 function ceilingOf(typed: string | undefined): number | { problem: string } {
-  if (typed === undefined) return DEFAULT_CEILING;
-  const problem = ceilingProblem(typed);
-  return problem ? { problem } : Number(typed.trim());
+  return typed === undefined ? DEFAULT_CEILING : typedCeiling(typed);
 }
 
 /** [AGENT-31] What `token add` asks for. */

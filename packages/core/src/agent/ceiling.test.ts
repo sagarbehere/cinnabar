@@ -19,7 +19,7 @@ import {
 } from '../testing';
 import { inTx, type Tx } from '../tx';
 import {
-  ceilingProblem,
+  typedCeiling,
   typedCount,
   ceilingRefusal,
   ceilingText,
@@ -178,8 +178,8 @@ describe('[AGENT-28] [AGENT-31] a count as typed (a ceiling, how many steps to u
 
 describe('[AGENT-31] a ceiling as typed', () => {
   it('[AGENT-31] is a whole number of 1 or more', () => {
-    for (const ok of ['1', '100', ' 2500 ', '9007199254740991']) expect(ceilingProblem(ok)).toBeNull();
-    for (const bad of ['0', '-1', '1.5', '', '01', 'ten', '1e3', '9007199254740992'])
-      expect(ceilingProblem(bad)).toBe('A ceiling is a whole number of tasks, 1 or more.');
+    expect(['1', '100', ' 2500 ', '9007199254740991'].map(typedCeiling)).toEqual([1, 100, 2500, 9007199254740991]);
+    for (const bad of ['0', '-1', '1.5', '', '01', 'ten', '1e3', '0x2', '9007199254740992'])
+      expect(typedCeiling(bad)).toEqual({ problem: 'A ceiling is a whole number of tasks, 1 or more.' });
   });
 });

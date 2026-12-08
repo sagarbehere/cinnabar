@@ -127,6 +127,15 @@ export interface AgentRunner<S extends StepTable = typeof AGENT_STEPS> {
   undoForPerson: (token: AgentToken, o?: { n?: number; dryRun?: boolean }) => Promise<PersonUndoResult>;
 }
 
+/**
+ * [AGENT-28] [AGENT-15] The person's undo's one check before it: the person on the agent's machine is no client (no
+ * preset, no request_id), but the home time zone is still needed.
+ */
+function personChecks(call: Call): StepRefusal | null {
+  const zone = homeZoneRefusal(UNDO, call.zone);
+  return zone === null ? null : refused('home-zone', zone);
+}
+
 /** [AGENT-28] How many steps an undo takes back, and whether it only lists them. */
 type UndoOptions = { n?: number; dryRun?: boolean };
 
@@ -192,9 +201,14 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
   });
   /** A context per request, made whole: its writer of decisions signs with the token's label ([AGENT-06]). */
   const as = (token: AgentToken) => createContext({ ...o, device: agentLabel(token.name) });
-  /** [AGENT-28] An undo, by a client's tool or by the person on the agent's machine, as the token. */
-  const undoAs = (token: AgentToken, request: Call['request'], u: UndoOptions, by: 'tool' | 'person') =>
-    runUndo(as(token), { token, tool: UNDO, request, zone: home, report: machine.report }, u, by);
+  /** [AGENT-28] An undo's call, by a client's tool or by the person on the agent's machine, as the token. */
+  const undoCall = (token: AgentToken, request: Call['request']): Call => ({
+    token,
+    tool: UNDO,
+    request,
+    zone: home,
+    report: machine.report,
+  });
   return {
     start: () => {
       queue.post(readZone, 'Read the home time zone');
@@ -214,10 +228,10 @@ export function createAgentRunner<S extends StepTable = typeof AGENT_STEPS>(
       }, 'An agent’s step'),
     preview: (token, tool, input) =>
       queue.enqueueOrThrow(() => runPreview(as(token), { token, tool, zone: home }, input), 'An agent’s dry run'),
-    undo: (token, request, u = {}) => queue.enqueueOrThrow(() => undoAs(token, request, u, 'tool'), 'An agent’s undo'),
-    // no request_id: never a retry's answer
+    undo: (token, request, u = {}) =>
+      queue.enqueueOrThrow(() => runUndo(as(token), undoCall(token, request), u, 'tool'), 'An agent’s undo'),
     undoForPerson: (token, u = {}) =>
-      queue.enqueueOrThrow(async () => (await undoAs(token, {}, u, 'person')) as PersonUndoResult, 'The person’s undo'),
+      queue.enqueueOrThrow(() => runUndo(as(token), undoCall(token, {}), u, 'person'), 'The person’s undo'),
   };
 }
 
@@ -245,19 +259,15 @@ async function runPreview<T extends keyof typeof AGENT_PREVIEWS>(
 }
 
 /** [AGENT-28] An `undo` call: its checks, then the steps taken back (or listed), its answer kept after the last commit. */
+function runUndo(ctx: CoreContext, call: Call, o: UndoOptions, by: 'tool'): Promise<UndoResult>;
+/** The person's: no request_id, so never a retry's answer. */
+function runUndo(ctx: CoreContext, call: Call, o: UndoOptions, by: 'person'): Promise<PersonUndoResult>;
 async function runUndo(ctx: CoreContext, call: Call, o: UndoOptions, by: 'tool' | 'person'): Promise<UndoResult> {
   const { token, request } = call;
   const n = o.n ?? 1;
   const nProblem = undoCountProblem(n);
   if (nProblem) return refused('input', nProblem);
-  // the person on the agent's machine is no client: no preset, no request_id; the home time zone still needed
-  const zone = homeZoneRefusal(UNDO, call.zone);
-  const stop =
-    by === 'person'
-      ? zone === null
-        ? null
-        : refused('home-zone', zone)
-      : await firstChecks(ctx, { ...call, requestId: request.requestId });
+  const stop = by === 'person' ? personChecks(call) : await firstChecks(ctx, { ...call, requestId: request.requestId });
   if (stop?.kind === 'answered') return { kind: 'answered', kept: readKeptUndo(stop.answer) };
   if (stop) return stop;
   if (o.dryRun) return { kind: 'preview', steps: wouldUndo(await listSteps(ctx, token.id, n)) };

@@ -23,9 +23,12 @@ export function typedCount(text: string): number | null {
   return /^[1-9]\d*$/.test(trimmed) && Number.isSafeInteger(Number(trimmed)) ? Number(trimmed) : null;
 }
 
-/** [AGENT-31] Why `text` can't be a token's ceiling, or null: a whole number of 1 or more, as typed. */
-export const ceilingProblem = (text: string): string | null =>
-  typedCount(text) === null ? 'A ceiling is a whole number of tasks, 1 or more.' : null;
+/** [AGENT-31] A ceiling as typed: its number, or why it can't be one. */
+export const typedCeiling = (text: string): number | { problem: string } =>
+  typedCount(text) ?? { problem: CEILING_TEXT };
+
+/** [AGENT-31] What a ceiling must be. */
+const CEILING_TEXT = 'A ceiling is a whole number of tasks, 1 or more.';
 
 /** The option ids of a stored `options` column whose label or place differ between two of its forms (a relabel or a reorder). */
 function movedOptions(was: unknown, now: unknown): string[] {
