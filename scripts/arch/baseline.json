@@ -688,7 +688,7 @@
     "tests/integration/json-columns.test.ts": 2,
     "tests/integration/keyboard-doc.test.ts": 1,
     "tests/integration/local-state-lock.test.ts": 6,
-    "tests/integration/node-version.test.ts": 2,
+    "tests/integration/node-version.test.ts": 1,
     "tests/integration/objc-selectors.test.ts": 8,
     "tests/integration/relay-refusals.test.ts": 2,
     "tests/integration/relay-rule.test.ts": 2,

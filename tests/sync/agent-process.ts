@@ -29,7 +29,8 @@ export interface Served {
 export function serveProcess(command: string, args: readonly string[], cwd?: string): Promise<Served> {
   const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...(cwd ? { cwd } : {}) });
   let printed = '';
-  const ended = new Promise<number | null>((resolve) => child.on('exit', (code) => resolve(code)));
+  // 'close', not 'exit': its output is read whole by then, so what a test checks in `output()` is all it printed
+  const ended = new Promise<number | null>((resolve) => child.on('close', (code) => resolve(code)));
   child.stderr.on('data', (d: Buffer) => (printed += d.toString()));
   const stop = async () => {
     if (child.exitCode === null) child.kill('SIGTERM');
@@ -41,7 +42,7 @@ export function serveProcess(command: string, args: readonly string[], cwd?: str
       const address = /Serving at (\S+)/.exec(printed)?.[1];
       if (address) resolve({ address, output: () => printed, stop });
     });
-    child.on('exit', (code) => reject(new Error(`serve ended (${code}): ${printed}`))); // after it said where: no effect
+    child.on('close', (code) => reject(new Error(`serve ended (${code}): ${printed}`))); // after it said where: no effect
   });
 }
 
