@@ -287,25 +287,40 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { s
     res.setHeader('connection', 'close'); // its body is left unread: the connection can't carry another request
     return answerPlain(res, 413, 'This request is too large.');
   }
-  const request = webRequest(req, body);
+  await answerRequest(req, res, { ...o, token: access.token, body });
+}
+
+/**
+ * [AGENT-37] [AGENT-07] [AGENT-29] A request with its token and body: a call its session admits checked once before
+ * its tool (`beforeTheTool`), then MCP's answer; what was decided recorded once the answer says a tool was reached.
+ */
+async function answerRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  o: Serving & { sessions: Sessions; token: TokenEntry; body: Buffer },
+): Promise<void> {
+  const request = webRequest(req, o.body);
   // not JSON: null, which the SDK answers as no JSON-RPC message (400); `undefined` would read as no body at all and
   // send the request down the 2025 route
-  const parsed = body.length ? (parsedJson(body.toString('utf8'))?.value ?? null) : undefined;
+  const parsed = o.body.length ? (parsedJson(o.body.toString('utf8'))?.value ?? null) : undefined;
   const legacy = await isLegacyRequest(request.clone(), parsed);
   // [AGENT-37] a 2025-era request its session route refuses (none, or another token's) reaches no tool: it is
   // refused there, before anything of the call is answered or recorded
-  const admitted = !legacy || o.sessions.admits(request.headers.get('mcp-session-id'), access.token, parsed);
-  const before = req.method === 'POST' && admitted ? beforeTheTool(parsed, access.token, o.tools) : null;
-  if (before) {
-    o.record({ kind: 'call', token: access.token, tool: before.tool, outcome: before.outcome, ids: [] });
-    if (before.answer) {
-      res.writeHead(200, { 'content-type': 'application/json' });
-      // `resultType` as 2026-07-28 requires of a finished result; an earlier client ignores it
-      const result = { ...refusalOf(before.answer.text), resultType: 'complete' };
-      return void res.end(JSON.stringify({ jsonrpc: '2.0', id: before.answer.id, result }));
-    }
+  const admitted = !legacy || o.sessions.admit(request.headers.get('mcp-session-id'), o.token, parsed);
+  const before = req.method === 'POST' && admitted ? beforeTheTool(parsed, o.token, o.tools) : null;
+  const recorded = () =>
+    before && o.record({ kind: 'call', token: o.token, tool: before.tool, outcome: before.outcome, ids: [] });
+  if (before?.answer) {
+    recorded();
+    res.writeHead(200, { 'content-type': 'application/json' });
+    // `resultType` as 2026-07-28 requires of a finished result; an earlier client ignores it
+    const result = { ...refusalOf(before.answer.text), resultType: 'complete' };
+    return void res.end(JSON.stringify({ jsonrpc: '2.0', id: before.answer.id, result }));
   }
-  await answerMcp(res, { ...o, token: access.token, request, parsed, legacy });
+  const status = await answerMcp(res, { ...o, request, parsed, legacy });
+  // [AGENT-07] an unknown tool or refused arguments, recorded once the SDK took the request and answered the call:
+  // one it refused as a request (its headers, its revision) reached no tool
+  if (status === 200) recorded();
 }
 
 /** A Node request with its body read, as the web's `Request` the SDK takes. */
@@ -327,14 +342,14 @@ function webRequest(req: IncomingMessage, body: Buffer): Request {
 async function answerMcp(
   res: ServerResponse,
   o: Serving & { sessions: Sessions; token: TokenEntry; request: Request; parsed: unknown; legacy: boolean },
-): Promise<void> {
+): Promise<number> {
   const authInfo = authInfoOf(o.token);
   if (o.legacy) {
     return pipeResponse(res, await o.sessions.handle(o.request, { token: o.token, body: o.parsed, authInfo }));
   }
   const handler = createMcpHandler(() => serverFor(o.token, o), { legacy: 'reject' });
   try {
-    await pipeResponse(
+    return await pipeResponse(
       res,
       await handler.fetch(o.request, { authInfo, ...(o.parsed === undefined ? {} : { parsedBody: o.parsed }) }),
     );
@@ -347,13 +362,14 @@ async function answerMcp(
  * A web response written to Node's. A client that goes away ends the stream it was reading, so the SDK hears it (a
  * 2025-era client's standing stream can then be opened again, and its keep-alive stops).
  */
-async function pipeResponse(res: ServerResponse, response: Response): Promise<void> {
+async function pipeResponse(res: ServerResponse, response: Response): Promise<number> {
   res.writeHead(response.status, Object.fromEntries(response.headers));
-  if (!response.body) return void res.end();
+  if (!response.body) return (res.end(), response.status);
   res.flushHeaders(); // an event stream may send nothing for a while: its client hears it is open at once
   const body = Readable.fromWeb(response.body as WebReadableStream);
   res.on('close', () => body.destroy());
   body.pipe(res);
+  return response.status;
 }
 
 /**

@@ -74,11 +74,15 @@ export class Sessions {
 
   /**
    * [AGENT-37] Whether `handle` takes a request of `token` into a session, rather than refusing it outside one: an
-   * `initialize` without a session, or a request in the token's own open session.
+   * `initialize` without a session, or a request in the token's own open session, which it counts as used (a call
+   * the service answers itself, refused for its preset, keeps the session open as any request does).
    */
-  admits(sessionId: string | null, token: TokenEntry, body: unknown): boolean {
+  admit(sessionId: string | null, token: TokenEntry, body: unknown): boolean {
     if (sessionId === null) return isInitialize(body);
-    return this.sessions.get(sessionId)?.token.id === token.id;
+    const s = this.sessions.get(sessionId);
+    if (!s || s.token.id !== token.id) return false;
+    s.lastUsed = this.o.now();
+    return true;
   }
 
   /** [AGENT-37] Closes every session idle past its time, or whose token is gone from `tokens`, removed or changed there. */

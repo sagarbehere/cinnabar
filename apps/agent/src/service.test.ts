@@ -560,12 +560,62 @@ describe('[AGENT-37] a session’s end', () => {
     expect(await r.text()).toContain('opens a session with initialize first');
   });
 
+  it('[AGENT-37] [AGENT-29] a session used only by calls refused for the preset stays open: each is a use', async () => {
+    const port = await service();
+    const looker = await initialize(port, 'cin_looker');
+    const outside = async () => {
+      const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer cin_looker',
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2025-11-25',
+          'mcp-session-id': looker.session!,
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 9,
+          method: 'tools/call',
+          params: { name: 'create_task', arguments: {} },
+        }),
+      });
+      await r.body?.cancel();
+      return r.status;
+    };
+    clock += 20 * 60_000;
+    expect(await outside()).toBe(200); // refused for its preset, in the session
+    clock += 20 * 60_000; // 40 minutes since it opened, 20 since its last use
+    expect(await pinged(port, 'cin_looker', looker.session!)).toBe(200);
+  });
+
+  it('[AGENT-07] a call its session’s transport refuses as a request (no Accept it can answer) reached no tool: nothing recorded', async () => {
+    const port = await service();
+    const looker = await initialize(port, 'cin_looker');
+    for (const name of ['no_such_tool', 'get_context']) {
+      const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer cin_looker',
+          'content-type': 'application/json',
+          accept: 'text/plain',
+          'mcp-protocol-version': '2025-11-25',
+          'mcp-session-id': looker.session!,
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { say: 5 } } }),
+      });
+      await r.body?.cancel();
+      expect(r.status, name).toBe(406);
+    }
+    expect(events.filter((e) => e.kind === 'call')).toEqual([]);
+  });
+
   it('[AGENT-37] [AGENT-29] [AGENT-07] a 2025-era call outside a session is refused there, whatever it asks: no preset’s answer, nothing recorded', async () => {
     const port = await service();
     const capturer = await initialize(port, 'cin_capturer');
     const calls = [
       { name: 'create_task', arguments: {} }, // outside the Look preset
-      { name: 'get_context', arguments: { not: 'taken' } }, // arguments its schema refuses
+      { name: 'get_context', arguments: { say: 5 } }, // arguments its schema refuses
       { name: 'no_such_tool', arguments: {} }, // no tool of the agent's
     ];
     for (const [i, params] of calls.entries()) {
