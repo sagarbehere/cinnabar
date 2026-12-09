@@ -77,11 +77,11 @@ async function askOnce(at: string, o: { fetch: FeedFetch; version: string; signa
       headers: { 'user-agent': `cinnabar-agent/${o.version}` },
       signal: o.signal,
     });
+    if (answer.status !== 200) await answer.body?.cancel(); // a forward's or a refusal's body is never read
     text = answer.status === 200 ? await boundedText(answer) : null;
   } catch (error) {
     return { failed: 'no answer', error }; // the network, the time limit: the caller logs it by its kind
   }
-  if (answer.status !== 200) await answer.body?.cancel(); // a forward's or a refusal's body is never read
   const next = answer.headers.get('location');
   if (answer.status >= 300 && answer.status < 400 && next !== null) {
     const forward = URL.parse(next, at);
