@@ -1,6 +1,6 @@
 # 047. Review each unit of work before it is pushed, not each commit
 
-- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 070 (a result names the commit it read, and is recorded only for it); amended by ADR 121 (a second pass only after a code fix); amended by ADR 123 (test helpers are test code: not under the review gate; the seed still is); superseded by ADR 134 (the process is in `docs/process.md`)
+- Status: accepted (by owner, 2026-10-01, in conversation); amended by ADR 070 (a result names the commit it read, and is recorded only for it); amended by ADR 121 (a second pass only after a code fix); amended by ADR 123 (test helpers are test code: not under the review gate; the seed still is); superseded by ADR 134 (the process is in `docs/process.md`); decision 3's product code widened 2026-12-09 by the owner, in conversation (Q159 of the architecture review: *Amendment*)
 - Date: 2026-10-01
 - Amends: ADR 046 decision 4 (a review of every commit); the owner's rule to push after every commit (2026-09-27)
 
@@ -49,3 +49,7 @@ None. Development process only.
 ## Revisit if
 
 `npm run test:report` shows reviews getting slow, units growing very large, or the per-push review rarely finding anything while the periodic reviews keep finding structural problems.
+
+## Amendment (2026-12-09: the owner, in conversation, Q159 item 1 of `docs/reviews/2026-12-09-architecture-review.md`, "All as recommended")
+
+Decision 3's product code also counts what ships and runs from outside a package's or app's `src` (R-653): the files an agent download carries from the repository (its `install.sh`, which root runs on Linux, its README and the project's licences), the relay in `infra/relay` (but its README and lockfile), and the modules that make a download (`scripts/lib/agent-package.ts`, `scripts/lib/node-pin.ts`). The measured failure: a root-run script no gate watched. `arch:check`'s tools read `infra` too, its code held to the size limits and the signatures every script is. `isCode` stays the one definition; a test derives the relay's files from the deploy's copy.

@@ -9,7 +9,7 @@ import { availableParallelism } from 'node:os';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
-import { isSpecTest, readPaths, readSources, specTestPaths, TESTS_TS } from '../lib/paths';
+import { INFRA_CODE, isSpecTest, readPaths, readSources, specTestPaths, TESTS_TS } from '../lib/paths';
 import picomatch from 'picomatch';
 import { changesAgainstHead, git } from '../lib/git';
 import { e2eOnlyIds, filesAtHead, leftE2eOnly, type LeftE2eOnly, type SpecIdAt, type SpecTree } from './e2e-only';
@@ -182,7 +182,7 @@ const SOURCES = [
   'apps/*/src/**/*.{ts,vue}',
   'scripts/**/*.{ts,mjs}',
   TESTS_TS,
-  'infra/**/*.{ts,mjs}',
+  INFRA_CODE,
   'docs/spec/*.md',
   'infra/**/*.md',
 ];

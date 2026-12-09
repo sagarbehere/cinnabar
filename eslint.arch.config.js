@@ -7,6 +7,7 @@ import tseslint from 'typescript-eslint';
 import base from './eslint.config.js';
 import {
   E2E_CODE_GLOBS,
+  INFRA_CODE,
   PACKAGE_TESTS,
   PERF_BROWSER_GLOB,
   TEST_CODE,
@@ -31,7 +32,7 @@ const config = tseslint.config(
     rules: { 'cinnabar/history-reference': 'error' },
   },
   {
-    files: [...PRODUCT, 'scripts/**/*.ts'],
+    files: [...PRODUCT, 'scripts/**/*.ts', INFRA_CODE],
     ignores: NOT_TESTS,
     rules: {
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],

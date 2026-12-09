@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PREFIX=/opt/cinnabar-relay
 [ "$(id -u)" = 0 ] || { echo "install.sh: run as root (sudo)" >&2; exit 1; }
 [ -x "$HERE/node/bin/node" ] && [ -d "$HERE/app/node_modules" ] || { echo "install.sh: run stage.sh first" >&2; exit 1; }
-# What is copied in as root must be the invoking user's alone (review F7 of 62fa687).
+# What is copied in as root must be the invoking user's alone.
 owner="${SUDO_USER:-root}"
 bad="$(find "$HERE" \( ! -user "$owner" -o -perm /022 \) ! -type l -print -quit)"
 for dir in "$(dirname "$HERE")" "$(dirname "$(dirname "$HERE")")"; do

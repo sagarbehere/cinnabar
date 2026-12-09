@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ESLint } from 'eslint';
 import {
   E2E_ONLY_RULE,
   eslintThreads,
@@ -177,6 +178,14 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/core/src/plural.ts', [sig])).toEqual([]);
     expect(signaturesFor('scripts/x.ts', [sig])).toEqual([]);
     expect(signaturesFor('packages/ui/src/x.test.ts', [sig])).toEqual([]);
+  });
+
+  it('infra’s code, which a server runs, is held to the size limits and the signatures every script is', async () => {
+    const relay = 'infra/relay/relay.ts';
+    expect(signaturesFor(relay, SIGNATURES).map((s) => s.id)).toContain('catch-to-fallback');
+    const eslint = new ESLint({ cwd: REPO_ROOT, overrideConfigFile: 'eslint.arch.config.js' });
+    const rules = ((await eslint.calculateConfigForFile(relay)) as { rules: Record<string, unknown> }).rules;
+    expect(Object.keys(rules)).toEqual(expect.arrayContaining(['max-lines', 'max-lines-per-function', 'complexity']));
   });
 
   it('find a hit, unless a reasoned exception sits on the line or the line above', () => {

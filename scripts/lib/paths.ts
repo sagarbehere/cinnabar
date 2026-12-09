@@ -103,6 +103,8 @@ export const AGENT_DIR = 'apps/agent';
 export const AGENT_SHIPPED = ['install.sh', 'README.md'] as const;
 /** The project's own licence and its exception, as the repository has them: every agent download carries them. */
 export const PROJECT_LICENCES = ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'] as const;
+/** Infra's code (the relay a server runs): held to the size limits and the signatures every script is. */
+export const INFRA_CODE = 'infra/**/*.{ts,mjs}';
 /** The relay as `deploy:relay` copies it to a server: the folder, less what the server builds there. */
 export const RELAY_DIR = 'infra/relay';
 export const RELAY_COPY_EXCLUDES = ['/node', '/app', '/node_modules'] as const;
@@ -112,7 +114,7 @@ const RELAY_NOT_CODE = ['README.md', 'package-lock.json'];
 /**
  * Files outside a `src` that ship and run, product code too: what a download carries from the repository (the
  * install script, which root runs on Linux; the README; the licences), the relay a server runs, and the modules that
- * make a download (its layout, modes and signature; the Node it carries).
+ * lay a download out (its files and their modes; the Node it carries).
  */
 const SHIPPED = [
   ...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`),

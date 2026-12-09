@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
-import { isTestCode, REPO_ROOT, TESTS_TS } from '../lib/paths';
+import { INFRA_CODE, isTestCode, REPO_ROOT, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
 import { COMMAND_SIGNATURES } from './command-signatures';
 import { TEST_SIGNATURES } from './test-signatures';
@@ -706,7 +706,7 @@ export const SIGNATURES: Signature[] = [
     id: 'catch-to-fallback',
     pattern: CATCH_ARROW,
     context: catchDropsError,
-    scope: [...PRODUCT, 'scripts/**/*.{ts,mjs}'],
+    scope: [...PRODUCT, 'scripts/**/*.{ts,mjs}', INFRA_CODE],
     allowed: [],
     owner: 'report() for errors; an explicit check (e.g. viewNeedsRepair) for expected cases',
   },
