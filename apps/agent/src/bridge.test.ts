@@ -7,6 +7,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { SdkHttpError, SdkErrorCode } from '@modelcontextprotocol/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hangBoundMs } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { bridgeKeychain, bridgeTarget, failureOf, NOT_RUNNING_BRIDGE_TEXT, type BridgeTarget } from './bridge';
 import { installationFiles } from './installation';
@@ -53,9 +54,15 @@ async function throughBridge(
   return { c, asked, lines };
 }
 
+/**
+ * A test that starts a bridge in a process of its own: Node transpiles the bridge's imports through tsx at each start,
+ * about 3 s alone and past Vitest's 5 s on a busy machine, so its bound is a hang's (ADR 217), not a unit test's.
+ */
+const SPAWNS = { timeout: hangBoundMs(30_000) };
+
 const to = (port: number): BridgeTarget => ({ url: new URL(`http://127.0.0.1:${port}/mcp`), secret: 'cin_hermes' });
 
-describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients', (era) => {
+describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients', SPAWNS, (era) => {
   it('[AGENT-44] passes the app’s calls to the service and back: the server, its tools, get_context', async () => {
     const s = await service();
     const { c, lines } = await throughBridge(to(s.port), era);
@@ -101,7 +108,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients'
   });
 });
 
-describe('[AGENT-37] [AGENT-44] a session the service closed', () => {
+describe('[AGENT-37] [AGENT-44] a session the service closed', SPAWNS, () => {
   it('[AGENT-37] [AGENT-44] its token changed: the bridge opens the session again and the call goes through', async () => {
     const s = await service();
     const { c, lines } = await throughBridge(to(s.port), 'legacy');
@@ -191,7 +198,7 @@ describe('[AGENT-44] where the bridge sends', () => {
   });
 });
 
-describe('[AGENT-44] a bridge with no way to the service', () => {
+describe('[AGENT-44] a bridge with no way to the service', SPAWNS, () => {
   it('[AGENT-44] answers every request with why: no such token in the Keychain', async () => {
     const problem = 'The Keychain holds no secret for the token “Hermes”: add a token with cinnabar-agent token add …';
     await expect(throughBridge({ problem }, 'legacy')).rejects.toThrow(problem);

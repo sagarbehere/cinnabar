@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { codeOf } from '../../scripts/lib/comments';
+import { hangBoundMs } from '../../scripts/lib/load-limits';
 import { iosSdkPath } from '../../scripts/lib/machine-reach';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
@@ -129,21 +130,26 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
     expect(['afterString:', 'afterUrl:'].filter((s) => !declared.has(s))).toEqual([]);
   });
 
-  it.skipIf(sdk === null)('every selector the shell sends is declared in the iOS SDK’s headers', () => {
-    const headers = FRAMEWORKS.flatMap((f) => {
-      const dir = join(sdk!, 'System/Library/Frameworks', `${f}.framework/Headers`);
-      return readdirSync(dir)
-        .filter((n) => n.endsWith('.h'))
-        .map((n) => readFileSync(join(dir, n), 'utf8'));
-    })
-      .concat(readFileSync(join(sdk!, 'usr/include/objc/NSObject.h'), 'utf8'))
-      .join('\n');
-    const declared = declaredSelectors(headers);
-    const sent = readdirSync(SRC)
-      .filter((n) => n.endsWith('.rs'))
-      .flatMap((n) => selectorsIn(readFileSync(join(SRC, n), 'utf8')));
-    expect(sent.length).toBeGreaterThan(5); // the scan found the shell's messages
-    expect(sent.filter((s) => !declared.has(s))).toEqual([]);
-    expect(declared.has('setTaskCompleted:')).toBe(false); // the wrong name is caught
-  });
+  // it reads every header of the SDK's frameworks: about 1 s alone, past Vitest's 5 s on a busy machine (ADR 217)
+  it.skipIf(sdk === null)(
+    'every selector the shell sends is declared in the iOS SDK’s headers',
+    { timeout: hangBoundMs(30_000) },
+    () => {
+      const headers = FRAMEWORKS.flatMap((f) => {
+        const dir = join(sdk!, 'System/Library/Frameworks', `${f}.framework/Headers`);
+        return readdirSync(dir)
+          .filter((n) => n.endsWith('.h'))
+          .map((n) => readFileSync(join(dir, n), 'utf8'));
+      })
+        .concat(readFileSync(join(sdk!, 'usr/include/objc/NSObject.h'), 'utf8'))
+        .join('\n');
+      const declared = declaredSelectors(headers);
+      const sent = readdirSync(SRC)
+        .filter((n) => n.endsWith('.rs'))
+        .flatMap((n) => selectorsIn(readFileSync(join(SRC, n), 'utf8')));
+      expect(sent.length).toBeGreaterThan(5); // the scan found the shell's messages
+      expect(sent.filter((s) => !declared.has(s))).toEqual([]);
+      expect(declared.has('setTaskCompleted:')).toBe(false); // the wrong name is caught
+    },
+  );
 });
