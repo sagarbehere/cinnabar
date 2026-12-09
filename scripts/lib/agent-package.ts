@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
 import { REPO_ROOT } from './paths';
+import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release-mac';
 
 /** The systems and processors the agent ships for (the *Amendment*): Linux with glibc only, Node's own builds. */
 export const AGENT_TARGETS = ['darwin-arm64', 'linux-x64', 'linux-arm64'] as const satisfies readonly NodePlatform[];
@@ -301,19 +302,16 @@ export const notaryZipArgs = (file: string, zip: string): string[] => ['-c', '-k
 export type Step = readonly [command: string, args: readonly string[]];
 
 /**
- * [AGENT-42] The steps that sign and notarize a Mac download's SQLite, in their order: sign it, check the signature as
- * strictly as Apple will, zip it for the notary, notarize it, and assess it as a Mac that downloaded it would.
+ * [AGENT-42] The steps that sign and notarize a Mac download's SQLite, in their order: sign it with the release's
+ * Developer ID, check the signature as strictly as Apple will, zip it for the notary, notarize it, and assess it as a
+ * Mac that downloaded it would. The arguments are `release:mac`'s, the Mac app's own.
  */
-export const macSigningSteps = (
-  sqlite: string,
-  zip: string,
-  o: { identity: string; notarize: readonly string[]; assess: readonly string[] },
-): Step[] => [
-  ['codesign', codesignArgs(sqlite, o.identity)],
-  ['codesign', ['--verify', '--strict', '--verbose=2', sqlite]],
+export const macSigningSteps = (sqlite: string, zip: string, keys: ReleaseKeys): Step[] => [
+  ['codesign', codesignArgs(sqlite, keys.identity)],
+  ['codesign', verifyArgs(sqlite)],
   ['ditto', notaryZipArgs(sqlite, zip)],
-  ['xcrun', o.notarize],
-  ['spctl', o.assess],
+  ['xcrun', notarizeArgs(zip, keys)],
+  ['spctl', gatekeeperArgs(sqlite)],
 ];
 
 /**

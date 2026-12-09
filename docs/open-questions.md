@@ -305,3 +305,10 @@ Format: `## OQ-NN Title`, then Status (`open` / `resolved`), Raised, Resolution.
 - Raised: 2026-12-09. ADR 253 decision 4 has every installed agent read its feed once a day: a request to the project's website, forwarded to GitHub, which sees the machine's address and the agent's version. Neither the ADR nor its plan lets the person turn it off (a VPS that should make no outside request but the relay's, a person who wants none).
 - Options: (a) no switch: the request is small, named in the spec and the README; (b) `cinnabar-agent updates off|on`, one setting in the installation's settings, `status` saying which; (c) (b), and off by default.
 - Recommendation: (b). Cheapest (a); cleanest (b): the person decides what their machine asks for, as the app's own update check is named in its settings, and (c) would leave most installs never told of a fix. It doesn't hold units 1–3 of ADR 253; it is unit 4's.
+
+## OQ-38 Which app release does the agent's stored-forms gate check against?
+
+- Status: open (raised 2026-12-09 by the review of ADR 253's unit 2)
+- Raised: 2026-12-09. `release:agent` checks a commit against the latest *app release on GitHub*, the Mac's (`v…`), and writes "Works with Cinnabar <it> and later". ADR 240 decision 4 waits for the native apps, and the iPhone's App Store version can lag the Mac's (0.11.0 is in review today, the iPhone on 0.10.x): an agent writing a form only 0.11.0 reads would pass, while iPhones still on 0.10.x set it aside.
+- Options: (a) as built: the Mac's release, the notes' line saying so; (b) a recorded "every native app is on it" mark, which the person sets once the iPhone's version is live (as the web deploy already waits for it), and the gate checks against that release; (c) (b) and the web app's deploy too.
+- Recommendation: (b). Cheapest (a); cleanest (c); (b) because the iPhone is the one native app that lags, the web deploy already waits on the same event by hand, and one recorded mark serves both later.

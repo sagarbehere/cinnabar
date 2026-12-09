@@ -23,18 +23,30 @@ export interface ReleaseKind {
   latest: boolean;
   /** Where its version is set, as a refusal names it. */
   versionName: 'APP_VERSION' | 'AGENT_VERSION';
+  /** Its data check: the record's first word, how it is done, and the runbook's section that holds it. */
+  dataCheck: { who: 'Mac' | 'Agent'; how: string; section: string };
 }
 export const APP_RELEASE: ReleaseKind = {
   prefix: 'v',
   title: APP_DISPLAY_NAME,
   latest: true,
   versionName: 'APP_VERSION',
+  dataCheck: {
+    who: 'Mac',
+    how: 'install the build over the previous one, find the same account (ADR 219 decision 10)',
+    section: 'Mac releases',
+  },
 };
 export const AGENT_RELEASE: ReleaseKind = {
   prefix: 'agent-v',
   title: `${APP_DISPLAY_NAME} agent`,
   latest: false,
   versionName: 'AGENT_VERSION',
+  dataCheck: {
+    who: 'Agent',
+    how: 'update a joined install to this build, find the same account (on the Mac, its first start offline, the SQLite loading with no question)',
+    section: 'Agent releases',
+  },
 };
 
 /** A release's tag: `v0.11.0`, `agent-v0.1.0`. */
@@ -91,7 +103,7 @@ export const githubLatestArgs = (): string[] => ['release', 'view', '--json', 't
 
 /** ADR 253 decision 2: why GitHub's latest release, after an agent's was published, isn't the app's, or null. */
 export const latestIsAppProblem = (tag: string): string | null =>
-  /^v[0-9]/.test(tag.trim())
+  tag.trim().startsWith(APP_RELEASE.prefix) && /^[0-9]/.test(tag.trim().slice(APP_RELEASE.prefix.length))
     ? null
     : `GitHub's latest release is now ${tag.trim()}, not the app's: mark the app's newest release latest again (gh release edit v<version> --latest).`;
 
@@ -124,10 +136,10 @@ export function versionProblem(version: string, latestTag: string | null, kind: 
  * `- Mac <version>: data check passed …`, which the person writes after installing the build over the previous one and
  * finding the same account), or null when it is recorded.
  */
-export function dataCheckProblem(runbooks: string, version: string): string | null {
-  const record = `- Mac ${version}: data check passed`;
+export function dataCheckProblem(runbooks: string, version: string, kind: ReleaseKind): string | null {
+  const record = `- ${kind.dataCheck.who} ${version}: data check passed`;
   if (runbooks.split('\n').some((line) => line.startsWith(record))) return null;
-  return `No data check is recorded for ${version}: install the build over the previous one, find the same account, and add "${record} <date>, …" under "Mac releases" in docs/runbooks.md (ADR 219 decision 10).`;
+  return `No data check is recorded for ${kind.title} ${version}: ${kind.dataCheck.how}, and add "${record} <date>, …" under "${kind.dataCheck.section}" in docs/runbooks.md.`;
 }
 
 /**
@@ -223,7 +235,7 @@ export const releaseCreateArgs = (o: {
   '--target',
   o.commit,
   '--draft',
-  `--latest=${o.kind.latest}`, // ADR 253 decision 2: only the app's release is ever GitHub's latest
+  '--latest=false', // a draft is never latest; publishing sets it (`releasePublishArgs`), the app's alone
   '--title',
   `${o.kind.title} ${o.version}`,
   '--notes',

@@ -78,7 +78,7 @@ if (process.argv.includes('--publish')) {
       built: { dir: RELEASE_DIR, command: 'npm run release:mac' },
     }),
   );
-  fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), APP_VERSION));
+  fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), APP_VERSION, APP_RELEASE));
   for (const file of [dmg, latest])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
   const step = publishStep(releaseState(releaseStateArgs(APP_RELEASE, APP_VERSION)), APP_RELEASE);

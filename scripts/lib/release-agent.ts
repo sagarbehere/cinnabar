@@ -6,13 +6,16 @@
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { AGENT_TARGETS, archiveName } from './agent-package';
-import { REPO_ROOT } from './paths';
+import { isTestCode, REPO_ROOT } from './paths';
 
 /** Where `release:agent` builds a release's files, apart from `agent:package`'s `dist/agent`. */
 export const AGENT_RELEASE_DIR = join(REPO_ROOT, 'dist/agent-release');
 
 /** The agent's changelog, whose version's section is its release's notes. */
 export const AGENT_CHANGELOG_PATH = 'apps/agent/CHANGELOG.md';
+
+/** Where the build keeps the person's `--stored-forms-checked` reason, for `--publish`'s notes. */
+export const STORED_FORMS_CHECKED_NAME = 'stored-forms-checked';
 
 /** The synced schema as storage records it ([DATA-23]): its tables and columns at a commit. */
 export const SCHEMA_SNAPSHOT_PATH = 'packages/storage/src/schema.snapshot.json';
@@ -39,7 +42,7 @@ export function syncedColumns(snapshot: string): string[] {
 export function storedFormOwners(changed: readonly { path: string; text: string | null }[]): string[] {
   return changed
     .filter(({ path, text }) => {
-      if (/\.(test|spec)\.ts$/.test(path) || path.startsWith('tests/')) return false;
+      if (isTestCode(path)) return false;
       if (path === 'packages/storage/src/schema.ts' || path.startsWith('packages/core/src/repairs/')) return true;
       return (
         /^packages\/(core|filter)\/src\/.*\.ts$/.test(path) &&
@@ -76,14 +79,4 @@ export function agentReleaseNotes(o: { section: string; appVersion: string; reas
   const works = `Works with ${APP_DISPLAY_NAME} ${o.appVersion} and later.`;
   const checked = o.reason?.trim() ? `\n\nStored forms checked against ${o.appVersion}: ${o.reason.trim()}` : '';
   return `${o.section}\n\n${works}${checked}`;
-}
-
-/**
- * [AGENT-42] Why `version` can't be published for want of its data check (the agent updated over a joined install,
- * finding the same account) recorded in docs/runbooks.md as `- Agent <version>: data check passed …`, or null.
- */
-export function agentDataCheckProblem(runbooks: string, version: string): string | null {
-  const record = `- Agent ${version}: data check passed`;
-  if (runbooks.split('\n').some((line) => line.startsWith(record))) return null;
-  return `No data check is recorded for the agent ${version}: update a joined install to this build, find the same account, and add "${record} <date>, …" under "Agent releases" in docs/runbooks.md.`;
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agentDataCheckProblem,
   agentReleaseFiles,
   agentReleaseNotes,
   storedFormOwners,
@@ -8,6 +7,7 @@ import {
   syncedColumns,
 } from './release-agent';
 import { macSigningSteps } from './agent-package';
+import { AGENT_RELEASE, dataCheckProblem } from './release-mac';
 
 describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
   it('[AGENT-42] a release holds every target’s download and SHA256SUMS, named by the agent’s version', () => {
@@ -71,16 +71,13 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
   });
 
   it('[AGENT-42] a release is published only with its data check recorded', () => {
-    expect(agentDataCheckProblem('- Agent 0.1.0: data check passed 2026-12-20, the VPS', '0.1.0')).toBeNull();
-    expect(agentDataCheckProblem('- Mac 0.1.0: data check passed', '0.1.0')).toContain('Agent releases');
+    expect(dataCheckProblem('- Agent 0.1.0: data check passed 2026-12-20, the Mac', '0.1.0', AGENT_RELEASE)).toBeNull();
+    expect(dataCheckProblem('- Mac 0.1.0: data check passed', '0.1.0', AGENT_RELEASE)).toContain('Agent releases');
   });
 
   it('[AGENT-42] a Mac download’s SQLite: signed, its signature checked strictly, zipped, notarized, then assessed, in that order', () => {
-    const steps = macSigningSteps('/s/sqlite.node', '/s/n.zip', {
-      identity: 'Dev ID',
-      notarize: ['notarytool'],
-      assess: ['--assess'],
-    });
+    const keys = { identity: 'Dev ID', keyId: 'K', issuerId: 'I', keyPath: '/k.p8' } as never;
+    const steps = macSigningSteps('/s/sqlite.node', '/s/n.zip', keys);
     expect(steps.map(([c, a]) => `${c} ${a[0]}`)).toEqual([
       'codesign --force',
       'codesign --verify',

@@ -3,7 +3,8 @@
  *   downloads of AGENT_VERSION, every target's from HEAD, with SHA256SUMS and the feed, in dist/agent-release with the
  *   commit they were built from. Then do the data check (docs/runbooks.md, "Agent releases") and record it.
  * npm run release:agent -- --publish   publishes them as the GitHub release agent-v<version>, never GitHub's latest:
- *   refused without the data check's record, or when code changed since the build.
+ *   refused without the data check's record, or when code changed since the build; the build's
+ *   --stored-forms-checked reason, kept beside its files, goes in the notes.
  * Both refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD; the build, no passed
  * full run), a version not newer than the latest agent release, a version without a section in apps/agent/CHANGELOG.md,
  * and a commit that may write what the latest app release can't read ([AGENT-42]). Signing needs release:mac's
@@ -23,10 +24,10 @@ import { REPO_ROOT } from './lib/paths';
 import {
   AGENT_CHANGELOG_PATH,
   AGENT_RELEASE_DIR,
-  agentDataCheckProblem,
   agentReleaseFiles,
   agentReleaseNotes,
   SCHEMA_SNAPSHOT_PATH,
+  STORED_FORMS_CHECKED_NAME,
   storedFormOwners,
   storedFormsProblem,
   syncedColumns,
@@ -35,12 +36,11 @@ import {
   AGENT_RELEASE,
   APP_RELEASE,
   BUILT_FROM_NAME,
-  gatekeeperArgs,
+  dataCheckProblem,
   githubLatestArgs,
   latestIsAppProblem,
   latestTagArgs,
   latestTagOf,
-  notarizeArgs,
   publishProblem,
   publishStep,
   releaseCreateArgs,
@@ -75,13 +75,17 @@ if (!commitExists(appTag)) throw new Error(`${appTag} isn't in this clone: git f
 const head = git(['rev-parse', 'HEAD']);
 const since = changedPaths(appTag, head).map((c) => c.path);
 const before = fileAt(appTag, SCHEMA_SNAPSHOT_PATH);
-const newColumns =
-  before === null
-    ? []
-    : syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PATH), 'utf8')).filter(
-        (c) => !syncedColumns(before).includes(c),
-      );
-const reason = arg('--stored-forms-checked', process.argv, { needs: '--stored-forms-checked takes what you checked.' });
+if (before === null) throw new Error(`${appTag} has no ${SCHEMA_SNAPSHOT_PATH}: release by hand.`);
+const newColumns = syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PATH), 'utf8')).filter(
+  (c) => !syncedColumns(before).includes(c),
+);
+// the person's reason, given to the build and kept beside its files, so --publish releases what was checked
+const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
+const reason = process.argv.includes('--publish')
+  ? existsSync(reasonFile)
+    ? readFileSync(reasonFile, 'utf8').trim()
+    : undefined
+  : arg('--stored-forms-checked', process.argv, { needs: '--stored-forms-checked takes what you checked.' });
 const owners = storedFormOwners(since.map((path) => ({ path, text: fileAt(head, path) })));
 fail(storedFormsProblem({ appTag, newColumns, owners, reason }));
 const appVersion = appTag.slice(APP_RELEASE.prefix.length);
@@ -99,7 +103,7 @@ if (process.argv.includes('--publish')) {
       built: { dir: AGENT_RELEASE_DIR, command: 'npm run release:agent' },
     }),
   );
-  fail(agentDataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), AGENT_VERSION));
+  fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), AGENT_VERSION, AGENT_RELEASE));
   for (const file of files)
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:agent\` again.`);
   const step = publishStep(releaseState(releaseStateArgs(AGENT_RELEASE, AGENT_VERSION)), AGENT_RELEASE);
@@ -134,15 +138,11 @@ if (process.argv.includes('--publish')) {
     targets: AGENT_TARGETS,
     out: AGENT_RELEASE_DIR,
     version: AGENT_VERSION,
-    macSigning: (sqlite, zip) =>
-      macSigningSteps(sqlite, zip, {
-        identity: keys.identity,
-        notarize: notarizeArgs(zip, keys),
-        assess: gatekeeperArgs(sqlite),
-      }),
+    macSigning: (sqlite, zip) => macSigningSteps(sqlite, zip, keys),
     say: (line) => console.log(`release:agent: ${line}`),
   });
   writeFileSync(join(AGENT_RELEASE_DIR, FEED_NAME), feedText(AGENT_VERSION));
+  if (reason?.trim()) writeFileSync(reasonFile, `${reason.trim()}\n`);
   writeFileSync(builtFromFile, `${head}\n`);
   console.log(
     `release:agent: built in ${AGENT_RELEASE_DIR}. Next: the data check (docs/runbooks.md, "Agent releases"), its record committed and pushed, then \`npm run release:agent -- --publish\`.`,

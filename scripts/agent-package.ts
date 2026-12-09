@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { AGENT_VERSION } from '../packages/core/src/app-info';
 import { AGENT_TARGETS, buildDownloads, macSigningSteps, type AgentTarget } from './lib/agent-package';
 import { arg } from './lib/argv';
-import { gatekeeperArgs, notarizeArgs, releaseKeys } from './lib/release-mac';
+import { releaseKeys } from './lib/release-mac';
 import { REPO_ROOT } from './lib/paths';
 
 const named = arg('--target', process.argv, { needs: `--target takes one of ${AGENT_TARGETS.join(', ')}.` });
@@ -28,15 +28,7 @@ await buildDownloads({
   targets,
   out,
   version: AGENT_VERSION,
-  macSigning:
-    keys && !('problem' in keys)
-      ? (sqlite, zip) =>
-          macSigningSteps(sqlite, zip, {
-            identity: keys.identity,
-            notarize: notarizeArgs(zip, keys),
-            assess: gatekeeperArgs(sqlite),
-          })
-      : null,
+  macSigning: keys && !('problem' in keys) ? (sqlite, zip) => macSigningSteps(sqlite, zip, keys) : null,
   say: (line) => console.log(`agent:package: ${line}`),
 });
 execFileSync('ls', ['-l', out], { stdio: 'inherit' });
