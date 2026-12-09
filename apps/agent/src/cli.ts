@@ -1,7 +1,7 @@
 // `cinnabar-agent`: the command line's entry point. It only wires: the arguments read (`args.ts`), the folder chosen
 // (`folder.ts`), and each command run (`commands.ts`, `serve.ts`, `bridge.ts`) on the process's terminal and clock.
 import { systemClock } from '@cinnabar/core';
-import { AGENT_COMMAND } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_SYSTEM_USER } from '@cinnabar/core/app-info';
 import { homedir } from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { parseArgs } from './args';
@@ -11,6 +11,7 @@ import { keychainOf, runSecurity } from './keychain';
 import { runCommand } from './commands';
 import { agentFolder } from './folder';
 import { installationFiles } from './installation';
+import { macPaths } from './install/macos';
 import { createAgentLog } from './log';
 import { faultText, startAgent } from './serve';
 import { processTerminal } from './terminal';
@@ -68,6 +69,10 @@ else {
         joinWaitMs: JOIN_WAIT_MS,
         links: AGENT_LINKS,
         keychain,
+        restart:
+          process.platform === 'darwin'
+            ? `launchctl kickstart -k gui/${uid}/${macPaths(homedir()).label}`
+            : `sudo systemctl restart ${AGENT_SYSTEM_USER}`,
       });
     }
   } catch (error) {

@@ -169,6 +169,24 @@ export function withListed(
   return { ...stored, [list]: listed ? [...others, entry] : others };
 }
 
+/** [AGENT-31] The lowest port `port set` takes: below it a port is the system's, which the service's user can't open. */
+const MIN_PORT = 1024;
+
+/** [AGENT-31] Why `text` can't be the service's port, or null: a whole number from `MIN_PORT` to 65535. */
+export function portProblem(text: string): string | null {
+  const n = /^\d+$/.test(text) ? Number(text) : NaN;
+  return isPort(n) && n >= MIN_PORT ? null : `A port is a whole number from ${MIN_PORT} to 65535: not “${text}”.`;
+}
+
+/** [AGENT-31] `stored` with the service's port set (checked by `portProblem` before). */
+export const withPort = (
+  stored: Readonly<Record<string, unknown>>,
+  port: number,
+): Readonly<Record<string, unknown>> => ({
+  ...stored,
+  port,
+});
+
 /** [AGENT-46] `stored` with the check for a newer agent turned on or off. */
 export const withUpdates = (
   stored: Readonly<Record<string, unknown>>,

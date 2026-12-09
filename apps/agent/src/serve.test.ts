@@ -46,7 +46,9 @@ describe('[AGENT-01] [AGENT-32] serve’s refusals', () => {
 describe('[AGENT-34] [SYNC-09] a fault opening, serving or closing the replica', () => {
   it('[AGENT-34] is said by its code or kind, never its message', () => {
     const inUse = Object.assign(new Error('listen EADDRINUSE: “Pick up the cinnamon”'), { code: 'EADDRINUSE' });
-    expect(faultText('start', inUse)).toBe('The agent couldn’t start (EADDRINUSE): see its log.');
+    expect(faultText('start', inUse)).toBe(
+      'The agent couldn’t start: another program uses its port (EADDRINUSE); cinnabar-agent port set <n> chooses another.',
+    );
     const text = faultText('stop', new TypeError('“Pick up the cinnamon” is too long'));
     expect(text).toMatch(/^The agent couldn’t stop \(.+\): see its log\.$/);
     expect(text).not.toContain('cinnamon');

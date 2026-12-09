@@ -430,7 +430,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Canonical:** the installer's plan decided from the machine's facts (its own stated design, `docs/architecture.md:20`): facts for "systemd runs" and "sudo exists", refused first, in words, before any step; `install.sh` refusing a non-glibc Linux in words. The port: a documented way (a `port` command beside `host`/`origin`, or the README naming the file and key).
   - **Steps:** one run of the `linux-arm64` download and one WSL install during the rollout, logged in `docs/runbooks.md`; until then the README says "not yet tried" for each, as it does for Claude Desktop on Windows.
   - **Spec/ADR:** [AGENT-43] (what `install` refuses). **Guard:** `install/linux.test.ts` cases for the two new facts.
-- **Status:** in progress by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo (661a) in 7fa0c63; R-689 done; then the port (661b) and 661c
+- **Status:** in progress by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo (661a) in 7fa0c63; R-689 done; the port as a command (661b, item 4, Q160 (b)) in the commit that records this; then 661c
 
 #### R-662 The Node a download carries is checked by its hash only when first downloaded
 - **Reviewers:** T-5

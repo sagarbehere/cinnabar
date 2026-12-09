@@ -136,7 +136,8 @@ to raise the ceiling: `cinnabar-agent token set <name> --ceiling <n>`.
 
 ## Connect a client
 
-The agent answers at `http://127.0.0.1:4791/mcp` (`status` shows the address; the port is the installation's settings),
+The agent answers at `http://127.0.0.1:4791/mcp` (`status` shows the address; `cinnabar-agent port set <n>` chooses
+another port, for example when another program has 4791, and says how to restart the service to take it),
 each request carrying its token as `Authorization: Bearer <secret>`.
 
 **Claude Code.** Keep the token in a file only you can read, and let Claude Code read it each time it connects:
@@ -207,9 +208,9 @@ path) and restart Claude Desktop:
 
 Claude Desktop doesn't yet tell its servers it can ask you a question, so through the bridge a step past the ceiling is
 refused rather than asked: give its token a ceiling that fits how you use it. If the service restarts, the bridge
-reconnects by itself; a port you change, a token you replace under the same name, or one you add after Claude Desktop
-started is taken at its next request, without restarting Claude Desktop. `token remove` deletes the token's secret from
-the Keychain; `forget` deletes all of the installation's.
+reconnects by itself; a port you change (`port set`), a token you replace under the same name, or one you add after
+Claude Desktop started is taken at its next request, without restarting Claude Desktop. `token remove` deletes the
+token's secret from the Keychain; `forget` deletes all of the installation's.
 
 **Any other client** that speaks MCP over HTTP: the address above and the header. The service speaks the protocol's
 2026-07-28 revision and, for older clients, 2025-11-25.
@@ -252,7 +253,7 @@ another device) takes back only what still holds what the step left.
 The agent answers only on `127.0.0.1`. To use it from claude.ai's connectors (on the web, and in the Claude apps on
 your phone, where a connector added on the web appears too) or from another computer, put something in front of the
 port that gives it a public `https://` address: a tunnel (for example Cloudflare's) or a TLS reverse proxy, forwarding
-to `127.0.0.1:4791` **with the public name as the request's `Host`** (a Cloudflare tunnel does; nginx needs
+to `127.0.0.1:4791` (or the port you set) **with the public name as the request's `Host`** (a Cloudflare tunnel does; nginx needs
 `proxy_set_header Host $host;`). The agent tells a request from elsewhere by that name: a proxy that sends
 `Host: 127.0.0.1:4791` (nginx's default) makes every request from the internet look local, any token then taken. Then:
 

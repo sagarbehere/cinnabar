@@ -15,8 +15,10 @@ import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
   settingsText,
+  portProblem,
   withListed,
   withoutOldRemoved,
+  withPort,
   withTokenAdded,
   withTokenChanged,
   withUpdates,
@@ -49,6 +51,8 @@ export interface CommandContext {
   keychain: Keychain | null;
   /** [AGENT-46] The project's links this build was made with (null run from the repository): where a newer agent is asked for. */
   links: ProjectLinks | null;
+  /** [AGENT-31] The command that restarts the installed service on this system, for the words of `port set`. */
+  restart: string;
 }
 
 /** The command line's words, in one place. */
@@ -75,6 +79,12 @@ const WORDS = {
   unreadable: (ids: readonly string[]) =>
     `${ids.length === 1 ? 'An entry this version can’t read, which allows' : `${ids.length} entries this version can’t read, which allow`} nothing: ${ids.join(', ')}.`,
   undoNeedsToken: `undo takes --token <name>: the token whose steps to take back (${agentCommand`token list`} names them).`,
+  port: (port: number, running: boolean, restart: string) => [
+    running
+      ? `The port is now ${port}. The service still listens on the old one until it restarts: ${restart}`
+      : `The port is now ${port}: the service listens there when it starts.`,
+    `Give clients the address http://127.0.0.1:${port}/mcp (Claude Desktop's bridge reads it itself).`,
+  ],
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
   updates: (on: boolean) =>
@@ -158,11 +168,14 @@ const ACCOUNT_WORDS = {
   'not joined': `not joined: ${agentCommand`join`}`,
 } as const;
 
+/** Whether the installation's service runs: a live one holds the lock. */
+const serviceRuns = (dir: string): boolean => lockProblem(installationFiles(dir).lock) !== null;
+
 /** `status`: the installation as it stands, and whether its service runs. */
 function statusLines(dir: string, links: ProjectLinks | null): string[] {
   const files = installationFiles(dir);
   const file = loadSettings(dir);
-  const running = lockProblem(files.lock) !== null; // a live service holds the lock
+  const running = serviceRuns(dir);
   const lines = [
     `Folder: ${dir}`,
     `Account: ${ACCOUNT_WORDS[joinState(dir)]}`,
@@ -254,6 +267,12 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   updates: async (c, x, say) => {
     saveSettings(x, withUpdates(settingsOf(x.dir).stored, c.on));
     say([WORDS.updates(c.on)]);
+  },
+  port: async (c, x, say) => {
+    const problem = portProblem(c.value);
+    if (problem) throw new Error(problem);
+    saveSettings(x, withPort(settingsOf(x.dir).stored, Number(c.value)));
+    say(WORDS.port(Number(c.value), serviceRuns(x.dir), x.restart));
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);

@@ -8,6 +8,7 @@ import { tempDir } from '../../../scripts/lib/temp-dir';
 import type { Command } from './args';
 import { runCommand, type CommandContext } from './commands';
 import { installationFiles } from './installation';
+import { takeLock } from './lock';
 import { readSettings, type SettingsFile } from './settings';
 import { tokenOf } from './tokens';
 
@@ -39,6 +40,7 @@ function cli(
     joinWaitMs: 0,
     links: o.links ?? null,
     keychain: o.keychain ?? null,
+    restart: 'sudo systemctl restart cinnabar-agent',
     terminal: {
       out: (line) => void said.push(line),
       note: (line) => void noted.push(line),
@@ -190,6 +192,41 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'forget', yes: false });
     expect(said.at(-1)).toMatch(/^Forgot the installation: removed .*settings\.json/);
     expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+});
+
+describe('[AGENT-31] the port on the command line', () => {
+  it('[AGENT-31] port set keeps the port in the settings, only it; the service not running listens there when it starts', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    await run({ kind: 'updates', on: true }); // the folder made, a setting beside the port
+    await run({ kind: 'port', value: '4800' });
+    expect(settings(dir).read).toMatchObject({ port: 4800, updates: true });
+    expect(said.slice(-2)).toEqual([
+      'The port is now 4800: the service listens there when it starts.',
+      "Give clients the address http://127.0.0.1:4800/mcp (Claude Desktop's bridge reads it itself).",
+    ]);
+  });
+
+  it('[AGENT-31] the service running: it says the restart that takes the new port, as this system runs it', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    await run({ kind: 'updates', on: true });
+    const release = takeLock(installationFiles(dir).lock); // a live service holds the lock
+    onTestFinished(release);
+    await run({ kind: 'port', value: '4800' });
+    expect(said.at(-2)).toBe(
+      'The port is now 4800. The service still listens on the old one until it restarts: sudo systemctl restart cinnabar-agent',
+    );
+  });
+
+  it('[AGENT-31] refuses what isn’t a port the service could open, the settings unchanged', async () => {
+    const dir = folder();
+    const { run } = cli(dir);
+    await run({ kind: 'updates', on: true });
+    for (const value of ['0', '80', '1023', '65536', 'abc', '4800.5', ' 4800', ''])
+      await expect(run({ kind: 'port', value }), value).rejects.toThrow('A port is a whole number from 1024 to 65535');
+    expect(settings(dir).read.port).toBe(4791);
   });
 });
 

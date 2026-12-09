@@ -65,6 +65,7 @@ async function setUp(tokens: TokenEntry[] = [hermes], o: { path?: string } = {})
     joinWaitMs: 0,
     links: null,
     keychain: null,
+    restart: 'sudo systemctl restart cinnabar-agent',
     terminal: {
       out: (l) => void said.push(l),
       note: (l) => void said.push(l),

@@ -28,6 +28,7 @@ export type Command =
   | { kind: 'listed'; list: 'hosts' | 'origins'; value: string; listed: boolean }
   | { kind: 'status' }
   | { kind: 'updates'; on: boolean }
+  | { kind: 'port'; value: string }
   | { kind: 'bridge'; token: string }
   | { kind: 'help' };
 
@@ -131,6 +132,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   status: { words: [], values: [], switches: [], read: () => ({ kind: 'status' }) },
   'updates on': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: true }) },
   'updates off': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: false }) },
+  'port set': { words: ['port'], values: [], switches: [], read: ([v]) => ({ kind: 'port', value: v ?? '' }) },
   bridge: {
     words: [],
     values: ['token'],

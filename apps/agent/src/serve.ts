@@ -88,7 +88,9 @@ async function serviceOver(
  * code or kind, never its message, which may quote a value.
  */
 export const faultText = (doing: string, error: unknown): string =>
-  `The agent couldn’t ${doing} (${failureCode(error)}): see its log.`;
+  failureCode(error) === 'EADDRINUSE'
+    ? `The agent couldn’t ${doing}: another program uses its port (EADDRINUSE); ${agentCommand`port set <n>`} chooses another.`
+    : `The agent couldn’t ${doing} (${failureCode(error)}): see its log.`;
 
 /**
  * [AGENT-34] Closes each part in turn, even when one before it fails; each failure is logged by its kind. Resolves with

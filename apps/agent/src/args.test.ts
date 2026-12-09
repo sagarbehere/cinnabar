@@ -39,6 +39,13 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     expect(COMMAND_USAGE).toEqual(expect.arrayContaining(['updates on', 'updates off']));
   });
 
+  it('[AGENT-31] port set takes the port as one word; its value is checked when it runs', () => {
+    expect(parseArgs(['port', 'set', '4800'])).toEqual({ dir: undefined, command: { kind: 'port', value: '4800' } });
+    expect(parseArgs(['port', 'set'])).toHaveProperty('problem');
+    expect(parseArgs(['port', '4800'])).toHaveProperty('problem');
+    expect(COMMAND_USAGE).toContain('port set <port>');
+  });
+
   it('[AGENT-33] never takes the phrase as an argument: join has no flag for it', () => {
     expect(parseArgs(['join', '--name', 'Studio', '--phrase', 'one two three'])).toEqual({
       problem: 'join takes no --phrase.',
