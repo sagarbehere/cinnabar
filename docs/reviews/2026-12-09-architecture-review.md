@@ -119,7 +119,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Steps:** (1) decide what "the agent as a third replica" means (Q157: core's runner in the kit, or the served agent over HTTP); (2) add the device to the kit and its seeds to `replicas.test.ts`/`recurring.test.ts`; (3) add the step to `docs/runbooks.md`'s chaos section and to the agent's section (when in the week it runs, where its pass is recorded); (4) write decision 27's other two gates into the same runbook section (the week's start and end, the export taken first), since the runbook is what unit 8 "follows".
 - **Spec/ADR:** none new; ADR 250's *As built* gains the line when built. [SYNC-06] already names "a scripted chaos test".
 - **Guard:** the test itself; `phase:exit` cannot see a missing test for an exit sentence, so a reviewer item at the exit (the exit line read against the runbook's recorded checks, as R-550 asked of Phase 7).
-- **Status:** open
+- **Status:** the plan in `docs/reviews/2026-12-09-unit-8-plan.md` (design-reviewed); the test built in the commit that records this (`tests/chaos/agent.test.ts`), and the gates in `docs/runbooks.md`; the test passing long on the real account's commit is gate 3
 
 #### R-652 The agent's downloads have no path onto a release and no gate, and the runbook's two packaging commands destroy each other's output
 - **Reviewers:** T-1, S-5, S-4; merged

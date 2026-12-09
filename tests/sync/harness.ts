@@ -39,8 +39,11 @@ export interface Replicas {
   settled: (timeoutMs?: number) => Promise<void>;
   /** Runs `edits` with the relay holding every message, so the changes made are concurrent; then settles. */
   concurrently: (edits: () => Promise<void>) => Promise<void>;
-  /** Every device's maintenance (its repairs, as after a sync) at once, then settles (R-100). */
-  maintainAll: () => Promise<void>;
+  /**
+   * Every device's maintenance (its repairs, as after a sync) at once, then settles (R-100). `repairs`: a device's own way
+   * to run them, by name, where its repairs run in a queue of its own (the agent's runner).
+   */
+  maintainAll: (repairs?: Readonly<Record<string, () => Promise<unknown>>>) => Promise<void>;
   /** Closes the device's connection: its changes stay on it, and nothing reaches it, until `online`. */
   offline: (name: string) => void;
   /** Opens the device's connection again, as the app does when sync resumes. */
@@ -162,10 +165,10 @@ async function createReplicas(names: readonly string[], o: ReplicaOptions = {}):
       }
       await settled();
     },
-    maintainAll: async () => {
+    maintainAll: async (repairs = {}) => {
       relay.hold();
       try {
-        for (const device of Object.values(devices)) await maintenance(device.ctx);
+        for (const [name, device] of Object.entries(devices)) await (repairs[name]?.() ?? maintenance(device.ctx));
       } finally {
         relay.release();
       }

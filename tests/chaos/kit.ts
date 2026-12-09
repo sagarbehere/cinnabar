@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
+import type { AgentRunner } from '../../packages/core/src/agent/runner';
 import { UndoStack } from '../../packages/core/src/commands/undo';
+import { maintenance } from '../../packages/core/src/maintenance';
 import { undoable } from '../../packages/core/src/commands/undoable';
 import { findCycles } from '../../packages/core/src/cycles';
 import { listTrash } from '../../packages/core/src/trash';
@@ -18,20 +20,21 @@ import { scaledTimeout } from '../../scripts/lib/load-limits';
 export const LONG = !!process.env.CHAOS_LONG;
 /** Fixed seeds, so a failure repeats; the long run adds one new seed per run, printed in its name. */
 export const SEEDS = LONG ? [...Array.from({ length: 12 }, (_, i) => i + 1), Date.now() % 1_000_000] : [1, 2];
-const DEVICES = ['mac-studio', 'firefox', 'webkit'] as const;
-/** Each device in its own zone, all on the fixture's day at 09:00 there (R-448, R-449): a time set on one is read and edited on another. */
-const ZONES: Record<(typeof DEVICES)[number], string> = {
-  'mac-studio': 'Europe/Berlin',
-  firefox: 'Asia/Kolkata',
-  webkit: 'America/New_York',
-};
+/**
+ * The devices of a chaos test, by name, each in its own zone, all on the fixture's day at 09:00 there (R-448, R-449): a
+ * time set on one is read and edited on another.
+ */
+export type DeviceZones = Readonly<Record<string, string>>;
+/** The app's devices, as most chaos tests take them. */
+const DEVICES: DeviceZones = { 'mac-studio': 'Europe/Berlin', firefox: 'Asia/Kolkata', webkit: 'America/New_York' };
 /** Fresh clocks for each run, so one run's reads never carry the next past its day. */
-const zonedDevices = (): ReplicaOptions => ({
-  clocks: Object.fromEntries(DEVICES.map((n) => [n, clockOn(FIXTURE_TODAY, ZONES[n])])),
+const zonedDevices = (devices: DeviceZones): ReplicaOptions => ({
+  clocks: Object.fromEntries(Object.entries(devices).map(([n, zone]) => [n, clockOn(FIXTURE_TODAY, zone)])),
 });
-/** The chaos tests' replicas: `DEVICES`, each in its own zone. */
+/** The chaos tests' replicas: `devices`, each in its own zone. */
 export type { Replicas };
-export const openReplicas = (): Promise<Replicas> => replicas(DEVICES, zonedDevices());
+export const openReplicas = (devices: DeviceZones = DEVICES): Promise<Replicas> =>
+  replicas(Object.keys(devices), zonedDevices(devices));
 /** The chance in a round that a device goes offline, or comes back online. */
 const TOGGLE = 0.15;
 /** At most this long between rounds, so some messages arrive mid-way and some wait (ms). */
@@ -63,11 +66,24 @@ export interface Device {
   core: TestCore;
   undo: UndoStack;
   online: boolean;
+  /**
+   * An agent's device: core's runner over its replica, which repairs in its own queue, and every line it reported
+   * (a job that failed, an answer not kept), which fails the test.
+   */
+  agent?: { runner: AgentRunner; faults: string[] };
 }
 
 /** The devices of `sync`, all online, each with an undo stack of its own. */
-export const devicesOf = (sync: Replicas): Device[] =>
-  DEVICES.map((name) => ({ name, core: sync.devices[name]!, undo: new UndoStack(), online: true }));
+export const devicesOf = (sync: Replicas, devices: DeviceZones = DEVICES): Device[] =>
+  Object.keys(devices).map((name) => ({ name, core: sync.devices[name]!, undo: new UndoStack(), online: true }));
+
+/** Every agent device's runner settled, and none reported a fault. */
+async function agentsSettled(devices: Device[]): Promise<void> {
+  for (const d of devices.filter((x) => x.agent)) {
+    await d.agent!.runner.settled();
+    expect(d.agent!.faults, `${d.name}'s runner reported`).toEqual([]);
+  }
+}
 
 /** As `undoable` runs a command's transaction (R-197): the same function, its notification unheard; `label` may read the step's changes. */
 export const step = (
@@ -109,10 +125,23 @@ async function rowsText(t: TestCore): Promise<string> {
 
 /** `settled()` already holds every device to the same rows in every table; this adds what one device's rows must be. */
 export async function checkConverged(sync: Replicas, devices: Device[]): Promise<void> {
+  // an agent's replica repairs only in its runner's queue, as the service's does: never beside it
+  const repairs = Object.fromEntries(
+    devices.flatMap((d) =>
+      d.agent ? [[d.name, () => d.agent!.runner.read((ctx) => maintenance(ctx), 'chaos repairs')]] : [],
+    ),
+  );
+  const maintainAll = async () => {
+    await agentsSettled(devices);
+    await sync.maintainAll(repairs); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
+    await agentsSettled(devices); // a change heard queues the runner's own repairs: done before the rows are read
+    await sync.settled(SETTLE_MS);
+  };
+  await agentsSettled(devices);
   await sync.settled(SETTLE_MS);
-  await sync.maintainAll(); // each repairs on its own (cycles, orphans, lifecycle mixes), then they sync
+  await maintainAll();
   const repaired = await Promise.all(devices.map((d) => rowsText(d.core)));
-  await sync.maintainAll();
+  await maintainAll();
   for (const [i, d] of devices.entries())
     expect(await rowsText(d.core), `a second repair wrote something on ${d.name} (§4 rule 4)`).toBe(repaired[i]);
   // ADR 169: every task not deleted for good, live or in the Trash; one deleted for good is read by nothing
@@ -128,16 +157,28 @@ export async function checkConverged(sync: Replicas, devices: Device[]): Promise
 /** How often each kind of edit ran, and how often it was refused. */
 export type Tally = Record<string, { ran: number; refused: number }>;
 
-/** Runs the edit `name`; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile) is an answer, counted. */
-export async function tallied(tally: Tally, name: string, edit: () => Promise<void>): Promise<void> {
-  const kind = (tally[name] ??= { ran: 0, refused: 0 });
-  kind.ran++;
+/** What an edit returns when it found nothing to act on (no task to move): not counted as run. */
+export const NOTHING = Symbol('nothing to act on');
+
+/**
+ * Runs the edit `name`; a refusal (`CoreError`: a move into its own branch, a row gone meanwhile; or an agent's step
+ * answered `refused`, which the test has judged an answer) is counted. An edit that found nothing to act on isn't run.
+ */
+export async function tallied(tally: Tally, name: string, edit: () => Promise<unknown>): Promise<void> {
+  const count = (refused: boolean) => {
+    const kind = (tally[name] ??= { ran: 0, refused: 0 });
+    kind.ran++;
+    if (refused) kind.refused++;
+  };
+  let result: unknown;
   try {
-    await edit();
+    result = await edit();
   } catch (e) {
     if (!(e instanceof CoreError)) throw e;
-    kind.refused++;
+    return count(true);
   }
+  if (result !== NOTHING)
+    count(typeof result === 'object' && result !== null && 'kind' in result && result.kind === 'refused');
 }
 
 /** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */

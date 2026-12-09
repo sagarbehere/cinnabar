@@ -1,0 +1,119 @@
+// The app's random edits for the chaos tests (ADR 156): each as a command makes it, through core's operation inside a
+// transaction kept for undo, on a task picked at random; shared by every chaos test whose devices are the app's.
+import {
+  completeTasks,
+  createTask,
+  deleteTasks,
+  moveTasks,
+  reopenTasks,
+  updateTask,
+} from '../../packages/core/src/operations/tasks';
+import { changeTags } from '../../packages/core/src/operations/task-lists';
+import { purgeTask, restoreTask } from '../../packages/core/src/operations/trash';
+import { liveTasks } from '../../packages/core/src/testing';
+import { randomTime, step, tallied, trashed, undoLast, type Device, type Random, type Tally } from './kit';
+
+/** One random edit, as a command makes it: through an operation inside a transaction, kept for undo. */
+export type Edit = (d: Device, r: Random) => Promise<void>;
+
+const ids = async (d: Device) => (await liveTasks(d.core)).map((t) => t.id);
+const one = async (d: Device, r: Random) => r.pick(await ids(d));
+
+export const EDITS: Record<string, Edit> = {
+  create: async (d, r) => {
+    const schema = await d.core.schema();
+    const parentId = r.next() < 0.5 ? await one(d, r) : undefined;
+    await step(d, 'create', (tx) =>
+      createTask(tx, d.core.ctx, schema, { title: `Task ${r.below(1000)}`, ...(parentId ? { parentId } : {}) }),
+    );
+  },
+  rename: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id)
+      await step(d, 'rename', (tx) =>
+        updateTask(tx, d.core.ctx, schema, { id, patch: { title: `Renamed ${r.below(1000)}` } }),
+      );
+  },
+  move: async (d, r) => {
+    const id = await one(d, r);
+    const parent = r.next() < 0.3 ? null : ((await one(d, r)) ?? null);
+    if (id) await step(d, 'move', (tx) => moveTasks(tx, d.core.ctx, { ids: [id], parent }));
+  },
+  complete: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id)
+      await step(d, 'complete', (tx) =>
+        completeTasks(tx, d.core.ctx, schema, { ids: [id], subtasks: r.pick(['all', 'only-this'] as const) }),
+      );
+  },
+  reopen: async (d, r) => {
+    const id = await one(d, r);
+    if (id) await step(d, 'reopen', (tx) => reopenTasks(tx, d.core.ctx, { ids: [id] }));
+  },
+  date: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    const day = `2026-11-${String(1 + r.below(28)).padStart(2, '0')}`;
+    // times too, so their instants (`repairInstants`) and their zones (each device in its own) are raced: a date alone, a time alone, both, or cleared
+    const patch = r.pick([
+      { do_date: day },
+      { do_time: randomTime(r) },
+      { due_date: day, due_time: randomTime(r) },
+      { do_date: null },
+      { due_time: null },
+    ])!;
+    if (id) await step(d, 'date', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch }));
+  },
+  tag: async (d, r) => {
+    const id = await one(d, r);
+    const tag = r.pick(['home', 'work', 'errand'])!;
+    if (id)
+      await step(d, 'tag', (tx) =>
+        changeTags(tx, d.core.ctx, { ids: [id], ...(r.next() < 0.6 ? { add: [tag] } : { remove: [tag] }) }),
+      );
+  },
+  value: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    const estimate = r.next() < 0.2 ? null : 5 * (1 + r.below(24));
+    if (id) await step(d, 'value', (tx) => updateTask(tx, d.core.ctx, schema, { id, patch: { props: { estimate } } }));
+  },
+  delete: async (d, r) => {
+    const id = await one(d, r);
+    const schema = await d.core.schema();
+    if (id) await step(d, 'delete', (tx) => deleteTasks(tx, d.core.ctx, schema, { ids: [id] }));
+  },
+  restore: async (d, r) => {
+    const id = await trashed(d, r);
+    if (id) await step(d, 'restore', (tx) => restoreTask(tx, d.core.ctx, { id }));
+  },
+  purge: async (d, r) => {
+    const id = await trashed(d, r);
+    if (id) await step(d, 'purge', (tx) => purgeTask(tx, d.core.ctx, { id }));
+  },
+  undo: undoLast,
+};
+/** How often each edit is chosen: creating and editing more than deleting, so the tree grows. */
+export const WEIGHTS: [keyof typeof EDITS, number][] = [
+  ['create', 6],
+  ['rename', 3],
+  ['move', 5],
+  ['complete', 2],
+  ['reopen', 1],
+  ['date', 2],
+  ['tag', 2],
+  ['value', 2],
+  ['delete', 2],
+  ['restore', 1],
+  ['purge', 1],
+  ['undo', 2],
+];
+const WEIGHED = WEIGHTS.flatMap(([edit, n]) => Array<keyof typeof EDITS>(n).fill(edit));
+
+/** Runs one random edit, counted in `tally`. */
+export const randomEdit = (d: Device, r: Random, tally: Tally): Promise<void> => {
+  const name = r.pick(WEIGHED)!;
+  return tallied(tally, name, () => EDITS[name]!(d, r));
+};
