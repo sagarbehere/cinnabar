@@ -94,17 +94,49 @@ export const TEST_CODE_PATTERN = TEST_CODE.map(flatRegex).join('|');
 export const isTestCode = (path: string): boolean =>
   isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
 
+/** The agent's app folder: its download's install script and README are copied from here (`agent-package.ts`). */
+export const AGENT_DIR = 'apps/agent';
 /**
- * Product code: what the spec-before-code rule and the review gate watch (ADR 046, Q21). Every file of
+ * Those two files, as the download's layout names them (`DOWNLOAD_LAYOUT`'s `installScript` and `readme`; a test holds
+ * them equal): written here, as ESLint's config loads this module in Node, which can't resolve the agent's module.
+ */
+export const AGENT_SHIPPED = ['install.sh', 'README.md'] as const;
+/** The project's own licence and its exception, as the repository has them: every agent download carries them. */
+export const PROJECT_LICENCES = ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'] as const;
+/** The relay as `deploy:relay` copies it to a server: the folder, less what the server builds there. */
+export const RELAY_DIR = 'infra/relay';
+export const RELAY_COPY_EXCLUDES = ['/node', '/app', '/node_modules'] as const;
+/** Of the relay's folder, what is copied but never runs: its README (for a self-hoster) and its lockfile (as the root's). */
+const RELAY_NOT_CODE = ['README.md', 'package-lock.json'];
+
+/**
+ * Files outside a `src` that ship and run, product code too: what a download carries from the repository (the
+ * install script, which root runs on Linux; the README; the licences), the relay a server runs, and the modules that
+ * make a download (its layout, modes and signature; the Node it carries).
+ */
+const SHIPPED = [
+  ...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`),
+  ...PROJECT_LICENCES,
+  'scripts/lib/agent-package.ts',
+  'scripts/lib/node-pin.ts',
+];
+const inRelay = (path: string): boolean =>
+  path.startsWith(`${RELAY_DIR}/`) &&
+  !/\/node_modules\//.test(path) &&
+  !RELAY_NOT_CODE.includes(path.slice(RELAY_DIR.length + 1));
+
+/**
+ * Product code: what the spec-before-code rule and the review gate watch (ADR 046). Every file of
  * a package's or app's source, whatever its kind (the filter grammar and its generated parser are
- * product code), an app's page, and the Tauri shell (it carries security behaviour).
- * Scripts are tooling with their own tests, not product code.
+ * product code), an app's page, the Tauri shell (it carries security behaviour), and what ships from
+ * outside a `src` (`SHIPPED`, the relay). Other scripts are tooling with their own tests, not product code.
  */
 export function isCode(path: string): boolean {
   if (isTestCode(path)) return false;
   if (/^(packages|apps)\/[^/]+\/src\/./.test(path)) return true;
   if (/^packages\/ui\/tokens\.css$/.test(path)) return true;
   if (/^apps\/[^/]+\/index\.html$/.test(path)) return true;
+  if (SHIPPED.includes(path) || inRelay(path)) return true;
   // R-443 ADR 207 decision 8: all of the shell (Cargo.toml, build.rs, the Xcode project, Info.plist, entitlements) but its build output and generated schemas
   return /^apps\/[^/]+\/src-tauri\/(?!target\/|gen\/schemas\/)./.test(path);
 }

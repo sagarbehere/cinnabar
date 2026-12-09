@@ -29,7 +29,7 @@ One finding, one feature, or one fix with its guard. Commit as often as the work
 
 ## Review before a push
 
-Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`) is reviewed before it is pushed; the `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff (remote to `HEAD`), or for a commit in it after which no commit changes product code. How to run it, and the reviewer's checklist: `docs/reviews/commit-review.md`.
+Every unit that changes product code (`isCode`, `scripts/lib/paths.ts`: the source, and what ships from outside it) is reviewed before it is pushed; the `pre-push` hook refuses the push unless a review is recorded for exactly the unpushed diff (remote to `HEAD`), or for a commit in it after which no commit changes product code. How to run it, and the reviewer's checklist: `docs/reviews/commit-review.md`.
 
 - **Model:** a fresh-context subagent on `sonnet`; on `opus` when the commits it reads have a `Sweep:` block.
 - **A first pass reads the whole unpushed range. A follow-up pass** (only after a blocker or should-fix was fixed in code) reads the previous findings and the commits since the last pass, not the ones already reviewed; it is on `opus` only when those new commits have a `Sweep:` block. **Every pass reruns the sweep across the repo.**

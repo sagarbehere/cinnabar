@@ -2,7 +2,7 @@
 // and its port. Read from the service's environment (`/etc/cinnabar-relay/env`). A setting that doesn't read stops the
 // relay with its reason, never a silent default: a typo in an owner id would otherwise refuse that owner unexplained.
 // relay.ts only wires `relayGate` into `createRelay`, which admits every owner when `isOwnerAllowed` is missing, so the
-// gate is built and tested here (review F1 of 62fa687).
+// gate is built and tested here.
 import { OwnerId } from '@evolu/common';
 import { parseOwnerIdFromOwnerWebSocketTransportUrl, type RelayConfig } from '@evolu/common/local-first';
 import type { UpgradeCheck } from './refusals.ts';
@@ -60,7 +60,7 @@ export const relayGate = (s: RelaySettings): Required<Pick<RelayConfig, 'isOwner
 });
 
 /**
- * [SYNC-20] B-15: the gate as `refusals.ts` asks it, before Evolu's handler: 400 for a URL without an owner id (read as
+ * [SYNC-20] The gate as `refusals.ts` asks it, before Evolu's handler: 400 for a URL without an owner id (read as
  * Evolu reads it), 401 for an owner not listed, null to let it through.
  */
 export const upgradeCheck =

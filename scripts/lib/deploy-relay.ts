@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { pinnedEvolu, type EvoluVersion } from '../../infra/relay/version';
 import { arg, positionals } from './argv';
 import { DEPLOY_FLAGS, relayCheck, relayVersionUrl } from './deploy-web';
-import { REPO_ROOT } from './paths';
+import { RELAY_COPY_EXCLUDES, RELAY_DIR, REPO_ROOT } from './paths';
 
 export interface RelayDeployArgs {
   /** `<user>@<server>`, as ssh and rsync take it. */
@@ -50,13 +50,8 @@ export function relaySteps(target: string): { label: string; command: string; ar
       args: [
         '-a',
         '--delete',
-        '--exclude',
-        '/node',
-        '--exclude',
-        '/app',
-        '--exclude',
-        '/node_modules',
-        'infra/relay/',
+        ...RELAY_COPY_EXCLUDES.flatMap((e) => ['--exclude', e]),
+        `${RELAY_DIR}/`,
         `${target}:${REMOTE_DIR}/`,
       ],
     },
@@ -106,7 +101,7 @@ export function relayVersionCheck(o: { deployed: string; app: EvoluVersion; answ
 /** The @evolu/common version `infra/relay` pins: what a relay deploy installs. */
 export const relayEvoluPin = (): string =>
   pinnedEvolu(
-    JSON.parse(readFileSync(join(REPO_ROOT, 'infra/relay/package.json'), 'utf8')) as {
+    JSON.parse(readFileSync(join(REPO_ROOT, RELAY_DIR, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>;
     },
   );

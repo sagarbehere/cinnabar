@@ -7,6 +7,7 @@ import picomatch from 'picomatch';
 import { signaturesFor } from '../arch/scan';
 import { SIGNATURES } from '../arch/signatures';
 import { git } from './git';
+import { DOWNLOAD_LAYOUT } from '../../apps/agent/src/install/layout';
 import { fullRunOutputs } from '../test-impact/paths';
 import {
   docsOnly,
@@ -16,8 +17,13 @@ import {
   isSpecTest,
   PACKAGE_TESTS,
   specTestPaths,
+  AGENT_DIR,
+  AGENT_SHIPPED,
   isCode,
   isTestCode,
+  PROJECT_LICENCES,
+  RELAY_COPY_EXCLUDES,
+  RELAY_DIR,
   isTestFile,
   pathKind,
   TEST_CODE,
@@ -74,6 +80,45 @@ describe('path kinds (ADR 046)', () => {
       expect(isCode(p), p).toBe(false);
     }
     expect(isTestFile('tests/fixtures/dataset.ts')).toBe(true);
+  });
+
+  it('product code: what ships from outside a src, the download’s files, the relay and the packaging, but not their docs', () => {
+    const cases: [string, boolean][] = [
+      ['apps/agent/install.sh', true], // root runs it on Linux
+      ['apps/agent/README.md', true], // every download carries it
+      ['LICENSE', true],
+      ['LICENSE-APP-STORE-EXCEPTION.md', true],
+      ['scripts/lib/agent-package.ts', true],
+      ['scripts/lib/node-pin.ts', true],
+      ['infra/relay/relay.ts', true],
+      ['infra/relay/install.sh', true],
+      ['infra/relay/cinnabar-relay.service', true],
+      ['infra/relay/package.json', true],
+      ['infra/relay/README.md', false],
+      ['infra/relay/package-lock.json', false],
+      ['infra/relay/node_modules/@evolu/nodejs/dist/index.js', false],
+      ['infra/web/README.md', false],
+      ['apps/agent/CHANGELOG.md', false],
+      ['apps/agent/package.json', false], // its bundle is built from src, which is product code
+      ['scripts/lib/agent-package.test.ts', false],
+      ['scripts/lib/release-mac.ts', false],
+    ];
+    expect(cases.filter(([p, code]) => isCode(p) !== code)).toEqual([]);
+  });
+
+  it('every file a download copies from the repository, and every file the relay deploy copies but its docs, is product code', () => {
+    expect([...AGENT_SHIPPED]).toEqual([DOWNLOAD_LAYOUT.installScript, DOWNLOAD_LAYOUT.readme]);
+    const shipped = [...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`), ...PROJECT_LICENCES];
+    const relay = fg.sync(`${RELAY_DIR}/**`, {
+      cwd: REPO_ROOT,
+      dot: true,
+      ignore: RELAY_COPY_EXCLUDES.map((e) => `${RELAY_DIR}${e}/**`),
+    });
+    expect(relay.length).toBeGreaterThan(5);
+    expect([...shipped, ...relay].filter((p) => !isCode(p)).sort()).toEqual([
+      `${RELAY_DIR}/README.md`,
+      `${RELAY_DIR}/package-lock.json`,
+    ]);
   });
 
   it('test helpers are test code to every tool, the seed product code to every tool (ADR 123, R-99)', () => {

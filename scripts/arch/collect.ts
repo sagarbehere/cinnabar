@@ -60,6 +60,12 @@ export const eslintThreads = (cores: number): number => Math.max(1, cores - 4);
 export const rootCodeFiles = (names: readonly string[]): string[] =>
   names.filter((n) => /\.[cm]?[jt]s$/.test(n)).sort();
 
+/**
+ * The folders every tool reads: the code, its tests and scripts, and `infra`, whose relay is deployed and run: code that
+ * ships from outside a package's `src` is held to the same rules.
+ */
+const CODE_DIRS = ['apps', 'packages', 'scripts', 'tests', 'infra'];
+
 function eslint(repo: string, counts: Counts): void {
   const report = json<{ filePath: string; messages: { ruleId: string | null; message: string }[] }[]>(
     tool(repo, [
@@ -70,10 +76,7 @@ function eslint(repo: string, counts: Counts): void {
       'json',
       '--concurrency',
       String(eslintThreads(availableParallelism())),
-      'apps',
-      'packages',
-      'scripts',
-      'tests',
+      ...CODE_DIRS,
       ...rootCodeFiles(readdirSync(repo)), // the configs: the comment rule (ADR 215) reads them; no other rule matches them
     ]),
   );
@@ -101,9 +104,7 @@ function depcruise(repo: string, counts: Counts): void {
   const report = json<{ summary: { violations: { rule: { name: string }; from: string }[] } }>(
     tool(repo, [
       'depcruise',
-      'apps',
-      'packages',
-      'scripts',
+      ...CODE_DIRS.filter((d) => d !== 'tests'),
       '--config',
       '.dependency-cruiser.arch.mjs',
       '--output-type',
@@ -130,10 +131,7 @@ function jscpd(repo: string, counts: Counts): void {
     repo,
     [
       'jscpd',
-      'packages',
-      'apps',
-      'scripts',
-      'tests',
+      ...CODE_DIRS,
       '--min-lines',
       '8',
       '--min-tokens',
@@ -176,13 +174,15 @@ function knip(repo: string, counts: Counts): void {
   }
 }
 
-// The spec and infra's Markdown for the signatures that name them (desktop-app-wording, R-487): only a scope naming `.md` reads them.
+// Infra's code, and the spec's and infra's Markdown for the signatures that name them (desktop-app-wording): only a
+// scope naming `.md` reads the Markdown.
 const SOURCES = [
   '*.config.ts',
   'packages/*/src/**/*.{ts,vue,css}',
   'apps/*/src/**/*.{ts,vue}',
   'scripts/**/*.{ts,mjs}',
   TESTS_TS,
+  'infra/**/*.{ts,mjs}',
   'docs/spec/*.md',
   'infra/**/*.md',
 ];

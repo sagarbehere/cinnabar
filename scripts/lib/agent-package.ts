@@ -25,7 +25,7 @@ import { installedPackage, licencesText, openSourceList } from './licences';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
-import { REPO_ROOT } from './paths';
+import { AGENT_DIR, AGENT_SHIPPED, PROJECT_LICENCES, REPO_ROOT } from './paths';
 import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release-mac';
 
 /** The systems and processors the agent ships for (the *Amendment*): Linux with glibc only, Node's own builds. */
@@ -72,8 +72,7 @@ const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_
 /** Where each part sits in an unpacked download. */
 export const LAYOUT = {
   ...DOWNLOAD_LAYOUT,
-  /** The project's own licence and its exception, as the repository has them. */
-  licences: ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'],
+  licences: PROJECT_LICENCES,
   /** Every other package's licence and notices: Node's, and each npm package the bundle holds. */
   thirdParty: 'THIRD-PARTY-LICENSES.txt',
 } as const;
@@ -212,7 +211,7 @@ export function stageTarget(o: StageInput): void {
   };
   place(o.node.bin, LAYOUT.node, o.link);
   for (const bundle of [LAYOUT.agent, LAYOUT.installer]) place(join(o.bundled, bundle), bundle);
-  for (const shipped of [LAYOUT.installScript, LAYOUT.readme]) place(join(REPO_ROOT, 'apps/agent', shipped), shipped);
+  for (const shipped of AGENT_SHIPPED) place(join(REPO_ROOT, AGENT_DIR, shipped), shipped);
   writeFileSync(join(o.dir, LAYOUT.target), `${o.target}\n`);
   for (const licence of LAYOUT.licences) place(join(REPO_ROOT, licence), licence);
   writeFileSync(join(o.dir, LAYOUT.thirdParty), o.thirdParty);

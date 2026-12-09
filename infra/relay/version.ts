@@ -6,15 +6,15 @@ export interface EvoluVersion {
 }
 
 /**
- * The Evolu a package speaks: `protocol`, its own @evolu/common's `protocolVersion` (each passes the one it resolves:
- * R-190), and the version its `package.json` pins: the relay's (`relay.ts`), or the app's when the web app is deployed.
+ * The Evolu a package speaks: `protocol`, its own @evolu/common's `protocolVersion` (each passes the one it
+ * resolves, as two installs may differ), and the version its `package.json` pins: the relay's (`relay.ts`), or the app's when the web app is deployed.
  */
 export const evoluVersion = (
   packageJson: { dependencies: Record<string, string> },
   protocol: number,
 ): EvoluVersion => ({ protocol, evolu: pinnedEvolu(packageJson) });
 
-/** The @evolu/common a package.json pins: the relay's, which a deploy installs (B-105), or the app's. */
+/** The @evolu/common a package.json pins: the relay's, which a deploy installs, or the app's. */
 export function pinnedEvolu(packageJson: { dependencies: Record<string, string> }): string {
   const evolu = packageJson.dependencies['@evolu/common'];
   if (!evolu) throw new Error('package.json names no @evolu/common');

@@ -1,4 +1,4 @@
-// [SYNC-20] B-15: the relay's refusals, answered so they reach the client through a proxy as sent; and [SYNC-23] its
+// [SYNC-20] The relay's refusals, answered so they reach the client through a proxy as sent; and [SYNC-23] its
 // version, the one plain request it answers besides Evolu's `/health` (ADR 153). Evolu's relay
 // (`@evolu/nodejs` 4.3.4 and 4.4.3, `respondAndDestroy`) writes a bare status line and destroys the socket; through the
 // Cloudflare tunnel about one refusal in three then reached the client as a 5xx, so a client couldn't tell
