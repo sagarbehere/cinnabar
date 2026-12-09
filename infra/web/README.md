@@ -26,7 +26,9 @@ Each deploy, from `main`, with HEAD committed and pushed, and a passing full run
 ```sh
 npm run deploy:web -- --project <project> --relay wss://<your relay>
 npm run deploy:web -- --project <project> --relay wss://<your relay> --without-full-run "<why>"   # no such run: the reason is kept in the deployment's message
+npm run deploy:web -- --project <project> --relay wss://<your relay> --stored-forms-checked "<what you checked>"   # changes to stored forms since the version every native app is on
 ```
+It also refuses a commit that adds a synced column the version every native app is on lacks, and one that changed an owner of a stored form since that version unless given `--stored-forms-checked`: the version is the newest *Every native app on* line in `docs/runbooks.md`, written when the last native app of a version is live (ADR 254); with none, every deploy asks for the flag.
 With `--relay`, it first asks the relay which Evolu protocol it speaks (`/version`) and warns if the build speaks another: such a web app wouldn't sync with it until both match (ADR 153, `infra/relay/README.md`).
 Then, once, in Cloudflare's dashboard: *Workers & Pages* → the project → *Custom domains* → add `app.<your domain>`. On a domain in the same account, Cloudflare adds its DNS record.
 

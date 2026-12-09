@@ -24,7 +24,8 @@ import { projectLinks } from './lib/build-info';
 import { failureKind } from '../packages/storage/src/failure-words';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
-import { changedPaths, commitExists, fileAt, git } from './lib/git';
+import { commitExists, git } from './lib/git';
+import { STORED_FORMS_CHECKED_FLAG, storedFormsProblem, storedFormsSince } from './lib/stored-forms';
 import { REPO_ROOT } from './lib/paths';
 import { dataCheckProblem, everyAppOn, MARK_SECTION, RUNBOOKS_PATH, runbooksText } from './lib/runbook-records';
 import {
@@ -38,11 +39,7 @@ import {
   feedForwardLine,
   type FeedAnswer,
   agentReleaseNotes,
-  SCHEMA_SNAPSHOT_PATH,
   STORED_FORMS_CHECKED_NAME,
-  storedFormOwners,
-  storedFormsProblem,
-  syncedColumns,
 } from './lib/release-agent';
 import {
   AGENT_RELEASE,
@@ -132,25 +129,27 @@ fail(
   }),
 );
 const head = git(['rev-parse', 'HEAD']);
-const since = changedPaths(appTag, head).map((c) => c.path);
-const before = fileAt(appTag, SCHEMA_SNAPSHOT_PATH);
-if (before === null) throw new Error(`${appTag} has no ${SCHEMA_SNAPSHOT_PATH}: release by hand.`);
-const newColumns = syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PATH), 'utf8')).filter(
-  (c) => !syncedColumns(before).includes(c),
-);
+const { newColumns, owners } = storedFormsSince({ tag: appTag, since: appTag, head });
 // the person's reason, given to the build and kept beside its files, so --publish releases what was checked
 const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
-if (publishing && process.argv.includes('--stored-forms-checked'))
+if (publishing && process.argv.includes(STORED_FORMS_CHECKED_FLAG))
   throw new Error(
-    '--stored-forms-checked is given to the build (npm run release:agent), which keeps it for --publish: build again with it.',
+    `${STORED_FORMS_CHECKED_FLAG} is given to the build (npm run release:agent), which keeps it for --publish: build again with it.`,
   );
 const reason = publishing
   ? existsSync(reasonFile)
     ? readFileSync(reasonFile, 'utf8').trim()
     : undefined
-  : arg('--stored-forms-checked', process.argv, { needs: '--stored-forms-checked takes what you checked.' });
-const owners = storedFormOwners(since.map((path) => ({ path, text: fileAt(head, path) })));
-fail(storedFormsProblem({ appTag, newColumns, owners, reason }));
+  : arg(STORED_FORMS_CHECKED_FLAG, process.argv, { needs: `${STORED_FORMS_CHECKED_FLAG} takes what you checked.` });
+fail(
+  storedFormsProblem({
+    tag: appTag,
+    newColumns,
+    owners,
+    reason,
+    retry: `build with ${STORED_FORMS_CHECKED_FLAG} "<what you checked>" (npm run release:agent, which keeps it for --publish)`,
+  }),
+);
 
 const files = [...agentReleaseFiles(AGENT_VERSION), FEED_NAME].map((f) => join(AGENT_RELEASE_DIR, f));
 const builtFromFile = join(AGENT_RELEASE_DIR, BUILT_FROM_NAME);

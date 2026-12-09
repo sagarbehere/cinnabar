@@ -75,3 +75,14 @@ export function markProblem(mark: Mark | null, version: string, build: number): 
     return `The App Store's ${version} is build ${mark.build}, but the Mac's files were built from build ${build}: build the Mac release from the commit the App Store's build came from (ADR 254 decision 1).`;
   return null;
 }
+
+/** ADR 254 decision 3: a web deploy's stored forms checked through a commit, as the person records it. */
+const CHECKED_LINE = /^- Stored forms checked through ([0-9a-f]{7,40}): \S/;
+
+/** The line the person records when a deploy was given `--stored-forms-checked`. */
+export const checkedLine = (commit: string, what: string): string =>
+  `- Stored forms checked through ${commit}: ${what}`;
+
+/** ADR 254 decision 3: the commits whose stored forms the person recorded as checked, in the file's order. */
+export const formsCheckedThrough = (runbooks: string): string[] =>
+  runbooks.split('\n').flatMap((line) => CHECKED_LINE.exec(line)?.[1] ?? []);

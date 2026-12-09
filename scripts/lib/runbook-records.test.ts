@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { AGENT_RELEASE, APP_RELEASE } from './release-mac';
-import { dataCheckProblem, everyAppOn, markLine, markProblem } from './runbook-records';
+import {
+  checkedLine,
+  dataCheckProblem,
+  everyAppOn,
+  formsCheckedThrough,
+  markLine,
+  markProblem,
+} from './runbook-records';
 
 describe('the data checks the person records (ADR 219 decision 10, ADR 253)', () => {
   it('decision 10: the data check is recorded for exactly this version in the runbooks', () => {
@@ -67,5 +74,17 @@ describe('ADR 254 decision 2: the mark of the version every native app is on', (
     expect(markProblem(null, '0.12.0', 2900)).toContain(
       '"- Every native app on <version> (build <its build>): <date>, …" under "Every app on"',
     );
+  });
+});
+
+describe('ADR 254 decision 3: the commits whose stored forms the person checked', () => {
+  it('reads back the lines it writes, in order; a line without a commit or a reason is passed over', () => {
+    const runbooks = [
+      checkedLine('abc1234', 'the view reader only reads'),
+      '- Stored forms checked through HEAD: words',
+      '- Stored forms checked through def5678: ',
+      checkedLine('0123456789abcdef0123456789abcdef01234567', 'a new setting, read by 0.11.0'),
+    ].join('\n');
+    expect(formsCheckedThrough(runbooks)).toEqual(['abc1234', '0123456789abcdef0123456789abcdef01234567']);
   });
 });

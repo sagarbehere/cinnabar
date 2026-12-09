@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { AGENT_FEED_PATH, agentFeedTarget, feedVersion } from '../../packages/core/src/agent/update-notice';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { AGENT_TARGETS, archiveName } from './agent-package';
-import { isTestCode, REPO_ROOT } from './paths';
+import { REPO_ROOT } from './paths';
 
 /** Where `release:agent` builds a release's files, apart from `agent:package`'s `dist/agent`. */
 export const AGENT_RELEASE_DIR = join(REPO_ROOT, 'dist/agent-release');
@@ -33,59 +33,11 @@ export function appTagProblem(tag: string, o: { inClone: boolean; onGitHub: bool
     : `${tag} isn't published yet: publish the Mac release first (npm run release:mac -- --publish; ADR 254 decision 1).`;
 }
 
-/** The synced schema as storage records it ([DATA-23]): its tables and columns at a commit. */
-export const SCHEMA_SNAPSHOT_PATH = 'packages/storage/src/schema.snapshot.json';
-
 /** The files of an agent release of `version`: each target's download and `SHA256SUMS` (the feed is written beside them). */
 export const agentReleaseFiles = (version: string): string[] => [
   ...AGENT_TARGETS.map((t) => archiveName(version, t)),
   'SHA256SUMS',
 ];
-
-/** A snapshot's synced `table.column`s; a local table's (`_…`) never syncs, so an older app never reads it. */
-export function syncedColumns(snapshot: string): string[] {
-  const tables = JSON.parse(snapshot) as Record<string, Record<string, string>>;
-  return Object.entries(tables)
-    .filter(([table]) => !table.startsWith('_'))
-    .flatMap(([table, columns]) => Object.keys(columns).map((c) => `${table}.${c}`));
-}
-
-/**
- * ADR 253 decision 3: of the files changed since the app's release (`changed`, with their text now), those that own a
- * stored form: storage's schema, core's repairs, and a module of core or filter exporting a write check (`…Problem`,
- * `…Problems`), the same checks `stored-readers.test.ts` pairs with their readers. Test code owns none.
- */
-export function storedFormOwners(changed: readonly { path: string; text: string | null }[]): string[] {
-  return changed
-    .filter(({ path, text }) => {
-      if (isTestCode(path)) return false;
-      if (path === 'packages/storage/src/schema.ts' || path.startsWith('packages/core/src/repairs/')) return true;
-      return (
-        /^packages\/(core|filter)\/src\/.*\.ts$/.test(path) &&
-        text !== null &&
-        /export (async )?(function|const) \w+Problems?\b/.test(text)
-      );
-    })
-    .map((c) => c.path);
-}
-
-/**
- * ADR 253 decision 3: why the agent can't be released from this commit against the app release `appTag`, or null. A
- * synced column the app doesn't have is refused outright (an older app sets it aside unread); a change to an owner of
- * stored forms needs the person's reason (`--stored-forms-checked`), as a new value form leaves no trace a script reads.
- */
-export function storedFormsProblem(o: {
-  appTag: string;
-  newColumns: readonly string[];
-  owners: readonly string[];
-  reason: string | undefined;
-}): string | null {
-  if (o.newColumns.length)
-    return `Synced columns the app's ${o.appTag} doesn't have: ${o.newColumns.join(', ')}. Release the app with them first (ADR 240 decision 4).`;
-  if (o.owners.length && !o.reason?.trim())
-    return `Since ${o.appTag}, owners of stored forms changed (${o.owners.slice(0, 5).join(', ')}${o.owners.length > 5 ? ', …' : ''}): check that the agent writes nothing ${o.appTag} can't read, then build with --stored-forms-checked "<what you checked>" (npm run release:agent, which keeps it for --publish).`;
-  return null;
-}
 
 /**
  * [AGENT-42] The release's notes: the version's changelog section, the earliest app it works with (the release its stored

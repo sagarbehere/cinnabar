@@ -5,9 +5,6 @@ import {
   agentReleaseFiles,
   agentReleaseNotes,
   appTagProblem,
-  storedFormOwners,
-  storedFormsProblem,
-  syncedColumns,
 } from './release-agent';
 import { macSigningSteps } from './agent-package';
 
@@ -19,48 +16,6 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
       'cinnabar-agent-0.1.0-linux-arm64.tar.gz',
       'SHA256SUMS',
     ]);
-  });
-
-  it('[AGENT-42] the synced columns of a snapshot, a local table’s left out (it never syncs)', () => {
-    const snapshot = JSON.stringify({
-      task: { title: 'text' },
-      view: { name: 'text' },
-      _agent_done: { bytes: 'integer' },
-    });
-    expect(syncedColumns(snapshot)).toEqual(['task.title', 'view.name']);
-  });
-
-  it('[AGENT-42] owners of stored forms: storage’s schema, core’s repairs, a module exporting a write check; never a test', () => {
-    const owners = storedFormOwners([
-      { path: 'packages/storage/src/schema.ts', text: '' },
-      { path: 'packages/core/src/repairs/keys.ts', text: '' },
-      { path: 'packages/core/src/settings.ts', text: 'export function settingProblem(v: unknown) {}' },
-      { path: 'packages/filter/src/literals.ts', text: 'export const tagProblem = (t: string) => null;' },
-      { path: 'packages/core/src/plural.ts', text: 'export const plural = () => 1;' },
-      { path: 'packages/core/src/settings.test.ts', text: 'export function settingProblem() {}' },
-      { path: 'apps/agent/src/serve.ts', text: 'export function portProblem() {}' },
-      { path: 'packages/core/src/gone.ts', text: null }, // deleted since
-    ]);
-    expect(owners).toEqual([
-      'packages/storage/src/schema.ts',
-      'packages/core/src/repairs/keys.ts',
-      'packages/core/src/settings.ts',
-      'packages/filter/src/literals.ts',
-    ]);
-  });
-
-  it('[AGENT-42] a new synced column is refused outright; a changed owner of stored forms needs the person’s reason', () => {
-    const base = { appTag: 'v0.11.0', newColumns: [], owners: [], reason: undefined };
-    expect(storedFormsProblem(base)).toBeNull();
-    expect(storedFormsProblem({ ...base, newColumns: ['task.mood'] })).toContain('task.mood');
-    expect(storedFormsProblem({ ...base, newColumns: ['task.mood'], reason: 'checked' })).toContain('task.mood');
-    expect(storedFormsProblem({ ...base, owners: ['packages/core/src/settings.ts'] })).toContain(
-      '--stored-forms-checked',
-    );
-    expect(storedFormsProblem({ ...base, owners: ['packages/core/src/settings.ts'], reason: '  ' })).not.toBeNull();
-    expect(
-      storedFormsProblem({ ...base, owners: ['packages/core/src/settings.ts'], reason: 'no new form' }),
-    ).toBeNull();
   });
 
   it('[AGENT-42] its notes: the changes, the earliest app it works with, and the person’s reason when one was given', () => {

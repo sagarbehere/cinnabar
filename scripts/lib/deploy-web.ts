@@ -4,6 +4,7 @@
  * full run passed, unless the owner overrides that with a reason (ADR 202, ADR 205).
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
+import { STORED_FORMS_CHECKED_FLAG } from './stored-forms';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -40,7 +41,12 @@ export const appEvoluVersion = async (): Promise<EvoluVersion> =>
  * The flags the deploys read (`npm run deploy:web`, `deploy:relay`; the gate's in TestFlight's and the Mac release's
  * too), each read only by its name here, so the READMEs can be held to them (`tests/integration/deploy-readmes.test.ts`).
  */
-export const DEPLOY_FLAGS = { project: '--project', relay: '--relay', withoutFullRun: '--without-full-run' } as const;
+export const DEPLOY_FLAGS = {
+  project: '--project',
+  relay: '--relay',
+  withoutFullRun: '--without-full-run',
+  storedFormsChecked: STORED_FORMS_CHECKED_FLAG,
+} as const;
 
 /** Wrangler, pinned exactly and run by `npx`: not a dependency of the repo (it brings a large runtime of its own). */
 export const WRANGLER = 'wrangler@4.147.0';
@@ -148,9 +154,14 @@ export function wranglerArgs(o: {
   commit: string;
   message: string;
   gate: DeployGate;
+  /** [SYNC-14] The person's word that the stored forms ahead of the mark were checked, which the message keeps. */
+  formsChecked: string | null;
 }): string[] {
-  const message =
-    o.gate.kind === 'override' ? `${o.message} [deployed without a full run: ${o.gate.reason}]` : o.message;
+  const message = [
+    o.message,
+    ...(o.gate.kind === 'override' ? [`[deployed without a full run: ${o.gate.reason}]`] : []),
+    ...(o.formsChecked ? [`[stored forms checked: ${o.formsChecked}]`] : []),
+  ].join(' ');
   return [
     '--yes',
     WRANGLER,
@@ -241,4 +252,19 @@ export async function askRelay(url: URL): Promise<RelayAnswer> {
   );
   if ('problem' in reached) return reached;
   return relayAnswer(url, reached.response.status, await reached.response.text());
+}
+
+/**
+ * [SYNC-14] ADR 254 decision 3: the commit a web deploy's changed owners of stored forms are counted from: the newest
+ * commit the person recorded as checked (`checked`) that comes after the mark's `tag` and is behind `head`, else the tag,
+ * so a reason given once isn't asked again for the same changes.
+ */
+export function formsJudgedFrom(o: {
+  tag: string;
+  head: string;
+  checked: readonly string[];
+  isAncestor: (a: string, b: string) => boolean;
+}): string {
+  const within = o.checked.filter((c) => o.isAncestor(o.tag, c) && o.isAncestor(c, o.head));
+  return within.find((c) => within.every((d) => o.isAncestor(d, c))) ?? o.tag;
 }

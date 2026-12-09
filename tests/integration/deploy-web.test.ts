@@ -8,6 +8,7 @@ import {
   appProtocol,
   deployGate,
   deployProblem,
+  formsJudgedFrom,
   gateWords,
   overrideArg,
   projectArg,
@@ -48,6 +49,7 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
       commit: 'abc123',
       message: 'feat: x',
       gate: { kind: 'full-run', commit: 'abc123' },
+      formsChecked: null,
     });
     expect(args.slice(0, 5)).toEqual(['--yes', WRANGLER, 'pages', 'deploy', 'apps/app/dist']);
     expect(args.join(' ')).toContain('--project-name web-app --branch main --commit-hash abc123');
@@ -111,9 +113,36 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
       commit: 'h',
       message: 'feat: x',
       gate: { kind: 'override', reason: 'the load held the run' },
+      formsChecked: null,
     });
     expect(args[args.indexOf('--commit-message') + 1]).toBe(
       'feat: x [deployed without a full run: the load held the run]',
+    );
+  });
+
+  it('[SYNC-14] ADR 254 decision 3: changed owners of stored forms are counted from the mark, or from a later commit the owner checked', () => {
+    // main as a line of commits: v (the mark's tag), then a, b, c, HEAD h; x is on no line through them
+    const line = ['old', 'v', 'a', 'b', 'c', 'h'];
+    const isAncestor = (p: string, q: string) =>
+      line.includes(p) && line.includes(q) && line.indexOf(p) <= line.indexOf(q);
+    const from = (checked: string[]) => formsJudgedFrom({ tag: 'v', head: 'h', checked, isAncestor });
+    expect(from([])).toBe('v');
+    expect(from(['a', 'c', 'b'])).toBe('c'); // the newest, whatever the records' order
+    expect(from(['old'])).toBe('v'); // checked before the mark: the mark counts
+    expect(from(['x'])).toBe('v'); // not on the way to HEAD
+  });
+
+  it('[SYNC-14] the owner’s word that the stored forms were checked is kept in the deployment’s message', () => {
+    const args = wranglerArgs({
+      project: 'web-app',
+      dir: 'apps/app/dist',
+      commit: 'h',
+      message: 'feat: x',
+      gate: { kind: 'override', reason: 'the load held the run' },
+      formsChecked: 'the new setting is read by 0.11.0',
+    });
+    expect(args[args.indexOf('--commit-message') + 1]).toBe(
+      'feat: x [deployed without a full run: the load held the run] [stored forms checked: the new setting is read by 0.11.0]',
     );
   });
 
