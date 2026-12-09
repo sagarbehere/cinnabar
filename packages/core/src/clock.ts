@@ -186,6 +186,9 @@ export const ZONE_RENAMES: Readonly<Record<string, string>> = {
 /** [DATA-42] A zone by its current IANA name: `Asia/Calcutta` → `Asia/Kolkata`; a name not renamed as it is. */
 export const currentZoneName = (zone: string): string => ZONE_RENAMES[zone] ?? zone;
 
+/** [DATA-42] [UI-98] Whether two zone names name one zone, by their current names (`Asia/Calcutta` is `Asia/Kolkata`). */
+export const sameZone = (a: string, b: string): boolean => currentZoneName(a) === currentZoneName(b);
+
 /** [DATA-42] The zones this device knows, each once by its current name, in the platform's order: the one place they are asked. */
 export const deviceZones = (): string[] => [...new Set(Intl.supportedValuesOf('timeZone').map(currentZoneName))];
 

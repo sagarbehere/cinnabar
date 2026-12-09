@@ -1,6 +1,5 @@
 // What each picker shows (ADR 112): its title, its items and what typing adds, read from the picker as it was opened.
 import {
-  currentZoneName,
   deviceZones,
   DURATION_EXAMPLE,
   findProperty,
@@ -399,7 +398,6 @@ function listPicker(d: PickerDeps, kind: (typeof LIST_PICKERS)[number], p: OpenP
  * renamed one's older name its hint, found by either), the current one ticked.
  */
 function homeZonePicker(d: PickerDeps, s: Schema) {
-  const current = s.homeTimeZone === null ? null : currentZoneName(s.homeTimeZone);
   return {
     title: 'Home time zone',
     placeholder: 'Time zone',
@@ -408,7 +406,7 @@ function homeZonePicker(d: PickerDeps, s: Schema) {
         pick: { kind: 'zone', zone: c.zone },
         label: c.label,
         ...(c.formerly ? { hint: c.formerly } : {}),
-        checked: c.zone === current,
+        checked: c.zone === s.homeTimeZone, // read by its current name
       }),
     ),
   };

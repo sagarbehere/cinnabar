@@ -137,13 +137,23 @@ describe('settings', () => {
     expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
   });
 
-  it('[DATA-42] the home time zone is stored by its current name, however a platform names it: a pick, the agent, a new account', async () => {
+  it('[DATA-42] the home time zone is written by its current name, however a platform names it, and read so however it was stored', async () => {
     const t = createTestCore();
     await inTx(t.ctx, (tx) => setHomeTimeZone(tx, t.ctx, { zone: 'Asia/Calcutta' })); // Chromium's name for it
     expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
     const fresh = createTestCore();
     await seedNewAccount({ ...fresh.ctx, clock: { ...fresh.ctx.clock, timeZone: 'Europe/Kiev' } });
     expect(await homeTimeZone(fresh.ctx)).toBe('Europe/Kyiv');
+    // stored by its older name (an import's row, an earlier build's): read by its current one, nothing written
+    const imported = createTestCore();
+    await writtenElsewhere(imported, 'setting', settingId(imported.ctx, 'home_time_zone'), {
+      key: 'home_time_zone',
+      value: JSON.stringify('Asia/Calcutta'),
+      isDeleted: 0,
+    });
+    expect(await homeTimeZone(imported.ctx)).toBe('Asia/Kolkata');
+    expect((await imported.schema()).homeTimeZone).toBe('Asia/Kolkata');
+    expect((await storedRows(imported, 'setting')).map((r) => r.value)).toEqual(['"Asia/Calcutta"']);
   });
 
   it('[DATA-42] a new account starts with this device’s zone; one the setting’s check refuses is left unset, and said', async () => {

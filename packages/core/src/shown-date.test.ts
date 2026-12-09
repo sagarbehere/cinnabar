@@ -77,6 +77,8 @@ describe('an editor’s zone (D110)', () => {
     };
     expect(ownTimeZoneElsewhere(own, 'due_date', 'America/Los_Angeles')).toBe('Asia/Kolkata');
     expect(ownTimeZoneElsewhere(own, 'due_date', 'Asia/Kolkata')).toBeNull();
+    // [DATA-42] one zone by another platform's name (Chrome writes Asia/Calcutta) is the viewer's
+    expect(ownTimeZoneElsewhere({ ...own, due_zone__own: 'Asia/Calcutta' }, 'due_date', 'Asia/Kolkata')).toBeNull();
     expect(ownTimeZoneElsewhere(own, 'deadline', 'UTC')).toBeNull(); // a zone this device doesn't know
     expect(ownTimeZoneElsewhere(own, 'do_date', 'UTC')).toBeNull();
     expect(ownTimeZoneElsewhere({ due_time: '02:00', due_zone: 'Asia/Kolkata' }, 'due_date', 'UTC')).toBeNull(); // inherited: not its own

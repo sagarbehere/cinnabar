@@ -11,7 +11,7 @@ import {
   type FieldInfo,
   type IsoDate,
 } from '@cinnabar/filter';
-import { isKnownZone, localDayTime } from './clock';
+import { isKnownZone, localDayTime, sameZone } from './clock';
 
 /** [DATA-48] A date's day and its time of day there (`HH:MM`, or none): what a sort, the "At a set time" section and a chip read of it (R-399). */
 export interface DayTime {
@@ -57,7 +57,7 @@ export function shownDate(
   if (typeof at !== 'string') return { day: date, time: null, elsewhere: null };
   const [day, time] = localDayTime(at, timeZone); // the day sorts, groups and the "At a set time" section use (R-395), read once with the time
   const zone = row[g.zone];
-  if (!isKnownZone(zone) || zone === timeZone) return { day, time, elsewhere: null };
+  if (!isKnownZone(zone) || sameZone(zone, timeZone)) return { day, time, elsewhere: null };
   const [thereDay, thereTime] = localDayTime(at, zone);
   const there = { zone, day: thereDay, time: thereTime };
   return { day, time, elsewhere: there.day === day && there.time === time ? null : there };
@@ -76,7 +76,7 @@ export function ownTimeZoneElsewhere(
   const g = columnsOf(field);
   if (g.zone === undefined || typeof row[ownColumn(g.time)] !== 'string') return null;
   const zone = row[ownColumn(g.zone)];
-  return isKnownZone(zone) && zone !== timeZone ? zone : null;
+  return isKnownZone(zone) && !sameZone(zone, timeZone) ? zone : null; // one zone by either name is the viewer's
 }
 
 /** [CMD-57] The task's own time of a date (a built-in's or a date property's), `HH:MM` where it reads with its date; else null. */

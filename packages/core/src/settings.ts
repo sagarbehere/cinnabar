@@ -67,7 +67,8 @@ const SETTINGS = {
     needs: 'The morning summary’s time is a time of day, HH:MM.',
   } satisfies SettingCodec<string>,
   [HOME_TIME_ZONE_SETTING]: {
-    read: (v) => (isKnownZone(v) ? v : undefined),
+    // read by its current name, however it was stored (an import, an older build, a platform's older name), writing nothing
+    read: (v) => (isKnownZone(v) ? currentZoneName(v) : undefined),
     needs: 'The home time zone is a time zone this device knows, such as Asia/Kolkata.',
   } satisfies SettingCodec<string>,
 };
