@@ -93,8 +93,11 @@ describe('[AGENT-09] the agent served as its own process', () => {
     await runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0, keychain: null, links: null, restart: '' });
     expect(said.at(-1)).toBe('Nothing to undo.');
     expect(statSync(files.control).mode & 0o777).toBe(0o600);
+    // [AGENT-31] the port it listens on, kept while it runs, for status to tell from a port set since
+    expect(readFileSync(files.listening, 'utf8')).toBe(`${new URL(served.address).port}\n`);
     expect(await served.stop()).toBe(0); // stopped by SIGTERM, cleanly
     expect(existsSync(files.control)).toBe(false);
+    expect(existsSync(files.listening)).toBe(false);
     await expect(
       runCommand(undo, { dir, ...options, terminal, joinWaitMs: 0, keychain: null, links: null, restart: '' }),
     ).rejects.toThrow(NOT_RUNNING_TEXT);

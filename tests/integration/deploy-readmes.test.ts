@@ -89,6 +89,15 @@ function readmeMissing(text: string): string[] {
   ];
 }
 
+/** The commands the README's table of commands (its rows starting with a command in code) doesn't name. */
+function tableMissing(text: string): string[] {
+  const table = text
+    .split('\n')
+    .filter((line) => line.startsWith('| `'))
+    .join('\n');
+  return [...COMMAND_USAGE.map((u) => usageParts(u).name), ...INSTALL_COMMANDS].filter((c) => !namesCommand(table, c));
+}
+
 describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carries', () => {
   const readme = read('apps/agent/README.md');
 
@@ -115,6 +124,11 @@ describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carri
       .replaceAll('cinnabar-agent bridge', 'the bridge')
       .replaceAll(`:${DEFAULT_PORT}`, ':1');
     expect(readmeMissing(broken)).toEqual(['bridge', '--phrase-stdin', `127.0.0.1:${DEFAULT_PORT}`]);
+  });
+
+  it('[AGENT-31] lists every command in its table of commands, not only in its prose', () => {
+    expect(tableMissing(readme)).toEqual([]);
+    expect(tableMissing(readme.replace('| `port set <n>` |', '| port |'))).toEqual(['port set']);
   });
 
   it('shows client configurations that name the server as the agent does', () => {

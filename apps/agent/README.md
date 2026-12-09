@@ -288,6 +288,7 @@ that client needs, and remove it when you stop using it.
 | `undo [<n>]` (`--token`, `--added`, `--dry-run`) | Take back a token's steps |
 | `host add`, `host remove`, `origin add`, `origin remove` | Who may reach it from elsewhere |
 | `updates on`, `updates off` | The daily check for a newer agent |
+| `port set <n>` | The port it listens on |
 | `bridge` (`--token`) | Claude Desktop's way in (the Mac) |
 | `serve` | The service in the foreground |
 | `forget` (`--yes`) | Forget the installation |

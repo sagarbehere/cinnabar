@@ -214,10 +214,21 @@ describe('[AGENT-31] the port on the command line', () => {
     await run({ kind: 'updates', on: true });
     const release = takeLock(installationFiles(dir).lock); // a live service holds the lock
     onTestFinished(release);
+    writeFileSync(installationFiles(dir).listening, '4791\n'); // as the running service wrote it
     await run({ kind: 'port', value: '4800' });
     expect(said.at(-2)).toBe(
       'The port is now 4800. The service still listens on the old one until it restarts: sudo systemctl restart cinnabar-agent',
     );
+    // status tells the two apart until the restart, and gives the one address once they agree
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(said).toContain(
+      'Address: http://127.0.0.1:4800/mcp once the service restarts; it answers on http://127.0.0.1:4791/mcp until then',
+    );
+    writeFileSync(installationFiles(dir).listening, '4800\n');
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(said).toContain('Address: http://127.0.0.1:4800/mcp');
   });
 
   it('[AGENT-31] refuses what isn’t a port the service could open, the settings unchanged', async () => {

@@ -1,5 +1,6 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
+import { existsSync, readFileSync } from 'node:fs';
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, agentUpdateText } from '@cinnabar/core/agent';
@@ -171,6 +172,18 @@ const ACCOUNT_WORDS = {
 /** Whether the installation's service runs: a live one holds the lock. */
 const serviceRuns = (dir: string): boolean => lockProblem(installationFiles(dir).lock) !== null;
 
+/** [AGENT-31] The port a running service wrote it listens on, or null when it wrote none that can be read. */
+function listeningPort(path: string): number | null {
+  const n = existsSync(path) ? Number(readFileSync(path, 'utf8').trim()) : NaN;
+  return Number.isInteger(n) ? n : null;
+}
+
+/** [AGENT-31] The address the settings give, and, while the service still answers on another, that one until it restarts. */
+const addressLine = (port: number, listening: number | null): string =>
+  listening === null || listening === port
+    ? `Address: http://127.0.0.1:${port}/mcp`
+    : `Address: http://127.0.0.1:${port}/mcp once the service restarts; it answers on http://127.0.0.1:${listening}/mcp until then`;
+
 /** `status`: the installation as it stands, and whether its service runs. */
 function statusLines(dir: string, links: ProjectLinks | null): string[] {
   const files = installationFiles(dir);
@@ -188,7 +201,7 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
     ...lines,
     `Name: ${name ?? 'none yet'}`,
     `Relay: ${relay ?? 'none yet'}`,
-    `Address: http://127.0.0.1:${port}/mcp`,
+    addressLine(port, running ? listeningPort(files.listening) : null),
     `Control socket: ${files.control} (${agentCommand`undo`} asks the service there)`,
     `Tokens: ${live} (${agentCommand`token list`} names them)`,
     updatesLine(files.updates, updates, links),

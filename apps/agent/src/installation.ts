@@ -25,6 +25,8 @@ export const installationFiles = (dir: string) => ({
   log: join(dir, 'agent.log'),
   /** [AGENT-46] The check for a newer agent: when it last asked, and what a good answer named. */
   updates: join(dir, 'update-check.json'),
+  /** [AGENT-31] The port the running service listens on, written once it listens: `status` tells it from the setting. */
+  listening: join(dir, 'listening'),
 });
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */

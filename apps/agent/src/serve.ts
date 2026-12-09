@@ -5,10 +5,10 @@ import type { Clock } from '@cinnabar/core';
 import { agentCommand } from './command-text';
 import { AGENT_LINKS, AGENT_VERSION_TEXT } from './build';
 import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createRecorder } from './audit';
 import { controlPathProblem, startControl } from './control';
-import { prepareFolder } from './folder';
+import { prepareFolder, writePrivateFile } from './folder';
 import { installationFiles, joinState } from './installation';
 import { takeLock } from './lock';
 import { createAgentLog } from './log';
@@ -130,10 +130,12 @@ export async function startAgent(
     log.info('The agent started.', { version: AGENT_VERSION_TEXT });
     replica = await openReplica({ dir, phrase: joined.phrase, relay: joined.relay, logger: log, clock: o.clock });
     const service = await serviceOver(dir, replica, { port: joined.port, log, clock: o.clock });
+    writePrivateFile(files.listening, `${service.port}\n`);
     const open = replica;
     return {
       port: service.port,
       stop: async () => {
+        rmSync(files.listening, { force: true });
         const failed = await closeEach([...service.closes, open.close], log);
         release();
         log.info('The agent stopped.');
