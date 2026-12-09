@@ -4,7 +4,8 @@ import { SYNCED_TABLES } from '../../packages/core/src/tables';
 import { fixedClock, storedRows, type TestCore } from '../../packages/core/src/testing';
 import { seedNewAccount } from '../../packages/core/src/views';
 import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { DATABASE_FILE_SUFFIXES } from '../../packages/storage/src/evolu/node';
 import { takeLock } from '../../apps/agent/src/lock';
 import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
 import { openReplica, type Replica } from '../../apps/agent/src/replica';
@@ -16,11 +17,13 @@ import { replicas, type Replicas } from './harness';
 // through a relay, catches up, and neither its join nor its later start writes anything to the account (§4 rule 4).
 
 let sync: Replicas | undefined;
+let other: Replicas | undefined;
 let agent: Replica | undefined;
 afterEach(async () => {
   await agent?.close();
   await sync?.close();
-  [agent, sync] = [undefined, undefined];
+  await other?.close();
+  [agent, sync, other] = [undefined, undefined, undefined];
 });
 
 const quiet = { warn: () => {} };
@@ -84,6 +87,37 @@ describe('the agent joining an account', () => {
       caughtUp: true,
       lines: ['Joined the account as “Studio agent”.', `This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`],
     });
+  });
+
+  it('[AGENT-33] a join that failed after its replica opened leaves nothing that a join of another account then reads', async () => {
+    const first = await account();
+    sync = first.sync;
+    const dir = testDir('agent-join');
+    // the first account's join opens its replica (its files made), then fails before it is done
+    const failing: typeof openReplica = async (o) => {
+      const opened = await openReplica(o);
+      await opened.whenCaughtUp(REPLICA_TEST_MS / 2);
+      await opened.close();
+      throw new Error('The connection went away.');
+    };
+    await expect(
+      joinAccount(
+        { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' },
+        { ...options(REPLICA_TEST_MS / 2), open: failing },
+      ),
+    ).rejects.toThrow('The connection went away.');
+    const left = readdirSync(dir).filter((name) => DATABASE_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix)));
+    expect(left.length).toBeGreaterThan(0); // the first account's database is there, holding its two tasks
+    // another account, with one task: joined into the same folder, it is that account the agent holds
+    other = await replicas(['phone']);
+    const phone = other.devices['phone']!;
+    await seedNewAccount(phone.ctx);
+    await phone.task({ title: 'Water the plants' });
+    await other.settled();
+    const asked = { dir, phrase: other.mnemonic, relay: other.relay.url, name: 'Studio agent' };
+    expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toMatchObject({ caughtUp: true });
+    agent = await openReplica({ ...asked, logger: quiet, clock: fixedClock(), isolated: true });
+    expect(await agent.runner.read((ctx) => heldTaskCount(ctx), 'Count the tasks')).toBe(1);
   });
 
   it('[AGENT-36] says it is still catching up when it hasn’t by the time it stops waiting', async () => {

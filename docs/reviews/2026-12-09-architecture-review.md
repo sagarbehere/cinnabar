@@ -398,7 +398,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   (`scripts/lib/machine-reach.ts`); a backlog entry or runbook check for ARM64 and WSL (Q156).
 - **Spec or ADR:** none (a README sentence if untested targets stay).
 - **Guard:** the tests themselves; `skippedOn` names what a machine didn't run.
-- **Status:** open
+- **Status:** open; with it, by hand on Linux: the command as root through `runuser` with no sudo, and an install unpacked under umask 077 (R-661's 661a)
 
 #### R-661 What a stranger meets on install, and what holds on one system only: nothing is refused in words for a machine without systemd or glibc or with a strict umask; the port has no command; forgetting on the Mac means uninstalling
 - **Reviewers:** G-16, S-6; merged
@@ -430,7 +430,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Canonical:** the installer's plan decided from the machine's facts (its own stated design, `docs/architecture.md:20`): facts for "systemd runs" and "sudo exists", refused first, in words, before any step; `install.sh` refusing a non-glibc Linux in words. The port: a documented way (a `port` command beside `host`/`origin`, or the README naming the file and key).
   - **Steps:** one run of the `linux-arm64` download and one WSL install during the rollout, logged in `docs/runbooks.md`; until then the README says "not yet tried" for each, as it does for Claude Desktop on Windows.
   - **Spec/ADR:** [AGENT-43] (what `install` refuses). **Guard:** `install/linux.test.ts` cases for the two new facts.
-- **Status:** in progress by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo (661a) in 7fa0c63; R-689 done; the port as a command (661b, item 4, Q160 (b)) in the commit that records this; then 661c
+- **Status:** fixed by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo in 7fa0c63 (661a); the port (item 4, Q160 (b)) in 6bdaeae and its fixes (661b), after R-689 (Q163 (b)); items 3, 6, 7 (Q162 (a)), 8 and the launchd label's README path in the commit that records this (661c); item 9 reproduced on real replicas and not a problem (a second account's join holds only its own data), its test kept as the guard; item 5 is Q161 (a), the README's *Forget*. What runs only by hand (the `runuser` branch, the modes under umask 077, an install from SSH alone on the Mac) goes with R-660's runs
 
 #### R-662 The Node a download carries is checked by its hash only when first downloaded
 - **Reviewers:** T-5

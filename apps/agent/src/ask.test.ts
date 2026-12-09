@@ -50,6 +50,17 @@ describe('[AGENT-30] the ceiling’s question', () => {
     });
   });
 
+  it('[AGENT-30] asks a client whose elicitation offers a form, or names no mode; one offering only a URL is told the command', async () => {
+    const asker = createAsker({ now: Date.now });
+    const kind = async (declared: object) =>
+      (await asker.ask(ctxOf(), { token: hermes, tool: 'create_task', args, over, declared })).kind;
+    expect(await kind({ elicitation: { form: {} } })).toBe('question');
+    expect(await kind({ elicitation: {} })).toBe('question');
+    expect(await kind({ elicitation: { form: {}, url: {} } })).toBe('question');
+    expect(await kind({ elicitation: { url: {} } })).toBe('cannot');
+    expect(await kind({})).toBe('cannot');
+  });
+
   it('[AGENT-30] [AGENT-45] a yes allows this call for the tasks and bytes asked about, once; a call with no state has none', async () => {
     const asker = createAsker({ now: Date.now });
     expect(await asker.answerOf(ctxOf(), { token: hermes, tool: 'create_task', args: args })).toEqual({ kind: 'none' });

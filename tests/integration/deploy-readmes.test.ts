@@ -14,6 +14,8 @@ import { DEFAULT_PORT } from '../../apps/agent/src/settings';
 import { DEFAULT_CEILING } from '../../packages/core/src/agent/ceiling';
 import links from '../../project-links.json';
 import { DRY_RUN_FLAG, INSTALL_COMMANDS } from '../../apps/agent/src/install/steps';
+import { macPaths } from '../../apps/agent/src/install/macos';
+import { HOME_ZONE_NEEDED_TEXT } from '../../packages/core/src/settings';
 import { AGENT_COMMAND, MCP_SERVER_NAME } from '../../packages/core/src/app-info';
 
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
@@ -147,6 +149,14 @@ describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carri
     }
     const listed = [...readme.matchAll(/`((?:darwin|linux)-[a-z0-9]+)`/g)].map((m) => m[1]!);
     expect([...new Set(listed)].sort()).toEqual([...AGENT_TARGETS].sort());
+  });
+
+  it('[AGENT-15] says the account needs a home time zone, in the words the tools refuse with', () => {
+    expect(readme).toContain(HOME_ZONE_NEEDED_TEXT);
+  });
+
+  it('[AGENT-43] names the Mac service’s file where the install writes it', () => {
+    expect(readme).toContain(`\`${macPaths('~').plist}\``);
   });
 
   it('[AGENT-43] its install.sh knows each system a download is made for, and no other', () => {

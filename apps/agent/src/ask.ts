@@ -50,11 +50,16 @@ const digestOf = (args: Record<string, unknown>): string =>
 /** [AGENT-30] [AGENT-45] What a call's retry carries: nothing asked yet; the person's yes, for these tasks and bytes; or a refusal. */
 type Answer = { kind: 'none' } | { kind: 'allowed'; allowed: Counted } | { kind: 'refused'; text: string };
 
-/** Whether the client said it can ask the person (a form question), on either revision. */
+/**
+ * Whether the client said it can ask the person a form question, on either revision: as the SDK reads `elicitation`,
+ * form when it names `form`, or when it names neither `form` nor `url` (an empty object); a client offering only `url`
+ * can't be shown the question, so it is told how the person raises the ceiling instead.
+ */
 function canAsk(ctx: ServerContext, declared: ClientCapabilities | undefined): boolean {
   const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
   const caps = (envelope?.[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined) ?? declared;
-  return caps?.elicitation !== undefined;
+  const modes = caps?.elicitation as { form?: unknown; url?: unknown } | undefined;
+  return modes !== undefined && (modes.form !== undefined || modes.url === undefined);
 }
 
 /** [AGENT-30] How the person raises a token's ceiling, its name quoted in the command as the shell reads it. */

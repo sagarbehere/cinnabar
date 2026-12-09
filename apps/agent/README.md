@@ -44,7 +44,8 @@ The program goes in `~/Library/Application Support/Cinnabar Agent/program/`, bes
 launchd agent of yours runs the service (`~/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist`, its output in
 `~/Library/Logs/Cinnabar Agent/`). The command `cinnabar-agent` is linked from `~/.local/bin`; if that folder isn't on
 your `PATH`, the install says how to add it. The service starts once the installation has joined an account (next
-section), and launchd starts it again if it ends.
+section), and launchd starts it again if it ends. It is yours: it runs while you are logged in to the Mac and stops when
+you log out. Installing from an SSH session alone, with nobody logged in at the Mac, hasn't been tried yet.
 
 **On Linux**, as root:
 
@@ -81,6 +82,10 @@ shell's history; `--phrase-stdin` reads it from standard input instead. `--relay
 devices sync through when the code doesn't carry it, and `--name` the name the agent's device has in your account. It
 joins an existing account and never creates one. It then waits, up to a minute, to catch up with your account; the
 service finishes catching up if it takes longer, and its tools say "still catching up" until it has.
+
+Your account needs a home time zone, set in the app (Settings → General, Cinnabar 0.11.0 or later): until it has one,
+every tool that reads tasks or dates answers "Set a home time zone in Settings → General first."
+
 
 On the Mac the service starts by itself once the join has finished. On Linux, start it:
 
@@ -262,6 +267,9 @@ cinnabar-agent host add agent.example.com                        # the public na
 cinnabar-agent token add claude-web --preset assistant --remote  # only a token marked remote is taken there
 cinnabar-agent origin add https://example.com                    # only if a client sends an Origin (connectors don't)
 ```
+
+`origin add` is for a client that isn't a browser and sends an `Origin`: the agent answers no browser's preflight, so a
+page in a browser can't reach it, listed or not.
 
 A request arriving on a listed host may use only a token marked remote; what it may do is its token's alone, never
 decided by a header your proxy adds. Check it from another machine: a token not marked remote must be refused (403)
