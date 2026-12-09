@@ -297,7 +297,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec/ADR:** [AGENT-33] if the question's words change; no ADR.
 - **Guard:** a test built from both plans (Linux and Mac): every `run` step whose argv holds the agent's bundle also holds `--dir`; the same for the unit's `ExecStart` and the plist's arguments.
 - **Lesson:** 7 (a second path around the rule). Its guard is the reviewer's list of entry points; the launcher's `uninstall` branch was not listed as a path to `forget`.
-- **Status:** open
+- **Status:** fixed in 66ca848 (the folder named by every install command; guard `apps/agent/src/install/folder.test.ts`)
 
 #### R-656 ★ `create_task` answers "what was read" with an internal shape when a line sets a date property with a time
 - **Reviewers:** C-1

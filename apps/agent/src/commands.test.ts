@@ -25,6 +25,7 @@ function cli(
   const said: string[] = [];
   const noted: string[] = [];
   const answers = [...(o.answers ?? [])];
+  const asked: string[] = [];
   const x: CommandContext = {
     dir,
     uid: process.getuid!(),
@@ -36,10 +37,13 @@ function cli(
       out: (line) => void said.push(line),
       note: (line) => void noted.push(line),
       secret: () => Promise.reject(new Error('no phrase in this test')),
-      confirm: () => Promise.resolve(answers.shift() ?? false),
+      confirm: (question) => {
+        asked.push(question);
+        return Promise.resolve(answers.shift() ?? false);
+      },
     },
   };
-  return { said, noted, run: (c: Exclude<Command, { kind: 'serve' | 'bridge' }>) => runCommand(c, x) };
+  return { said, noted, asked, run: (c: Exclude<Command, { kind: 'serve' | 'bridge' }>) => runCommand(c, x) };
 }
 
 const settings = (dir: string): SettingsFile =>
@@ -153,7 +157,7 @@ describe('[AGENT-19] hosts and origins on the command line', () => {
 describe('[AGENT-33] status and forget', () => {
   it('[AGENT-33] status says what the installation holds; forget asks first, then removes everything', async () => {
     const dir = folder();
-    const { said, run } = cli(dir, { answers: [false, true] });
+    const { said, asked, run } = cli(dir, { answers: [false, true] });
     await run(add('claude'));
     said.length = 0;
     await run({ kind: 'status' });
@@ -172,6 +176,9 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'status' });
     expect(said).toContain('Account: joined');
     await run({ kind: 'forget', yes: false });
+    expect(asked).toEqual([
+      `Forget the installation in ${dir}: its replica, phrase, settings, tokens and logs? (y/N) `,
+    ]);
     expect(said.at(-1)).toBe('Nothing was forgotten.');
     expect(existsSync(installationFiles(dir).settings)).toBe(true);
     await run({ kind: 'forget', yes: false });
