@@ -14,6 +14,8 @@ import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { headDeployGate, type DeployGate } from './deploy-web';
 import { changedPaths, isAncestor } from './git';
 import { isTestCode, REPO_ROOT } from './paths';
+import { BUILD_REWRITES } from './testflight';
+import { VERSION_SOURCE, withoutVersionBump, type FileAt } from './version-bump';
 import { tauriMacosConfig } from './tauri-config';
 
 /**
@@ -389,33 +391,66 @@ export function releaseNotes(section: string): string {
 /** ADR 254 decision 4: the flag that publishes a Mac-only fix ahead of the mark, with why. */
 export const MAC_ONLY_FLAG = '--mac-only';
 
-/** The Mac's shell: its Rust and its config, but the iOS project Tauri generates (`gen/apple/`). */
+/** The Mac's shell: its Rust and its config, but what only the iOS app builds or reads (`isIosOnly`). */
 const MAC_SHELL = 'apps/app/src-tauri/';
-const IOS_PROJECT = 'apps/app/src-tauri/gen/apple/';
 /** The Mac's release files: its release script and the rules beside it. */
 const MAC_RELEASE_FILES = ['scripts/release-mac.ts', 'scripts/lib/release-mac.ts'];
+/** The shell's modules only the iOS app builds (`#[cfg(target_os = "ios")]` in its lib.rs), beside those named for iOS. */
+const IOS_ONLY_MODULES = ['apps/app/src-tauri/src/background.rs'];
 
-/** Whether `path` changes the Mac's release alone: its shell, its release files, a test, or docs. */
+/** Whether `path`, in the shell, is the iOS app's alone: its generated project, a file named for iOS, an iOS-only module. */
+const isIosOnly = (path: string): boolean =>
+  path.startsWith(`${BUILD_REWRITES}/`) || /(^|[._/])ios([._/]|$)/i.test(path) || IOS_ONLY_MODULES.includes(path);
+
+/** Whether `path` is the Mac's own code: its shell, but what is the iOS app's alone. */
+const isMacCode = (path: string): boolean => path.startsWith(MAC_SHELL) && !isIosOnly(path);
+
+/** Whether `path` changes the Mac's release alone: its own code, its release files, a test, or docs. */
 const isMacOnly = (path: string): boolean =>
-  (path.startsWith(MAC_SHELL) && !path.startsWith(IOS_PROJECT)) ||
-  MAC_RELEASE_FILES.includes(path) ||
-  isTestCode(path) ||
-  path.startsWith('docs/');
+  isMacCode(path) || MAC_RELEASE_FILES.includes(path) || isTestCode(path) || path.startsWith('docs/');
 
 /**
  * ADR 254 decision 4: why a Mac release can't go out ahead of the mark's `tag` as a Mac-only fix, or null. `paths` are
- * those changed since the tag (a version bump's lines set aside): each must be the Mac's alone, and one must be the
- * Mac's code (a fix with nothing for the Mac to release isn't one). No stored form's owner can be among them: storage,
- * core and filter are no Mac path. `why` goes in the notes.
+ * those changed since the tag to the commit the files were built from: each version file whose change is its version
+ * line alone is set aside, each judged on its own (a Mac fix may change Cargo.lock beside a bump); every other must be
+ * the Mac's alone, and one must be the Mac's own code (a fix with nothing for the Mac to build isn't one). No stored
+ * form's owner can pass: storage, core and filter are no Mac path. `why` goes in the notes.
  */
-export function macOnlyProblem(o: { tag: string; paths: readonly string[]; why: string }): string | null {
+export function macOnlyProblem(o: {
+  tag: string;
+  built: string;
+  paths: readonly string[];
+  fileAt: FileAt;
+  why: string;
+}): string | null {
   if (!o.why.trim()) return `${MAC_ONLY_FLAG} takes why the fix is the Mac's alone.`;
-  const shared = o.paths.filter((p) => !isMacOnly(p));
+  const bumpOnly = (p: string) =>
+    withoutVersionBump(p === VERSION_SOURCE ? [p] : [VERSION_SOURCE, p], o.fileAt, o.tag, o.built).length === 0;
+  const changed = o.paths.filter((p) => !bumpOnly(p));
+  const shared = changed.filter((p) => !isMacOnly(p));
   if (shared.length)
-    return `Not a Mac-only fix: since ${o.tag}, ${shared.slice(0, 5).join(', ')}${shared.length > 5 ? ', …' : ''} changed, which the other apps share. A Mac-only release goes out only while main holds nothing shared since ${o.tag}; else it waits for the next release's mark (ADR 254 decisions 1 and 4).`;
-  if (!o.paths.some((p) => p.startsWith(MAC_SHELL) || MAC_RELEASE_FILES.includes(p)))
-    return `Nothing of the Mac's own changed since ${o.tag}: no Mac-only fix to release.`;
+    return `Not a Mac-only fix: since ${o.tag}, ${shared.slice(0, 5).join(', ')}${shared.length > 5 ? ', …' : ''} changed, which the other apps share. A Mac-only release goes out only from a commit holding nothing shared since ${o.tag}; else it waits for the next release's mark (ADR 254 decisions 1 and 4).`;
+  if (!changed.some(isMacCode))
+    return `Nothing of the Mac's own code changed since ${o.tag}: no Mac-only fix to release.`;
   return null;
+}
+
+/**
+ * ADR 254 decision 4: why the Mac-only fix built from `built` can't go out against the newest `mark`, or null: there must
+ * be a marked version, its tag in this clone, and `macOnlyProblem` content with what changed since.
+ */
+export function macOnlyRelease(o: {
+  mark: { version: string } | null;
+  built: string;
+  why: string;
+  inClone: (tag: string) => boolean;
+  changed: (from: string, to: string) => string[];
+  fileAt: FileAt;
+}): string | null {
+  if (o.mark === null) return `No native app version is marked yet: ${MAC_ONLY_FLAG} goes out ahead of a marked one.`;
+  const tag = releaseTag(APP_RELEASE, o.mark.version);
+  if (!o.inClone(tag)) return `${tag} isn't in this clone: git fetch --tags, then run again.`;
+  return macOnlyProblem({ tag, built: o.built, paths: o.changed(tag, o.built), fileAt: o.fileAt, why: o.why });
 }
 
 /** ADR 254 decision 4: a Mac-only release's notes, saying why it went ahead of the other apps. */

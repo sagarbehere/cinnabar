@@ -1,7 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { git } from './git';
+import { changedPaths, fileAt, git } from './git';
+import { REPO_ROOT } from './paths';
+import type { FileAt } from './version-bump';
 import { tempDir } from './temp-dir';
 import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
@@ -9,6 +11,7 @@ import {
   AGENT_RELEASE,
   macOnlyNotes,
   macOnlyProblem,
+  macOnlyRelease,
   BUILT_FROM_NAME,
   builtCommit,
   APP_RELEASE,
@@ -369,35 +372,70 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
 });
 
 describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
-  const problem = (paths: string[], why = 'the menu bar icon was blank') =>
-    macOnlyProblem({ tag: 'v0.12.0', paths, why });
+  // the real 0.10.0 bump (v0.10.0~1 → v0.10.0): app-info.ts, its copies (Cargo, tauri.conf.json, the iOS project), the changelog
+  const bump = changedPaths('v0.10.0~1', 'v0.10.0', REPO_ROOT).map((c) => c.path);
+  const read = new Map<string, string | null>(); // each file read from git once: the suite runs these beside much else
+  const atTag = (rev: string, path: string) => {
+    const key = `${rev}:${path}`;
+    if (!read.has(key)) read.set(key, fileAt(rev === 'tag' ? 'v0.10.0~1' : 'v0.10.0', path, REPO_ROOT));
+    return read.get(key)!;
+  };
+  const real =
+    (extra: Record<string, string> = {}): FileAt =>
+    (rev, path) =>
+      rev === 'built' && path in extra ? extra[path]! : atTag(rev, path);
+  const problem = (paths: string[], o: { fileAt?: FileAt; why?: string } = {}) =>
+    macOnlyProblem({
+      tag: 'tag',
+      built: 'built',
+      paths,
+      fileAt: o.fileAt ?? real(),
+      why: o.why ?? 'the menu bar icon',
+    });
+  const LIB = 'apps/app/src-tauri/src/lib.rs';
 
-  it('goes when every change is the Mac’s: its shell, its release files, a test, docs', () => {
-    expect(problem(['apps/app/src-tauri/src/lib.rs'])).toBeNull();
+  it('goes when every change is the Mac’s: its shell, its release files, a test, docs, beside a version bump', () => {
+    expect(problem([...bump, LIB])).toBeNull();
     expect(
-      problem([
-        'apps/app/src-tauri/src/lib.rs',
-        'apps/app/src-tauri/tauri.conf.json',
-        'scripts/lib/release-mac.ts',
-        'scripts/lib/release-mac.test.ts',
-        'docs/CHANGELOG.md',
-      ]),
+      problem([LIB, 'scripts/lib/release-mac.ts', 'scripts/lib/release-mac.test.ts', 'docs/runbooks.md']),
     ).toBeNull();
   });
 
-  it('is refused for anything the other apps share, the iOS project among them, naming it', () => {
-    expect(problem(['apps/app/src-tauri/src/lib.rs', 'apps/app/src/main.ts'])).toContain(
-      'since v0.12.0, apps/app/src/main.ts changed, which the other apps share',
-    );
-    expect(problem(['apps/app/src-tauri/src/lib.rs', 'packages/core/src/settings.ts'])).toContain(
-      'packages/core/src/settings.ts',
-    );
-    expect(problem(['apps/app/src-tauri/gen/apple/project.yml'])).toContain('gen/apple/project.yml');
+  it('judges each version file on its own: a Mac fix that changes Cargo.lock beside its bump goes', () => {
+    const lock = atTag('built', 'apps/app/src-tauri/Cargo.lock')!;
+    const fileAtWithCrate = real({ 'apps/app/src-tauri/Cargo.lock': `${lock}\n[[package]]\nname = "a-new-crate"\n` });
+    expect(problem([...bump, LIB], { fileAt: fileAtWithCrate })).toBeNull();
   });
 
-  it('is refused with nothing of the Mac’s own to release, or without why', () => {
+  it('is refused for anything the other apps share, the iOS app’s files among them, naming it', () => {
+    expect(problem([...bump, LIB, 'apps/app/src/main.ts'])).toContain(
+      'since tag, apps/app/src/main.ts changed, which the other apps share',
+    );
+    expect(problem([LIB, 'packages/core/src/settings.ts'])).toContain('packages/core/src/settings.ts');
+    for (const ios of [
+      'apps/app/src-tauri/gen/apple/Sources/cinnabar/main.mm',
+      'apps/app/src-tauri/src/keychain_ios.rs',
+      'apps/app/src-tauri/src/background.rs',
+      'apps/app/src-tauri/tauri.ios.conf.json',
+      'apps/app/src-tauri/Info.ios.plist',
+    ])
+      expect(problem([LIB, ios]), ios).toContain(ios);
+  });
+
+  it('is refused with nothing of the Mac’s own code: a bump alone, its release files alone, docs and tests', () => {
+    expect(problem(bump)).toContain('no Mac-only fix to release');
+    expect(problem([...bump, 'scripts/lib/release-mac.ts'])).toContain('no Mac-only fix to release');
     expect(problem(['docs/runbooks.md', 'scripts/lib/release-mac.test.ts'])).toContain('no Mac-only fix to release');
-    expect(problem(['apps/app/src-tauri/src/lib.rs'], '  ')).toContain('--mac-only takes why');
+    expect(problem([LIB], { why: '  ' })).toContain('--mac-only takes why');
+  });
+
+  it('needs a marked version, its tag in this clone', () => {
+    const o = { built: 'built', why: 'x', inClone: () => true, changed: () => [LIB], fileAt: real() };
+    expect(macOnlyRelease({ ...o, mark: null })).toContain('No native app version is marked yet');
+    expect(macOnlyRelease({ ...o, mark: { version: '0.12.0' }, inClone: () => false })).toContain(
+      "v0.12.0 isn't in this clone: git fetch --tags",
+    );
+    expect(macOnlyRelease({ ...o, mark: { version: '0.12.0' } })).toBeNull();
   });
 
   it('its notes say why it went ahead', () => {

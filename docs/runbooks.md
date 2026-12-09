@@ -91,7 +91,7 @@ A version goes out in this order, each step a line in the *Deploy log*:
 4. `npm run release:mac -- --publish`: refused until the mark names the version and the App Store's build of that commit; code committed since the build doesn't hold it back (it publishes the files built and checked, tagged at their commit).
 5. The web app's deploy (*The web app on Cloudflare Pages*).
 
-A fix for the Mac alone (ADR 254 decision 4) may go ahead of the mark: `npm run release:mac -- --publish --mac-only "<why>"`, refused unless everything changed since the marked version's tag is the Mac's (its shell but the iOS project, its release files, tests, docs; a version bump's lines set aside), so only while `main` holds nothing shared since that tag; why goes in the notes. The iOS app gets the version at its next release.
+A fix for the Mac alone (ADR 254 decision 4) may go ahead of the mark: `npm run release:mac -- --publish --mac-only "<why>"`, refused unless everything changed from the marked version's tag to the commit the files were built from is the Mac's (its shell but the iOS app's files: `gen/apple/`, those named for iOS, the iOS-only modules; its release files, tests, docs; each version file's bump set aside), with some of the Mac's own code among it, so only from a commit holding nothing shared since that tag; why goes in the notes. The iOS app gets the version at its next release.
 
 Apple rejects the build, or its upload needs a new commit: the App Store's build then comes from a later commit, so the Mac release is built again from that commit and its data check done again (its line names the build); `release:mac -- --publish` refuses the earlier files until then.
 

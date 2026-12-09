@@ -25,7 +25,7 @@ import { pathWithCargo } from './lib/format-rust';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { commitCount } from './lib/build-info';
 import { arg } from './lib/argv';
-import { changedPaths, commitExists, fileAt, git } from './lib/git';
+import { commitExists, fileAt, git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import {
   BUILT_FROM_NAME,
@@ -35,7 +35,7 @@ import {
   LATEST_NAME,
   MAC_ONLY_FLAG,
   macOnlyNotes,
-  macOnlyProblem,
+  macOnlyRelease,
   NOTES_NAME,
   RELEASE_DIR,
   gatekeeperArgs,
@@ -53,7 +53,6 @@ import {
   releaseNotes,
   releasePublishArgs,
   releaseStateArgs,
-  releaseTag,
   releaseUploadArgs,
   theDmg,
   verifyArgs,
@@ -62,7 +61,8 @@ import {
 } from './lib/release-mac';
 import { dataCheckProblem, everyAppOn, markProblem, runbooksText } from './lib/runbook-records';
 import { macReleaseConfig } from './lib/tauri-config';
-import { readAppVersion, VERSION_SOURCE, withoutVersionBump } from './lib/version-bump';
+import { readAppVersion, VERSION_SOURCE } from './lib/version-bump';
+import { GIT_READERS } from './lib/stored-forms';
 
 const fail = (problem: string | null) => {
   if (problem) throw new Error(problem);
@@ -97,12 +97,9 @@ if (publishing) {
   const mark = everyAppOn(runbooks);
   if (macOnly === undefined) fail(markProblem(mark, version, build));
   else {
-    if (mark === null)
-      throw new Error(`No native app version is marked yet: ${MAC_ONLY_FLAG} goes out ahead of a marked one.`);
-    const tag = releaseTag(APP_RELEASE, mark.version);
-    if (!commitExists(tag)) throw new Error(`${tag} isn't in this clone: git fetch --tags, then run again.`);
-    const changed = changedPaths(tag, from).map((c) => c.path);
-    fail(macOnlyProblem({ tag, paths: withoutVersionBump(changed, fileAt, tag, from), why: macOnly }));
+    fail(
+      macOnlyRelease({ mark, built: from, why: macOnly, inClone: commitExists, changed: GIT_READERS.changed, fileAt }),
+    );
   }
   fail(dataCheckProblem(runbooks, version, APP_RELEASE, build));
   for (const file of [dmg, latest, notesFile])
@@ -125,7 +122,7 @@ if (publishing) {
   else ghRun(releaseUploadArgs(APP_RELEASE, version, [dmg, latest])); // a draft a stopped run left: its files again
   ghRun(releasePublishArgs(APP_RELEASE, version));
   console.log(
-    `release:mac: v${version} published, with ${DMG_NAME} and ${LATEST_NAME}. Next: the web app's deploy (ADR 254 decision 1).`,
+    `release:mac: v${version} published, with ${DMG_NAME} and ${LATEST_NAME}. ${macOnly === undefined ? "Next: the web app's deploy (ADR 254 decision 1)." : "The web app waits for the next release's mark (a Mac-only fix, ADR 254 decision 4)."}`,
   );
 } else {
   const { gate, keys } = buildNeeds(process.argv.slice(2), process.env, homedir());
