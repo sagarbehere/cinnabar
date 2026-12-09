@@ -16,7 +16,9 @@ import {
   type Tally,
 } from './kit';
 import { randomEdit } from './edits';
-import type { AgentRunner, AgentToken } from '../../packages/core/src/agent/runner';
+import type { AgentRunner, AgentToken, StepResult, UndoResult } from '../../packages/core/src/agent/runner';
+import type { RefusalReason } from '../../packages/core/src/agent/checks';
+import { REPAIR_DEVICE } from '../../packages/core/src/app-info';
 import type { AgentStepInput } from '../../packages/core/src/agent/steps';
 import type { StepToolName } from '../../packages/core/src/agent/presets';
 import { queryFilter, queryRun } from '../../packages/core/src/agent/task-reads';
@@ -49,6 +51,9 @@ import { scaledTimeout } from '../../scripts/lib/load-limits';
 // retries by request_id and the person's undo have their own tests.
 
 const DEVICES = { 'mac-studio': 'Europe/Berlin', iphone: 'America/New_York', agent: 'Asia/Kolkata' };
+const APP_DEVICES = ['mac-studio', 'iphone'];
+/** The agent's kinds in the tally, apart from the app's edits of the same name (`undo`). */
+const kindOf = (action: string) => `agent ${action}`;
 const HOME_ZONE = 'Europe/Berlin';
 const ROUNDS = LONG ? 120 : 30;
 /** The agent's steps a round: enough that a rare tool runs more than three times in a short run. */
@@ -59,7 +64,13 @@ const TOKENS: readonly AgentToken[] = [
   { id: 'tok-claude', name: 'Claude', preset: 'organiser', ceiling: CEILING },
 ];
 /** Refusals that mean the test or the code is wrong, never the race. */
-const NEVER: ReadonlySet<string> = new Set(['home-zone', 'preset', 'ceiling', 'newer', 'request']);
+const NEVER: ReadonlySet<RefusalReason> = new Set<RefusalReason>([
+  'home-zone',
+  'preset',
+  'ceiling',
+  'newer',
+  'request',
+]);
 
 /** What the agent reads before a step, through its runner's queue, as its read tools answer. */
 const reads = (runner: AgentRunner) => ({
@@ -87,7 +98,12 @@ const reads = (runner: AgentRunner) => ({
 
 type Reads = ReturnType<typeof reads>;
 /** One of the agent's actions: a step's result, or `NOTHING` when there was nothing to act on. */
-type Action = (o: { runner: AgentRunner; token: AgentToken; read: Reads; r: Random }) => Promise<unknown>;
+type Action = (o: {
+  runner: AgentRunner;
+  token: AgentToken;
+  read: Reads;
+  r: Random;
+}) => Promise<StepResult | UndoResult | typeof NOTHING>;
 
 const DATE_PHRASES = ['fri 5pm', 'tomorrow', 'next week', '5pm', 'today 9am', 'none'];
 const FILTERS = ['#home', 'not done & #work', 'do <= today', 'estimate > 30m'];
@@ -151,7 +167,13 @@ const ACTIONS: Record<StepToolName, Action> & { undo: Action } = {
     const id = o.r.pick(ids);
     if (!id) return NOTHING;
     const parent = o.r.next() < 0.3 ? null : (o.r.pick(ids) ?? null);
-    return call(o, 'move_task', { ids: [id], parent_id: parent });
+    if (o.r.next() < 0.5) return call(o, 'move_task', { ids: [id], parent_id: parent });
+    // beside a sibling, as a model places one it read: the sibling's own parent, after or before it
+    const sibling = o.r.pick(ids.filter((x) => x !== id));
+    const read = sibling ? await o.read.task(sibling) : null;
+    if (!sibling || read?.kind !== 'task') return NOTHING;
+    const side = o.r.next() < 0.5 ? { after: sibling } : { before: sibling };
+    return call(o, 'move_task', { ids: [id], parent_id: read.task.parent?.id ?? null, ...side });
   },
   move_to_view: async (o) => {
     const id = o.r.pick(await o.read.tasks());
@@ -222,7 +244,12 @@ const ACTIONS: Record<StepToolName, Action> & { undo: Action } = {
     if (o.r.next() < 0.5 || !option) return call(o, 'update_property', { id: p.id, add: [`level ${o.r.below(100)}`] });
     return call(o, 'update_property', { id: p.id, relabel: [{ id: option.id, label: `${option.label}!` }] });
   },
-  undo: async (o) => o.runner.undo(o.token, {}, { n: o.r.pick([1, 2])! }),
+  undo: async (o) => {
+    const n = o.r.pick([1, 2])!;
+    const preview = await o.runner.undo(o.token, {}, { n, dryRun: true });
+    if (preview.kind === 'preview' && !preview.steps.length) return NOTHING; // this token has no step to take back
+    return o.runner.undo(o.token, {}, { n });
+  },
 };
 const WEIGHTS: [keyof typeof ACTIONS, number][] = [
   ['create_task', 6],
@@ -248,14 +275,13 @@ const WEIGHED = WEIGHTS.flatMap(([a, n]) => Array<keyof typeof ACTIONS>(n).fill(
 async function agentAction(runner: AgentRunner, r: Random, tally: Tally, made: Map<string, string>): Promise<void> {
   const name = r.pick(WEIGHED)!;
   const token = r.pick(TOKENS)!;
-  await tallied(tally, name, async () => {
+  await tallied(tally, kindOf(name), async () => {
     const result = await ACTIONS[name]({ runner, token, read: reads(runner), r });
-    if (typeof result === 'object' && result !== null && 'kind' in result && result.kind === 'refused') {
-      const { reason, text } = result as unknown as { reason: string; text: string };
-      if (NEVER.has(reason)) throw new Error(`${name} refused for ${reason}: ${text}`);
+    if (result !== NOTHING && result.kind === 'refused') {
+      if (NEVER.has(result.reason)) throw new Error(`${name} refused for ${result.reason}: ${result.text}`);
     }
-    const created = name === 'create_task' && (result as { kind?: string; changed?: { tasks: string[] } });
-    if (created && created.kind === 'done') made.set(created.changed!.tasks[0]!, `agent:${token.name}`);
+    if (result !== NOTHING && result.kind === 'done' && result.made.kind === 'created')
+      made.set(result.made.id, `agent:${token.name}`); // the step's own task, never a sibling it re-keyed
     return result;
   });
 }
@@ -301,7 +327,8 @@ describe('chaos: the Mac, the phone and the agent, random offline periods and co
         });
         await checkConverged(s, devices);
         totals.add(tally);
-        const labels = new Set([...Object.keys(DEVICES), ...TOKENS.map((t) => `agent:${t.name}`), 'repair']);
+        // the app's devices, the tokens and the repairs: a write on the agent's replica outside its runner would sign `agent`
+        const labels = new Set([...APP_DEVICES, ...TOKENS.map((t) => `agent:${t.name}`), REPAIR_DEVICE]);
         const tasks = await storedRows(mac.core, 'task');
         expect(
           tasks.filter((t) => !labels.has(t.created_by as string) || !labels.has(t.updated_by as string)),
@@ -318,5 +345,5 @@ describe('chaos: the Mac, the phone and the agent, random offline periods and co
     );
   }
 
-  totals.itRanEveryKind(WEIGHTS.map(([a]) => a));
+  totals.itRanEveryKind(WEIGHTS.map(([a]) => kindOf(a)));
 });
