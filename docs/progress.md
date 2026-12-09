@@ -15,12 +15,12 @@ _Last updated: 2026-12-09, the hundred-and-forty-sixth session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04), its 0.11.0 deploy waiting for the App Store; the relay on Evolu 8.27.2. **Next numbers:** D215, AGENT-45, B-254, R-719, Q164, OQ-37, ADR 253, UI-120.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04), its 0.11.0 deploy waiting for the App Store; the relay on Evolu 8.27.2. **Next numbers:** D215, AGENT-45, B-255, R-719, Q164, OQ-37, ADR 254, UI-120.
 
 **Waiting for the App Store's 0.11.0:** the web deploy (`npm run deploy:web -- --project cinnabar-webapp --relay wss://sync.cinnabar.app`, the owner's) from the commit after 598b92e's full run; until then a web hotfix deploys from a commit before ebf2efa.
 
 **In order:**
-1. **Phase 8 (ADR 250's build order):** units 1–7 done. **The architecture review** (`docs/reviews/2026-12-09-architecture-review.md`, R-649–R-718; Q152–Q163 answered "all as recommended"): its "before unit 8" findings are done, with R-651's chaos test (`tests/chaos/agent.test.ts`). **Next:** 0.11.0 (the owner's release; its web deploy once the iPhone's is live, R-649), then unit 8 by `docs/runbooks.md`'s gates (plan: `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** R-650's second part (bytes), R-654. **Before the downloads go public:** R-652's rest, R-653, R-657, R-660 (ARM64 once by hand: UTM's *Cinnabar throwaway arm64*, an Ubuntu cloud image whose only key was a session's; remake it if lost), R-661, R-662, R-663 with R-664, R-693. B-249 at the rollout.
+1. **Phase 8 (ADR 250's build order):** units 1–7 done. **The architecture review** (`docs/reviews/2026-12-09-architecture-review.md`, R-649–R-718; Q152–Q163 answered "all as recommended"): its "before unit 8" findings are done, with R-651's chaos test (`tests/chaos/agent.test.ts`). **Next:** 0.11.0 (the owner's release; its web deploy once the iPhone's is live, R-649), then unit 8 by `docs/runbooks.md`'s gates (plan: `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** R-650's second part (bytes), R-654. **Before the downloads go public:** ADR 253 (accepted 2026-12-09: the agent released on its own, `release:agent`, its update notice; about four units, spec first; R-652's rest is in it), B-254 (the website's page), and the review's list (R-653, R-657, R-660: ARM64 once by hand on UTM's *Cinnabar throwaway arm64*, remade if its key is gone; R-661, R-662, R-663 with R-664, R-693). B-249 at the rollout.
 2. **0.11.0:** the owner submits TestFlight build 2758 for App Store review (App Store Connect: version 0.11.0, its build, the notes); once it is live, the web deploy above, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245). Screenshots: `docs/runbooks.md`.
 3. **The teardown fault (B-237):** the owner decides whether the full run records what Vitest hears at teardown.
 4. **The owner:** tries build 2758 (the header, the quick filter's bar, the home time zone); *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines, on or off (B-238).
@@ -35,10 +35,6 @@ _Last updated: 2026-12-09, the hundred-and-forty-sixth session._
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - At the Mac or on a device, when they happen: a page whose process WebKit ends coming back by itself (ADR 243); a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator.
-
-## Also due
-
-- Small backlog items (B-10, B-17, B-21–B-23, B-28) when their code is touched.
 
 ## Machines
 

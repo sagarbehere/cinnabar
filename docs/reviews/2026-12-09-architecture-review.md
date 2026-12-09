@@ -175,7 +175,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Steps:** the runbook's line becomes one command with the Mac's variables set; or `--target` taken several times. If single-target runs must coexist, the script removes only its own target's archive and rewrites `SHA256SUMS` from every archive present.
   - **Spec/ADR:** none. **Guard:** `scripts/lib/agent-package.test.ts` gains the case if the script changes; the runbook is prose (reviewer).
 - **Later (the review of 9c3b197, its first part's fix, note F2):** downloads now stay between runs, so `SHA256SUMS` may vouch for a same-version archive an earlier run built at another commit or from a dirty tree; the release's part builds every target in one gated run, or checks each archive's build record before summing.
-- **Status:** open (its first part, S-4, fixed in 9c3b197)
+- **Status:** open (its first part, S-4, fixed in 9c3b197); its rest is now ADR 253's `release:agent` (the owner replaced Q155's answer, 2026-12-09)
 
 #### R-653 "Product code" for the gates leaves out code that ships and runs as root (`install.sh`, the README a guard holds, the packager, `infra/relay`)
 - **Reviewers:** T-2
@@ -1334,7 +1334,7 @@ Each with its options marked as the owner asks (Cheapest: the least work and ris
   - (a) Normalise on write: a line break (and a tab) becomes a space, as [UI-68] already says of the entry row; no longest title. **Cheapest and Cleanest. Recommended:** it extends the rule the spec already states to every writer instead of adding a second behaviour, it never refuses a dictated or pasted line, and readers need only the same collapse for what is stored. (C called a refusal the cleanest; the merger disagrees: the entry row would then flatten what the agent refuses.)
   - (b) Refuse a line break, and a title past a stated length, in words. Nothing is silently changed, but a pasted paragraph is refused where the app's own entry helps, and a length needs choosing, a reader for longer stored titles, and an import's answer.
   - A longest title on top of (a) is not recommended now: Q153's bytes bound what an agent can add, and no surface breaks on a long title that the row's cut and `quotedTitle` don't already handle.
-- **Q155** (R-652; T's Q-T1) **May the agent be released without a Mac release?**
+- **Q155** (R-652; T's Q-T1) **May the agent be released without a Mac release?** **(Answer replaced 2026-12-09 by the owner: (b), ADR 253.)**
   - (a) No: its downloads are files of the app's release, made and published by `release:mac` under the same gates. **Cheapest. Recommended:** one version, one gate, one tag; the README's URLs already assume it, and an agent fix can ride a patch version.
   - (b) Yes: its own version, tag (`agent-v…`), publish command and "newer than" check. **Cleanest** for an independent cadence, at the cost of a second version to hold everywhere (`help`, the README's URLs, ADR 250 decision 11's gate) for a need not yet seen.
 - **Q156** (R-660, R-661; T's Q-T3, S's Q-S4) **Does the first public README claim Linux on ARM64 and WSL before either has run once?**
