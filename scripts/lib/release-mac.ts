@@ -279,6 +279,9 @@ export const releasePublishArgs = (kind: ReleaseKind, version: string): string[]
   `--latest=${kind.latest}`,
 ];
 
+/** The release's notes, written beside its files by the build from its commit, so publishing later reads none of HEAD's. */
+export const NOTES_NAME = 'notes.md';
+
 /** The commit the files in `RELEASE_DIR` were built from, written beside them by the build step. */
 export const BUILT_FROM_NAME = 'built-from';
 
@@ -329,10 +332,11 @@ export function buildNeeds(
 export function builtCommit(o: { dir: string; command: string; kind: ReleaseKind; head: string }): string {
   const file = join(o.dir, BUILT_FROM_NAME);
   const builtFrom = existsSync(file) ? readFileSync(file, 'utf8').trim() : null;
+  const behind = builtFrom !== null && isAncestor(builtFrom, o.head);
   const problem = publishProblem({
     builtFrom,
-    isAncestor: builtFrom !== null && isAncestor(builtFrom, o.head),
-    pathsSince: builtFrom === null ? [] : changedPaths(builtFrom, o.head).map((c) => c.path),
+    isAncestor: behind,
+    pathsSince: behind ? changedPaths(builtFrom, o.head).map((c) => c.path) : [], // a commit not behind HEAD has no diff to read
     built: { dir: o.dir, command: o.command },
     laterCode: o.kind.laterCode,
   });

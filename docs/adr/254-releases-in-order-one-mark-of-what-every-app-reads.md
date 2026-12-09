@@ -36,6 +36,13 @@ Separately, the Mac app asks the project's website once a day whether a newer re
 - The runbook's *Mac releases*, *TestFlight* and web sections change their order; `docs/progress.md`'s "waiting for the App Store" becomes the mark.
 - The next native release, not 0.11.0, is the first to go out this way; 0.11.0's mark is written when its App Store version is live, and its web deploy follows from the commit after 598b92e's full run.
 
+## Amendment (2026-12-09, by the owner's delegation, D217): the mark names the App Store's build
+
+From the implementation plan's design review (`docs/reviews/2026-12-09-adr254-plan.md`, B1, S3). Decisions 1–3 stand; how they are checked:
+1. **The mark names the App Store's build of its version:** `- Every native app on 0.11.0 (build 2758): 2026-12-1x, the App Store's live, by the owner` (decision 2's example, with the build). A line without its build is no mark.
+2. **The Mac's publishing judges the files it built, not HEAD:** their commit's version, notes and build number; it is refused until the mark names that version and build, so the App Store's app, the Mac's release and the tag `v<X>` are one commit, and `main` needn't stop for the days of Apple's review. A resubmitted App Store build from a later commit means the Mac release is built again from it, and its data check, which names its build (`- Mac <version> (build <n>): data check passed …`), done again.
+3. **`deploy:web` counts changed owners of stored forms from the mark, or from the newest commit the person recorded as checked after it** (`- Stored forms checked through <commit>: <what>`), so a reason given once isn't asked again for the same changes (decision 3's "most go at once").
+
 ## Not chosen
 
 - A release tool that drives all three in sequence: the App Store's review is a person's wait of days, not a step a script can hold.

@@ -17,11 +17,18 @@ export const runbooksText = (): string => readFileSync(join(REPO_ROOT, RUNBOOKS_
 
 /**
  * Decision 10: why `version` can't be published for want of the data check's record (a line
- * `- Mac <version>: data check passed …`, which the person writes after installing the build over the previous one and
- * finding the same account), or null when it is recorded.
+ * `- Mac <version> (build <n>): data check passed …`, which the person writes after installing the build over the
+ * previous one and finding the same account), or null when it is recorded. `build` names the files checked, when a
+ * release may be built again from a later commit (the Mac's, ADR 254: a resubmitted App Store build), so a check of
+ * the earlier files never passes the later ones.
  */
-export function dataCheckProblem(runbooks: string, version: string, kind: ReleaseKind): string | null {
-  const record = `- ${kind.dataCheck.who} ${version}: data check passed`;
+export function dataCheckProblem(
+  runbooks: string,
+  version: string,
+  kind: ReleaseKind,
+  build: number | null,
+): string | null {
+  const record = `- ${kind.dataCheck.who} ${version}${build === null ? '' : ` (build ${build})`}: data check passed`;
   if (runbooks.split('\n').some((line) => line.startsWith(record))) return null;
   return `No data check is recorded for ${kind.title} ${version}: ${kind.dataCheck.how}, and add "${record} <date>, …" under "${kind.dataCheck.section}" in ${RUNBOOKS_PATH}.`;
 }

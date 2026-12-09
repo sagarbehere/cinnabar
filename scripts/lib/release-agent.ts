@@ -1,7 +1,8 @@
 /**
  * ADR 253 decisions 2 and 3: what `npm run release:agent` needs and checks (`scripts/release-agent.ts` only wires it).
  * The agent's downloads, every target's from one commit in a folder of their own, published as the release
- * `agent-v<version>`, never GitHub's latest; refused for a commit that may write what the latest app release can't read.
+ * `agent-v<version>`, never GitHub's latest; refused for a commit that may write what the version every native app is on
+ * can't read (the mark, ADR 254).
  */
 import { join } from 'node:path';
 import { AGENT_FEED_PATH, agentFeedTarget, feedVersion } from '../../packages/core/src/agent/update-notice';

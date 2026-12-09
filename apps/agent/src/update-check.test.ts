@@ -78,6 +78,15 @@ describe('[AGENT-46] asking for the feed', () => {
     expect(await askFeed(FEED, { fetch, version: '0.1.0' })).toEqual({ failed: 'a forward it can’t read' });
   });
 
+  it('[AGENT-46] a connection that drops while a forward’s body is let go fails as a check, never as a fault', async () => {
+    const dropped = new ReadableStream({
+      cancel: () => Promise.reject(new TypeError('terminated')),
+    });
+    const fetch: FeedFetch = () =>
+      Promise.resolve(new Response(dropped, { status: 302, headers: { location: RELEASE } }));
+    expect(await askFeed(FEED, { fetch, version: '0.1.0' })).toMatchObject({ failed: 'no answer' });
+  });
+
   it('[AGENT-46] gives up after its time limit', async () => {
     const fetch: FeedFetch = (_, init) =>
       new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason)));

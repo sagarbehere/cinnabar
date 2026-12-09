@@ -14,7 +14,7 @@
  * ~/.appstoreconnect/private_keys/); publishing needs `gh`, signed in.
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
@@ -29,6 +29,7 @@ import {
   DMG_DIR,
   DMG_NAME,
   LATEST_NAME,
+  NOTES_NAME,
   RELEASE_DIR,
   gatekeeperArgs,
   latestTagArgs,
@@ -78,12 +79,14 @@ if (version === null) throw new Error(`${from.slice(0, 7)}'s ${VERSION_SOURCE} n
 fail(versionProblem(version, latestTagOf(ghRead(latestTagArgs()), APP_RELEASE), APP_RELEASE));
 const changes = versionChanges(fileAt(from, CHANGELOG_PATH) ?? '', version);
 if ('problem' in changes) throw new Error(changes.problem); // before the build too, so a release isn't stopped at its end
+const notesFile = join(RELEASE_DIR, NOTES_NAME);
 
 if (publishing) {
   const runbooks = runbooksText();
-  fail(markProblem(everyAppOn(runbooks), version, commitCount({ rev: from })));
-  fail(dataCheckProblem(runbooks, version, APP_RELEASE));
-  for (const file of [dmg, latest])
+  const build = commitCount({ rev: from });
+  fail(markProblem(everyAppOn(runbooks), version, build));
+  fail(dataCheckProblem(runbooks, version, APP_RELEASE, build));
+  for (const file of [dmg, latest, notesFile])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
   const step = publishStep(releaseState(releaseStateArgs(APP_RELEASE, version)), APP_RELEASE);
   if (typeof step === 'object') throw new Error(step.problem);
@@ -93,7 +96,7 @@ if (publishing) {
         kind: APP_RELEASE,
         version,
         files: [dmg, latest],
-        notes: releaseNotes(changes.section),
+        notes: readFileSync(notesFile, 'utf8'), // written by the build, from its commit (the minimum macOS too)
         commit: from,
       }),
     );
@@ -118,8 +121,9 @@ if (publishing) {
   run('xcrun', ['stapler', 'staple', dmg]);
   run('spctl', gatekeeperArgs(dmg));
   writeFileSync(latest, latestJson(version));
+  writeFileSync(notesFile, releaseNotes(changes.section));
   writeFileSync(builtFromFile, `${head}\n`);
   console.log(
-    `release:mac: ${dmg} checked, notarized and stapled. Next: the data check (docs/runbooks.md, "Mac releases"), its record committed and pushed; once the App Store has ${version} live and its mark is written ("Every app on"), \`npm run release:mac -- --publish\`.`,
+    `release:mac: ${dmg} checked, notarized and stapled. Next: the data check (docs/runbooks.md, "Mac releases"), its record (naming build ${commitCount({ rev: head })}) committed and pushed; once the App Store has ${version} live and its mark is written ("Every app on"), \`npm run release:mac -- --publish\`.`,
   );
 }

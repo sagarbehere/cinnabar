@@ -161,7 +161,7 @@ if (publishing) {
     kind: AGENT_RELEASE,
     head,
   });
-  fail(dataCheckProblem(runbooksText(), AGENT_VERSION, AGENT_RELEASE));
+  fail(dataCheckProblem(runbooksText(), AGENT_VERSION, AGENT_RELEASE, null));
   for (const file of files)
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:agent\` again.`);
   const step = publishStep(releaseState(releaseStateArgs(AGENT_RELEASE, AGENT_VERSION)), AGENT_RELEASE);

@@ -1,8 +1,14 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { git } from './git';
+import { tempDir } from './temp-dir';
 import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
   AGENT_RELEASE,
+  BUILT_FROM_NAME,
+  builtCommit,
   APP_RELEASE,
   latestIsAppProblem,
   DMG_DIR,
@@ -274,6 +280,31 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
         laterCode: 'refused',
       }),
     ).toContain('Code changed since the build (apps/app/src/main.ts)');
+  });
+
+  it('ADR 254 decision 1: the Mac’s release, waiting for the App Store, publishes its built files though code came after', () => {
+    expect(APP_RELEASE.laterCode).toBe('allowed');
+    expect(AGENT_RELEASE.laterCode).toBe('refused');
+    const later = { builtFrom: 'abc1234def', isAncestor: true, pathsSince: ['apps/app/src/main.ts'], built: BUILT };
+    expect(publishProblem({ ...later, laterCode: APP_RELEASE.laterCode })).toBeNull();
+    expect(publishProblem({ ...later, laterCode: AGENT_RELEASE.laterCode })).toContain('Code changed since the build');
+    expect(publishProblem({ ...later, isAncestor: false, laterCode: 'allowed' })).toContain('build again');
+    expect(publishProblem({ ...later, builtFrom: null, laterCode: 'allowed' })).toContain('Nothing is built');
+  });
+
+  it('the commit a release’s files were built from, read beside them and checked against HEAD', () => {
+    const dir = tempDir('built-commit');
+    const head = git(['rev-parse', 'HEAD']);
+    const o = { dir: dir.path, command: 'npm run release:mac', kind: APP_RELEASE, head };
+    try {
+      expect(() => builtCommit(o)).toThrow(`Nothing is built in ${dir.path}: run \`npm run release:mac\` first.`);
+      writeFileSync(join(dir.path, BUILT_FROM_NAME), `${head}\n`);
+      expect(builtCommit(o)).toBe(head);
+      writeFileSync(join(dir.path, BUILT_FROM_NAME), '0000000000000000000000000000000000000000\n');
+      expect(() => builtCommit(o)).toThrow("isn't behind HEAD");
+    } finally {
+      dir[Symbol.dispose]();
+    }
   });
 
   it('the notes are the version’s changelog section, then how to install', () => {

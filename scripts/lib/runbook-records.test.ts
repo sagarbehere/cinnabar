@@ -16,17 +16,29 @@ describe('the data checks the person records (ADR 219 decision 10, ADR 253)', ()
       '- Mac 0.9.0: data check passed 2026-11-29, from the locally signed build',
       '- Mac 0.9.10: data check passed 2026-12-20',
     ].join('\n');
-    expect(['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckProblem(runbooks, v, APP_RELEASE) === null)).toEqual(
-      [true, true, false, false],
-    );
-    expect(dataCheckProblem(runbooks, '0.9.1', APP_RELEASE)).toContain(
+    expect(
+      ['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckProblem(runbooks, v, APP_RELEASE, null) === null),
+    ).toEqual([true, true, false, false]);
+    expect(dataCheckProblem(runbooks, '0.9.1', APP_RELEASE, null)).toContain(
       'add "- Mac 0.9.1: data check passed <date>, …" under "Mac releases"',
     );
   });
 
+  it('ADR 254: the Mac’s check names the build it checked, so files built again from a later commit need their own', () => {
+    const runbooks = '- Mac 0.12.0 (build 2900): data check passed 2026-12-20, from 0.11.0';
+    expect(dataCheckProblem(runbooks, '0.12.0', APP_RELEASE, 2900)).toBeNull();
+    expect(dataCheckProblem(runbooks, '0.12.0', APP_RELEASE, 2905)).toContain(
+      'add "- Mac 0.12.0 (build 2905): data check passed <date>, …"',
+    );
+  });
+
   it('an agent release is published only with its own data check recorded', () => {
-    expect(dataCheckProblem('- Agent 0.1.0: data check passed 2026-12-20, the Mac', '0.1.0', AGENT_RELEASE)).toBeNull();
-    expect(dataCheckProblem('- Mac 0.1.0: data check passed', '0.1.0', AGENT_RELEASE)).toContain('Agent releases');
+    expect(
+      dataCheckProblem('- Agent 0.1.0: data check passed 2026-12-20, the Mac', '0.1.0', AGENT_RELEASE, null),
+    ).toBeNull();
+    expect(dataCheckProblem('- Mac 0.1.0: data check passed', '0.1.0', AGENT_RELEASE, null)).toContain(
+      'Agent releases',
+    );
   });
 });
 
