@@ -4,6 +4,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-09
+
 ### Added
 - Settings → General has *Home time zone*: the zone an AI agent working on your tasks will use for “today”. A new account starts with this device's zone; *Set home time zone…* (also in the command palette) changes it. Each device keeps using its own zone for its own Today.
 
