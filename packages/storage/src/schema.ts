@@ -3,6 +3,7 @@
 // The schema is append-only ([DATA-23]): never rename or remove a table or column, never change a type.
 import {
   ChangeTooBigError,
+  isLocalMutation,
   UnknownColumnError,
   type LocalMutation,
   type LocalTableName,
@@ -146,9 +147,6 @@ export const LOCAL_SCHEMA: Readonly<Record<LocalTableName, Readonly<Record<strin
   _agent_step: { token: 'text', at: 'text', body: 'json', seq: 'integer' },
   _agent_done: { token: 'text', at: 'text', tasks: 'integer', bytes: 'integer', request_id: 'text', answer: 'json' },
 };
-
-/** Whether `op` writes a local table: the one test of the two kinds, which share `upsert`. */
-export const isLocalMutation = (op: MutationOp | LocalMutation): op is LocalMutation => op.table.startsWith('_');
 
 /** The columns `op` names that its table doesn't have, as `table.column`; a local op may not name `isDeleted` (it deletes by `type`). */
 function unknownColumns(op: MutationOp | LocalMutation): string[] {

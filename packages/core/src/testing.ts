@@ -2,15 +2,16 @@
 import { isSigned, OTHER_DEVICE, writableValues } from './tables';
 import { asPropId, asPropKey, type Change, type PropId, type PropertyType } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
-import type {
-  LocalMutation,
-  LocalState,
-  LocalTableName,
-  Row,
-  SqlValue,
-  StorageAdapter,
-  TableName,
-  MutationOp,
+import {
+  isLocalMutation,
+  type LocalMutation,
+  type LocalState,
+  type LocalTableName,
+  type Row,
+  type SqlValue,
+  type StorageAdapter,
+  type TableName,
+  type MutationOp,
 } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
@@ -528,7 +529,7 @@ export async function syncedWritesDuring(
   const ops: MutationOp[] = [];
   const mutate = t.storage.mutate;
   t.storage.mutate = (all) => {
-    ops.push(...all.filter((op): op is MutationOp => !op.table.startsWith('_'))); // a local table's name starts with `_` ([DATA-13])
+    ops.push(...all.filter((op): op is MutationOp => !isLocalMutation(op)));
     return mutate(all);
   };
   try {

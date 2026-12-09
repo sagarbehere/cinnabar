@@ -7,7 +7,9 @@ import { flattenLines } from '@cinnabar/core';
 export function oneLine(text: string, caret: number): { text: string; caret: number } {
   const flat = flattenLines(text);
   if (flat === text) return { text, caret };
-  return { text: flat, caret: Math.min(flat.length, flattenLines(text.slice(0, caret)).length) };
+  // before what follows the caret, flattened too: spaces typed before a break join its one space
+  const after = flattenLines(text.slice(caret)).trimStart().length;
+  return { text: flat, caret: Math.min(flattenLines(text.slice(0, caret)).length, flat.length - after) };
 }
 
 /** [DATA-68] Puts a field's text on one line as the person types, the caret kept; returns the text. */

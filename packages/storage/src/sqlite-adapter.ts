@@ -4,24 +4,18 @@
 // (tests/sync).
 import Database from 'better-sqlite3';
 import { createHash, randomBytes } from 'node:crypto';
-import type {
-  LocalMutation,
-  LocalTableName,
-  MutationOp,
-  Row,
-  SqlQuery,
-  SqlValue,
-  StorageAdapter,
-  TableName,
-} from './adapter';
 import {
-  checkMutation,
-  createTablesSql,
   isLocalMutation,
-  newerDataOf,
-  SCHEMA_QUARANTINE,
-  STORAGE_FACTS,
-} from './schema';
+  type LocalMutation,
+  type LocalTableName,
+  type MutationOp,
+  type Row,
+  type SqlQuery,
+  type SqlValue,
+  type StorageAdapter,
+  type TableName,
+} from './adapter';
+import { checkMutation, createTablesSql, newerDataOf, SCHEMA_QUARANTINE, STORAGE_FACTS } from './schema';
 
 const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
 

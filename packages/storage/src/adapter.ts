@@ -34,6 +34,9 @@ export type LocalMutation =
   | { type: 'upsert'; table: Exclude<LocalTableName, '_ui'>; id: string; values: Row }
   | { type: 'delete'; table: Exclude<LocalTableName, '_ui'>; id: string };
 
+/** Whether `op` writes a local table: the one test of the two kinds, which share `upsert`. */
+export const isLocalMutation = (op: MutationOp | LocalMutation): op is LocalMutation => op.table.startsWith('_');
+
 /**
  * A mutation names columns the schema doesn't have, such as a newer version's (ADR 049). Nothing of
  * the mutation was written. `columns` are `table.column`.

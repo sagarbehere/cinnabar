@@ -16,6 +16,7 @@ describe('[UI-68] [DATA-68] a field that edits a name keeps it on one line as it
       expect(oneLine(typed, typed.length).text.trim()).toBe(oneLineName(typed));
     expect(oneLine('a \n b', 3)).toEqual({ text: 'a b', caret: 2 }); // inside the run: where the space is
     expect(oneLine('Call ', 5)).toEqual({ text: 'Call ', caret: 5 }); // a space typed at the end stays while typing
+    expect(oneLine('abc   \ndef', 6)).toEqual({ text: 'abc def', caret: 4 }); // spaces, then a break: before the d, never past it
   });
 });
 
