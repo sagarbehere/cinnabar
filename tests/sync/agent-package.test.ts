@@ -1,6 +1,15 @@
 import { seedNewAccount } from '../../packages/core/src/views';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
@@ -164,6 +173,19 @@ describe('[AGENT-42] the agent’s download', () => {
       ),
     });
     chmodSync(join(root, LAYOUT.agent), 0o644);
+    // a Node that can't start here (musl, an older glibc) is refused with its own error, the installer never run
+    const node = join(root, LAYOUT.node);
+    const real = `${node}.real`;
+    renameSync(node, real);
+    writeFileSync(node, '#!/bin/sh\necho "GLIBC_2.28 not found" >&2\nexit 1\n', { mode: 0o755 });
+    expect(ran()).toMatchObject({
+      code: 1,
+      said: expect.stringMatching(
+        /can't run on this system \(it needs glibc 2\.28 or later.*\): GLIBC_2\.28 not found\n$/,
+      ),
+    });
+    rmSync(node);
+    renameSync(real, node);
     // past its checks, the download's own Node runs the installer: a dry run lists the plan, and on Linux asks for root
     expect(ran().said).toMatch(
       process.platform === 'darwin'

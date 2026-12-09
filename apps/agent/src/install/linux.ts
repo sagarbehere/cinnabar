@@ -115,6 +115,8 @@ if [ "$previous" = --out ]; then out; fi
 # the agent's user may not enter the folder this was run from
 cd /
 if [ "$(id -un)" = ${USER} ]; then exec "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
+# root switches without sudo, which a system worked on as root may not have
+if [ "$(id -u)" = 0 ]; then exec runuser -u ${USER} -- "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
 exec sudo -u ${USER} -- "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}
 `;
 
@@ -129,6 +131,15 @@ export interface LinuxFacts {
   joined: boolean;
   /** Whether the service's unit is installed. */
   installed: boolean;
+  /** Whether systemd runs this system (`/run/systemd/system`, its own test): the service needs it. */
+  systemd: boolean;
+}
+
+/** [AGENT-43] Why this system can't take the plan, in words, before any step; null when it can. */
+export function linuxRefusal(command: InstallCommand, f: LinuxFacts): string | null {
+  if (command === 'install' && !f.systemd)
+    return 'this system isn’t running systemd, which the agent’s service needs (in WSL, turn it on with [boot] systemd=true in /etc/wsl.conf, then restart WSL). Nothing was changed.';
+  return null;
 }
 
 const systemctl = (...args: string[]): InstallStep => ({ kind: 'run', argv: ['systemctl', ...args] });
@@ -160,6 +171,8 @@ function installPlan(f: LinuxFacts): InstallStep[] {
       from: `${f.download}/${part}`,
       to: `${fresh}/${part}`,
     })),
+    // a download unpacked under a strict umask (077) would leave the program unreadable to the service's user
+    { kind: 'run', argv: ['chmod', '-R', 'a+rX,go-w', fresh] },
     // an install that ended between its two moves left no program: then there is nothing to move aside
     {
       kind: 'ifMissing',

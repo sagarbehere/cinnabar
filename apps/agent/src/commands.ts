@@ -154,7 +154,7 @@ function tokenLines(file: SettingsFile): string[] {
 /** [AGENT-33] What `status` says of the account, by `joinState`. */
 const ACCOUNT_WORDS = {
   joined: 'joined',
-  unfinished: 'a join didn’t finish: join again with the same phrase (no service starts until then)',
+  unfinished: `a join didn’t finish: ${agentCommand`join`} again with the same phrase (no service starts until then)`,
   'not joined': `not joined: ${agentCommand`join`}`,
 } as const;
 

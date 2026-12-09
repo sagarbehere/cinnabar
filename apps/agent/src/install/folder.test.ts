@@ -60,7 +60,7 @@ describe('[AGENT-43] the folder every install command names', () => {
         });
       }
       for (const f of everyCombination(['userExists', 'phrase', 'joined', 'installed'] as const)) {
-        const facts: LinuxFacts = { download: '/d', ...f };
+        const facts: LinuxFacts = { download: '/d', systemd: true, ...f }; // a plan is made only where systemd runs
         plans.push({
           name: `linux ${command} ${JSON.stringify(f)}`,
           steps: flat(linuxPlan(command, facts)),

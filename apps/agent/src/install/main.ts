@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENT_SYSTEM_USER } from '@cinnabar/core/app-info';
 import { applyPlan, processMachine } from './apply';
-import { LINUX_PATHS, linuxPlan, type LinuxFacts } from './linux';
+import { LINUX_PATHS, linuxPlan, linuxRefusal, type LinuxFacts } from './linux';
 import { macPaths, macPlan } from './macos';
 import { installArgs, type InstallCommand, type InstallStep } from './steps';
 
@@ -57,7 +57,10 @@ function planHere(command: InstallCommand, download: string): InstallStep[] {
     phrase: existsSync(`${LINUX_PATHS.folder}/phrase`),
     joined: existsSync(`${LINUX_PATHS.folder}/joined`),
     installed: existsSync(LINUX_PATHS.unit),
+    systemd: existsSync('/run/systemd/system'),
   };
+  const refused = linuxRefusal(command, facts);
+  if (refused) fail(refused);
   return linuxPlan(command, facts);
 }
 

@@ -175,7 +175,7 @@ describe('[AGENT-33] status and forget', () => {
     said.length = 0;
     await run({ kind: 'status' });
     expect(said).toContain(
-      'Account: a join didn’t finish: join again with the same phrase (no service starts until then)',
+      'Account: a join didn’t finish: cinnabar-agent join again with the same phrase (no service starts until then)',
     );
     writeFileSync(installationFiles(dir).joined, '');
     said.length = 0;

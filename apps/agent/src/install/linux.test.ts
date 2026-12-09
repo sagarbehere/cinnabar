@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { LINUX_PATHS, linuxPlan, linuxWrapper, systemdUnit, type LinuxFacts } from './linux';
+import { LINUX_PATHS, linuxPlan, linuxRefusal, linuxWrapper, systemdUnit, type LinuxFacts } from './linux';
 import { stepText, type InstallStep } from './steps';
 
 const facts = (o: Partial<LinuxFacts> = {}): LinuxFacts => ({
@@ -9,6 +9,7 @@ const facts = (o: Partial<LinuxFacts> = {}): LinuxFacts => ({
   phrase: false,
   joined: false,
   installed: false,
+  systemd: true,
   ...o,
 });
 /** A plan as `--dry-run` lists it. */
@@ -114,6 +115,11 @@ describe('[AGENT-43] the agent on Linux', () => {
       'exec sudo -u cinnabar-agent -- "$NODE" /opt/cinnabar-agent/app/cinnabar-agent.mjs "$@" --dir /var/lib/cinnabar-agent',
     );
     expect(wrapper).toContain('exec sudo "$NODE" /opt/cinnabar-agent/app/install.mjs uninstall "$@"');
+    // root switches with runuser, before sudo is reached: a system worked on as root may have no sudo
+    const asRoot =
+      'exec runuser -u cinnabar-agent -- "$NODE" /opt/cinnabar-agent/app/cinnabar-agent.mjs "$@" --dir /var/lib/cinnabar-agent';
+    expect(wrapper).toContain(`if [ "$(id -u)" = 0 ]; then ${asRoot}; fi`);
+    expect(wrapper.indexOf(asRoot)).toBeLessThan(wrapper.indexOf('exec sudo -u cinnabar-agent'));
     const ran = (...args: string[]) =>
       spawnSync('sh', ['-c', wrapper, 'cinnabar-agent', ...args], { encoding: 'utf8' });
     expect(ran('status', '--dir', '/home/sam/agent')).toMatchObject({
@@ -126,5 +132,20 @@ describe('[AGENT-43] the agent on Linux', () => {
         status: 2,
         stderr: expect.stringContaining('give --out -'),
       });
+  });
+
+  it('[AGENT-43] install refuses, in words and before any step, a system that isn’t running systemd; uninstall refuses nothing new', () => {
+    expect(linuxRefusal('install', facts({ systemd: false }))).toMatch(
+      /^this system isn’t running systemd.*systemd=true/,
+    );
+    expect(linuxRefusal('install', facts())).toBeNull();
+    expect(linuxRefusal('uninstall', facts({ systemd: false, installed: true }))).toBeNull();
+  });
+
+  it('[AGENT-43] the program is made readable and runnable by everyone, others writing nothing, after its copy and before it moves in', () => {
+    const plan = listed(linuxPlan('install', facts())).split('\n');
+    const modes = plan.indexOf('run: chmod -R a+rX,go-w /opt/cinnabar-agent.new');
+    expect(modes).toBeGreaterThan(plan.findLastIndex((l) => l.startsWith('copy:')));
+    expect(modes).toBeLessThan(plan.indexOf('move: /opt/cinnabar-agent.new → /opt/cinnabar-agent'));
   });
 });

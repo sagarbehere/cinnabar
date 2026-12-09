@@ -14,7 +14,7 @@ import { DEFAULT_PORT } from '../../apps/agent/src/settings';
 import { DEFAULT_CEILING } from '../../packages/core/src/agent/ceiling';
 import links from '../../project-links.json';
 import { DRY_RUN_FLAG, INSTALL_COMMANDS } from '../../apps/agent/src/install/steps';
-import { AGENT_SYSTEM_USER, MCP_SERVER_NAME } from '../../packages/core/src/app-info';
+import { AGENT_COMMAND, MCP_SERVER_NAME } from '../../packages/core/src/app-info';
 
 const read = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
 
@@ -71,9 +71,7 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** A command as the README names one: in code (`` `token add` ``) or typed (`cinnabar-agent token add`), not in prose. */
 const namesCommand = (text: string, name: string) =>
-  [`\``, `${AGENT_SYSTEM_USER} `].some((before) =>
-    new RegExp(`${escaped(before)}${escaped(name)}(?![\\w.-])`).test(text),
-  );
+  [`\``, `${AGENT_COMMAND} `].some((before) => new RegExp(`${escaped(before)}${escaped(name)}(?![\\w.-])`).test(text));
 
 /**
  * [AGENT-31] [AGENT-43] What the README leaves out: a command or flag the agent or its installer reads (from their own

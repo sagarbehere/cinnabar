@@ -7,7 +7,7 @@ account: it syncs through your relay like your phone or your Mac, encrypted the 
 may change in an hour (its ceiling). Every change an agent makes is one step it can take back, signed with the token's
 name, so you see in the app which agent changed what.
 
-It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc); Windows runs the Linux download under WSL
+It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc 2.28 or later and systemd); Windows runs the Linux download under WSL
 (below). Each download holds everything it needs: its own Node, the agent, and the database engine for that system.
 
 ## Download and check
@@ -56,7 +56,9 @@ The agent runs as its own system user, `cinnabar-agent`, as a sandboxed systemd 
 program is in `/opt/cinnabar-agent`, read-only to the service; the installation's files are in
 `/var/lib/cinnabar-agent`, readable only by that user. The command `/usr/local/bin/cinnabar-agent` runs every command as
 that user on that folder (through `sudo`, so it asks for your password; `sudo`'s logging, if your system turns it on,
-records what you type through it). No sudoers entry is added. Its output goes to the journal
+records what you type through it; as root, through `runuser`, so a system without `sudo` works too). No sudoers entry
+is added. A system not running systemd, or whose C library the download's Node can't run on (Alpine and other musl
+systems, a glibc older than 2.28), is refused before anything is changed. Its output goes to the journal
 (`journalctl -u cinnabar-agent`), which, like its own log, holds no task text.
 
 **On Windows**, in WSL with systemd turned on (`[boot] systemd=true` in `/etc/wsl.conf`), follow the Linux steps with
