@@ -3,7 +3,7 @@
 // own tools).
 import { NO_STATUS_TEXT, wholeListText } from '@cinnabar/core/agent';
 import { z } from 'zod';
-import { REQUEST_ID_INPUT, STEP_OUTPUT, stepAnswer, writeHints, stepTool } from './write-tool';
+import { REQUEST_ID_INPUT, STEP_OUTPUT, stepAnswer, writeHints, stepTool, ONE_LINE_TEXT } from './write-tool';
 
 const date = (which: string) =>
   z
@@ -29,7 +29,7 @@ const flag = z.boolean().nullable().optional().describe('Yes or no; null follows
 
 export const UPDATE_TASK_INPUT = z.strictObject({
   ids: z.array(z.string()).min(1).describe('The tasks to change: every field set is set on each.'),
-  title: z.string().optional(),
+  title: z.string().optional().describe(ONE_LINE_TEXT),
   notes: z.string().nullable().optional().describe('The notes whole, replacing them; null clears them.'),
   notes_append: z
     .string()

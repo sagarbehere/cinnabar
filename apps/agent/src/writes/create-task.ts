@@ -11,6 +11,7 @@ import {
   stepAnswer,
   writeHints,
   stepTool,
+  ONE_LINE_TEXT,
 } from './write-tool';
 
 const date = (which: string) =>
@@ -20,7 +21,10 @@ const date = (which: string) =>
     .describe(`The ${which} as a phrase, its time with it if it has one: “fri”, “tomorrow 5pm”, “2026-10-02 09:30”.`);
 
 export const CREATE_TASK_INPUT = z.strictObject({
-  title: z.string().optional().describe('The title, exactly as it should read: it is never read for fields.'),
+  title: z
+    .string()
+    .optional()
+    .describe(`The title, exactly as it should read: it is never read for fields. ${ONE_LINE_TEXT}`),
   line: z
     .string()
     .optional()

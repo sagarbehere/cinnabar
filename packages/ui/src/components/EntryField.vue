@@ -33,7 +33,7 @@ import {
 import { completionItemId, useCompletionList, type CompletionList as Completions } from '../logic/completion-list';
 import { useEntryAnswers } from '../logic/entry-answers';
 import { useEntryFieldKeys } from '../logic/entry-field-keys';
-import { oneLine } from '../logic/one-line';
+import { flattenTyped } from '../logic/one-line';
 import { useFieldSize } from '../logic/field-size';
 import QuickEntrySummary from './QuickEntrySummary.vue';
 import CompletionList from './CompletionList.vue';
@@ -307,13 +307,7 @@ function syncCaret() {
 }
 async function onInput(e: Event) {
   dismissed.value = false;
-  const el = e.target as HTMLInputElement | HTMLTextAreaElement;
-  const flat = oneLine(el.value, el.selectionStart ?? el.value.length); // B-111: a title is one line
-  if (flat.text !== el.value) {
-    el.value = flat.text;
-    el.setSelectionRange(flat.caret, flat.caret);
-  }
-  emit('update:modelValue', flat.text);
+  emit('update:modelValue', flattenTyped(e.target as HTMLInputElement | HTMLTextAreaElement)); // [DATA-68] one line
   await nextTick();
   syncCaret();
 }

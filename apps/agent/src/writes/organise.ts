@@ -1,7 +1,7 @@
 // [AGENT-14] [AGENT-41] ADR 250 decision 4: `rename_tag`, `delete_tag`, `update_property`. A merge and a deletion are
 // choices the model makes by calling again; a select's options change as additions, relabellings and an order.
 import { z } from 'zod';
-import { REQUEST_ID_INPUT, STEP_OUTPUT, writeHints, stepTool } from './write-tool';
+import { REQUEST_ID_INPUT, STEP_OUTPUT, writeHints, stepTool, ONE_LINE_TEXT } from './write-tool';
 
 export const RENAME_TAG_INPUT = z.strictObject({
   from: z.string(),
@@ -24,11 +24,11 @@ export const DELETE_TAG_INPUT = z.strictObject({
 
 export const UPDATE_PROPERTY_INPUT = z.strictObject({
   id: z.string().describe('A select or multi-select property’s id (list_properties).'),
-  add: z.array(z.string()).optional().describe('Labels of new options, added at the end.'),
+  add: z.array(z.string()).optional().describe(`Labels of new options, added at the end. ${ONE_LINE_TEXT}`),
   relabel: z
     .array(z.strictObject({ id: z.string(), label: z.string() }))
     .optional()
-    .describe('Options renamed, by id.'),
+    .describe(`Options renamed, by id. ${ONE_LINE_TEXT}`),
   order: z.array(z.string()).optional().describe('Every option’s id, each once, in the new order.'),
   ...REQUEST_ID_INPUT,
 });

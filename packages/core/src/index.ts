@@ -241,7 +241,7 @@ export {
 export { FILTER_HELP, FILTER_HELP_NOTES, type HelpSection } from './filter-help';
 export { plural, sentence } from './plural';
 export { quotedTitle } from './title-text';
-export { oneLineName } from './one-line';
+export { flattenLines, oneLineName } from './one-line';
 export { isLiveTask } from './query';
 export {
   allProperties,

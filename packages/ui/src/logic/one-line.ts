@@ -1,10 +1,21 @@
-// [UI-25] [UI-68] B-111: the entry's field wraps a long title over several lines, but a title is one line: a line break
-// typed or pasted (a return the keys don't take, a pasted paragraph) becomes a space, the caret kept where it was.
+// [DATA-68] [UI-68] A name is one line: a field that edits one (the entry's text, a task's title in its pane) may wrap a
+// long one over several lines, but a line break or tab typed, pasted or dictated becomes a space as it arrives, by core's
+// rule (`flattenLines`), the caret kept where it was, so what is on screen is what is stored.
+import { flattenLines } from '@cinnabar/core';
 
-/** `text` with each line break a space, and where the caret at `caret` is then. */
+/** `text` on one line by core's rule, and where the caret at `caret` is then. */
 export function oneLine(text: string, caret: number): { text: string; caret: number } {
-  if (!/[\r\n]/.test(text)) return { text, caret };
-  const flat = (s: string) => s.replace(/\r\n|\r|\n/g, ' ');
-  const before = flat(text.slice(0, caret));
-  return { text: before + flat(text.slice(caret)), caret: before.length };
+  const flat = flattenLines(text);
+  if (flat === text) return { text, caret };
+  return { text: flat, caret: Math.min(flat.length, flattenLines(text.slice(0, caret)).length) };
+}
+
+/** [DATA-68] Puts a field's text on one line as the person types, the caret kept; returns the text. */
+export function flattenTyped(el: HTMLInputElement | HTMLTextAreaElement): string {
+  const flat = oneLine(el.value, el.selectionStart ?? el.value.length);
+  if (flat.text !== el.value) {
+    el.value = flat.text;
+    el.setSelectionRange(flat.caret, flat.caret);
+  }
+  return flat.text;
 }

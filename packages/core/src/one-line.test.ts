@@ -3,6 +3,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { labelProblem, renameDevice } from './device';
 import { updatedByText } from './updated-by';
+import { readTaskAsRead } from './task-as-read';
 import { taskFieldProblem } from './tasks';
 import { flattenLines, oneLineName, storedName } from './one-line';
 import { createProperty, updateProperty } from './operations/properties';
@@ -127,6 +128,15 @@ describe('[DATA-68] a name judged as it will be stored', () => {
         'A view needs a name.',
         'A group needs a name.',
       ]);
+  });
+
+  it('[DATA-68] get_task reads a signer’s label an older version stored on two lines on one', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'x' });
+    await writtenElsewhere(t, 'task', id, { created_by: 'Studio\nMac', updated_by: 'Old\tiPad' });
+    const read = await readTaskAsRead(t.ctx, await t.schema(), id);
+    if (read.kind !== 'task') throw new Error(read.kind);
+    expect([read.task.created.by, read.task.updated.by]).toEqual(['Studio Mac', 'Old iPad']);
   });
 
   it('[DATA-68] a signer’s label an older version stored on two lines reads on one', () => {

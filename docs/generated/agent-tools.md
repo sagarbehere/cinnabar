@@ -1884,7 +1884,7 @@ Input:
   "type": "object",
   "properties": {
     "title": {
-      "description": "The title, exactly as it should read: it is never read for fields.",
+      "description": "The title, exactly as it should read: it is never read for fields. Stored on one line: a line break or tab in it becomes a space.",
       "type": "string"
     },
     "line": {
@@ -2325,6 +2325,7 @@ Input:
       "description": "The tasks to change: every field set is set on each."
     },
     "title": {
+      "description": "Stored on one line: a line break or tab in it becomes a space.",
       "type": "string"
     },
     "notes": {
@@ -3606,7 +3607,8 @@ Input:
   "type": "object",
   "properties": {
     "name": {
-      "type": "string"
+      "type": "string",
+      "description": "Stored on one line: a line break or tab in it becomes a space."
     },
     "filter": {
       "type": "string",
@@ -3790,6 +3792,7 @@ Input:
       "type": "string"
     },
     "name": {
+      "description": "Stored on one line: a line break or tab in it becomes a space.",
       "type": "string"
     },
     "filter": {
@@ -4357,14 +4360,14 @@ Input:
       "description": "A select or multi-select property’s id (list_properties)."
     },
     "add": {
-      "description": "Labels of new options, added at the end.",
+      "description": "Labels of new options, added at the end. Stored on one line: a line break or tab in it becomes a space.",
       "type": "array",
       "items": {
         "type": "string"
       }
     },
     "relabel": {
-      "description": "Options renamed, by id.",
+      "description": "Options renamed, by id. Stored on one line: a line break or tab in it becomes a space.",
       "type": "array",
       "items": {
         "type": "object",

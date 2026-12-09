@@ -170,6 +170,9 @@ export type WriteRefusal = RefusalReason | 'storage';
 export const writeHints = (destructive: boolean) =>
   ({ readOnlyHint: false, destructiveHint: destructive, idempotentHint: false, openWorldHint: false }) as const;
 
+/** [DATA-68] What a name a tool takes may hold, as its schema says it. */
+export const ONE_LINE_TEXT = 'Stored on one line: a line break or tab in it becomes a space.';
+
 /** [AGENT-27] A write tool: its definition, and its call through core's runner given the arguments its schema took. */
 export interface WriteTool<I extends z.ZodObject> {
   definition: ToolDefinition & { input: I };

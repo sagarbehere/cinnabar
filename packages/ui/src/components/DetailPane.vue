@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // [UI-05] 408px, collapsible: breadcrumb, serif title (26px), notes, Do date/Due/Deadline/Tags,
 // Properties with "Edit fields", and a footer naming the last editor.
+import { flattenTyped } from '../logic/one-line';
 import type { BareCommandId, RepeatRow } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
@@ -105,12 +106,13 @@ useEnterKey(
       <Checkbox :status="task.status" :label="`Complete ${task.title}`" class="press-around" />
       <textarea
         ref="titleBox"
-        v-model="title.text.value"
+        :value="title.text.value"
         class="title pane-title"
         rows="1"
         aria-label="Title"
         @focus="title.start()"
         @blur="title.end()"
+        @input="title.text.value = flattenTyped($event.target as HTMLTextAreaElement)"
       />
     </div>
     <textarea

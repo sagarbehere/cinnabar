@@ -1,11 +1,11 @@
 // [AGENT-40] [AGENT-13] [AGENT-23] ADR 250 decisions 4 and 17: `create_view`, `update_view`, `delete_view`. A view's fields
 // as `list_views` lists them; core's step takes each only as the app reads it, and checks what the editor's Save checks.
 import { z } from 'zod';
-import { REQUEST_ID_INPUT, STEP_OUTPUT, writeHints, stepTool } from './write-tool';
+import { REQUEST_ID_INPUT, STEP_OUTPUT, writeHints, stepTool, ONE_LINE_TEXT } from './write-tool';
 
 /** [AGENT-40] A view's fields, as `list_views` lists them. */
 const FIELDS = {
-  name: z.string().optional(),
+  name: z.string().optional().describe(ONE_LINE_TEXT),
   filter: z.string().optional().describe('In the filter language query takes.'),
   icon: z.string().nullable().optional(),
   pinned: z.boolean().optional().describe('In the sidebar, shared by every device.'),
@@ -26,7 +26,7 @@ const section = z
 
 export const CREATE_VIEW_INPUT = z.strictObject({
   ...FIELDS,
-  name: z.string(),
+  name: z.string().describe(ONE_LINE_TEXT),
   filter: z.string().describe('In the filter language query takes.'),
   section,
   ...REQUEST_ID_INPUT,

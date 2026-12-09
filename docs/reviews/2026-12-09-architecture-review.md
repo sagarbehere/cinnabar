@@ -272,7 +272,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Spec or ADR:** C-3's spec change ([DATA-nn]); [UI-68] and [UI-05] gain a reference to it. No ADR beyond C-3's.
   - **Guard:** core's check, paired by `stored-readers.test.ts` (C-3's). For ui, a test built from the components, not a hand list: every `<textarea>` in `packages/ui/src/components` is either flattened through the one function or listed with a reason (notes, the recovery phrase, the filter's text). Three textareas exist today besides the entry's (`DetailPane.vue:106,116`, `ViewEditor.vue:205`, `SyncDialog.vue:262`), so the list starts short.
   - **Lesson:** 7 (a second path around the rule). Its guards (operations by id, `tx-call-in-command`, the queue's entry points) hold rules that live in an operation; this one lived in a component's handler, below anything they see. Lesson 6 as C says: the "writer" was an HTML element.
-- **Status:** core's part fixed in 12d7bf2 and 7662e50 ([DATA-68]); the detail pane's title, ui's `oneLine` through core's rule, the textarea guard and the agent's schemas next
+- **Status:** fixed: core's part in 12d7bf2 and 7662e50 ([DATA-68]); ui's (the pane's title flattened as typed through core's rule, the textarea guard) and the agent's schemas in the commit after 49adfc1
 
 #### R-655 ★ The installation's folder is decided three ways on the Mac; `cinnabar-agent uninstall` can run `forget` on another installation's folder
 - **Reviewers:** G-1

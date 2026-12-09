@@ -139,3 +139,21 @@ test.describe('long titles', () => {
     }
   });
 });
+
+// [UI-68] [UI-05] [DATA-68] a task's title in its pane is one line: a paste with line breaks and a tab is flattened as it
+// arrives, so the field shows what is stored.
+test('[UI-68] [UI-05] [DATA-68] a line break or tab pasted into the pane’s title becomes a space as it arrives, and is stored so', async ({
+  app: page,
+}) => {
+  await row(page, 'Send invoice').click();
+  await page.keyboard.press('Space');
+  const title = taskPane(page).getByRole('textbox', { name: 'Title' });
+  await title.click();
+  await title.evaluate((el: HTMLTextAreaElement) => {
+    el.value = 'Send invoice\r\n\r\nto Acme\tby Friday';
+    el.dispatchEvent(new Event('input', { bubbles: true })); // a paste's input event
+  });
+  await expect(title).toHaveValue('Send invoice to Acme by Friday');
+  await page.keyboard.press('Enter'); // [UI-05] the title is one line: Enter saves it
+  await expect(row(page, 'Send invoice to Acme by Friday')).toBeVisible();
+});
