@@ -1404,3 +1404,9 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** a name one token has had (live, or removed within its day) means that token; a name several have had is refused, listing each with when it was added and removed, and `--added <time>`, as `token list` shows it, picks one.
 - **Why:** a removed token's steps stay reachable for its day ([AGENT-25]), so a live token reusing the name mustn't hide them, nor be picked silently in their place; `token list` already shows each token's added time, so the person can name the one they mean.
 
+## D214 — the ceiling's words for a step that changes no task (2026-12-09; ADR 250 Amendment 3, [AGENT-30])
+
+- **Question:** a step that changes no task now counts as one toward the ceiling; the refusal ("This would change 1 task") and the person's question ("Hermes wants to change 1 task") would say what isn't so.
+- **Picked:** the ceiling stays counted in tasks, and such a step's words say what it is: "This changes no task but counts as one; this token can change 0 more this hour (its ceiling is 100)." and "Hermes wants to make a change that counts as one task (New view); its ceiling is 100 an hour, and 0 are left. Allow this once?"
+- **Why:** one unit for the ceiling keeps `token set --ceiling`, `get_context`'s `ceilingLeft` and the README as they are; a second unit ("changes") would rename all of them for a rare case.
+

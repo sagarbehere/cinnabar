@@ -121,7 +121,7 @@ kept in the Keychain for the bridge):
 there a preset and a ceiling guard against an agent's mistakes, not against a program that sets out to get around them.
 
 **The ceiling** bounds how many tasks a token's steps may change in a rolling hour: 100 unless you set another
-(`--ceiling <n>`). A step that would go past it is refused, nothing written, unless you allow it: a client that can ask
+(`--ceiling <n>`); a step that changes no task (a view, a property) counts as one. A step that would go past it is refused, nothing written, unless you allow it: a client that can ask
 you (Claude Code, Hermes, claude.ai's connectors) shows you the question ("Hermes wants to change 240 tasks …; its
 ceiling is 100 an hour, and 40 are left. Allow this once?"), never the model. A client that can't ask is refused with how
 to raise the ceiling: `cinnabar-agent token set <name> --ceiling <n>`.

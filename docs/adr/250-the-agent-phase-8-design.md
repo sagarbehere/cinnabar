@@ -100,6 +100,10 @@ Unit 4's plan found decisions whose words don't fit the code; the owner took eac
 4. **Decision 11's repairs:** replaced by a principle for every device, in an ADR of its own (proposed, then built as unit 4's last part): a repair rewrites only values this version reads and knows to be inconsistent; a value its readers can't read, newer or damaged, is never rewritten or set aside, and readers tolerate it.
 5. A step stored by a newer agent is refused by `undo` ("written by a newer version"); the describer's words for views, tags, options and restores are the app's commands', which call it; no signature keeps the local table inside `core/agent/` (the types do); a view field's `expected` is compared after core decodes both sides; the presets and the ceiling's rule live in core; every app's schema carries the agent's local table, empty (one schema, ADR 153).
 
+## Amendment 3 (2026-12-09, the owner, in conversation: "All as recommended", to Q153 of `docs/reviews/2026-12-09-architecture-review.md`)
+
+**Decision 8's count, for a step that changes no task** (the first part of Q153's (b)): a step that writes but changes no task (a view made, changed or deleted, a property or a tag with no tasks) counts as one task toward its token's ceiling, so a token can't add without bound what no task holds; a step that writes nothing counts nothing. Past the ceiling such a step is refused, or asked about, as any step is, in words that say it changes no task but counts as one (D214). The second part, a bound on the bytes a token's steps add per hour, comes before the real account.
+
 ## As built
 
 - **Decision 16 (unit 4, sub-unit 4a):** core's `serial-queue.ts` holds the queue, its holding of jobs a dispatch queues (`within`), and `oneWaiting`; `change-tracker.ts` holds `trackChanges`. Replaying a key typed ahead in its field (`runKey`, the dispatch it hands `within`), the busy timing and the click guard stay the app's (`apps/app/src/runner.ts`, `changes.ts` wrap core's).

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { getView, loadSidebarGroups, loadViews } from '../../views';
 import { viewFieldsAsRead } from '../../view-as-read';
 import { agentAccount, sidebarGroup, writtenElsewhere } from '../../testing';
+import { ceilingUsed } from '../ceiling';
 import { viewSection } from '../reads';
 import type { AgentToken } from '../runner';
 
@@ -24,6 +25,27 @@ async function setUp() {
   const read = async (id: string) => viewFieldsAsRead(await getView(t.ctx, id), await t.schema());
   return { t, runner, run, made, read };
 }
+
+describe('[AGENT-30] a view step and the ceiling', () => {
+  it('[AGENT-30] a view made, changed or deleted changes no task and counts as one; past the ceiling it is refused saying so', async () => {
+    const { t, runner, made } = await setUp();
+    const id = await made();
+    expect(await ceilingUsed(t.ctx, hermes.id)).toBe(1);
+    const full = { ...hermes, ceiling: 1 };
+    const views = (await loadViews(t.ctx)).length;
+    expect(await runner.step(full, { tool: 'create_view' }, { name: 'More', filter: '#more' })).toMatchObject({
+      kind: 'refused',
+      reason: 'ceiling',
+      text: 'This changes no task but counts as one; this token can change 0 more this hour (its ceiling is 1).',
+      ceiling: { wouldChange: 1, remaining: 0, noTask: true, label: 'New view' },
+    });
+    expect(await runner.step(full, { tool: 'delete_view' }, { id })).toMatchObject({ reason: 'ceiling' });
+    expect((await loadViews(t.ctx)).length).toBe(views);
+    const allowed = await runner.step(full, { tool: 'create_view', allowed: 1 }, { name: 'More', filter: '#more' });
+    expect(allowed).toMatchObject({ kind: 'done', tasks: 1 });
+    expect(await ceilingUsed(t.ctx, hermes.id)).toBe(2);
+  });
+});
 
 describe('[AGENT-40] [AGENT-13] create_view', () => {
   it('[AGENT-13] [AGENT-40] makes a view from its filter’s text, unpinned unless asked, in the section named', async () => {

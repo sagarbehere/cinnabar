@@ -1,5 +1,5 @@
-// ADR 250 decision 8 and Amendment 2 point 3: a token's task ceiling per rolling hour ([AGENT-30]). A step counts the
-// tasks it changed; the count is kept in `_agent_done`, apart from the step itself, so taking a step back (which removes
+// ADR 250 decision 8 and Amendments 2 (point 3) and 3: a token's task ceiling per rolling hour ([AGENT-30]). A step counts
+// the tasks it changed, one when it writes but changes no task; the count is kept in `_agent_done`, apart from the step itself, so taking a step back (which removes
 // it from the undo list) gives no count back, and a restart keeps it. The runner checks it before the step commits.
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
@@ -57,22 +57,29 @@ async function carriers(
   );
 }
 
+/** [AGENT-30] What a step counts toward its token's ceiling, and whether it changed no task (its words say so). */
+export interface StepCount {
+  count: number;
+  noTask: boolean;
+}
+
 /**
- * [AGENT-30] The tasks a step changed, each once: every task a row of the step names (its own row, its tags', values' and
- * options' rows: done copies, re-keyed siblings, every task a tag rename wrote, in the Trash too), and the tasks that carry
- * an option whose label or place the step changed, which no task row shows. Read before the step's rows are written
- * (`commitWith`), so the carriers are those it changed.
+ * [AGENT-30] What a step counts: the tasks it changed, each once: every task a row of the step names (its own row, its
+ * tags', values' and options' rows: done copies, re-keyed siblings, every task a tag rename wrote, in the Trash too), and
+ * the tasks that carry an option whose label or place the step changed, which no task row shows; one when it writes but
+ * changes no task (ADR 250 Amendment 3: a view, a property); none when it writes nothing. Read before the step's rows are
+ * written (`commitWith`), so the carriers are those it changed.
  */
-export async function stepTaskCount(
+export async function stepCount(
   ctx: CoreContext,
   schema: Schema,
   set: { readonly rows: readonly RowChange[] },
-): Promise<number> {
+): Promise<StepCount> {
   const tasks = new Set(set.rows.flatMap((r) => taskOf(r) ?? []));
   for (const r of set.rows)
     if (r.table === 'property_def' && 'options' in r.after)
       for (const t of await carriers(ctx, schema, r, movedOptions(r.original.options, r.after.options))) tasks.add(t);
-  return tasks.size;
+  return tasks.size ? { count: tasks.size, noTask: false } : { count: set.rows.length ? 1 : 0, noTask: true };
 }
 
 /** A `_agent_done` row's count as read: a whole number of tasks, else none (another version's form, damaged). */
@@ -126,38 +133,41 @@ export async function staleDoneRows(ctx: CoreContext): Promise<LocalMutation[]> 
     .map((r) => ({ type: 'delete', table: '_agent_done', id: r.id }));
 }
 
-/** [AGENT-30] A step past the ceiling: how many tasks it would change and how many the token has left this hour. */
+/** [AGENT-30] A step past the ceiling: how many tasks it would count and how many the token has left this hour. */
 export interface CeilingRefusal {
   wouldChange: number;
   remaining: number;
+  /** It changes no task, counting as one: its words say so. */
+  noTask?: true | undefined;
   /** The step's label, when the step was made: what the person's question names. */
   label?: string | undefined;
 }
 
 /**
- * [AGENT-30] Whether a step changing `step` tasks takes a token that changed `used` this hour past `ceiling`; not when
- * the person allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still
- * counts, nor when it changes no task (a token already past its ceiling, by an allowed call or a ceiling lowered since,
- * can still write what changes no task).
+ * [AGENT-30] Whether a step counting `step` takes a token that counted `used` this hour past `ceiling`; not when the person
+ * allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still counts, nor when
+ * it counts nothing (it writes nothing).
  */
 export function ceilingRefusal(o: {
   used: number;
   step: number;
+  /** It changes no task, counting as one. */
+  noTask?: boolean | undefined;
   ceiling: number;
   /** [AGENT-30] The tasks the person allowed this call to change, as asked: a step changing more is asked about again. */
   allowed?: number | undefined;
 }): CeilingRefusal | null {
   if ((o.allowed !== undefined && o.step <= o.allowed) || o.step === 0 || o.used + o.step <= o.ceiling) return null;
-  return { wouldChange: o.step, remaining: Math.max(0, o.ceiling - o.used) };
+  return { wouldChange: o.step, remaining: Math.max(0, o.ceiling - o.used), ...(o.noTask ? { noTask: true } : {}) };
 }
 
 /** [AGENT-30] A ceiling's refusal in words: what the step would change and what the token has left this hour. */
 export const ceilingText = (r: CeilingRefusal, ceiling: number): string =>
-  `This would change ${plural(r.wouldChange, 'task', 'tasks')}; this token can change ${r.remaining} more this hour (its ceiling is ${ceiling}).`;
+  `${r.noTask ? 'This changes no task but counts as one' : `This would change ${plural(r.wouldChange, 'task', 'tasks')}`}; this token can change ${r.remaining} more this hour (its ceiling is ${ceiling}).`;
 
 /** [AGENT-30] The question to the person past a token's ceiling (ADR 250 decision 8): its numbers, and one call allowed. */
 export const ceilingQuestion = (name: string, r: CeilingRefusal, ceiling: number): string =>
-  `${name} wants to change ${plural(r.wouldChange, 'task', 'tasks')}${r.label ? ` (${r.label})` : ''}; its ceiling is ${ceiling} an hour, and ${r.remaining} ${r.remaining === 1 ? 'is' : 'are'} left. Allow this once?`;
+  `${name} wants to ${r.noTask ? 'make a change that counts as one task' : `change ${plural(r.wouldChange, 'task', 'tasks')}`}${r.label ? ` (${r.label})` : ''}; its ceiling is ${ceiling} an hour, and ${r.remaining} ${r.remaining === 1 ? 'is' : 'are'} left. Allow this once?`;
 
 /** [AGENT-30] What the question's one field says. */
 export const ALLOW_FIELD_TEXT = 'Allow this one call';

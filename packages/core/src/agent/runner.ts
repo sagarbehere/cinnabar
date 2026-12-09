@@ -16,7 +16,7 @@ import { createSerialQueue, type JobName } from '../serial-queue';
 import { inTx, type ChangeSet, type Tx } from '../tx';
 import { homeTimeZone } from '../settings';
 import { createContext } from '../wiring';
-import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepTaskCount } from './ceiling';
+import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepCount } from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
 import { firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
 import { homeZoneRefusal } from './reads';
@@ -67,6 +67,7 @@ export type StepResult =
   | ({
       kind: 'done';
       set: ChangeSet;
+      /** [AGENT-30] What it counted toward its token's ceiling: its tasks, one for a step that changes no task. */
       tasks: number;
       completions: ChangeSet['completions'];
       /** What its step returned: what its words, and its answer's own fields (what `create_task` read), are made from. */
@@ -347,9 +348,16 @@ async function runStep(
         commitWith: async (seen) => {
           if ((await accountIsNewer(ctx)).length || (await newerValuesIn(ctx, seen)).length)
             throw new Refused(refused('newer', NEWER_DATA_TEXT)); // decision 11: a newer change may have come meanwhile
-          tasks = await stepTaskCount(ctx, schema, seen);
+          const counted = await stepCount(ctx, schema, seen);
+          tasks = counted.count;
           const used = await ceilingUsed(ctx, token.id);
-          const over = ceilingRefusal({ used, step: tasks, ceiling: token.ceiling, allowed: request.allowed });
+          const over = ceilingRefusal({
+            used,
+            step: tasks,
+            noTask: counted.noTask,
+            ceiling: token.ceiling,
+            allowed: request.allowed,
+          });
           words = await describeLabel(ctx, schema, made as AgentStep, seen); // `op` has run: the hook follows it
           // [AGENT-30] the label goes with the refusal: the person's question names what they would allow
           if (over)

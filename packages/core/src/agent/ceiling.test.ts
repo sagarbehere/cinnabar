@@ -22,12 +22,13 @@ import {
   typedCeiling,
   typedCount,
   ceilingRefusal,
+  ceilingQuestion,
   ceilingText,
   ceilingUsed,
   DEFAULT_CEILING,
   doneRow,
   staleDoneRows,
-  stepTaskCount,
+  stepCount,
 } from './ceiling';
 
 /** `_agent_done` rows stored as the runner commits them, or as another version or damage left them. */
@@ -35,12 +36,12 @@ async function done(t: TestCore, ...rows: LocalMutation[]): Promise<void> {
   for (const r of rows) if (r.type === 'upsert') await storedLocally(t, '_agent_done', r.id, r.values);
 }
 
-/** The tasks a step changed, counted as the runner counts them, before its rows are written. */
+/** What a step counts toward the ceiling, as the runner counts it before its rows are written. */
 async function counted(t: TestCore, step: (tx: Tx) => Promise<unknown>): Promise<number> {
   const schema = await t.schema();
   let n = -1;
   await inTx(t.ctx, async (tx) => void (await step(tx)), {
-    commitWith: async (set) => ((n = await stepTaskCount(t.ctx, schema, set)), []),
+    commitWith: async (set) => ((n = (await stepCount(t.ctx, schema, set)).count), []),
   });
   return n;
 }
@@ -77,7 +78,7 @@ describe('[AGENT-30] the tasks a step changed', () => {
     expect(await counted(t, (tx) => renameTag(tx, t.ctx, { from: 'home', to: 'house' }))).toBe(2);
   });
 
-  it('[AGENT-30] an option relabelled or moved counts the tasks that carry it, the Trash’s too; one added counts none', async () => {
+  it('[AGENT-30] an option relabelled or moved counts the tasks that carry it, the Trash’s too; one added changes no task and counts one', async () => {
     const t = createTestCore();
     await addMockProperties(t);
     const s = await t.schema();
@@ -95,7 +96,7 @@ describe('[AGENT-30] the tasks a step changed', () => {
     expect(await counted(t, (tx) => updateProperty(tx, t.ctx, s2, { id: p.id, edit: { options: swapped } }))).toBe(3);
     const s3 = await t.schema();
     const added = [...propertyByKey(s3, 'priority', { flagged: true }).options, { label: 'P5' }];
-    expect(await counted(t, (tx) => updateProperty(tx, t.ctx, s3, { id: p.id, edit: { options: added } }))).toBe(0);
+    expect(await counted(t, (tx) => updateProperty(tx, t.ctx, s3, { id: p.id, edit: { options: added } }))).toBe(1);
   });
 });
 
@@ -158,13 +159,24 @@ describe('[AGENT-30] the rolling hour', () => {
     );
   });
 
-  it('[AGENT-30] a step that changes no task passes past the ceiling: after an allowed call, or a ceiling lowered since', () => {
-    expect(ceilingRefusal({ used: 240, step: 0, ceiling: 100 })).toBeNull(); // allowed 240 once
-    expect(ceilingRefusal({ used: 60, step: 0, ceiling: 50 })).toBeNull(); // lowered to 50
+  it('[AGENT-30] a step that writes nothing passes past the ceiling: after an allowed call, or a ceiling lowered since', () => {
+    expect(ceilingRefusal({ used: 240, step: 0, noTask: true, ceiling: 100 })).toBeNull(); // allowed 240 once
+    expect(ceilingRefusal({ used: 60, step: 0, noTask: true, ceiling: 50 })).toBeNull(); // lowered to 50
     expect(ceilingRefusal({ used: 60, step: 1, ceiling: 50 })).toEqual({
       wouldChange: 1,
       remaining: 0,
     });
+  });
+
+  it('[AGENT-30] a step that changes no task counts as one, and past the ceiling says so', () => {
+    const over = ceilingRefusal({ used: 100, step: 1, noTask: true, ceiling: 100 });
+    expect(over).toEqual({ wouldChange: 1, remaining: 0, noTask: true });
+    expect(ceilingText(over!, 100)).toBe(
+      'This changes no task but counts as one; this token can change 0 more this hour (its ceiling is 100).',
+    );
+    expect(ceilingQuestion('Hermes', { ...over!, label: 'New view' }, 100)).toBe(
+      'Hermes wants to make a change that counts as one task (New view); its ceiling is 100 an hour, and 0 are left. Allow this once?',
+    );
   });
 });
 
