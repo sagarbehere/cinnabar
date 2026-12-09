@@ -93,6 +93,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients'
     const r = await c.callTool({ name: 'get_context', arguments: {} });
     expect(r.isError).toBeFalsy();
     if (era === 'legacy') expect(lines).toContain('bridge: the app’s session was gone at the agent: opened again.');
+    await c.close(); // the app leaves first: a service closing with a 2025-era stream's connection open waits out Node's keep-alive
   });
 
   it('[AGENT-44] a token the service refuses: the service’s own words', async () => {
