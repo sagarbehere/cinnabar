@@ -95,6 +95,7 @@ Each release:
 
 Data checks:
 
+- Mac 0.11.0: data check passed 2026-12-09, from the Developer ID–signed 0.10.1 on the owner's Mac, the new `Cinnabar.dmg` (10d7e3e) dragged over it: everything as before, by the owner's word.
 - Mac 0.10.1: data check passed 2026-12-03, from the Developer ID–signed 0.10.0 on the owner's Mac (its account syncs: exported first), the new `Cinnabar.dmg` (77dea68) dragged over it, by the owner's word.
 - Mac 0.10.0: data check passed 2026-12-01, from the Developer ID–signed 0.9.0 on the owner's Mac (its account syncs: exported first), the new `Cinnabar.dmg` (7cedb6f) dragged over it: everything as before, by the owner's word (the account and tasks, sync, Help → About 0.10.0).
 - Mac 0.9.0: data check passed 2026-11-28, from the locally signed build on the owner's Mac (its account syncs: exported first): the same account and tasks, sync as before, the one expected Keychain question (Always Allow), Help → About "Version 0.9.0 · Build 2407 (16f3ab10)".
