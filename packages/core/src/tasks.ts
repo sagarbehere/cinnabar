@@ -33,6 +33,7 @@ import type { CompletionHint, Tx } from './tx';
 import type { Clock } from './clock';
 import { statusOf } from './status';
 import { writtenChanges } from './decisions';
+import { oneLineName } from './one-line';
 
 /**
  * What `updateTasksTx` writes: the task's own text columns (filter's `PATCHED_FIELDS`), and edits of its dates and times,
@@ -93,7 +94,7 @@ export function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits
     const problem = taskFieldProblem(field as PatchedField | TimeField, v);
     if (problem) throw new CoreError(problem);
     if (isDateField(field) || isTimeField(field)) edits[field] = v;
-    else fields[field] = field === 'title' ? (v as string).trim() : v;
+    else fields[field] = field === 'title' ? oneLineName(v as string) : v; // [DATA-68]
   }
   return { fields, edits };
 }

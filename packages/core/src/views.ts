@@ -31,6 +31,7 @@ import { chipsModeOf, type ChipsMode } from './view-chips';
 import { HIERARCHY_MODES, type Layout } from './view-layout';
 import { settingsFields, viewFields } from './view-fields';
 import { branchNoticeText, viewBranch } from './view-branch';
+import { oneLineName, storedName } from './one-line';
 
 export interface View {
   id: string;
@@ -270,7 +271,7 @@ function decodeView(r: Row): View {
   };
   const view: View = {
     id: r.id as string,
-    name: typeof r.name === 'string' ? r.name : '', // none: a view without a name, shown as such (B-04)
+    name: storedName(r.name), // none: a view without a name, shown as such; [DATA-68] on one line
     icon: (r.icon as string | null) ?? null,
     color: (r.color as string | null) ?? null,
     filter: json<Filter>('filter', MATCH_ALL),
@@ -433,10 +434,11 @@ export const nextSidebarGroupOrder = async (ctx: CoreContext, id: string): Promi
 export type SidebarGroupRow = { id: string; name: string; order_key: string } & Record<string, string>;
 
 export async function loadSidebarGroups(ctx: CoreContext): Promise<SidebarGroupRow[]> {
-  return ctx.storage.query<SidebarGroupRow>({
+  const rows = await ctx.storage.query<SidebarGroupRow>({
     sql: `SELECT id, name, order_key FROM sidebar_group WHERE ${notDeleted()} ORDER BY order_key, id`,
     params: [],
   });
+  return rows.map((r) => ({ ...r, name: storedName(r.name) })); // [DATA-68] on one line
 }
 
 /** [UI-96] ADR 187 point 3: whether a view offers *New task* by the floating + or the header's button: all but the Logbook. */
@@ -467,7 +469,7 @@ export function viewAsStored(input: ViewInput, base: View = UNSTORED): View {
     ...given,
     ...f,
     id: base.id,
-    name: input.name.trim(),
+    name: oneLineName(input.name),
     filter: input.filter,
     layout: NEW_VIEW.layout,
     layout_opts: input.layout_opts ?? base.layout_opts,

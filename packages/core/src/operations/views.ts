@@ -36,6 +36,7 @@ import {
 import { builtinViewId } from '../ids';
 import { markChipDatesTx } from '../settings';
 import { blockingRuleProblem } from '../rule-check';
+import { oneLineName } from '../one-line';
 
 /**
  * What a view's name and layout need, or null ([VIEW-06], [VIEW-07]): every write of a view asks it, and
@@ -77,7 +78,7 @@ async function checkRules(ctx: CoreContext, schema: Schema, view: View): Promise
 const viewColumns = (v: ViewInput) => {
   const f = filled(v);
   return {
-    name: v.name.trim(),
+    name: oneLineName(v.name), // [DATA-68]
     filter: JSON.stringify(v.filter),
     layout: NEW_VIEW.layout,
     layout_opts: JSON.stringify(f.layout_opts),
@@ -247,7 +248,11 @@ export async function createSidebarGroup(tx: Tx, ctx: CoreContext, input: { name
   const problem = groupNameProblem(input.name);
   if (problem) throw new CoreError(problem);
   const id = ctx.ids();
-  return tx.insert('sidebar_group', { name: input.name.trim(), order_key: await nextSidebarGroupOrder(ctx, id) }, id);
+  return tx.insert(
+    'sidebar_group',
+    { name: oneLineName(input.name), order_key: await nextSidebarGroupOrder(ctx, id) },
+    id,
+  );
 }
 
 /** The live sidebar groups in drawn order, after checking `id` is one of them ([DATA-66]: a deleted or unknown group is refused). */
@@ -262,7 +267,7 @@ export async function renameSidebarGroup(tx: Tx, ctx: CoreContext, input: { id: 
   const problem = groupNameProblem(input.name);
   if (problem) throw new CoreError(problem);
   await groupsWith(ctx, input.id);
-  await tx.update('sidebar_group', input.id, { name: input.name.trim() });
+  await tx.update('sidebar_group', input.id, { name: oneLineName(input.name) }); // [DATA-68]
 }
 
 /** [DATA-67] Deletes a sidebar group's row, and only it: its views read as in "Saved views" until an undo brings it back. */

@@ -16,6 +16,7 @@ import type { CommandContext } from './registry';
 import { ui, viewCommand, type Add } from './kit';
 import { undoable } from './undoable';
 import { movedToText } from './step-events';
+import { oneLineName } from '../one-line';
 
 export function addGroupCommands(add: Add): void {
   addGroupEditCommands(add);
@@ -54,7 +55,7 @@ function addGroupEditCommands(add: Add): void {
       const group = ctx.group as NonNullable<CommandContext['group']>; // `when` holds
       if (args === undefined) return ui(ctx).editSidebarGroup(group.id); // [UI-58] its panel's name field
       if (!renamesGroup(args.name, group.name)) return; // the name it has: nothing to write, no step
-      await undoable(ctx, `Renamed sidebar group “${group.name}” to “${args.name.trim()}”`, (tx) =>
+      await undoable(ctx, `Renamed sidebar group “${group.name}” to “${oneLineName(args.name)}”`, (tx) =>
         renameSidebarGroup(tx, ctx.core, { id: group.id, name: args.name }),
       );
     },

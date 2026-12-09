@@ -34,6 +34,7 @@ import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
 import { loadStoredViews } from '../views';
+import { oneLineName } from '../one-line';
 
 export interface NewProperty {
   key: string;
@@ -81,7 +82,7 @@ function propertyPartsProblem(parts: {
 function optionLabelsProblem(options: readonly { label: string }[] | undefined): string | null {
   const seen = new Set<string>();
   for (const o of options ?? []) {
-    if (seen.has(looseLabel(o.label))) return `Two options can’t both be called “${o.label.trim()}”.`;
+    if (seen.has(looseLabel(o.label))) return `Two options can’t both be called “${oneLineName(o.label)}”.`;
     seen.add(looseLabel(o.label));
   }
   return null;
@@ -118,16 +119,16 @@ export async function createProperty(tx: Tx, ctx: CoreContext, schema: Schema, i
   checkNewKey(schema, input.key);
   const options = (input.options ?? []).map((o) => ({
     id: ctx.ids(),
-    label: o.label.trim(),
+    label: oneLineName(o.label),
     ...(o.color ? { color: o.color } : {}),
-  })); // trimmed, as an edit stores it (R-507)
+  })); // on one line, as an edit stores it ([DATA-68])
   const id = asPropId(ctx.ids()); // a new property's id
   await tx.insert(
     'property_def',
     {
       key: input.key,
-      name: input.name.trim(),
-      type: input.type, // trimmed, as an edit stores it (review F4 of 28e198b)
+      name: oneLineName(input.name), // on one line, as an edit stores it ([DATA-68])
+      type: input.type,
       options: JSON.stringify(options),
       default_value: null,
       show_as_chip: input.showAsChip ? 1 : 0,
@@ -236,7 +237,7 @@ export async function updateProperty(
   const values: Record<string, string | number> = {};
   const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({
     id: o.id ?? ctx.ids(),
-    label: o.label.trim(),
+    label: oneLineName(o.label), // [DATA-68]
     ...(o.color ? { color: o.color } : {}),
   }));
   // [DATA-12] An option's colour kept as stored (another client's included) isn't this edit's to refuse: it checks the ones it changes (R-94).
@@ -248,7 +249,7 @@ export async function updateProperty(
       ...(changed ? { options: changed } : {}),
     }) ?? optionLabelsProblem(options);
   if (problem) throw new CoreError(problem);
-  if (edit.name !== undefined) values.name = edit.name.trim();
+  if (edit.name !== undefined) values.name = oneLineName(edit.name); // [DATA-68]
   if (options) {
     await refuseOptionsInUse(ctx, p, options);
     values.options = JSON.stringify(options);

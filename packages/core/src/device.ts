@@ -5,6 +5,7 @@ import type { LocalState } from '@cinnabar/storage/adapter';
 import { AGENT_LABEL_PREFIX, REPAIR_DEVICE } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { localValue, readLocal, writeLocal } from './local-value';
+import { oneLineName } from './one-line';
 
 const MAX_LABEL = 40;
 
@@ -47,7 +48,7 @@ export const keyPlatform = (name: PlatformName): KeyPlatform => (name === 'Mac' 
  * with an agent's prefix, in any case ([DATA-09]).
  */
 export function labelProblem(label: string): string | null {
-  const name = label.trim();
+  const name = oneLineName(label); // [DATA-68]
   if (name === '') return 'This device needs a name.';
   if ([...name].length > MAX_LABEL) return `A device’s name has at most ${MAX_LABEL} characters.`;
   const folded = foldCase(name);
@@ -66,12 +67,12 @@ export function agentNameProblem(name: string, taken: readonly string[]): string
   const problem = labelProblem(name);
   if (problem) return problem;
   return taken.some((t) => agentNameKey(t) === agentNameKey(name))
-    ? `A token is already called “${name.trim()}”.`
+    ? `A token is already called “${oneLineName(name)}”.`
     : null;
 }
 
 /** [AGENT-31] A token's name as names are compared: trimmed, case ignored. */
-export const agentNameKey = (name: string): string => foldCase(name.trim());
+export const agentNameKey = (name: string): string => foldCase(oneLineName(name));
 
 /** [AGENT-06] ADR 250 decision 1: the label an agent signs with, `agent:<its token's name>`; the one maker of one. */
 export const agentLabel = (name: string): string => `${AGENT_LABEL_PREFIX}${name}`;
@@ -82,12 +83,12 @@ export const agentLabel = (name: string): string => `${AGENT_LABEL_PREFIX}${name
  * synced `updated_by` is only shown, as text (lesson 6).
  */
 export function agentName(label: string): string | null {
-  return label.startsWith(AGENT_LABEL_PREFIX) ? label.slice(AGENT_LABEL_PREFIX.length).trim() : null;
+  return label.startsWith(AGENT_LABEL_PREFIX) ? oneLineName(label.slice(AGENT_LABEL_PREFIX.length)) : null;
 }
 
 /** [DATA-09] The label as kept, a device's own (a join carries it, ADR 140): one this version refuses, a reserved one an older version kept among them, reads as none (lesson 6). */
 export const DEVICE_LABEL = localValue<string>('device_label', 'device', (v) =>
-  typeof v === 'string' && labelProblem(v) === null ? v.trim() : undefined,
+  typeof v === 'string' && labelProblem(v) === null ? oneLineName(v) : undefined,
 );
 
 /** The label this device signs with: the one it was given, else the platform's name. Writes nothing. */
@@ -113,7 +114,7 @@ export async function renameDevice(
 ): Promise<string> {
   const problem = labelProblem(label);
   if (problem) throw new CoreError(problem);
-  const name = label.trim();
+  const name = oneLineName(label); // [DATA-68]
   await writeLocal(local, DEVICE_LABEL, name);
   ctx.device = name;
   return name;

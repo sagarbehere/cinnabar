@@ -3,6 +3,7 @@
 // the palette, where a task went ([UI-42]) and Settings → Views ([UI-58]) all read it from here.
 import { compareOrder, type Position } from './ordering';
 import type { SidebarGroupRow, View } from './views';
+import { oneLineName } from './one-line';
 
 /** The section of views in no sidebar group, or in a group that is gone. */
 export const SAVED_VIEWS = 'Saved views';
@@ -141,8 +142,8 @@ export function commandGroup<G extends Group>(
 export const viewGroupOf = (view: Placed, groups: readonly Group[]): string | null =>
   view.is_builtin ? null : shownGroup(view, new Set(groups.map((g) => g.id)));
 
-/** [CMD-62] R-521: whether a name typed for a group renames it: not when it is the name it has, spaces aside. */
-export const renamesGroup = (typed: string, name: string): boolean => typed.trim() !== name;
+/** [CMD-62] Whether a name typed for a group renames it: not when it is the name it has, once stored on one line ([DATA-68]). */
+export const renamesGroup = (typed: string, name: string): boolean => oneLineName(typed) !== name;
 
 /** [CMD-45] A view's ⌘ number in the sidebar (1–9), or none: past the ninth, or not in the sidebar. */
 export function jumpNumber(sidebar: ViewLayout<Pick<View, 'id'>>, id: string): number | undefined {

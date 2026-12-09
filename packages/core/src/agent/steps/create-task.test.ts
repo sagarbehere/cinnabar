@@ -61,6 +61,17 @@ describe('[AGENT-10] create_task', () => {
     });
   });
 
+  it('[AGENT-10] [DATA-68] a title or a line with a line break or a tab is stored, read back and answered on one line', async () => {
+    const { t, create } = await setUp();
+    for (const input of [{ title: 'line one\nline two\ttab  ' }, { line: 'line one\nline two\ttab' }]) {
+      const r = await create(input);
+      if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+      expect((await readTask(t, r.changed.tasks[0]!)).title).toBe('line one line two tab');
+      expect(r.label).toBe('New task “line one line two tab”');
+      expect(r.made).toMatchObject({ read: { title: 'line one line two tab' } });
+    }
+  });
+
   it('[AGENT-10] a phrase its field’s reader can’t read is refused naming the field, nothing written', async () => {
     const { t, create } = await setUp();
     const before = await tasks(t);

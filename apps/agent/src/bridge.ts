@@ -14,7 +14,7 @@ import {
   type JSONRPCRequest,
   type Transport,
 } from '@modelcontextprotocol/client';
-import { parsedJson } from '@cinnabar/core';
+import { oneLineName, parsedJson } from '@cinnabar/core';
 import { failureCode } from '@cinnabar/storage/failure-words';
 import { LINUX_CLIENT_TEXT, type Keychain } from './keychain';
 import { liveToken } from './tokens';
@@ -38,7 +38,7 @@ export function bridgeTarget(dir: string, name: string, keychain: Keychain): Bri
   const file = loadSettings(dir);
   if ('problem' in file) return { problem: file.problem };
   const token = liveToken(file.read, name);
-  if (!token) return { problem: `No token is called “${name.trim()}”: cinnabar-agent token list names them.` };
+  if (!token) return { problem: `No token is called “${oneLineName(name)}”: cinnabar-agent token list names them.` };
   let secret: string | null;
   try {
     secret = keychain.read(token.id);

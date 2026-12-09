@@ -52,6 +52,7 @@ import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, inTreeOrder, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
 import { groupBy } from './group-by';
+import { oneLineName, storedName } from './one-line';
 
 export interface SelectOptionDef {
   id: string;
@@ -133,9 +134,9 @@ function decodeProperty(r: Row): PropertyDef {
   return {
     id: asPropId(r.id as string),
     key: asPropKey(typeof r.key === 'string' ? r.key : ''), // none: flagged by its key's check ([PROP-22], B-04)
-    name: typeof r.name === 'string' ? r.name : '',
+    name: storedName(r.name), // [DATA-68]
     type: r.type as PropertyDef['type'],
-    options: 'value' in options ? options.value : [],
+    options: 'value' in options ? options.value.map((o) => ({ ...o, label: oneLineName(o.label) })) : [], // [DATA-68]
     default_value: fallback?.value ?? null,
     show_as_chip: r.show_as_chip === 1,
     inherited: r.inherited === 1,
@@ -402,8 +403,8 @@ export type DecodedTask = TaskRow &
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-/** A task's stored title as every reader reads it: text, or '' for anything else (synced and imported rows hold anything, lesson 6; R-219). */
-export const storedTitle = (title: unknown): string => textOrNull(title) ?? '';
+/** A task's stored title as every reader reads it: on one line ([DATA-68]), or '' for what isn't text (synced and imported rows hold anything, lesson 6). */
+export const storedTitle = (title: unknown): string => storedName(title);
 
 /** R-162: the built-ins stored as text, read as text or none; the title and the stamped times, which every task has, as text. */
 function decodedText(row: Row): Record<string, string | null> {

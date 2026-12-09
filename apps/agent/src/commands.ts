@@ -1,6 +1,6 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
-import { instantMs, type Clock } from '@cinnabar/core';
+import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
 import { hostProblem, originProblem } from './access';
@@ -198,14 +198,14 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     const file = settingsOf(x.dir);
     const edit = orThrow(changeToken(file.read, c.name, c));
     saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
-    say([WORDS.tokenChanged(c.name.trim())]);
+    say([WORDS.tokenChanged(oneLineName(c.name))]);
   },
   'token-remove': async (c, x, say) => {
     const file = settingsOf(x.dir);
     const edit = orThrow(removeToken(file.read, c.name, x.clock.now()));
     saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
     x.keychain?.remove(edit.id); // [AGENT-31] its secret, if kept there
-    say([WORDS.tokenRemoved(c.name.trim())]);
+    say([WORDS.tokenRemoved(oneLineName(c.name))]);
   },
   undo: async (c, x, say) => {
     if (!c.token.trim()) throw new Error(WORDS.undoNeedsToken);

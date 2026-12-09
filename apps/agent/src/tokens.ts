@@ -1,7 +1,7 @@
 // [AGENT-31] ADR 250 decision 1: the installation's tokens. A secret is 32 random bytes, shown once and kept only as its
 // SHA-256 (256 random bits need no slow hash: nothing can be guessed from a fast one); a request's is compared with every
 // live token's in constant time. Names and ceilings are core's rules (`agentNameProblem`, `typedCeiling`).
-import { instantMs } from '@cinnabar/core';
+import { instantMs, oneLineName } from '@cinnabar/core';
 import {
   agentNameKey,
   agentNameProblem,
@@ -79,7 +79,7 @@ export function addToken(
     secret,
     entry: {
       id: randomUUID(),
-      name: asked.name.trim(),
+      name: oneLineName(asked.name),
       preset: preset.preset,
       ceiling,
       remote: asked.remote,
@@ -93,7 +93,7 @@ export function addToken(
 /** [AGENT-31] A change to a live token, as the settings' `withTokenChanged` takes it; or why it can't be made. */
 type TokenEdit = { id: string; patch: Partial<TokenEntry> } | { problem: string };
 
-const noToken = (name: string) => ({ problem: `No token is called “${name.trim()}”.` });
+const noToken = (name: string) => ({ problem: `No token is called “${oneLineName(name)}”.` });
 
 /** [AGENT-31] `token set`: a live token's preset, ceiling or remote changed; what isn't asked stays. */
 export function changeToken(
@@ -144,10 +144,10 @@ export function tokenToUndo(
   if (picked.length === 1) return picked[0] as TokenEntry;
   if (picked.length > 1)
     return {
-      problem: `More than one token has been called “${name.trim()}”: ${picked.map(whenText).join('; ')}. Give --added <time> to pick one.`,
+      problem: `More than one token has been called “${oneLineName(name)}”: ${picked.map(whenText).join('; ')}. Give --added <time> to pick one.`,
     };
   if (o.added === undefined || !named.length) return noToken(name);
   return {
-    problem: `No token called “${name.trim()}” was added at ${o.added}: ${named.map(whenText).join('; ')}.`,
+    problem: `No token called “${oneLineName(name)}” was added at ${o.added}: ${named.map(whenText).join('; ')}.`,
   };
 }

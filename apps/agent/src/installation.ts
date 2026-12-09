@@ -1,7 +1,7 @@
 // [AGENT-33] ADR 250 decision 23: joining an account and forgetting it. An installation joins once, an existing account
 // only (the phrase, or an *Add a device* code's text, and the relay); `forget` removes everything it keeps. Both refuse
 // while the service holds the replica (`lock.ts`).
-import { joinPlan, type Clock } from '@cinnabar/core';
+import { joinPlan, oneLineName, type Clock } from '@cinnabar/core';
 import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
 import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -95,7 +95,10 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     if ('problem' in settings) throw new Error(settings.problem);
     const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
     writePrivateFile(files.phrase, `${plan.phrase}\n`);
-    writePrivateFile(files.settings, settingsText({ ...settings.stored, name: asked.name.trim(), relay: plan.relay }));
+    writePrivateFile(
+      files.settings,
+      settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
+    );
     try {
       result = await joined(asked, plan, o);
     } catch (error) {
@@ -128,7 +131,7 @@ async function joined(asked: JoinAsked, plan: { phrase: string; relay: string },
     const caughtUp = await replica.whenCaughtUp(o.waitMs);
     await replica.runner.settled(); // the home time zone is read in the change's job, before its repairs
     const zone = replica.runner.zone();
-    const lines = [`Joined the account as “${asked.name.trim()}”.`];
+    const lines = [`Joined the account as “${oneLineName(asked.name)}”.`];
     if (!caughtUp) lines.push('Still catching up with it: the service finishes that when it starts.');
     else if (zone === null) lines.push(`This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`);
     return { caughtUp, lines };

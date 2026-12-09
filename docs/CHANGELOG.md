@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- A task's title, and the name of a view, sidebar group, property, option or device, is now always one line. Before, a line break pasted or dictated into a task's title in its details (the only way to rename a task on the iPhone) was kept, and showed up in toasts and the names of views pinned from it. A line break or tab now becomes a space, and a title that already holds one is shown on one line.
+
 ## [0.11.0] - 2026-12-09
 
 ### Added

@@ -20,6 +20,7 @@ import { getView, loadViews } from '../../views';
 import { liveTaskOrNull } from '../../live-tasks';
 import { refused, type StepRefusal } from '../checks';
 import { newTaskDate, readValue } from './fields';
+import { oneLineName } from '../../one-line';
 
 /** [AGENT-10] `create_task`'s input, as its schema takes it: a title with fields, or a quick-entry line. */
 export interface CreateTaskInput {
@@ -51,7 +52,7 @@ const BESIDE_A_LINE: ReadonlySet<string> = new Set(['line', 'parent_id', 'view_i
 async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInput): Promise<CreateTask | StepRefusal> {
   const today = ctx.clock.today();
   const start = await weekStart(ctx);
-  const task: CreateTask = { title: input.title ?? '' };
+  const task: CreateTask = { title: oneLineName(input.title ?? '') }; // [DATA-68] as it is stored, so the answer says it so
   for (const field of DATE_FIELDS) {
     const phrase = input[field];
     if (phrase === undefined) continue;
@@ -105,7 +106,7 @@ export async function readNewTask(
     // [CMD-36] a line whose every word was read as a field leaves no title: quick entry makes nothing of it
     if (!entry.title)
       return refused('input', 'The line leaves no title once its fields are read: put the title in it.');
-    task = { title: entry.title, ...quickTaskFields(entry.values) };
+    task = { title: oneLineName(entry.title), ...quickTaskFields(entry.values) };
   } else task = await readFields(ctx, schema, input);
   if ('kind' in task) return task;
   const place = await placeProblem(ctx, input);
