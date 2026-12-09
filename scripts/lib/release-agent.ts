@@ -18,6 +18,21 @@ export const AGENT_CHANGELOG_PATH = 'apps/agent/CHANGELOG.md';
 /** Where the build keeps the person's `--stored-forms-checked` reason, for `--publish`'s notes. */
 export const STORED_FORMS_CHECKED_NAME = 'stored-forms-checked';
 
+/** Where the build keeps the app version it was checked against (the mark's, ADR 254), for `--publish`'s notes. */
+export const CHECKED_AGAINST_NAME = 'checked-against';
+
+/**
+ * ADR 254 decisions 1 and 2: why the marked app version's tag `tag` can't be diffed against, or null: it is in this clone.
+ * A tag GitHub doesn't list either is a Mac release not yet published (the mark is written when the App Store has the
+ * version live, the Mac's publishing next); one GitHub lists is missing only here.
+ */
+export function appTagProblem(tag: string, o: { inClone: boolean; onGitHub: boolean }): string | null {
+  if (o.inClone) return null;
+  return o.onGitHub
+    ? `${tag} isn't in this clone: git fetch --tags, then run again.`
+    : `${tag} isn't published yet: publish the Mac release first (npm run release:mac -- --publish; ADR 254 decision 1).`;
+}
+
 /** The synced schema as storage records it ([DATA-23]): its tables and columns at a commit. */
 export const SCHEMA_SNAPSHOT_PATH = 'packages/storage/src/schema.snapshot.json';
 

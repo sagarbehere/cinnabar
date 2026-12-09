@@ -6,9 +6,12 @@ import { git } from './git';
 import { REPO_ROOT } from './paths';
 import { BUILD_REWRITES } from './testflight';
 
-/** The count of commits to HEAD: the build number, the same in Help → About and on TestFlight (ADR 235 decision 2). */
-export const commitCount = (o: { cwd?: string } = {}): number =>
-  Number(git(['rev-list', '--count', 'HEAD'], o.cwd ? { cwd: o.cwd } : {}));
+/**
+ * The count of commits to HEAD (or `rev`): the build number, the same in Help → About and on TestFlight (ADR 235
+ * decision 2).
+ */
+export const commitCount = (o: { cwd?: string; rev?: string } = {}): number =>
+  Number(git(['rev-list', '--count', o.rev ?? 'HEAD'], o.cwd ? { cwd: o.cwd } : {}));
 
 /**
  * `CINNABAR_VERSION`, when set, names the build (a packager's release); else the checked-out commit's count (the build

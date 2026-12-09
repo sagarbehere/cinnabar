@@ -6,7 +6,6 @@ import {
   APP_RELEASE,
   latestIsAppProblem,
   DMG_DIR,
-  dataCheckProblem,
   gatekeeperArgs,
   latestTagArgs,
   latestTagOf,
@@ -86,20 +85,6 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
   it('[UI-81] releases only what the app’s own check reads as newer, so every release shows its banner', () => {
     expect(NEWER_VERSIONS.map(([latest, mine]) => versionProblem(latest, `v${mine}`, APP_RELEASE) === null)).toEqual(
       NEWER_VERSIONS.map(([, , newer]) => newer),
-    );
-  });
-
-  it('decision 10: the data check is recorded for exactly this version in the runbooks', () => {
-    const runbooks = [
-      '## Mac releases',
-      '- Mac 0.9.0: data check passed 2026-11-29, from the locally signed build',
-      '- Mac 0.9.10: data check passed 2026-12-20',
-    ].join('\n');
-    expect(['0.9.0', '0.9.10', '0.9.1', '0.9'].map((v) => dataCheckProblem(runbooks, v, APP_RELEASE) === null)).toEqual(
-      [true, true, false, false],
-    );
-    expect(dataCheckProblem(runbooks, '0.9.1', APP_RELEASE)).toContain(
-      'add "- Mac 0.9.1: data check passed <date>, …" under "Mac releases"',
     );
   });
 
@@ -256,22 +241,37 @@ const BUILT = { dir: '/r', command: 'npm run release:mac' };
 
 describe('ADR 219 decision 10: publishing what was checked', () => {
   it('publishes the files built from HEAD, or from a commit behind it with only docs since (the data check’s record)', () => {
-    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: [], built: BUILT })).toBeNull();
     expect(
-      publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: ['docs/runbooks.md'], built: BUILT }),
+      publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: [], built: BUILT, laterCode: 'refused' }),
     ).toBeNull();
-    expect(publishProblem({ builtFrom: null, isAncestor: false, pathsSince: [], built: BUILT })).toContain(
-      'Nothing is built',
-    );
-    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: false, pathsSince: [], built: BUILT })).toContain(
-      "abc1234, which isn't behind HEAD",
-    );
+    expect(
+      publishProblem({
+        builtFrom: 'abc1234def',
+        isAncestor: true,
+        pathsSince: ['docs/runbooks.md'],
+        built: BUILT,
+        laterCode: 'refused',
+      }),
+    ).toBeNull();
+    expect(
+      publishProblem({ builtFrom: null, isAncestor: false, pathsSince: [], built: BUILT, laterCode: 'refused' }),
+    ).toContain('Nothing is built');
+    expect(
+      publishProblem({
+        builtFrom: 'abc1234def',
+        isAncestor: false,
+        pathsSince: [],
+        built: BUILT,
+        laterCode: 'refused',
+      }),
+    ).toContain("abc1234, which isn't behind HEAD");
     expect(
       publishProblem({
         builtFrom: 'abc1234def',
         isAncestor: true,
         pathsSince: ['docs/runbooks.md', 'apps/app/src/main.ts'],
         built: BUILT,
+        laterCode: 'refused',
       }),
     ).toContain('Code changed since the build (apps/app/src/main.ts)');
   });

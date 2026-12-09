@@ -5,11 +5,14 @@
  * (`Cinnabar.dmg`) and `latest.json`, which the app's update check reads. The keys and the identity come from the
  * environment, never a file in the repo, so a fork releases under its own account.
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
 import { AGENT_TAG_PREFIX } from '../../packages/core/src/agent/update-notice';
 import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
+import { headDeployGate, type DeployGate } from './deploy-web';
+import { changedPaths, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
@@ -26,6 +29,12 @@ export interface ReleaseKind {
   versionName: 'APP_VERSION' | 'AGENT_VERSION';
   /** Its data check: the record's first word, how it is done, and the runbook's section that holds it. */
   dataCheck: { who: 'Mac' | 'Agent'; how: string; section: string };
+  /**
+   * Whether code committed after its build may stand between the build and its publishing: the Mac's release waits for
+   * the App Store's review while `main` moves on (ADR 254 decision 1), publishing the files built and checked, tagged
+   * at their commit; the agent's goes out at once.
+   */
+  laterCode: 'allowed' | 'refused';
 }
 export const APP_RELEASE: ReleaseKind = {
   prefix: 'v',
@@ -37,6 +46,7 @@ export const APP_RELEASE: ReleaseKind = {
     how: 'install the build over the previous one, find the same account (ADR 219 decision 10)',
     section: 'Mac releases',
   },
+  laterCode: 'allowed',
 };
 export const AGENT_RELEASE: ReleaseKind = {
   prefix: AGENT_TAG_PREFIX,
@@ -48,6 +58,7 @@ export const AGENT_RELEASE: ReleaseKind = {
     how: 'update a joined install to this build, find the same account (on the Mac, its first start offline, the SQLite loading with no question)',
     section: 'Agent releases',
   },
+  laterCode: 'refused',
 };
 
 /** A release's tag: `v0.11.0`, `agent-v0.1.0`. */
@@ -130,17 +141,6 @@ export function versionProblem(version: string, latestTag: string | null, kind: 
     return `The latest release's tag is "${latestTag}", not ${kind.prefix} and three numbers: release by hand.`;
   if (isNewerVersion(version, theirs)) return null;
   return `${version} isn't newer than the latest release, ${latestTag}: raise ${kind.versionName} in a release commit first.`;
-}
-
-/**
- * Decision 10: why `version` can't be published for want of the data check's record in docs/runbooks.md (a line
- * `- Mac <version>: data check passed …`, which the person writes after installing the build over the previous one and
- * finding the same account), or null when it is recorded.
- */
-export function dataCheckProblem(runbooks: string, version: string, kind: ReleaseKind): string | null {
-  const record = `- ${kind.dataCheck.who} ${version}: data check passed`;
-  if (runbooks.split('\n').some((line) => line.startsWith(record))) return null;
-  return `No data check is recorded for ${kind.title} ${version}: ${kind.dataCheck.how}, and add "${record} <date>, …" under "${kind.dataCheck.section}" in docs/runbooks.md.`;
 }
 
 /**
@@ -284,7 +284,8 @@ export const BUILT_FROM_NAME = 'built-from';
 
 /**
  * Why the files built from `builtFrom` can't be published at HEAD, or null: HEAD is that commit, or comes after it
- * with only docs changed since (the data check's record, decision 10), so what goes out is what was checked.
+ * with only docs changed since (the data check's record, decision 10), so what goes out is what was checked; or with
+ * code changed too, for a kind whose `laterCode` is allowed (the Mac's).
  */
 export function publishProblem(o: {
   builtFrom: string | null;
@@ -292,14 +293,51 @@ export function publishProblem(o: {
   pathsSince: readonly string[];
   /** Where the release's files are built, and by which command: the app's or the agent's. */
   built: { dir: string; command: string };
+  laterCode: ReleaseKind['laterCode'];
 }): string | null {
   if (o.builtFrom === null) return `Nothing is built in ${o.built.dir}: run \`${o.built.command}\` first.`;
   if (!o.isAncestor)
     return `The files were built from ${o.builtFrom.slice(0, 7)}, which isn't behind HEAD: build again.`;
-  const code = o.pathsSince.filter((p) => !p.startsWith('docs/'));
+  const code = o.laterCode === 'allowed' ? [] : o.pathsSince.filter((p) => !p.startsWith('docs/'));
   if (code.length)
     return `Code changed since the build (${code.slice(0, 3).join(', ')}): build again, so what goes out is what was checked.`;
   return null;
+}
+
+/**
+ * What a release's build needs before it starts, the app's and the agent's alike: HEAD's gate (a passed full run, or
+ * `--without-full-run "<reason>"`), and the signing keys in the environment, the API key's file where it is said to be;
+ * else an error saying what is missing.
+ */
+export function buildNeeds(
+  argv: readonly string[],
+  env: NodeJS.ProcessEnv,
+  home: string,
+): { gate: DeployGate; keys: ReleaseKeys } {
+  const gate = headDeployGate(argv);
+  if ('problem' in gate) throw new Error(gate.problem);
+  const keys = releaseKeys(env, home);
+  if ('problem' in keys) throw new Error(keys.problem);
+  if (!existsSync(keys.keyPath)) throw new Error(`The API key's file isn't at ${keys.keyPath}.`);
+  return { gate, keys };
+}
+
+/**
+ * The commit the release's files in `dir` were built from (`BUILT_FROM_NAME`, which the build writes), once
+ * `publishProblem` finds them publishable at `head`; else an error saying why, naming `command`, which builds them.
+ */
+export function builtCommit(o: { dir: string; command: string; kind: ReleaseKind; head: string }): string {
+  const file = join(o.dir, BUILT_FROM_NAME);
+  const builtFrom = existsSync(file) ? readFileSync(file, 'utf8').trim() : null;
+  const problem = publishProblem({
+    builtFrom,
+    isAncestor: builtFrom !== null && isAncestor(builtFrom, o.head),
+    pathsSince: builtFrom === null ? [] : changedPaths(builtFrom, o.head).map((c) => c.path),
+    built: { dir: o.dir, command: o.command },
+    laterCode: o.kind.laterCode,
+  });
+  if (problem !== null || builtFrom === null) throw new Error(problem ?? `Nothing is built in ${o.dir}.`);
+  return builtFrom;
 }
 
 /** Where each version's changes are told, for people (`## [<version>] - <date>` sections). */

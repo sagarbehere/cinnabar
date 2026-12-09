@@ -4,12 +4,12 @@
  *   commit they were built from. Then do the data check (docs/runbooks.md, "Agent releases") and record it.
  * npm run release:agent -- --publish   publishes them as the GitHub release agent-v<version>, never GitHub's latest:
  *   refused without the data check's record, or when code changed since the build; the build's
- *   --stored-forms-checked reason, kept beside its files, goes in the notes.
+ *   --stored-forms-checked reason and the app version it was checked against, kept beside its files, go in the notes.
  * npm run release:agent -- --check-feed   [AGENT-46] after publishing and the website's new forward: asks the website's
  *   /agent/latest.json until it answers AGENT_VERSION, or says what it answered after ten minutes.
  * The build and --publish refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD; the build, no passed
  * full run), a version not newer than the latest agent release, a version without a section in apps/agent/CHANGELOG.md,
- * and a commit that may write what the latest app release can't read ([AGENT-42]). Signing needs release:mac's
+ * and a commit that may write what the version every native app is on can't read ([AGENT-42]; the mark, ADR 254). Signing needs release:mac's
  * variables (APPLE_SIGNING_IDENTITY and the App Store Connect key).
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,14 +22,17 @@ import { AGENT_TARGETS, buildDownloads, macSigningSteps } from './lib/agent-pack
 import { arg } from './lib/argv';
 import { projectLinks } from './lib/build-info';
 import { failureKind } from '../packages/storage/src/failure-words';
-import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
+import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
-import { changedPaths, commitExists, fileAt, git, isAncestor } from './lib/git';
+import { changedPaths, commitExists, fileAt, git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
+import { dataCheckProblem, everyAppOn, MARK_SECTION, RUNBOOKS_PATH, runbooksText } from './lib/runbook-records';
 import {
   AGENT_CHANGELOG_PATH,
   AGENT_RELEASE_DIR,
   agentReleaseFiles,
+  appTagProblem,
+  CHECKED_AGAINST_NAME,
   FEED_CHECK,
   feedCheckProblem,
   feedForwardLine,
@@ -45,15 +48,14 @@ import {
   AGENT_RELEASE,
   APP_RELEASE,
   BUILT_FROM_NAME,
-  dataCheckProblem,
   githubLatestArgs,
   latestIsAppProblem,
   latestTagArgs,
   latestTagOf,
-  publishProblem,
+  builtCommit,
   publishStep,
   releaseCreateArgs,
-  releaseKeys,
+  buildNeeds,
   releasePublishArgs,
   releaseStateArgs,
   releaseTag,
@@ -107,11 +109,28 @@ const changes = versionChanges(
 );
 if ('problem' in changes) throw new Error(changes.problem);
 
-// ADR 253 decision 3: what this commit may write, against the latest app release
-const appTag = latestTagOf(releases, APP_RELEASE);
-if (appTag === null)
-  throw new Error('No app release yet: the agent works with a released app, so release the app first.');
-if (!commitExists(appTag)) throw new Error(`${appTag} isn't in this clone: git fetch --tags, then run again.`);
+// ADR 253 decision 3, ADR 254 decision 2: what this commit may write, against the version every native app is on, as
+// the build found it (kept beside its files, so --publish's notes name what was checked)
+const publishing = process.argv.includes('--publish');
+const checkedAgainstFile = join(AGENT_RELEASE_DIR, CHECKED_AGAINST_NAME);
+const appVersion = publishing
+  ? existsSync(checkedAgainstFile)
+    ? readFileSync(checkedAgainstFile, 'utf8').trim()
+    : null
+  : (everyAppOn(runbooksText())?.version ?? null);
+if (appVersion === null)
+  throw new Error(
+    publishing
+      ? `The build kept no app version it was checked against (${checkedAgainstFile}): build again (npm run release:agent).`
+      : `No native app version is marked yet ("${MARK_SECTION}" in ${RUNBOOKS_PATH}): the agent is checked against the version every native app is on (ADR 254).`,
+  );
+const appTag = releaseTag(APP_RELEASE, appVersion);
+fail(
+  appTagProblem(appTag, {
+    inClone: commitExists(appTag),
+    onGitHub: (JSON.parse(releases || '[]') as { tagName: string }[]).some((r) => r.tagName === appTag),
+  }),
+);
 const head = git(['rev-parse', 'HEAD']);
 const since = changedPaths(appTag, head).map((c) => c.path);
 const before = fileAt(appTag, SCHEMA_SNAPSHOT_PATH);
@@ -121,33 +140,29 @@ const newColumns = syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PA
 );
 // the person's reason, given to the build and kept beside its files, so --publish releases what was checked
 const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
-if (process.argv.includes('--publish') && process.argv.includes('--stored-forms-checked'))
+if (publishing && process.argv.includes('--stored-forms-checked'))
   throw new Error(
     '--stored-forms-checked is given to the build (npm run release:agent), which keeps it for --publish: build again with it.',
   );
-const reason = process.argv.includes('--publish')
+const reason = publishing
   ? existsSync(reasonFile)
     ? readFileSync(reasonFile, 'utf8').trim()
     : undefined
   : arg('--stored-forms-checked', process.argv, { needs: '--stored-forms-checked takes what you checked.' });
 const owners = storedFormOwners(since.map((path) => ({ path, text: fileAt(head, path) })));
 fail(storedFormsProblem({ appTag, newColumns, owners, reason }));
-const appVersion = appTag.slice(APP_RELEASE.prefix.length);
 
 const files = [...agentReleaseFiles(AGENT_VERSION), FEED_NAME].map((f) => join(AGENT_RELEASE_DIR, f));
 const builtFromFile = join(AGENT_RELEASE_DIR, BUILT_FROM_NAME);
 
-if (process.argv.includes('--publish')) {
-  const builtFrom = existsSync(builtFromFile) ? readFileSync(builtFromFile, 'utf8').trim() : null;
-  fail(
-    publishProblem({
-      builtFrom,
-      isAncestor: builtFrom !== null && isAncestor(builtFrom, head),
-      pathsSince: builtFrom === null ? [] : changedPaths(builtFrom, head).map((c) => c.path),
-      built: { dir: AGENT_RELEASE_DIR, command: 'npm run release:agent' },
-    }),
-  );
-  fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), AGENT_VERSION, AGENT_RELEASE));
+if (publishing) {
+  const builtFrom = builtCommit({
+    dir: AGENT_RELEASE_DIR,
+    command: 'npm run release:agent',
+    kind: AGENT_RELEASE,
+    head,
+  });
+  fail(dataCheckProblem(runbooksText(), AGENT_VERSION, AGENT_RELEASE));
   for (const file of files)
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:agent\` again.`);
   const step = publishStep(releaseState(releaseStateArgs(AGENT_RELEASE, AGENT_VERSION)), AGENT_RELEASE);
@@ -159,7 +174,7 @@ if (process.argv.includes('--publish')) {
         version: AGENT_VERSION,
         files,
         notes: agentReleaseNotes({ section: changes.section, appVersion, reason }),
-        commit: builtFrom ?? head,
+        commit: builtFrom,
       }),
     );
   else ghRun(releaseUploadArgs(AGENT_RELEASE, AGENT_VERSION, files)); // a draft a stopped run left: its files again
@@ -177,11 +192,7 @@ if (process.argv.includes('--publish')) {
       `release:agent: next, the website's forward: in its public/_redirects, the /agent/latest.json line becomes\n  ${feedForwardLine(links.source, AGENT_VERSION)}\ncommitted and deployed; then npm run release:agent -- --check-feed.`,
     );
 } else {
-  const gate = headDeployGate(process.argv.slice(2));
-  if ('problem' in gate) throw new Error(gate.problem);
-  const keys = releaseKeys(process.env, homedir());
-  if ('problem' in keys) throw new Error(keys.problem);
-  if (!existsSync(keys.keyPath)) throw new Error(`The API key's file isn't at ${keys.keyPath}.`);
+  const { gate, keys } = buildNeeds(process.argv.slice(2), process.env, homedir());
   console.log(
     `release:agent: ${AGENT_VERSION} of ${head.slice(0, 7)}, works with ${appTag} and later, ${gateWords(gate)}`,
   );
@@ -195,6 +206,7 @@ if (process.argv.includes('--publish')) {
   });
   writeFileSync(join(AGENT_RELEASE_DIR, FEED_NAME), feedText(AGENT_VERSION));
   if (reason?.trim()) writeFileSync(reasonFile, `${reason.trim()}\n`);
+  writeFileSync(checkedAgainstFile, `${appVersion}\n`);
   writeFileSync(builtFromFile, `${head}\n`);
   console.log(
     `release:agent: built in ${AGENT_RELEASE_DIR}. Next: the data check (docs/runbooks.md, "Agent releases"), its record committed and pushed, then \`npm run release:agent -- --publish\`.`,

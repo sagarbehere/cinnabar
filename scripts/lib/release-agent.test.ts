@@ -4,12 +4,12 @@ import {
   feedForwardLine,
   agentReleaseFiles,
   agentReleaseNotes,
+  appTagProblem,
   storedFormOwners,
   storedFormsProblem,
   syncedColumns,
 } from './release-agent';
 import { macSigningSteps } from './agent-package';
-import { AGENT_RELEASE, dataCheckProblem } from './release-mac';
 
 describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
   it('[AGENT-42] a release holds every target’s download and SHA256SUMS, named by the agent’s version', () => {
@@ -72,11 +72,6 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
     );
   });
 
-  it('[AGENT-42] a release is published only with its data check recorded', () => {
-    expect(dataCheckProblem('- Agent 0.1.0: data check passed 2026-12-20, the Mac', '0.1.0', AGENT_RELEASE)).toBeNull();
-    expect(dataCheckProblem('- Mac 0.1.0: data check passed', '0.1.0', AGENT_RELEASE)).toContain('Agent releases');
-  });
-
   it('[AGENT-42] a Mac download’s SQLite: signed, its signature checked strictly, zipped, notarized, then assessed, in that order', () => {
     const keys = { identity: 'Dev ID', keyId: 'K', issuerId: 'I', keyPath: '/k.p8' } as never;
     const steps = macSigningSteps('/s/sqlite.node', '/s/n.zip', keys);
@@ -111,5 +106,23 @@ describe('[AGENT-46] the website’s forward of the feed, and its check', () => 
     [{ error: 'TypeError ← Error (ENOTFOUND)' }, `${address} gave no answer: TypeError ← Error (ENOTFOUND).`],
   ])('refuses %j, saying what it answered', (answer, words) => {
     expect(feedCheckProblem(address, answer, '0.2.0')).toBe(words);
+  });
+});
+
+describe('ADR 254: the app version an agent release is checked against', () => {
+  it('a tag in this clone is diffed against', () => {
+    expect(appTagProblem('v0.12.0', { inClone: true, onGitHub: true })).toBeNull();
+  });
+
+  it('a tag GitHub lists but this clone lacks: fetch the tags', () => {
+    expect(appTagProblem('v0.12.0', { inClone: false, onGitHub: true })).toBe(
+      "v0.12.0 isn't in this clone: git fetch --tags, then run again.",
+    );
+  });
+
+  it('a tag GitHub doesn’t list either: the Mac release isn’t published yet, which comes first', () => {
+    expect(appTagProblem('v0.12.0', { inClone: false, onGitHub: false })).toContain(
+      "v0.12.0 isn't published yet: publish the Mac release first",
+    );
   });
 });
