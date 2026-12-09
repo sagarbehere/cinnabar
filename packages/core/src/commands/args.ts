@@ -169,6 +169,8 @@ export interface CommandArgs {
   'settings.notifyOff': undefined;
   'settings.morningSummaryOn': undefined;
   'settings.morningSummaryOff': undefined;
+  'settings.macUpdatesOn': undefined;
+  'settings.macUpdatesOff': undefined;
   'settings.detailedTimingOn': undefined;
   'settings.detailedTimingOff': undefined;
   'help.clearDiagnostics': undefined;

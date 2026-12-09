@@ -722,5 +722,22 @@ const tags: SettingsTag[] = [
         />
       </ThemePair>
     </Variant>
+    <Variant title="general, the Mac app's release build">
+      <ThemePair width="900px" height="940px">
+        <SettingsScreen
+          section="general"
+          :week-start="1"
+          :workdays="DEFAULT_WORKDAYS"
+          time-format="24h"
+          morning-time="09:00"
+          home-time-zone="Asia/Kolkata"
+          :notify="null"
+          theme="system"
+          :text-size="17"
+          device-name="Mac"
+          :mac-updates="true"
+        />
+      </ThemePair>
+    </Variant>
   </Story>
 </template>

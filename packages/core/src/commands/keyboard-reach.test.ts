@@ -28,6 +28,8 @@ const RUN_BY_A_SCREEN: Record<string, string> = {
   'settings.notifyOff': 'Settings → Notifications',
   'settings.morningSummaryOn': 'Settings → Notifications',
   'settings.morningSummaryOff': 'Settings → Notifications',
+  'settings.macUpdatesOn': 'Settings → General (the Mac app)',
+  'settings.macUpdatesOff': 'Settings → General (the Mac app)',
   'settings.notifySettings': 'Settings → Notifications',
   'settings.detailedTimingOn': 'Help → Diagnostics (iOS, [UI-116])',
   'settings.detailedTimingOff': 'Help → Diagnostics (iOS, [UI-116])',

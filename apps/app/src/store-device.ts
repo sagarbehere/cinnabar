@@ -144,7 +144,7 @@ function deviceParts(
     }),
     reminders,
     wakes,
-    updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, leaveEditor }),
+    updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, localState: o.localState, leaveEditor }),
     /** [UI-106] Settings → Notifications opened: what the OS says now. */
     readNotify: reminders.shown,
   };
@@ -189,7 +189,7 @@ export function deviceActions(
       setMorningSummary: DeviceActions['setMorningSummary'];
       openSettings: DeviceActions['openNotifySettings'];
     };
-    updates: Pick<DeviceActions, 'reloadToUpdate' | 'downloadUpdate' | 'hideUpdate'>;
+    updates: Pick<DeviceActions, 'reloadToUpdate' | 'downloadUpdate' | 'hideUpdate' | 'setMacUpdates'>;
   },
 ): DeviceActions {
   return {

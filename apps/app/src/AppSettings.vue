@@ -19,6 +19,7 @@ defineProps<{ store: AppStore }>();
     :notify="store.notifyShown.value"
     :background-wakes="store.backgroundWakes"
     :theme="store.themePreference.value"
+    :mac-updates="store.state.macUpdates"
     :text-size="store.textSize.value"
     :device-name="store.state.settings.device"
     :device-error="store.state.settings.deviceError"

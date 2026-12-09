@@ -52,6 +52,8 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
 
 /** Not on the phone, and why. */
 const NOT_ON_THE_PHONE: Record<string, string> = {
+  'settings.macUpdatesOn': 'the Mac app alone: the iPhone updates through the App Store ([UI-81])',
+  'settings.macUpdatesOff': 'the Mac app alone: the iPhone updates through the App Store ([UI-81])',
   'selection.down': "a key: the keyboard cursor's move ([UI-31])",
   'selection.up': "a key: the keyboard cursor's move ([UI-31])",
   'selection.extendDown':

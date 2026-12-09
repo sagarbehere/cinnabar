@@ -1,7 +1,9 @@
 // [UI-81] ADR 219 amendment 2: the Mac app's release build asks the website for the latest release's version (the shell's
 // `latest_version`, compiled in only with its `update-check` feature), and reports a newer one as a new version to
-// download. It asks at launch, every 6 hours while the window is shown, and when the window is shown again once 6 hours
-// have passed since it last asked; a failed ask (offline, the address down) is logged and tried at the next one.
+// download. It asks once switched on (ADR 254 decision 5: the person's *Check for updates*, read once an account is open,
+// so never before), every 6 hours while the window is shown, and when the window is shown again once 6 hours have
+// passed since it last asked; a failed ask (offline, the address down) is logged and tried at the next one. Switched
+// off, it asks nothing and a version it had told of is told as gone.
 import { APP_VERSION } from '@cinnabar/core/app-info';
 import {
   macDownloadPage,
@@ -37,7 +39,8 @@ export interface MacUpdateDeps {
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {
   const website = d.website;
   if (!host.macUpdates || !website) return null;
-  const listeners: ((next: NewVersion) => void)[] = [];
+  const listeners: ((next: NewVersion | null) => void)[] = [];
+  let on = false; // nothing is asked until the person's switch is read
   let known: Extract<NewVersion, { kind: 'download' }> | null = null;
   let askedAt: number | null = null;
   let asking = false;
@@ -49,7 +52,7 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
     d.noted?.(line);
   };
   const ask = () => {
-    if (asking) return;
+    if (asking || !on) return;
     asking = true;
     askedAt = d.now();
     d.latest(macLatestAddress(website)).then(
@@ -68,7 +71,6 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
       },
     );
   };
-  ask(); // at launch
   whileShown({
     timers: d.timers,
     life: d.life,
@@ -83,5 +85,12 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
       if (known) listener(known);
     },
     apply: () => d.open(macDownloadPage(website)),
+    switchTo: (next) => {
+      on = next;
+      if (on) return ask(); // at once: the launch's ask, or the switch turned on again
+      if (known === null) return;
+      known = null;
+      for (const listener of listeners) listener(null);
+    },
   };
 }

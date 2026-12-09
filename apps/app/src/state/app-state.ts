@@ -366,6 +366,8 @@ export function createAppState(o: AppStateStart) {
     ask: null as null | (SubtasksQuestion & { again?: CompleteAgain; target: Target }),
     /** [UI-81] A new version of the web app waits: the banner shows, or × hid it until the next launch; null otherwise. */
     update: null as UpdateState | null,
+    /** [UI-81] ADR 254 decision 5: the Mac's *Check for updates* on this device; null where the app checks for none, or not read yet. */
+    macUpdates: null as boolean | null,
     /** [UI-106] [UI-108] Notifications on this device (where the host offers a notifier): the switch, what the OS says, whether the plan is full, and the *Morning summary* switch (ADR 225). */
     notify: { on: false, permission: null as NotifyPermission | null, full: false, morning: true },
     /** [UI-113] The wake log as last read (Help → Diagnostics, [UI-116]); null until then. */

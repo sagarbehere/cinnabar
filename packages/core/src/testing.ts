@@ -611,6 +611,7 @@ function recordingUi(): { ui: UiActions; device: DeviceActions; calls: string[] 
     renameDevice: (label) => void calls.push(`device ${label}`),
     setNotify: (on) => void calls.push(`notify ${on}`),
     setMorningSummary: (on) => void calls.push(`morning summary ${on}`),
+    setMacUpdates: (on) => void calls.push(`mac updates ${on}`),
     setDetailedTiming: (on) => void calls.push(`detailed timing ${on}`),
     clearDiagnostics: () => void calls.push('clear diagnostics'),
     openNotifySettings: () => void calls.push('notify settings'),

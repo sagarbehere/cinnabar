@@ -23,4 +23,22 @@ export function addUpdateCommands(add: Add): void {
       stays(uiCommand('app.hideUpdate', 'Hide the update notice', undefined, (ctx) => device(ctx).hideUpdate())),
     ),
   );
+  // [UI-81] ADR 254 decision 5: the Mac's *Check for updates*, this device's switch (local, so no undo step); not in the
+  // palette, as the device's other switches: its row in Settings → General runs them
+  add({
+    ...stays(
+      uiCommand('settings.macUpdatesOn', 'Turn checking for updates on', undefined, (ctx) =>
+        device(ctx).setMacUpdates(true),
+      ),
+    ),
+    palette: false,
+  });
+  add({
+    ...stays(
+      uiCommand('settings.macUpdatesOff', 'Turn checking for updates off', undefined, (ctx) =>
+        device(ctx).setMacUpdates(false),
+      ),
+    ),
+    palette: false,
+  });
 }

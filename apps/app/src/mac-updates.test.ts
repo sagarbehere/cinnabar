@@ -13,7 +13,7 @@ const newer = (() => {
 })();
 
 /** A Mac app whose clock, window and shell the test drives: each ask waits until the test answers it. */
-function mac(o: { offered?: boolean; website?: string | null } = {}) {
+function mac(o: { offered?: boolean; website?: string | null; switchedOn?: boolean } = {}) {
   let now = 0;
   let shown = true;
   const due = new Map<number, { at: number; fn: () => void }>();
@@ -46,8 +46,9 @@ function mac(o: { offered?: boolean; website?: string | null } = {}) {
       noted: (line) => void noted.push(line.detail ?? ''), // the update check's line, its step core's
     },
   );
-  const reports: NewVersion[] = [];
+  const reports: (NewVersion | null)[] = [];
   updates?.onWaiting((next) => void reports.push(next));
+  if (o.switchedOn ?? true) updates?.switchTo?.(true); // as the store does once the account is open: on unless turned off
   return {
     updates,
     asks,
@@ -77,7 +78,7 @@ describe('the Mac app’s newer release', () => {
     expect([m.updates, m.asks, n.updates, n.asks]).toEqual([null, [], null, []]);
   });
 
-  it('[UI-81] it asks the website’s address at launch; a newer version is reported once, to download; Download opens the Install page’s update steps', async () => {
+  it('[UI-81] it asks the website’s address once switched on (at launch, once the account is open); a newer version is reported once, to download; Download opens the Install page’s update steps', async () => {
     const m = mac();
     expect(m.asks.map((a) => a.address)).toEqual(['https://example.org/mac/latest.json']);
     m.asks[0]!.answer(` ${newer}\n`); // as the file may end: the banner shows the version alone
@@ -85,6 +86,29 @@ describe('the Mac app’s newer release', () => {
     expect(m.reports).toEqual([{ kind: 'download', version: newer }]);
     await m.updates!.apply();
     expect(m.opened).toEqual(['https://example.org/docs/install#updating-the-mac-app']);
+  });
+
+  it('[UI-81] ADR 254 decision 5: it asks nothing until its switch is read, not at launch nor shown again, and nothing while off', async () => {
+    const m = mac({ switchedOn: false });
+    await m.advance(MAC_UPDATE_CHECK_MS * 2);
+    expect(m.asks).toEqual([]);
+    m.updates!.switchTo!(false);
+    await m.advance(MAC_UPDATE_CHECK_MS);
+    expect(m.asks).toEqual([]);
+  });
+
+  it('[UI-81] ADR 254 decision 5: switched on, it asks at once; switched off, a version it told of is told as gone', async () => {
+    const m = mac({ switchedOn: false });
+    m.updates!.switchTo!(true);
+    expect(m.asks).toHaveLength(1);
+    m.asks[0]!.answer(newer);
+    await m.settle();
+    m.updates!.switchTo!(false);
+    expect(m.reports).toEqual([{ kind: 'download', version: newer }, null]);
+    await m.advance(MAC_UPDATE_CHECK_MS);
+    expect(m.asks).toHaveLength(1); // off: the 6-hourly ask asks nothing
+    m.updates!.switchTo!(true);
+    expect(m.asks).toHaveLength(2); // on again: at once
   });
 
   it('[UI-81] the same or an older version, or a file that isn’t one, reports nothing', async () => {
@@ -130,7 +154,7 @@ describe('the Mac app’s newer release', () => {
     await m.advance(MAC_UPDATE_CHECK_MS);
     m.asks[1]!.answer(newer);
     await m.settle();
-    const late: NewVersion[] = [];
+    const late: (NewVersion | null)[] = [];
     m.updates!.onWaiting((next) => void late.push(next));
     expect([m.reports, late]).toEqual([[{ kind: 'download', version: newer }], [{ kind: 'download', version: newer }]]);
   });

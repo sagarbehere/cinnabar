@@ -157,6 +157,8 @@ export interface DeviceActions {
   downloadUpdate: () => void | Promise<void>;
   /** [UI-81] Hide the update banner until the app next launches. */
   hideUpdate: () => void | Promise<void>;
+  /** [UI-81] ADR 254 decision 5: the Mac app's *Check for updates* on this device, or off: off hides a banner shown, on asks at once. */
+  setMacUpdates: (on: boolean) => void | Promise<void>;
   /** [UI-106] Notifications on this device, or off: on asks the OS first, and stays off when it refuses. */
   setNotify: (on: boolean) => void | Promise<void>;
   /** [UI-106] ADR 225: this device's *Morning summary* switch. */

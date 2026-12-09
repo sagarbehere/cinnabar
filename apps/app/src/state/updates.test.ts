@@ -1,19 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import type { NewVersion } from '@cinnabar/core';
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { createTestStore } from './testing';
 
 // [UI-81] A new version that waits (ADR 147 decision 6): the banner's state, Reload and ×.
 
 function testUpdates() {
-  const listeners: ((next: NewVersion) => void)[] = [];
+  const listeners: ((next: NewVersion | null) => void)[] = [];
   const calls: string[] = [];
   return {
     calls,
     /** The worker reports a new version that installed and waits; the Mac's check, a newer release. */
     arrive: (next: NewVersion = { kind: 'reload' }) => listeners.forEach((listener) => listener(next)),
     updates: {
-      onWaiting: (listener: (next: NewVersion) => void) => void listeners.push(listener),
+      onWaiting: (listener: (next: NewVersion | null) => void) => void listeners.push(listener),
       apply: async () => void calls.push('apply'),
+    },
+  };
+}
+
+/** The Mac's check, whose switch the store reads once the account is open (ADR 254 decision 5). */
+function macUpdates() {
+  const u = testUpdates();
+  const switched: boolean[] = [];
+  const listeners: ((next: NewVersion | null) => void)[] = [];
+  return {
+    ...u,
+    switched,
+    tellGone: () => listeners.forEach((listener) => listener(null)),
+    updates: {
+      ...u.updates,
+      onWaiting: (listener: (next: NewVersion | null) => void) => {
+        u.updates.onWaiting(listener);
+        listeners.push(listener);
+      },
+      switchTo: (on: boolean) => void switched.push(on),
     },
   };
 }
@@ -82,5 +103,40 @@ describe('a new version that waits', () => {
     u.arrive({ kind: 'download', version: '0.9.2' });
     await store.idle();
     expect(store.state.update).toEqual({ banner: 'hidden', next: { kind: 'download', version: '0.9.2' } });
+  });
+
+  it('[UI-81] ADR 254 decision 5: the Mac’s check is switched on once the account is open, its switch kept on this device', async () => {
+    const u = macUpdates();
+    const localState = createMemoryLocalState();
+    const { store } = await createTestStore({ updates: u.updates, localState });
+    await store.idle();
+    expect([u.switched, store.state.macUpdates]).toEqual([[true], true]);
+    await store.run('settings.macUpdatesOff');
+    expect([u.switched, store.state.macUpdates]).toEqual([[true, false], false]);
+    // off, then a restart: never switched on, so the check asks nothing, not even at launch
+    const again = macUpdates();
+    const restarted = await createTestStore({ updates: again.updates, localState });
+    await restarted.store.idle();
+    expect([again.switched, restarted.store.state.macUpdates]).toEqual([[false], false]);
+    await restarted.store.run('settings.macUpdatesOn');
+    expect(again.switched).toEqual([false, true]);
+  });
+
+  it('[UI-81] ADR 254 decision 5: a version the check tells of as gone takes the banner away', async () => {
+    const u = macUpdates();
+    const { store } = await createTestStore({ updates: u.updates });
+    u.arrive({ kind: 'download', version: '99.0.0' });
+    await store.idle();
+    expect(store.state.update?.next).toEqual({ kind: 'download', version: '99.0.0' });
+    u.tellGone();
+    await store.idle();
+    expect(store.state.update).toBeNull();
+  });
+
+  it('[UI-81] where the app checks for none of its own (the web app’s worker), no switch is read or offered', async () => {
+    const u = testUpdates();
+    const { store } = await createTestStore({ updates: u.updates });
+    await store.idle();
+    expect(store.state.macUpdates).toBeNull(); // so Settings shows no row to run its commands
   });
 });

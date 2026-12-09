@@ -750,6 +750,8 @@ describe('task commands', () => {
       'settings.detailedTimingOff',
       'settings.detailedTimingOn',
       'settings.largerText',
+      'settings.macUpdatesOff',
+      'settings.macUpdatesOn',
       'settings.morningSummaryOff',
       'settings.morningSummaryOn',
       'settings.notifyOff',

@@ -28,6 +28,7 @@ import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
 import TabbedScreenTop from './TabbedScreenTop.vue';
 import CommandButton from './CommandButton.vue';
+import CommandSwitch from './CommandSwitch.vue';
 import DataSettings from './DataSettings.vue';
 import NotificationSettings from './NotificationSettings.vue';
 import SyncSettings from './SyncSettings.vue';
@@ -70,6 +71,8 @@ const props = defineProps<{
   /** [UI-106] ADR 208: iOS's background wakes, on this device. */
   backgroundWakes?: boolean;
   theme: ThemePreference;
+  /** [UI-81] ADR 254 decision 5: the Mac app's *Check for updates* on this device; null where the app checks for none (any but the Mac's release build). */
+  macUpdates?: boolean | null | undefined;
   /** [UI-94] This device's text size, in pixels. */
   textSize: number;
   /** [UI-22] This device's name, why a typed one wasn't kept, and a request to focus its field ([CMD-48]): each new value but 0 focuses it. */
@@ -320,6 +323,20 @@ function onTheme(e: Event) {
         </label>
         <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>
         <p class="note">Shown with the changes made here, as “updated by …”. Only on this device.</p>
+        <template v-if="macUpdates != null">
+          <div class="row">
+            <span>Check for updates</span>
+            <CommandSwitch
+              :checked="macUpdates"
+              label="Check for updates"
+              on="settings.macUpdatesOn"
+              off="settings.macUpdatesOff"
+            />
+          </div>
+          <p class="note">
+            Asks the website whether a newer version is out, at launch and every 6 hours. Only on this device.
+          </p>
+        </template>
       </div>
 
       <NotificationSettings

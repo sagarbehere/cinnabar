@@ -11,10 +11,18 @@ import { reportError } from './errors';
 import type { Host } from './host';
 
 export interface AppUpdates {
-  /** Calls `listener` with what a new version asks once one is known: the worker's, installed and waiting; the Mac's, out (`mac-updates.ts`). */
-  onWaiting: (listener: (next: NewVersion) => void) => void;
+  /**
+   * Calls `listener` with what a new version asks once one is known: the worker's, installed and waiting; the Mac's, out
+   * (`mac-updates.ts`); null when none waits any more (the Mac's check turned off, ADR 254 decision 5).
+   */
+  onWaiting: (listener: (next: NewVersion | null) => void) => void;
   /** Does what it asks: the waiting version takes over and the page reloads; the Mac's download page opens. */
   apply: () => Promise<void>;
+  /**
+   * [UI-81] ADR 254 decision 5: the person's *Check for updates*, the Mac's check alone (the worker's has no switch: the
+   * web app updates from the site it is loaded from). It asks nothing until told, once this device's value can be read.
+   */
+  switchTo?: (on: boolean) => void;
 }
 
 const RELOAD: NewVersion = { kind: 'reload' };
