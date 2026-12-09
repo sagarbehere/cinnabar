@@ -315,7 +315,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec or ADR:** none; [AGENT-10] already says "a property's value as its editor shows it".
 - **Guard:** a type first: `NewTaskRead.fields.props` typed `Record<string, string>` made only from a decoded stored value (`formatValue`'s input branded or narrowed so a `DateEditValue` doesn't compile); then the test above over every property type from the catalogue (`PropertyDef['type']`), not a hand list.
 - **Lesson:** 14 is near (a promise taken as an implementation), but no lesson names it.
-- **Status:** open
+- **Status:** fixed in c704c8e (the answer shows `writtenValue`, the value the write stores; guard: the test over every property type, `EDITOR_PHRASES`)
 
 #### R-657 ★ Core words a command of `apps/agent` by hand, and its copy doesn't quote the token's name; the command's name has no owner
 - **Reviewers:** C-5
@@ -369,7 +369,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec or ADR:** a sentence in [AGENT-10] and [AGENT-23] saying which reader a date property's value takes (today "by its editor's" reads either way). No ADR if the owner confirms the picker's (Q-C3).
 - **Guard:** a test built from the catalogue: for every property type, the phrases the app's editor of that type takes are taken by `readValue` (one table of `[type, phrase]` shared with the picker's own test), so a type whose editor changes fails here.
 - **Lesson:** 3 (an owner callers didn't reach: the phrase reader sat in `fields.ts`, two functions above, for built-in dates only). Its guard (signatures built from the catalogue, jscpd) can't see a *narrower* reader chosen: no text is copied.
-- **Status:** open
+- **Status:** fixed in c704c8e (a date property's value by the date picker's reader in `create_task` and `update_task`; [AGENT-10], [AGENT-23])
 
 #### R-660 What ships and has never run: the Linux ARM64 download, WSL, the archive itself, the pinned Node
 - **Reviewers:** T-4
@@ -829,7 +829,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - No such task: `packages/core/src/live-tasks.ts:13` (`NO_SUCH_TASK`), the same sentence by literal at `packages/core/src/operations/tasks.ts:398`, `create-task.ts:136`, `agent/task-reads.ts:176`.
 - **Canonical approach:** `agent/steps/fields.ts` owns a call's place (`positionOf(input)`) and a value's refusal (`notAValueText(key, value)`), as it owns the phrases; `agent/words.ts` owns "no such view" and "no such task" once, with what to call next, and the steps catch core's own (`getView`, `liveTask`) into them.
 - **Guard:** jscpd didn't see these (too short); a test that every refusal a step returns for a missing id names the listing tool is the cheap one.
-- **Status:** open
+- **Status:** the value quoted twice fixed in c704c8e (`notAValueText`); the rest open, with core's agent debt
 
 #### R-683 Names that mean two things in core (`StepResult`, `knownOptions`, `readValue`)
 - **Reviewers:** C-8

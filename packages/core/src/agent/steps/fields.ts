@@ -16,7 +16,7 @@ export interface PhraseDay {
 }
 
 /** [AGENT-10] [AGENT-23] A value read, or why it can't be one, in the words the call is answered with. */
-export type Read = { value: unknown } | { problem: string };
+type ValueRead = { value: unknown } | { problem: string };
 
 /** [AGENT-10] [AGENT-23] A value given that `key` can't hold, quoted once as given: a list's labels, a delta's, by commas. */
 function notAValueText(key: string, given: string | readonly string[] | ListDelta): string {
@@ -82,7 +82,7 @@ const optionOf = (options: Parameters<typeof parseValue>[0]['options'], v: strin
  * [AGENT-10] [PROP-20] [PROP-27] A new task's property value as its editor reads it: a select by its option's label, each of
  * a list alike; a date property's by the date picker's, as a new task's dates are (a date edit, its time set when written).
  */
-export function readValue(schema: Schema, key: string, value: string | readonly string[], day: PhraseDay): Read {
+export function readValue(schema: Schema, key: string, value: string | readonly string[], day: PhraseDay): ValueRead {
   const p = propertyByKey(schema, key, { flagged: false });
   if (p.type === 'date' && typeof value === 'string') {
     const typed = newDay(key, value, day);
@@ -103,7 +103,12 @@ export function readValue(schema: Schema, key: string, value: string | readonly 
  * picker's edit, `editOf`), `null` to clear, or a multi-select's options added and removed by label. A multi-select given one
  * value goes to the update as given, which refuses it naming the delta form.
  */
-export function readValueEdit(schema: Schema, key: string, value: string | null | ListDelta, day: PhraseDay): Read {
+export function readValueEdit(
+  schema: Schema,
+  key: string,
+  value: string | null | ListDelta,
+  day: PhraseDay,
+): ValueRead {
   if (value === null) return { value: null };
   const p = propertyByKey(schema, key, { flagged: false });
   if (p.type === 'multi_select' && typeof value === 'string') return { value };
