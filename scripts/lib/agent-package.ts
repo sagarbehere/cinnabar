@@ -261,6 +261,13 @@ export const sha256Sums = (files: readonly string[]): string =>
   files.map((f) => `${sha256(readFileSync(f))}  ${basename(f)}\n`).join('');
 
 /**
+ * [AGENT-42] The downloads of `version` in `dir`, every target's that is there, in the targets' order: one run per
+ * target (the Mac's signed, Linux's not) adds to the others, and `SHA256SUMS` covers them all.
+ */
+export const archivesIn = (dir: string, version: string): string[] =>
+  AGENT_TARGETS.map((t) => join(dir, archiveName(version, t))).filter((f) => existsSync(f));
+
+/**
  * [AGENT-42] `codesign`'s arguments to sign a Mac download's own native file (Evolu's SQLite, signed only ad hoc by its
  * build) with the release's Developer ID, the hardened runtime and a timestamp, as notarization asks. Gatekeeper
  * otherwise stops Node loading it on a question nobody running a service sees. The download's Node is the Node.js

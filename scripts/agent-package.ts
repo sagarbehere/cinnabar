@@ -19,6 +19,7 @@ import {
   LAYOUT,
   notaryZipArgs,
   pinnedNode,
+  archivesIn,
   sha256Sums,
   stageTarget,
   thirdPartyText,
@@ -41,11 +42,10 @@ if (keys && 'problem' in keys)
 
 const out = join(REPO_ROOT, 'dist/agent');
 const stage = join(out, 'stage');
-rmSync(out, { recursive: true, force: true });
+rmSync(stage, { recursive: true, force: true }); // the other targets' downloads stay: a run adds its own
 mkdirSync(stage, { recursive: true });
 const bundles = join(stage, 'bundles');
 const bundled = await bundleAgent(bundles);
-const archives: string[] = [];
 for (const target of targets) {
   const folder = archiveFolder(APP_VERSION, target);
   const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
@@ -63,9 +63,8 @@ for (const target of targets) {
   }
   const archive = join(out, archiveName(APP_VERSION, target));
   writeArchive(archive, stage, folder);
-  archives.push(archive);
   console.log(`agent:package: ${archive}`);
 }
-writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archives));
+writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archivesIn(out, APP_VERSION)));
 rmSync(stage, { recursive: true });
 execFileSync('ls', ['-l', out], { stdio: 'inherit' });

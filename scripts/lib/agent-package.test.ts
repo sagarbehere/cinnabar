@@ -14,6 +14,7 @@ import {
   packageDirsOf,
   pinnedNode,
   sha256,
+  archivesIn,
   sha256Sums,
   shippedModes,
   tarArgs,
@@ -133,6 +134,16 @@ describe('[AGENT-42] the agent’s downloads', () => {
     const dir = testDir('agent-sums');
     writeFileSync(join(dir, 'a.tar.gz'), 'a');
     expect(sha256Sums([join(dir, 'a.tar.gz')])).toBe(`${sha256(new TextEncoder().encode('a'))}  a.tar.gz\n`);
+  });
+
+  it('[AGENT-42] a run for one target keeps the others’ downloads, and the sums cover every one there', () => {
+    const dir = testDir('agent-archives');
+    for (const t of ['linux-x64', 'darwin-arm64'] as const) writeFileSync(join(dir, archiveName('1.2.3', t)), t);
+    writeFileSync(join(dir, archiveName('1.2.2', 'linux-arm64')), 'an older version'); // not this version's
+    expect(archivesIn(dir, '1.2.3').map((f) => f.slice(dir.length + 1))).toEqual([
+      archiveName('1.2.3', 'darwin-arm64'),
+      archiveName('1.2.3', 'linux-x64'),
+    ]);
   });
 
   it('[AGENT-42] signs a Mac download’s SQLite as notarization asks: the Developer ID, the hardened runtime, a timestamp', () => {
