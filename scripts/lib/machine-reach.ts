@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { arch, platform } from 'node:os';
+import { hostTarget } from './agent-package';
 import { findCargo } from './format-rust';
 import { BUDGET_STEPS } from '../test-impact/analysis';
 
@@ -31,6 +32,9 @@ export function skippedOn(m: Machine, steps: readonly string[]): string[] {
     ...(comparesSnapshots(m) ? [] : [['visual', 'the snapshots, recorded on macOS'] as const]),
     ...(measuresBudgets(m) ? [] : BUDGET_STEPS.map((step) => [step, 'the budgets, an Apple-Silicon Mac’s'] as const)),
     ...(m.iosSdk ? [] : [['test', 'the shell’s Objective-C selectors, read in the iOS SDK'] as const]),
+    ...(hostTarget(m.platform, m.arch) === null
+      ? [['test', 'the agent’s download, made for no system like this one'] as const]
+      : []),
     ...(m.platform !== 'darwin'
       ? [['test:rust', 'the shell’s Rust tests, Apple’s code'] as const]
       : m.cargo === null

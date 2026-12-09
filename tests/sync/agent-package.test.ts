@@ -61,7 +61,7 @@ function agent(root: string, args: readonly string[], input = ''): Promise<strin
   );
 }
 
-/** The host's download laid out in a test's folder, its Node linked to this machine's: its folder, and what was bundled. */
+/** The host's download laid out in a test's folder, with the pinned Node (or this machine's): its folder, and what was bundled. */
 async function hostDownload(): Promise<{ work: string; root: string; bundled: Bundled }> {
   const target = hostTarget()!; // the tests run only where the agent ships (`describe.skipIf`)
   const work = testDir('agent-package');
@@ -88,8 +88,14 @@ async function hostDownload(): Promise<{ work: string; root: string; bundled: Bu
   return { work, root, bundled };
 }
 
-/** This machine's Node in place of the pinned one, which it must be: the version the download carries. */
+/**
+ * This machine's Node in place of the pinned one, which it must be: the version the download carries. Said on the
+ * test's output, as the download then isn't quite what ships: `npm run agent:package` once keeps the pinned one.
+ */
 function thisMachinesNode(work: string): { bin: string; licence: string } {
+  process.stderr.write(
+    `agent-package test: this machine's Node stands in for the pinned one, not in ${NODE_CACHE} (npm run agent:package keeps it)\n`,
+  );
   expect(process.version).toBe(`v${NODE_VERSION}`);
   const licence = join(work, 'LICENSE');
   writeFileSync(licence, 'Node’s licence, as the download carries it.\n');

@@ -16,6 +16,9 @@ describe('what a machine can’t run of the full run (ADR 205’s amendment)', (
     expect(skippedOn({ ...mac, arch: 'x64', iosSdk: null }, ['e2e', 'test:perf'])).toEqual([
       'test:perf: the budgets, an Apple-Silicon Mac’s',
     ]); // only the steps the run ran: an Intel Mac, a docs plan's steps
+    expect(skippedOn({ platform: 'darwin', arch: 'x64', iosSdk: '/sdk', cargo: '/c/cargo' }, ['test'])).toEqual([
+      'test: the agent’s download, made for no system like this one',
+    ]); // an Intel Mac: the agent ships no download for it, so its download's tests skip
     expect(skippedOn({ ...mac, cargo: null }, STEPS)).toEqual([
       'test:rust: the shell’s Rust tests, cargo not installed',
     ]);

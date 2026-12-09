@@ -7,8 +7,9 @@ account: it syncs through your relay like your phone or your Mac, encrypted the 
 may change in an hour (its ceiling). Every change an agent makes is one step it can take back, signed with the token's
 name, so you see in the app which agent changed what.
 
-It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc 2.28 or later and systemd); Windows runs the Linux download under WSL
-(below). Each download holds everything it needs: its own Node, the agent, and the database engine for that system.
+It runs on macOS (Apple Silicon) and Linux (x86-64, and ARM64 not yet tried; with glibc 2.28 or later and systemd);
+Windows runs the Linux download under WSL (not yet tried; below). Each download holds everything it needs: its own Node,
+the agent, and the database engine for that system.
 
 ## Download and check
 
