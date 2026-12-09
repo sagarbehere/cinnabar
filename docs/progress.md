@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-09, the hundred-and-forty-ninth session._
+_Last updated: 2026-12-10, the hundred-and-forty-ninth session._
 
 ## Where we are
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-09, the hundred-and-forty-ninth session._
 
 **In order:**
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
-2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; **next:** unit 8's gate 1 (the week) once 0.11.0 is live (`docs/runbooks.md`; plan `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** the week's blocking findings. **Before the downloads go public:** B-254 (the website's page); the review's R-660 (ARM64 and R-661's by-hand Linux checks, a UTM VM), R-652's rest, R-658 if confirmed; the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
+2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; **next:** unit 8's gate 1 (the week) once 0.11.0 is live (`docs/runbooks.md`; plan `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** the week's blocking findings. **Before the downloads go public:** B-254 (the website's page); R-660's by-hand part in the UTM VM (its status says what); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
 3. **0.11.0:** in App Store review (build 2758); once live, the steps above, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).

@@ -149,6 +149,9 @@ export interface NodeFiles {
   licence: string;
 }
 
+/** Where the pinned Node's downloads are kept between runs: a git-ignored folder of the checkout. */
+export const NODE_CACHE = join(REPO_ROOT, 'dist/agent-node');
+
 /**
  * The pinned Node for `target`, unpacked fresh into `into`: its download is kept in `cache` (downloaded there once)
  * and checked against its pinned hash on every call, so nothing unchecked ships; one that differs is deleted and
@@ -330,7 +333,7 @@ export async function buildDownloads(o: {
   const made: string[] = [];
   for (const target of o.targets) {
     const folder = archiveFolder(o.version, target);
-    const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'), join(stage, 'node'));
+    const node = await pinnedNode(target, NODE_CACHE, join(stage, 'node'));
     stageTarget({
       dir: join(stage, folder),
       target,

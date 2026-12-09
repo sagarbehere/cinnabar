@@ -1,5 +1,5 @@
 import { seedNewAccount } from '../../packages/core/src/views';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -18,10 +18,14 @@ import {
   bundleAgent,
   hostTarget,
   LAYOUT,
+  NODE_CACHE,
+  pinnedNode,
   stageTarget,
   thirdPartyText,
+  writeArchive,
   type Bundled,
 } from '../../scripts/lib/agent-package';
+import { NODE_VERSION, nodeDownload } from '../../scripts/lib/node-pin';
 import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
 import { AGENT_VERSION, versionText } from '../../packages/core/src/app-info';
 import { testDir, testDirWithin } from '../setup/test-dir';
@@ -30,8 +34,9 @@ import { replicas, type Replicas } from './harness';
 
 // [AGENT-42] ADR 250's *Amendment*: the download as it ships, run from a folder outside the repository with its own Node:
 // the bundled agent joins an account another device made (Evolu's SQLite found where the download puts it), adds a
-// token, serves, and answers a client over HTTP. Node is linked to this machine's (the same pinned version) rather than
-// copied, so the test stays offline; every other file is the download's own.
+// token, serves, and answers a client over HTTP. Its Node is the pinned one from nodejs.org when packaging has kept it
+// (`dist/agent-node`, checked by its hash); else this machine's, which must then be the pinned version, so the test
+// stays offline. Every other file is the download's own. On a system the agent ships no download for, it doesn't run.
 
 let sync: Replicas | undefined;
 let stopServe: (() => Promise<void>) | undefined;
@@ -58,15 +63,14 @@ function agent(root: string, args: readonly string[], input = ''): Promise<strin
 
 /** The host's download laid out in a test's folder, its Node linked to this machine's: its folder, and what was bundled. */
 async function hostDownload(): Promise<{ work: string; root: string; bundled: Bundled }> {
-  const target = hostTarget();
-  if (target === null) throw new Error(`The agent ships for no system like ${process.platform}-${process.arch}.`);
+  const target = hostTarget()!; // the tests run only where the agent ships (`describe.skipIf`)
   const work = testDir('agent-package');
   const bundles = join(work, 'bundles');
   const bundled = await bundleAgent(bundles);
   const root = join(work, 'download');
-  const licence = join(work, 'LICENSE');
-  writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
-  const thirdParty = thirdPartyText(bundled.packages, licence);
+  const pinned = existsSync(join(NODE_CACHE, nodeDownload(target).file));
+  const node = pinned ? await pinnedNode(target, NODE_CACHE, join(work, 'node')) : thisMachinesNode(work);
+  const thirdParty = thirdPartyText(bundled.packages, node.licence);
   // laid out under umask 002, as an Ubuntu user with a group of their own would: nothing their group may write
   const umask = process.umask(0o002);
   try {
@@ -74,9 +78,9 @@ async function hostDownload(): Promise<{ work: string; root: string; bundled: Bu
       dir: root,
       target,
       bundled: bundles,
-      node: { bin: process.execPath, licence },
+      node,
       thirdParty,
-      link: true,
+      link: !pinned, // the pinned Node copied in, as it ships; this machine's linked, never copied
     });
   } finally {
     process.umask(umask);
@@ -84,7 +88,15 @@ async function hostDownload(): Promise<{ work: string; root: string; bundled: Bu
   return { work, root, bundled };
 }
 
-describe('[AGENT-42] the agent’s download', () => {
+/** This machine's Node in place of the pinned one, which it must be: the version the download carries. */
+function thisMachinesNode(work: string): { bin: string; licence: string } {
+  expect(process.version).toBe(`v${NODE_VERSION}`);
+  const licence = join(work, 'LICENSE');
+  writeFileSync(licence, 'Node’s licence, as the download carries it.\n');
+  return { bin: process.execPath, licence };
+}
+
+describe.skipIf(hostTarget() === null)('[AGENT-42] the agent’s download', () => {
   // the agent's commands run under a umask that lets others read, so its own 077 is what keeps its files private
   let umask = 0;
   beforeAll(() => void (umask = process.umask(0o022)));
@@ -153,6 +165,20 @@ describe('[AGENT-42] the agent’s download', () => {
       (input) => !input.startsWith('apps/agent/src/install/') && !allowed.has(input),
     );
     expect(outside).toEqual([]);
+  });
+
+  it('[AGENT-42] [AGENT-43] the archive it ships unpacks to a download whose install.sh runs: a dry run from the unpacked copy', async () => {
+    const { work } = await hostDownload();
+    const archive = join(work, 'download.tar.gz');
+    writeArchive(archive, work, 'download');
+    const unpacked = testDir('agent-unpacked');
+    execFileSync('tar', ['-xzf', archive, '-C', unpacked]);
+    const r = spawnSync('sh', [join(unpacked, 'download', LAYOUT.installScript), '--dry-run'], { encoding: 'utf8' });
+    expect(`${r.stdout}${r.stderr}`).toMatch(
+      process.platform === 'darwin'
+        ? /^It would do this, and has done nothing:\n {2}say: Installing/
+        : /^install: on Linux it runs as root/,
+    );
   });
 
   it('[AGENT-43] install.sh refuses a download made for another machine, or one another user could have changed', async () => {

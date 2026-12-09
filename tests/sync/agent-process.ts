@@ -49,6 +49,7 @@ export function serveProcess(command: string, args: readonly string[], cwd?: str
 /** An installation's settings given a free port, so its `serve` never meets another test's. */
 export async function onFreePort(dir: string): Promise<void> {
   const files = installationFiles(dir);
+  // a test's setup, before any command or service runs on the folder: nothing else holds its settings
   const settings = readSettings(readFileSync(files.settings, 'utf8')) as SettingsFile;
   writePrivateFile(files.settings, settingsText({ ...settings.stored, port: await freePort() }));
 }

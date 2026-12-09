@@ -64,7 +64,7 @@ systems, a glibc older than 2.28), is refused before anything is changed. Its ou
 
 **On Windows**, in WSL with systemd turned on (`[boot] systemd=true` in `/etc/wsl.conf`), follow the Linux steps with
 the Linux download. Claude Desktop on Windows can't reach the agent in WSL yet (it starts local servers only as Windows
-programs); Claude Code inside WSL, or a client given the HTTP address, can.
+programs); Claude Code inside WSL, or a client given the HTTP address, can. An install in WSL hasn't been tried yet.
 
 **To uninstall**, `cinnabar-agent uninstall` on the Mac, `sudo cinnabar-agent uninstall` on Linux. It stops the service
 and offers to forget the installation (below). Once forgotten, it removes everything; if you keep it, the program and
