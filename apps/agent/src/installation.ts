@@ -37,17 +37,21 @@ export const installationFiles = (dir: string) => ({
  * would otherwise each write what it read, one change lost. The second is refused, to be run again.
  */
 export function holdingSettings<T>(dir: string, job: () => T): T {
-  const release = takeLock(
-    installationFiles(dir).settingsLock,
-    process.pid,
-    (pid) => `Another ${AGENT_COMMAND} command is changing the settings (process ${pid}): run this again once it has.`,
-  );
+  const release = takeSettingsLock(dir);
   try {
     return job();
   } finally {
     release();
   }
 }
+
+/** [AGENT-31] The settings' lock, or the refusal another command holding it gets; returns how to let it go. */
+const takeSettingsLock = (dir: string): (() => void) =>
+  takeLock(
+    installationFiles(dir).settingsLock,
+    process.pid,
+    (pid) => `Another ${AGENT_COMMAND} command is changing the settings (process ${pid}): run this again once it has.`,
+  );
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */
 export function loadSettings(dir: string): SettingsFile | { problem: string } {
@@ -105,7 +109,11 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
   if (nameProblem) throw new Error(nameProblem);
   const release = takeLock(files.lock);
   let result: Joined;
+  let releaseSettings = () => {};
   try {
+    // [AGENT-31] the settings held from the join's read to its last write, its rollback included: a command meanwhile
+    // is refused rather than undone by the rollback's restore
+    releaseSettings = takeSettingsLock(asked.dir);
     // under the lock: a second join at the same moment finds the first's phrase
     const state = joinState(asked.dir);
     if (state === 'joined') throw new Error(ALREADY_JOINED);
@@ -115,31 +123,28 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     if (resuming && readFileSync(files.phrase, 'utf8').trim() !== plan.phrase) throw new Error(UNFINISHED_OTHER);
     // [AGENT-43] a mark left without a phrase (a forget or a join stopped partway) marks nothing: gone before a new join
     if (state === 'not joined') rmSync(files.joined, { force: true });
-    const before = holdingSettings(asked.dir, () => {
-      const settings = loadSettings(asked.dir);
-      if ('problem' in settings) throw new Error(settings.problem);
-      const was = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
-      writePrivateFile(files.phrase, `${plan.phrase}\n`);
-      writePrivateFile(
-        files.settings,
-        settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
-      );
-      return was;
-    });
+    const settings = loadSettings(asked.dir);
+    if ('problem' in settings) throw new Error(settings.problem);
+    const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
+    writePrivateFile(files.phrase, `${plan.phrase}\n`);
+    writePrivateFile(
+      files.settings,
+      settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
+    );
     try {
       result = await joined(asked, plan, o);
     } catch (error) {
       // not joined after all: as it was before, so `join` can be tried again (a resumed one's phrase stays, unfinished)
       if (!resuming) rmSync(files.phrase, { force: true });
-      holdingSettings(asked.dir, () =>
-        before === null ? rmSync(files.settings, { force: true }) : writePrivateFile(files.settings, before),
-      );
+      if (before === null) rmSync(files.settings, { force: true });
+      else writePrivateFile(files.settings, before);
       throw error;
     }
     // [AGENT-43] the mark, under the lock, so no forget comes between; a service it starts (launchd) is a new Node
     // process, which takes far longer to reach the lock than this takes to let go of it
     writePrivateFile(files.joined, '');
   } finally {
+    releaseSettings();
     release();
   }
   return result;
@@ -180,22 +185,26 @@ export function forgetInstallation(dir: string): string[] {
   const files = installationFiles(dir);
   if (!existsSync(dir)) return [];
   const release = takeLock(files.lock);
+  let releaseSettings = () => {};
   try {
+    releaseSettings = takeSettingsLock(dir); // [AGENT-31] no command saves settings into a forgotten installation
     // [AGENT-43] the mark first: a forget stopped partway never leaves a service starting on a replica going away
     const marked = existsSync(files.joined);
     rmSync(files.joined, { force: true });
     const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
+    const locks = new Set([files.lock, files.settingsLock].map((f) => f.slice(dir.length + 1)));
     const removed = readdirSync(dir).filter(
       (name) =>
-        (kept.has(name) && name !== 'service.lock') ||
+        (kept.has(name) && !locks.has(name)) || // the locks go as they are let go
         [...kept].some((of) => isTemporaryOf(name, of)) || // a write killed before its rename: the phrase's, say
         isDatabaseFile(name) ||
         /^agent\.log\.\d+$/.test(name) ||
-        /^service\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended
+        /^(?:service|settings)\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended
     );
     for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
-    return [...removed, ...(marked ? ['joined'] : []), 'service.lock'].sort();
+    return [...removed, ...(marked ? ['joined'] : []), ...locks].sort();
   } finally {
+    releaseSettings();
     release();
   }
 }

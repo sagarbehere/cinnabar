@@ -213,7 +213,15 @@ describe('[AGENT-31] two commands changing the settings at once', () => {
     await run(add('first'));
     const release = takeLock(installationFiles(dir).settingsLock); // another command, between its read and its write
     onTestFinished(release);
-    for (const c of [add('second'), { kind: 'updates', on: false } as const, { kind: 'port', value: '4800' } as const])
+    const others = [
+      add('second'),
+      { kind: 'token-set', name: 'first', preset: 'capture', ceiling: undefined, remote: undefined },
+      { kind: 'token-remove', name: 'first' },
+      { kind: 'listed', list: 'hosts', value: 'agent.example.com', listed: true },
+      { kind: 'updates', on: false },
+      { kind: 'port', value: '4800' },
+    ] as const;
+    for (const c of others)
       await expect(run(c), c.kind).rejects.toThrow(
         /^Another cinnabar-agent command is changing the settings \(process \d+\): run this again/,
       );

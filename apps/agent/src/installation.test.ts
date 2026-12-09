@@ -29,6 +29,15 @@ describe('[AGENT-33] joining', () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 
+  it('[AGENT-33] [AGENT-31] refuses while a command changes the settings, keeping nothing', async () => {
+    const dir = folder();
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const release = takeLock(installationFiles(dir).settingsLock);
+    onTestFinished(release);
+    await expect(joining(dir)).rejects.toThrow('Another cinnabar-agent command is changing the settings');
+    expect(readdirSync(dir)).toEqual(['settings.lock']);
+  });
+
   it('[AGENT-33] refuses an installation that has joined already, and one whose service runs', async () => {
     const joined = folder();
     mkdirSync(joined, { recursive: true, mode: 0o700 });
@@ -133,6 +142,7 @@ describe('[AGENT-33] forgetting', () => {
       'service.lock',
       'service.lock.takeover',
       'service.lock.0a1b2c.new',
+      'settings.lock.0a1b2c.new', // a settings command's taker, killed: its file goes too
       'a1b2.db',
       'a1b2.db-wal',
       'phrase.0a1b2c3d4e5f.tmp', // a write of the phrase killed before its rename: it holds the phrase
@@ -145,8 +155,21 @@ describe('[AGENT-33] forgetting', () => {
     writeFileSync(join(dir, 'audit', '2026-12-07.jsonl'), '');
     // the old takeover file goes as forget takes the lock, so it isn't among the names forget removes itself
     const byForget = theirs.filter((name) => name !== 'service.lock.takeover');
-    expect(forgetInstallation(dir)).toEqual([...byForget, 'a1b2.db-shm', 'a1b2.db-journal', 'audit'].sort());
+    // the settings' lock, taken and let go by forget itself, so no command saves settings into what it removes
+    expect(forgetInstallation(dir)).toEqual(
+      [...byForget, 'a1b2.db-shm', 'a1b2.db-journal', 'audit', 'settings.lock'].sort(),
+    );
     expect(readdirSync(dir).sort()).toEqual(kept);
+  });
+
+  it('[AGENT-33] [AGENT-31] refuses while a command changes the settings, removing nothing', () => {
+    const dir = folder();
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'phrase'), PHRASE);
+    const release = takeLock(installationFiles(dir).settingsLock);
+    expect(() => forgetInstallation(dir)).toThrow('Another cinnabar-agent command is changing the settings');
+    expect(readdirSync(dir).sort()).toEqual(['phrase', 'settings.lock']);
+    release();
   });
 
   it('[AGENT-33] refuses while the service runs, removing nothing', () => {
