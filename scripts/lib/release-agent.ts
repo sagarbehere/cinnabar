@@ -4,6 +4,7 @@
  * `agent-v<version>`, never GitHub's latest; refused for a commit that may write what the latest app release can't read.
  */
 import { join } from 'node:path';
+import { AGENT_FEED_PATH, agentFeedTarget, feedVersion } from '../../packages/core/src/agent/update-notice';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { AGENT_TARGETS, archiveName } from './agent-package';
 import { isTestCode, REPO_ROOT } from './paths';
@@ -79,4 +80,26 @@ export function agentReleaseNotes(o: { section: string; appVersion: string; reas
   const works = `Works with ${APP_DISPLAY_NAME} ${o.appVersion} and later.`;
   const checked = o.reason?.trim() ? `\n\nStored forms checked against ${o.appVersion}: ${o.reason.trim()}` : '';
   return `${o.section}\n\n${works}${checked}`;
+}
+
+/**
+ * [AGENT-46] The website's forward of the feed to the release of `version`: its line in the website's
+ * `public/_redirects` (Cloudflare Pages' form: the path, where it goes, 302), which the person writes at each release.
+ */
+export const feedForwardLine = (source: string, version: string): string =>
+  `${AGENT_FEED_PATH}   ${agentFeedTarget(source, version)}   302`;
+
+/** How often, and how long, `--check-feed` asks: the website's deploy takes a minute or two. */
+export const FEED_CHECK = { everyMs: 15_000, forMs: 10 * 60_000 } as const;
+
+/** What the feed's address answered: its status and text, or why there was no answer. */
+export type FeedAnswer = { status: number; text: string } | { error: string };
+
+/** [AGENT-46] Why the feed's `address` doesn't yet answer `version`, in words that say what it answered; null when it does. */
+export function feedCheckProblem(address: string, answer: FeedAnswer, version: string): string | null {
+  if ('error' in answer) return `${address} gave no answer: ${answer.error}.`;
+  if (answer.status !== 200) return `${address} answered ${answer.status}.`;
+  const named = feedVersion(answer.text);
+  if (named === null) return `${address} answered something that isn't the agent's feed.`;
+  return named === version ? null : `${address} still answers ${named}, not ${version}.`;
 }

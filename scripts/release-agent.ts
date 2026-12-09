@@ -5,18 +5,22 @@
  * npm run release:agent -- --publish   publishes them as the GitHub release agent-v<version>, never GitHub's latest:
  *   refused without the data check's record, or when code changed since the build; the build's
  *   --stored-forms-checked reason, kept beside its files, goes in the notes.
+ * npm run release:agent -- --check-feed   [AGENT-46] after publishing and the website's new forward: asks the website's
+ *   /agent/latest.json until it answers AGENT_VERSION, or says what it answered after ten minutes.
  * Both refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD; the build, no passed
  * full run), a version not newer than the latest agent release, a version without a section in apps/agent/CHANGELOG.md,
  * and a commit that may write what the latest app release can't read ([AGENT-42]). Signing needs release:mac's
  * variables (APPLE_SIGNING_IDENTITY and the App Store Connect key).
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { AGENT_VERSION } from '../packages/core/src/app-info';
-import { FEED_NAME, feedText } from '../packages/core/src/agent/update-notice';
+import { agentFeedAddress, FEED_NAME, feedText } from '../packages/core/src/agent/update-notice';
 import { AGENT_TARGETS, buildDownloads, macSigningSteps } from './lib/agent-package';
 import { arg } from './lib/argv';
+import { projectLinks } from './lib/build-info';
 import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { changedPaths, commitExists, fileAt, git, isAncestor } from './lib/git';
@@ -25,6 +29,10 @@ import {
   AGENT_CHANGELOG_PATH,
   AGENT_RELEASE_DIR,
   agentReleaseFiles,
+  FEED_CHECK,
+  feedCheckProblem,
+  feedForwardLine,
+  type FeedAnswer,
   agentReleaseNotes,
   SCHEMA_SNAPSHOT_PATH,
   STORED_FORMS_CHECKED_NAME,
@@ -56,6 +64,33 @@ import {
 const fail = (problem: string | null) => {
   if (problem) throw new Error(problem);
 };
+
+const links = projectLinks();
+
+/** [AGENT-46] What the feed's `address` answers now, following its forwards. */
+async function feedAnswer(address: string): Promise<FeedAnswer> {
+  try {
+    const answer = await fetch(address, { redirect: 'follow', cache: 'no-store' });
+    return { status: answer.status, text: await answer.text() };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) }; // no answer is the check's to say, as words
+  }
+}
+
+if (process.argv.includes('--check-feed')) {
+  if (!links.website) throw new Error('project-links.json names no website: there is no feed to check ([AGENT-46]).');
+  const address = agentFeedAddress(links.website);
+  const until = Date.now() + FEED_CHECK.forMs;
+  for (;;) {
+    const problem = feedCheckProblem(address, await feedAnswer(address), AGENT_VERSION);
+    if (problem === null) break;
+    if (Date.now() >= until) throw new Error(`${problem} Is the website's forward written and deployed?`);
+    console.log(`release:agent: ${problem} Asking again in ${FEED_CHECK.everyMs / 1000} s.`);
+    await wait(FEED_CHECK.everyMs);
+  }
+  console.log(`release:agent: ${address} answers ${AGENT_VERSION}: the release is done.`);
+  process.exit(0);
+}
 
 fail(deployProblem(deployState(), 'the agent'));
 const releases = ghRead(latestTagArgs());
@@ -126,8 +161,12 @@ if (process.argv.includes('--publish')) {
   ghRun(releasePublishArgs(AGENT_RELEASE, AGENT_VERSION));
   fail(latestIsAppProblem(ghRead(githubLatestArgs())));
   console.log(
-    `release:agent: ${releaseTag(AGENT_RELEASE, AGENT_VERSION)} published; GitHub's latest is still the app's. Next: point the website's /agent/latest.json at its ${FEED_NAME} (docs/runbooks.md, "Agent releases").`,
+    `release:agent: ${releaseTag(AGENT_RELEASE, AGENT_VERSION)} published; GitHub's latest is still the app's.`,
   );
+  if (links.website && links.source)
+    console.log(
+      `release:agent: next, the website's forward: in its public/_redirects, the /agent/latest.json line becomes\n  ${feedForwardLine(links.source, AGENT_VERSION)}\ncommitted and deployed; then npm run release:agent -- --check-feed.`,
+    );
 } else {
   const gate = headDeployGate(process.argv.slice(2));
   if ('problem' in gate) throw new Error(gate.problem);

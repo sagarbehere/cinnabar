@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
+import { AGENT_TAG_PREFIX } from '../../packages/core/src/agent/update-notice';
 import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
@@ -18,7 +19,7 @@ import { tauriMacosConfig } from './tauri-config';
  * update check follow.
  */
 export interface ReleaseKind {
-  prefix: 'v' | 'agent-v';
+  prefix: 'v' | typeof AGENT_TAG_PREFIX;
   title: string;
   latest: boolean;
   /** Where its version is set, as a refusal names it. */
@@ -38,7 +39,7 @@ export const APP_RELEASE: ReleaseKind = {
   },
 };
 export const AGENT_RELEASE: ReleaseKind = {
-  prefix: 'agent-v',
+  prefix: AGENT_TAG_PREFIX,
   title: `${APP_DISPLAY_NAME} agent`,
   latest: false,
   versionName: 'AGENT_VERSION',

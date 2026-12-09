@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  feedCheckProblem,
+  feedForwardLine,
   agentReleaseFiles,
   agentReleaseNotes,
   storedFormOwners,
@@ -86,5 +88,28 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
       'spctl --assess',
     ]);
     expect(steps[1]![1]).toEqual(['--verify', '--strict', '--verbose=2', '/s/sqlite.node']);
+  });
+});
+
+describe('[AGENT-46] the website’s forward of the feed, and its check', () => {
+  const address = 'https://example.org/agent/latest.json';
+
+  it('the line to write names the release, as the website’s other forwards are written', () => {
+    expect(feedForwardLine('https://github.com/someone/cinnabar', '0.2.0')).toBe(
+      '/agent/latest.json   https://github.com/someone/cinnabar/releases/download/agent-v0.2.0/agent-latest.json   302',
+    );
+  });
+
+  it('passes once the address answers the release’s version', () => {
+    expect(feedCheckProblem(address, { status: 200, text: '{"version":"0.2.0"}\n' }, '0.2.0')).toBeNull();
+  });
+
+  it.each([
+    [{ status: 200, text: '{"version":"0.1.0"}' }, `${address} still answers 0.1.0, not 0.2.0.`],
+    [{ status: 404, text: 'Not Found' }, `${address} answered 404.`],
+    [{ status: 200, text: '<!doctype html>' }, `${address} answered something that isn't the agent's feed.`],
+    [{ error: 'getaddrinfo ENOTFOUND example.org' }, `${address} gave no answer: getaddrinfo ENOTFOUND example.org.`],
+  ])('refuses %j, saying what it answered', (answer, words) => {
+    expect(feedCheckProblem(address, answer, '0.2.0')).toBe(words);
   });
 });
