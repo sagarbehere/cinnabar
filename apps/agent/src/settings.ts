@@ -45,7 +45,8 @@ export const DEFAULT_PORT = 4791;
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-const isPort = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 65536;
+/** A port a service can listen on: a whole number from 1 to 65535. */
+export const isPort = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) < 65536;
 
 /** A stored token, or null when a field it needs can't be read. */
 function readToken(v: unknown): TokenEntry | null {

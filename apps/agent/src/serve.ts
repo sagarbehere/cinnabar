@@ -125,11 +125,14 @@ export async function startAgent(
   const pathProblem = controlPathProblem(files.control);
   if (pathProblem) throw new Error(pathProblem);
   const release = takeLock(files.lock);
+  rmSync(files.listening, { force: true }); // a service that ended without stopping left its port: none listens there
   let replica: Replica | undefined;
+  let closes: (() => Promise<void>)[] = [];
   try {
     log.info('The agent started.', { version: AGENT_VERSION_TEXT });
     replica = await openReplica({ dir, phrase: joined.phrase, relay: joined.relay, logger: log, clock: o.clock });
     const service = await serviceOver(dir, replica, { port: joined.port, log, clock: o.clock });
+    closes = service.closes;
     writePrivateFile(files.listening, `${service.port}\n`);
     const open = replica;
     return {
@@ -144,6 +147,7 @@ export async function startAgent(
     };
   } catch (error) {
     log.warn('The agent couldn’t start.', { error: failureKind(error) });
+    await closeEach(closes, log); // a service already listening stops listening too
     await replica?.close();
     release();
     throw new Error(faultText('start', error), { cause: error }); // the cause is never printed: its message may quote a value

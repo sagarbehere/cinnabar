@@ -1,8 +1,9 @@
 import { fixedClock } from '@cinnabar/core/testing';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { tempDir } from '../../../scripts/lib/temp-dir';
+import { tempDir, tempDirWithin } from '../../../scripts/lib/temp-dir';
+import { CONTROL_PATH_MAX_BYTES } from './control';
 import { installationFiles } from './installation';
 import { closeEach, faultText, startAgent } from './serve';
 import { NEW_SETTINGS, settingsText } from './settings';
@@ -40,6 +41,24 @@ describe('[AGENT-01] [AGENT-32] serve’s refusals', () => {
     await expect(start(dir)).rejects.toThrow(
       'A join didn’t finish here: cinnabar-agent join again with the same phrase first.',
     );
+  });
+});
+
+describe('[AGENT-31] the port a service listens on', () => {
+  it('[AGENT-31] one left by a service that ended without stopping is gone once a new one holds the lock', async () => {
+    const short = tempDirWithin('agent-serve', CONTROL_PATH_MAX_BYTES - '/a/control.sock'.length); // its socket's path fits
+    onTestFinished(() => short[Symbol.dispose]());
+    const dir = join(short.path, 'a');
+    mkdirSync(dir, { mode: 0o700 });
+    const files = installationFiles(dir);
+    writeFileSync(files.phrase, 'not a phrase the replica opens\n');
+    writeFileSync(files.settings, settingsText({ ...NEW_SETTINGS, relay: 'wss://relay.example' }));
+    writeFileSync(files.joined, '');
+    writeFileSync(files.listening, '4791\n'); // its port, kept after it was killed
+    await expect(startAgent(dir, { clock: fixedClock(), uid: process.getuid!() })).rejects.toThrow(
+      /^The agent couldn’t start/,
+    ); // the replica can't open: past the lock, before any listening
+    expect(existsSync(files.listening)).toBe(false);
   });
 });
 

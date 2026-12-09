@@ -16,6 +16,7 @@ import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
   settingsText,
+  isPort,
   portProblem,
   withListed,
   withoutOldRemoved,
@@ -175,7 +176,7 @@ const serviceRuns = (dir: string): boolean => lockProblem(installationFiles(dir)
 /** [AGENT-31] The port a running service wrote it listens on, or null when it wrote none that can be read. */
 function listeningPort(path: string): number | null {
   const n = existsSync(path) ? Number(readFileSync(path, 'utf8').trim()) : NaN;
-  return Number.isInteger(n) ? n : null;
+  return isPort(n) ? n : null;
 }
 
 /** [AGENT-31] The address the settings give, and, while the service still answers on another, that one until it restarts. */
