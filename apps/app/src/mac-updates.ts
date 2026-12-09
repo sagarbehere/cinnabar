@@ -1,7 +1,7 @@
 // [UI-81] ADR 219 amendment 2: the Mac app's release build asks the website for the latest release's version (the shell's
 // `latest_version`, compiled in only with its `update-check` feature), and reports a newer one as a new version to
 // download. It asks once switched on (ADR 254 decision 5: the person's *Check for updates*, read once an account is open,
-// so never before), every 6 hours while the window is shown, and when the window is shown again once 6 hours have
+// so never before), every 6 hours while the window is shown, counted from the last switching on, and when the window is shown again once 6 hours have
 // passed since it last asked; a failed ask (offline, the address down) is logged and tried at the next one. Switched
 // off, it asks nothing and a version it had told of is told as gone.
 import { APP_VERSION } from '@cinnabar/core/app-info';
@@ -34,19 +34,6 @@ export interface MacUpdateDeps {
   log: (what: 'asking for the latest release failed', error: unknown) => void;
   /** [UI-113] ADR 243 decision 7: the check's line, where a log is kept: its first answer, then each change. */
   noted: ((line: LogLine) => void) | null;
-}
-
-/**
- * `run` every 6 hours while the window is shown, from the first call of what it returns (the first ask, which waits for
- * the switch: not from the launch); later calls change nothing.
- */
-function sixHourly(d: Pick<MacUpdateDeps, 'timers' | 'life'>, run: () => void): () => void {
-  let started = false;
-  return () => {
-    if (started) return;
-    started = true;
-    whileShown({ timers: d.timers, life: d.life, everyMs: MAC_UPDATE_CHECK_MS, run });
-  };
 }
 
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {
@@ -84,9 +71,12 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
       },
     );
   };
-  const tick = sixHourly(d, () => {
+  // Every 6 hours while shown, from each switching on (its ask at once): never from the launch, and turned off and on
+  // again, the next ask is 6 hours after that one, not on the phase of an earlier switching on.
+  let sixHourly: { stop: () => void } | null = null;
+  const due = () => {
     if (askedAt === null || d.now() - askedAt >= MAC_UPDATE_CHECK_MS) ask(); // shown again within 6 hours: not yet
-  });
+  };
   return {
     onWaiting: (listener) => {
       listeners.push(listener);
@@ -97,9 +87,11 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
       if (next === on) return; // told again what it is (another value of this device changed): nothing to ask
       on = next;
       if (on) {
-        tick();
+        sixHourly = whileShown({ timers: d.timers, life: d.life, everyMs: MAC_UPDATE_CHECK_MS, run: due });
         return ask(); // at once: the launch's ask, or the switch turned on again
       }
+      sixHourly?.stop();
+      sixHourly = null;
       if (known === null) return;
       known = null;
       for (const listener of listeners) listener(null);

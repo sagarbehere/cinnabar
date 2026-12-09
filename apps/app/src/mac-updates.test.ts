@@ -124,6 +124,24 @@ describe('the Mac app’s newer release', () => {
     expect(m.asks).toHaveLength(2); // 6 hours after the first ask, not 12
   });
 
+  it('[UI-81] turned off and on again, its next ask is 6 hours after the ask at switching on, not on the first one’s phase', async () => {
+    const m = mac(); // switched on at launch: its ask at 0
+    m.asks[0]!.answer(APP_VERSION);
+    await m.settle();
+    await m.advance(5 * HOUR);
+    m.updates!.switchTo!(false);
+    await m.advance(HOUR); // 6 hours on, off: nothing asked
+    await m.advance(HOUR); // 7 hours on: turned on again, it asks at once
+    m.updates!.switchTo!(true);
+    expect(m.asks).toHaveLength(2);
+    m.asks[1]!.answer(APP_VERSION);
+    await m.settle();
+    await m.advance(6 * HOUR - 1);
+    expect(m.asks).toHaveLength(2); // the first switching on's timer is gone: nothing at its 6 or 12 hours
+    await m.advance(1);
+    expect(m.asks).toHaveLength(3); // 6 hours after the ask at switching on again
+  });
+
   it('[UI-81] the same or an older version, or a file that isn’t one, reports nothing', async () => {
     for (const answer of [APP_VERSION, '0.0.1', '<html>']) {
       const m = mac();
