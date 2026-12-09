@@ -31,7 +31,12 @@ describe('[AGENT-26] an answer found by its request', () => {
     const t = coreOn(createTestCore().storage, {}, clock);
     await committedLocally(
       t,
-      doneRow(t.ctx, 'tok', 2, { requestId: 'r1', text: answerText('create_task', { said: 'Completed “A”' }) }),
+      doneRow(
+        t.ctx,
+        'tok',
+        { tasks: 2, bytes: 0 },
+        { requestId: 'r1', text: answerText('create_task', { said: 'Completed “A”' }) },
+      ),
     );
     await committedLocally(t, doneAs('ahead', { request_id: 'r2', at: '2026-09-28T12:00:01.000Z' }));
     expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({
@@ -64,7 +69,7 @@ describe('[AGENT-26] an answer found by its request', () => {
     for (const [id, answer] of cases) await committedLocally(t, doneAs(id, { request_id: id, answer }));
     for (const [id] of cases) expect(await storedAnswer(t.ctx, 'tok', id), id).toEqual({ kind: 'unreadable' });
     expect(ALREADY_DONE).toBe('Already done; its answer can’t be read.');
-    expect(doneRow(t.ctx, 'tok', 0).values).toMatchObject({ request_id: null, answer: null });
+    expect(doneRow(t.ctx, 'tok', { tasks: 0, bytes: 0 }).values).toMatchObject({ request_id: null, answer: null });
   });
 
   it('[AGENT-26] taking the step back leaves its answer', async () => {
@@ -73,7 +78,7 @@ describe('[AGENT-26] an answer found by its request', () => {
     await committedLocally(
       t,
       step,
-      doneRow(t.ctx, 'tok', 1, { requestId: 'r1', text: answerText('create_task', 'ok') }),
+      doneRow(t.ctx, 'tok', { tasks: 1, bytes: 0 }, { requestId: 'r1', text: answerText('create_task', 'ok') }),
     );
     await committedLocally(t, dropStep(step.id));
     expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'answer', tool: 'create_task', value: 'ok' });
@@ -103,7 +108,7 @@ describe('[AGENT-26] the answers’ limits', () => {
     const used = await ceilingUsed(t.ctx, 'tok');
     await committedLocally(t, ...past);
     expect(await storedAnswer(t.ctx, 'tok', 'r1')).toEqual({ kind: 'unreadable' });
-    expect(await ceilingUsed(t.ctx, 'tok')).toBe(used);
+    expect(await ceilingUsed(t.ctx, 'tok')).toEqual(used);
     expect(await answersPastLimits(t.ctx, 'tok', 'x')).toEqual([]); // a cleared answer counts no more
   });
 

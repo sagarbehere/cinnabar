@@ -1410,3 +1410,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Picked:** the ceiling stays counted in tasks, and such a step's words say what it is: "This changes no task but counts as one; this token can change 0 more this hour (its ceiling is 100)." and "Hermes wants to make a change that counts as one task (New view); its ceiling is 100 an hour, and 0 are left. Allow this once?"
 - **Why:** one unit for the ceiling keeps `token set --ceiling`, `get_context`'s `ceilingLeft` and the README as they are; a second unit ("changes") would rename all of them for a rare case.
 
+## D215 — the bytes a token's steps add: the bound and its words (2026-12-09; ADR 250 Amendment 4, [AGENT-45])
+- **Question:** Q153's (b) bounds the bytes a token adds per hour, as sync measures them, asked about past it as past the task ceiling; it left the number, whether it has a setting, and the words.
+- **Picked:** 10,000 bytes for each task of the token's ceiling, per rolling hour (1,000,000 at the default 100), with no setting of its own; the words in bytes, as [SYNC-02] states its limit: "This would add 500,000 bytes; this token can add 300,000 more this hour (its byte limit is 1,000,000)."
+- **Why:** one number for the person to choose (`--ceiling`), already in the README, `token set` and `get_context`; a second setting would add a flag, a settings field and a reader for a need not seen. Ten thousand bytes a task is about thirteen times what a new task with a paragraph of notes takes (742 bytes, measured), so ordinary use doesn't meet it, and it holds a runaway to about 24 MB a day against a 100 MB quota. Bytes in digits match the one size limit the person can already meet ([SYNC-02]).
+

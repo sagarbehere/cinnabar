@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { testDir } from '../../../../tests/setup/test-dir';
 import { createRun } from '@evolu/common';
 import type { SyncStatus } from '../adapter';
+import { LOCAL_SCHEMA } from '../schema';
 import { createNodeEvoluDeps, openEvoluNode } from './node';
 import { isRecoveryPhrase, openEvolu } from './open';
 
@@ -27,6 +28,32 @@ describe('opening Evolu', () => {
     expect(inFile.lastingStorage).toBe(true);
     // Evolu 8.26 opens the database at its first use: a read now, so its file isn't made after the folder is removed (ADR 163)
     await inFile.adapter.query({ sql: 'SELECT 1 AS n', params: [] });
+  });
+
+  it('[AGENT-45] a local table opened again by a version that added a column gains it, its older rows reading it as none', async () => {
+    const dir = testDir('local-column');
+    const first = await openEvoluNode({ appName: 'local-column', dir, isolated: true });
+    await first.adapter.mutate([
+      {
+        type: 'upsert',
+        table: '_agent_done',
+        id: first.adapter.createId(),
+        values: { token: 'tok', at: 'a', tasks: 2 },
+      },
+    ]);
+    await first.dispose();
+    // as `bytes` was added to an installation's existing table: Evolu adds a column its schema names on every open
+    const later = { _agent_done: { ...LOCAL_SCHEMA._agent_done, later: 'integer' as const } };
+    const again = await openEvoluNode({
+      appName: 'local-column',
+      dir,
+      isolated: true,
+      mnemonic: first.mnemonic,
+      newerSchema: later,
+    });
+    onTestFinished(again.dispose);
+    const read = await again.adapter.query({ sql: 'SELECT at, tasks, later FROM _agent_done', params: [] });
+    expect(read).toEqual([{ at: 'a', tasks: 2, later: null }]);
   });
 
   it('refuses a shared instance on a file in another folder than the shared worker’s, where its database would not go (ADR 163)', async () => {

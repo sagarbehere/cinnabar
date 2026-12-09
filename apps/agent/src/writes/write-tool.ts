@@ -21,6 +21,7 @@ import {
   type StepRefusal,
   type StepResult,
   type StepToolName,
+  type Counted,
 } from '@cinnabar/core/agent';
 import { StorageWriteError } from '@cinnabar/storage/adapter';
 import { z } from 'zod';
@@ -89,7 +90,7 @@ export const agentTokenOf = (t: TokenEntry): AgentToken => ({
 });
 
 /** [AGENT-26] [AGENT-30] A write call's request to core's runner: its tool, its `request_id`, what the person allowed. */
-const stepRequest = <T extends string>(tool: T, requestId: string | undefined, allowed: number | undefined) => ({
+const stepRequest = <T extends string>(tool: T, requestId: string | undefined, allowed: Counted | undefined) => ({
   tool,
   ...(requestId === undefined ? {} : { requestId }),
   ...(allowed === undefined ? {} : { allowed }),
@@ -172,8 +173,8 @@ export const writeHints = (destructive: boolean) =>
 /** [AGENT-27] A write tool: its definition, and its call through core's runner given the arguments its schema took. */
 export interface WriteTool<I extends z.ZodObject> {
   definition: ToolDefinition & { input: I };
-  /** `allowed`: the tasks the person allowed this call to change past the ceiling, when they were asked ([AGENT-30]). */
-  write: (args: z.infer<I>, call: { token: TokenEntry; runner: AgentRunner; allowed?: number }) => Promise<ToolAnswer>;
+  /** `allowed`: the tasks and bytes the person allowed this call past the ceiling, when they were asked ([AGENT-30], [AGENT-45]). */
+  write: (args: z.infer<I>, call: { token: TokenEntry; runner: AgentRunner; allowed?: Counted }) => Promise<ToolAnswer>;
 }
 
 /** [AGENT-27] What a step tool's write calls: its step, and its dry run for a tool with one, its name given once. */

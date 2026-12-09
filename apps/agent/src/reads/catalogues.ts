@@ -30,9 +30,13 @@ const GET_CONTEXT_OUTPUT = z.object({
       .number()
       .int()
       .describe(
-        'The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one.',
+        'The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one. Its byte limit, 10,000 bytes for each task of it, bounds what its writes add in the same hour (a long note, many views).',
       ),
     ceilingLeft: z.number().int().describe('How many more it may change this hour.'),
+    bytesLeft: z
+      .number()
+      .int()
+      .describe('How many more bytes its writes may add this hour, a write counting its undo too.'),
   }),
   sync: z.object({
     upToDate: z.boolean().describe('Whether this agent is up to date with the account now.'),

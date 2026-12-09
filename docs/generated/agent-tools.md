@@ -90,20 +90,27 @@ Output:
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991,
-          "description": "The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one."
+          "description": "The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one. Its byte limit, 10,000 bytes for each task of it, bounds what its writes add in the same hour (a long note, many views)."
         },
         "ceilingLeft": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991,
           "description": "How many more it may change this hour."
+        },
+        "bytesLeft": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "How many more bytes its writes may add this hour, a write counting its undo too."
         }
       },
       "required": [
         "name",
         "preset",
         "ceiling",
-        "ceilingLeft"
+        "ceilingLeft",
+        "bytesLeft"
       ],
       "additionalProperties": false
     },

@@ -14,13 +14,13 @@ describe('[AGENT-03] the reads over settings and catalogues', () => {
       today: FIXTURE_TODAY,
       time: '11:00',
       zone: 'Europe/Berlin',
-      token: { name: 'claude', preset: 'Look', ceiling: 100, ceilingLeft: 100 },
+      token: { name: 'claude', preset: 'Look', ceiling: 100, ceilingLeft: 100, bytesLeft: 1_000_000 },
       sync,
       newerData: false,
     });
     expect(textOf(a).split('\n').slice(0, 4)).toEqual([
       `Today is ${FIXTURE_TODAY}, 11:00 in Europe/Berlin.`,
-      'This token, “claude”, has the preset Look; it can change 100 more tasks this hour (its ceiling is 100).',
+      'This token, “claude”, has the preset Look; it can change 100 more tasks and add 1,000,000 more bytes this hour (its ceiling is 100; its byte limit is 1,000,000).',
       sync.words,
       PERSON_DATA_TEXT,
     ]);

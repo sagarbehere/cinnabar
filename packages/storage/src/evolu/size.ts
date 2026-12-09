@@ -3,7 +3,7 @@
 // `maxMutationSize` (640,000 bytes) one op into a batch, so `checkMutation` refuses it first, on both adapters.
 import { createBuffer, Id } from '@evolu/common';
 import { createTimestamp, DbChange, encodeDbChange, maxMutationSize } from '@evolu/common/local-first';
-import type { Row } from '../adapter';
+import type { MutationOp, Row } from '../adapter';
 
 export const MAX_CHANGE_BYTES: number = maxMutationSize;
 
@@ -21,6 +21,10 @@ export function changeBytes(table: string, values: Row): number {
   });
   return buffer.getLength();
 }
+
+/** [AGENT-45] The bytes synced ops take as sync encodes them: each op's change, measured as `changeBytes` measures it. */
+export const syncBytes = (ops: readonly MutationOp[]): number =>
+  ops.reduce((n, op) => n + changeBytes(op.table, op.values), 0);
 
 /**
  * B-52: at least `changeBytes`, without encoding: what a change could take if every UTF-16 unit of its text took 4 bytes and

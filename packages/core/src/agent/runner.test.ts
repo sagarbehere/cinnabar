@@ -130,6 +130,18 @@ const dated =
     return { kind: 'changed', ids, fields: ['do_date'], titles };
   };
 
+/** `n` characters of varied text, as a note holds (a run of one letter encodes smaller than its length). */
+const prose = (n: number): string =>
+  Array.from({ length: n }, (_, i) => 'abcdefghijklmnopqrstuvwxyz '[(i * 7919) % 27]).join('');
+
+/** A step setting the notes of tasks `ids`. */
+const noted =
+  (ids: readonly string[], notes: string | null) =>
+  async (tx: Tx, ctx: CoreContext, schema: Schema): Promise<AgentStep> => {
+    await updateTasks(tx, ctx, schema, { ids, patch: { notes } });
+    return { kind: 'changed', ids, fields: ['notes'], titles: ['A'] };
+  };
+
 const doDate = async (t: TestCore, id: string) => (await getTask(t.ctx, await t.schema(), id))?.do_date ?? null;
 const localRows = async (t: TestCore) =>
   (await storedRows(t, '_agent_step')).length + (await storedRows(t, '_agent_done')).length;
@@ -147,7 +159,7 @@ describe('[AGENT-27] a step', () => {
     expect(r.toast).toEqual({ message: r.label, undo: true }); // the label the undo list keeps is the toast's
     const [step] = await listSteps(t.ctx, hermes.id);
     expect(step).toMatchObject({ id: r.stepId, kind: 'step', label: r.label });
-    expect(await ceilingUsed(t.ctx, hermes.id)).toBe(2);
+    expect((await ceilingUsed(t.ctx, hermes.id)).tasks).toBe(2);
   });
 
   it('[AGENT-27] [AGENT-06] each request has a context of its own: two tokens’ steps, decisions included, signed each with its own name', async () => {
@@ -339,12 +351,65 @@ describe('[AGENT-27] each check refuses with nothing written', () => {
     await nothingWritten(t, ids[0]!, r, 'ceiling');
     expect(r).toMatchObject({
       text: 'This would change 3 tasks; this token can change 2 more this hour (its ceiling is 2).',
-      ceiling: { wouldChange: 3, remaining: 2 },
+      ceiling: { step: { tasks: 3 }, tasks: { remaining: 2 } },
     });
-    const allowed = await runner.step(small, { tool: 'update_task', requestId: 'r1', allowed: 1000 }, dated(ids));
+    const allowed = await runner.step(
+      small,
+      { tool: 'update_task', requestId: 'r1', allowed: { tasks: 1000, bytes: 1_000_000 } },
+      dated(ids),
+    );
     expect(allowed).toMatchObject({ kind: 'done', tasks: 3 }); // the same request, refused before, runs now
-    expect(await ceilingUsed(t.ctx, small.id)).toBe(3);
+    expect((await ceilingUsed(t.ctx, small.id)).tasks).toBe(3);
     expect(await runner.step(small, { tool: 'update_task' }, dated(ids))).toMatchObject({ kind: 'done', tasks: 0 }); // past it, changing nothing
+  });
+
+  it('[AGENT-45] a token’s steps are bounded in the bytes they add: refused past its byte limit, nothing written; allowed once for those bytes, it runs and counts them', async () => {
+    const t = createTestCore();
+    const { runner } = await steppingOn(t);
+    const id = await t.task({ title: 'A' });
+    const small = { ...hermes, ceiling: 1 }; // 10,000 bytes an hour
+    const r = await runner.step(small, { tool: 'update_task' }, noted([id], prose(12_000)));
+    await nothingWritten(t, id, r, 'ceiling');
+    if (r.kind !== 'refused' || !('ceiling' in r) || !r.ceiling) throw new Error(JSON.stringify(r));
+    expect(r.ceiling).toMatchObject({ step: { tasks: 1 }, tasks: undefined, bytes: { remaining: 10_000 } });
+    expect(r.ceiling.step.bytes).toBeGreaterThan(12_000);
+    expect(r.text).toMatch(
+      /^This would add [\d,]+ bytes; this token can add 10,000 more this hour \(its byte limit is 10,000\)\.$/,
+    );
+    const allowed = await runner.step(
+      small,
+      { tool: 'update_task', allowed: r.ceiling.step },
+      noted([id], prose(12_000)),
+    );
+    if (allowed.kind !== 'done') throw new Error(JSON.stringify(allowed));
+    // what it counted: its changes as storage measures them, and the undo that would write the notes back
+    const undoing = allowed.set.rows.map((row) => ({
+      type: 'update' as const,
+      table: row.table,
+      id: row.id,
+      values: Object.fromEntries(Object.keys(row.after).map((c) => [c, row.original[c] ?? null])),
+    }));
+    expect(allowed.bytes).toBe(t.storage.syncBytes(allowed.set.forward) + t.storage.syncBytes(undoing));
+    expect(await ceilingUsed(t.ctx, small.id)).toEqual({ tasks: 1, bytes: allowed.bytes });
+    await runner.undo(small, {}); // undo gives no count back
+    expect(await ceilingUsed(t.ctx, small.id)).toEqual({ tasks: 1, bytes: allowed.bytes });
+  });
+
+  it('[AGENT-45] clearing a long note counts the bytes its undo writes back, so clearing and undoing again and again is bounded', async () => {
+    const t = createTestCore();
+    const { runner } = await steppingOn(t);
+    const id = await t.task({ title: 'A' });
+    await runOp(t, updateTasks, { ids: [id], patch: { notes: prose(6_000) } }); // the person's long note
+    const token = { ...hermes, ceiling: 1 };
+    const cleared = await runner.step(token, { tool: 'update_task' }, noted([id], null));
+    expect(cleared).toMatchObject({ kind: 'done' });
+    if (cleared.kind !== 'done') return;
+    expect(cleared.bytes).toBeGreaterThan(6_000);
+    await runner.undo(token, {});
+    expect(await runner.step(token, { tool: 'update_task' }, noted([id], null))).toMatchObject({
+      kind: 'refused',
+      reason: 'ceiling',
+    }); // the second clearing would pass 10,000 bytes: asked, not done
   });
 
   it('[AGENT-27] the order of the checks: a preset over a stored answer, a stored answer over newer data, newer values over the ceiling', async () => {

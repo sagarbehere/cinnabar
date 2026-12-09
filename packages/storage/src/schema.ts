@@ -11,7 +11,7 @@ import {
   type StorageColumns,
   type TableName,
 } from './adapter';
-import { changeOverLimit, MAX_CHANGE_BYTES } from './evolu/size';
+import { changeOverLimit, MAX_CHANGE_BYTES, syncBytes } from './evolu/size';
 
 export type ColumnType = 'text' | 'integer' | 'real' | 'json' | 'boolean';
 
@@ -28,7 +28,7 @@ const isJsonColumn = (table: TableName, column: string): boolean =>
   (SCHEMA[table] as Record<string, ColumnType | undefined>)[column] === 'json';
 
 /** What both adapters tell core about their storage, from this schema: their own columns (ADR 057), and the JSON ones (ADR 126). */
-export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn };
+export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn, syncBytes };
 
 export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnType>>>> = {
   task: {
@@ -138,13 +138,13 @@ const SQL_TYPE: Record<ColumnType, string> = {
  * ([DATA-23]). `_ui`: what the device keeps, JSON by key (`LocalState`). `_agent_step`: an agent's step, for its undo
  * list (ADR 250 decision 15): the token's id, when, its place among the token's steps (`seq`), and the step as core
  * writes it. `_agent_done`: what a committed step leaves that taking it back doesn't remove (decisions 8 and 10): the
- * tasks it counted toward the token's ceiling and its answer by `request_id`. Every app carries them, empty where no
+ * tasks and the bytes it counted toward the token's ceiling and its answer by `request_id`. Every app carries them, empty where no
  * agent runs (one schema, ADR 153).
  */
 export const LOCAL_SCHEMA: Readonly<Record<LocalTableName, Readonly<Record<string, ColumnType>>>> = {
   _ui: { value: 'json' },
   _agent_step: { token: 'text', at: 'text', body: 'json', seq: 'integer' },
-  _agent_done: { token: 'text', at: 'text', tasks: 'integer', request_id: 'text', answer: 'json' },
+  _agent_done: { token: 'text', at: 'text', tasks: 'integer', bytes: 'integer', request_id: 'text', answer: 'json' },
 };
 
 /** Whether `op` writes a local table: the one test of the two kinds, which share `upsert`. */

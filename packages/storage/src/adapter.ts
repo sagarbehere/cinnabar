@@ -141,6 +141,8 @@ export interface StorageAdapter {
   readonly columns: StorageColumns;
   /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
   isJson: (table: TableName, column: string) => boolean;
+  /** [AGENT-45] The bytes synced ops take as sync encodes them, as `mutate`'s size check measures a change ([SYNC-02]). */
+  syncBytes: (ops: readonly MutationOp[]) => number;
   /**
    * Applies all ops, synced and local, in one transaction: all persist or none do ([SYNC-02]). Rejects with
    * `UnknownColumnError` or `ChangeTooBigError` before anything is written, or with `StorageWriteError` when storage

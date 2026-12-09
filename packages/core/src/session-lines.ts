@@ -5,7 +5,7 @@ import type { FailureKind, SyncStatus } from '@cinnabar/storage/adapter';
 import type { CommandId } from './commands/args';
 import { logDetail, type CodeWords, type LogDetail } from './log-detail';
 import { heldLine, type HeldLine } from './repeat-hold';
-import { pluralForm } from './plural';
+import { grouped, pluralForm } from './plural';
 import type { UpdateOutcome } from './updates';
 import type { ClickKind, NotifyPermission } from './reminders';
 import { isRecord } from '@cinnabar/filter';
@@ -122,9 +122,6 @@ export const startTimesDetail = (t: StartTimes): LogDetail =>
   logDetail(
     `Start: ready ${seconds(t.readyMs)} after the page loaded (the storage ${seconds(t.storageMs)}, the first load ${seconds(t.firstLoadMs)}); ${t.drawnMs === null ? 'started hidden' : `drawn at ${seconds(t.drawnMs)}`}`,
   );
-
-/** A count with its thousands grouped, as the account's line says it: "1,234". */
-const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** [UI-113] ADR 243 decision 13: "Account: 1,234 tasks (56 done), 12 views", counted by `accountSize`. */
 export const accountDetail = (a: { tasks: number; done: number; views: number }): LogDetail =>

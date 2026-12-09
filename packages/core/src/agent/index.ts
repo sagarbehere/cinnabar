@@ -21,6 +21,7 @@ export {
   typedCeiling,
   typedCount,
   type CeilingRefusal,
+  type Counted,
 } from './ceiling';
 export { agentNameKey, agentNameProblem, labelProblem } from '../device';
 export { CATCHING_UP_TEXT, hasCaughtUp, noteCaughtUp } from './caught-up';

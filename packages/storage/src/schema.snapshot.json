@@ -101,6 +101,7 @@
     "token": "text",
     "at": "text",
     "tasks": "integer",
+    "bytes": "integer",
     "request_id": "text",
     "answer": "json"
   }

@@ -13,6 +13,7 @@ import {
   type AgentTool,
   type CeilingRefusal,
   type RefusalReason,
+  type Counted,
 } from '@cinnabar/core/agent';
 import {
   createMcpHandler,
@@ -49,7 +50,7 @@ export interface ServedTool {
    * The call's answer, and [AGENT-07] the ids of the rows it found and touched (a view's, a task's), for the audit log:
    * only ids the account holds, never what the client sent, which may be any text.
    */
-  answer: (args: Record<string, unknown>, token: TokenEntry, o?: { allowed?: number }) => Promise<ToolAnswer>;
+  answer: (args: Record<string, unknown>, token: TokenEntry, o?: { allowed?: Counted }) => Promise<ToolAnswer>;
 }
 
 /** [AGENT-07] Why a call was refused, as the audit log keeps it: a check's or step's reason (core's), or the service's. */
@@ -194,7 +195,7 @@ async function callTool(
   }
   let answered: ToolAnswer;
   try {
-    answered = await served.answer(args, token, said.kind === 'allowed' ? { allowed: said.count } : {});
+    answered = await served.answer(args, token, said.kind === 'allowed' ? { allowed: said.allowed } : {});
   } catch (error) {
     record('error');
     throw error;

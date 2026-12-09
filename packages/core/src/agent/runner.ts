@@ -16,7 +16,17 @@ import { createSerialQueue, type JobName } from '../serial-queue';
 import { inTx, type ChangeSet, type Tx } from '../tx';
 import { homeTimeZone } from '../settings';
 import { createContext } from '../wiring';
-import { ceilingRefusal, ceilingText, ceilingUsed, doneRow, staleDoneRows, stepCount } from './ceiling';
+import {
+  ceilingRefusal,
+  ceilingText,
+  ceilingUsed,
+  doneRow,
+  staleDoneRows,
+  stepBytes,
+  stepCount,
+  type CeilingRefusal,
+  type Counted,
+} from './ceiling';
 import { accountIsNewer, NEWER_DATA_TEXT, newerValuesIn } from './gate';
 import { firstChecks, refused, type AgentToken, type StepRefusal } from './checks';
 import { homeZoneRefusal } from './reads';
@@ -55,8 +65,8 @@ export type { AgentToken, StepRefusal } from './checks';
 interface AgentRequest<T extends string = string> {
   tool: T;
   requestId?: string | undefined;
-  /** [AGENT-30] How many tasks the person allowed this call to change past the ceiling: the count they were asked about. */
-  allowed?: number | undefined;
+  /** [AGENT-30] [AGENT-45] What the person allowed this call past the ceiling: the tasks and bytes it counted when they were asked. */
+  allowed?: Counted | undefined;
 }
 
 /**
@@ -69,6 +79,8 @@ export type StepResult =
       set: ChangeSet;
       /** [AGENT-30] What it counted toward its token's ceiling: its tasks, one for a step that changes no task. */
       tasks: number;
+      /** [AGENT-45] The bytes it counted: its changes' and their undo's. */
+      bytes: number;
       completions: ChangeSet['completions'];
       /** What its step returned: what its words, and its answer's own fields (what `create_task` read), are made from. */
       made: AgentStep;
@@ -295,7 +307,7 @@ function wouldUndo(steps: readonly StoredStep[]): { label: string | null; kind: 
  */
 async function localRows(
   ctx: CoreContext,
-  s: { token: AgentToken; request: Call['request']; label: string; tasks: number },
+  s: { token: AgentToken; request: Call['request']; label: string; counted: Counted },
   seen: DeepReadonly<ChangeSet>,
 ): Promise<{ rows: LocalMutation[]; stepId: string | null; doneId: string | null }> {
   const rows: LocalMutation[] = [];
@@ -308,9 +320,31 @@ async function localRows(
   }
   rows.push(...(await staleDoneRows(ctx)));
   const { requestId } = s.request;
-  if (!s.tasks && requestId === undefined) return { rows, stepId, doneId: null };
-  const done = doneRow(ctx, s.token.id, s.tasks, requestId === undefined ? undefined : { requestId, text: null });
+  if (!s.counted.tasks && requestId === undefined) return { rows, stepId, doneId: null };
+  const done = doneRow(ctx, s.token.id, s.counted, requestId === undefined ? undefined : { requestId, text: null });
   return { rows: [...rows, done], stepId, doneId: done.id };
+}
+
+/**
+ * [AGENT-30] [AGENT-45] What a step counts toward its token's ceiling, tasks and bytes (a step that writes nothing adds
+ * nothing), and whether that takes the token past it, read with the step's change set before it commits.
+ */
+async function ceilingCheck(
+  ctx: CoreContext,
+  schema: Schema,
+  call: { token: AgentToken; request: Call['request'] },
+  seen: DeepReadonly<ChangeSet>,
+): Promise<{ step: Counted; over: CeilingRefusal | null }> {
+  const counted = await stepCount(ctx, schema, seen);
+  const step = { tasks: counted.count, bytes: counted.count ? stepBytes(ctx, seen) : 0 };
+  const over = ceilingRefusal({
+    used: await ceilingUsed(ctx, call.token.id),
+    step,
+    noTask: counted.noTask,
+    ceiling: call.token.ceiling,
+    allowed: call.request.allowed,
+  });
+  return { step, over };
 }
 
 /**
@@ -333,6 +367,7 @@ async function runStep(
   let made: AgentStep | undefined;
   let words: LabelledStep | undefined;
   let tasks = 0;
+  let bytes = 0;
   let stepId: string | null = null;
   let doneId: string | null = null;
   let set: ChangeSet;
@@ -348,23 +383,15 @@ async function runStep(
         commitWith: async (seen) => {
           if ((await accountIsNewer(ctx)).length || (await newerValuesIn(ctx, seen)).length)
             throw new Refused(refused('newer', NEWER_DATA_TEXT)); // decision 11: a newer change may have come meanwhile
-          const counted = await stepCount(ctx, schema, seen);
-          tasks = counted.count;
-          const used = await ceilingUsed(ctx, token.id);
-          const over = ceilingRefusal({
-            used,
-            step: tasks,
-            noTask: counted.noTask,
-            ceiling: token.ceiling,
-            allowed: request.allowed,
-          });
+          const { step, over } = await ceilingCheck(ctx, schema, { token, request }, seen);
+          ({ tasks, bytes } = step);
           words = await describeLabel(ctx, schema, made as AgentStep, seen); // `op` has run: the hook follows it
           // [AGENT-30] the label goes with the refusal: the person's question names what they would allow
           if (over)
             throw new Refused(
               refused('ceiling', ceilingText(over, token.ceiling), { ceiling: { ...over, label: words.label } }),
             );
-          const local = await localRows(ctx, { token, request, label: words.label, tasks }, seen);
+          const local = await localRows(ctx, { token, request, label: words.label, counted: step }, seen);
           ({ stepId, doneId } = local);
           return local.rows;
         },
@@ -377,7 +404,7 @@ async function runStep(
   const label = (words as LabelledStep).label;
   const answer: KeptStep = { stepId, label, toast: await (words as LabelledStep).toast(set), changed: touchedIds(set) };
   if (doneId !== null) await keepAnswer(ctx, { token: token.id, doneId, tool: call.tool.name }, answer, call.report);
-  return { kind: 'done', set, tasks, completions: set.completions, made: made as AgentStep, ...answer };
+  return { kind: 'done', set, tasks, bytes, completions: set.completions, made: made as AgentStep, ...answer };
 }
 
 /** [AGENT-26] [AGENT-27] A committed step's answer, for its retry; a failure is logged, the step standing (`ALREADY_DONE`). */

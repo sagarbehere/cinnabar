@@ -13,3 +13,6 @@ export const sentence = (text: string): string => text.charAt(0).toUpperCase() +
 /** `n` with the word for one or for many: `plural(3, 'task', 'tasks')` is "3 tasks". */
 export const plural = <O extends string, M extends string>(n: number, one: O, many: M): `${number} ${O | M}` =>
   `${n} ${n === 1 ? one : many}`;
+
+/** A count with its thousands grouped: "1,234". */
+export const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

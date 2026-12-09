@@ -11,7 +11,7 @@ import { settingsLayout } from '../sidebar-order';
 import { viewFieldsAsRead, type ViewFieldsAsRead } from '../view-as-read';
 import { countByDefault, countChoice, viewCounts, type ViewCount } from '../view-counts';
 import { loadSidebarGroups, loadViews, viewProblems, type CountChoice } from '../views';
-import { ceilingUsed } from './ceiling';
+import { byteLimit, ceilingUsed } from './ceiling';
 import { accountIsNewer } from './gate';
 import { PRESET_NAMES, readPreset, type AgentTool, type AgentToolName } from './presets';
 
@@ -61,15 +61,24 @@ export interface AgentContext {
     ceiling: number;
     /** [AGENT-30] The tasks it may still change this hour: its ceiling less what its steps changed, never below 0. */
     ceilingLeft: number;
+    /** [AGENT-45] The bytes its steps may still add this hour: its byte limit less what they added, never below 0. */
+    bytesLeft: number;
   };
   sync: AgentSync;
   /** [AGENT-21] Whether the account holds data from a newer version, which every write refuses. */
   newerData: boolean;
 }
 
-/** [AGENT-30] The tasks `token` may still change in the rolling hour: its ceiling less what it used, never below 0. */
-async function ceilingLeft(ctx: CoreContext, token: Pick<ContextToken, 'id' | 'ceiling'>): Promise<number> {
-  return Math.max(0, token.ceiling - (await ceilingUsed(ctx, token.id)));
+/** [AGENT-30] [AGENT-45] What `token` has left in the rolling hour of its ceiling and its byte limit, never below 0. */
+async function ceilingLeft(
+  ctx: CoreContext,
+  token: Pick<ContextToken, 'id' | 'ceiling'>,
+): Promise<{ ceilingLeft: number; bytesLeft: number }> {
+  const used = await ceilingUsed(ctx, token.id);
+  return {
+    ceilingLeft: Math.max(0, token.ceiling - used.tasks),
+    bytesLeft: Math.max(0, byteLimit(token.ceiling) - used.bytes),
+  };
 }
 
 /**
@@ -95,7 +104,7 @@ export async function agentContext(
       name: o.token.name,
       preset: preset ? PRESET_NAMES[preset] : null,
       ceiling: o.token.ceiling,
-      ceilingLeft: await ceilingLeft(ctx, o.token),
+      ...(await ceilingLeft(ctx, o.token)),
     },
     sync: o.sync,
     newerData: (await accountIsNewer(ctx)).length > 0,

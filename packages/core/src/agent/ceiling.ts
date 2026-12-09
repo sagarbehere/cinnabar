@@ -1,9 +1,11 @@
-// ADR 250 decision 8 and Amendments 2 (point 3) and 3: a token's task ceiling per rolling hour ([AGENT-30]). A step counts
-// the tasks it changed, one when it writes but changes no task; the count is kept in `_agent_done`, apart from the step itself, so taking a step back (which removes
-// it from the undo list) gives no count back, and a restart keeps it. The runner checks it before the step commits.
-import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
+// ADR 250 decision 8 and Amendments 2 (point 3), 3 and 4: a token's ceiling per rolling hour, in tasks ([AGENT-30]) and in
+// the bytes its steps add ([AGENT-45]). A step counts the tasks it changed, one when it writes but changes no task, and the
+// bytes its changes and their undo take; the count is kept in `_agent_done`, apart from the step itself, so taking a step
+// back (which removes it from the undo list) gives no count back, and a restart keeps it. The runner checks it before the
+// step commits.
+import type { LocalMutation, MutationOp, SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
-import { plural } from '../plural';
+import { grouped, plural } from '../plural';
 import { findProperty, readOptions, type Schema } from '../query';
 import { storedValues } from '../stored-values';
 import type { RowChange } from '../tx';
@@ -13,6 +15,18 @@ import { keptAge } from './kept';
 
 /** [AGENT-30] A token's ceiling unless the person sets another: tasks changed in a rolling hour. */
 export const DEFAULT_CEILING = 100;
+
+/** [AGENT-45] The bytes a token's steps may add in a rolling hour for each task of its ceiling. */
+const BYTES_PER_TASK = 10_000;
+
+/** [AGENT-45] A token's byte limit an hour: `BYTES_PER_TASK` for each task of its ceiling, held within the safe integers. */
+export const byteLimit = (ceiling: number): number => Math.min(Number.MAX_SAFE_INTEGER, ceiling * BYTES_PER_TASK);
+
+/** [AGENT-30] [AGENT-45] What steps count toward a token's ceiling: tasks, and the bytes they add. */
+export interface Counted {
+  tasks: number;
+  bytes: number;
+}
 
 /**
  * [AGENT-28] [AGENT-31] A count as the person types it on the command line (a ceiling, how many steps to undo): a whole
@@ -82,28 +96,49 @@ export async function stepCount(
   return tasks.size ? { count: tasks.size, noTask: false } : { count: set.rows.length ? 1 : 0, noTask: true };
 }
 
-/** A `_agent_done` row's count as read: a whole number of tasks, else none (another version's form, damaged). */
-const tasksOf = (v: SqlValue): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
+/**
+ * [AGENT-45] The bytes a step adds: its synced changes as sync encodes them, and the changes its undo would write (each
+ * column it wrote, as it found it), which `undo`, uncounted, may write later. Storage measures ([SYNC-02]).
+ */
+export function stepBytes(
+  ctx: CoreContext,
+  set: { readonly forward: readonly MutationOp[]; readonly rows: readonly RowChange[] },
+): number {
+  const undoing: MutationOp[] = set.rows.map((r) => ({
+    type: 'update',
+    table: r.table,
+    id: r.id,
+    values: Object.fromEntries(Object.keys(r.after).map((c) => [c, r.original[c] ?? null])),
+  }));
+  return ctx.storage.syncBytes(set.forward) + ctx.storage.syncBytes(undoing);
+}
+
+/** A `_agent_done` row's count as read: a whole number, else none (an older row without it, another version's form, damaged). */
+const countOf = (v: SqlValue): number => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 0);
 
 /**
- * [AGENT-30] The tasks a token's steps changed in the rolling hour before `ctx.clock.now()`: its `_agent_done` rows dated
- * after then, a row dated ahead of the clock too, up to a day (a clock set back doesn't free the ceiling). A stale row
- * (`keptAge`) counts for nothing and is pruned (`staleDoneRows`).
+ * [AGENT-30] [AGENT-45] The tasks a token's steps changed and the bytes they added in the rolling hour before
+ * `ctx.clock.now()`: its `_agent_done` rows dated after then, a row dated ahead of the clock too, up to a day (a clock set
+ * back doesn't free the ceiling). A stale row (`keptAge`) counts for nothing and is pruned (`staleDoneRows`).
  */
-export async function ceilingUsed(ctx: CoreContext, token: string): Promise<number> {
+export async function ceilingUsed(ctx: CoreContext, token: string): Promise<Counted> {
   const now = ctx.clock.now();
-  const rows = await ctx.storage.query<{ at: SqlValue; tasks: SqlValue }>({
-    sql: `SELECT at, tasks FROM _agent_done WHERE token = ?`,
+  const rows = await ctx.storage.query<{ at: SqlValue; tasks: SqlValue; bytes: SqlValue }>({
+    sql: `SELECT at, tasks, bytes FROM _agent_done WHERE token = ?`,
     params: [token],
   });
-  return rows.reduce((n, r) => {
+  const used: Counted = { tasks: 0, bytes: 0 };
+  for (const r of rows) {
     const age = keptAge(r.at, now);
-    return n + (age !== null && age < HOUR_MS ? tasksOf(r.tasks) : 0); // ahead of the clock: negative, counted
-  }, 0);
+    if (age === null || age >= HOUR_MS) continue; // ahead of the clock: negative, counted
+    used.tasks += countOf(r.tasks);
+    used.bytes += countOf(r.bytes);
+  }
+  return used;
 }
 
 /**
- * [AGENT-30] [AGENT-26] A committed write call's row: the tasks it counted toward `token`'s ceiling, now, and, when the
+ * [AGENT-30] [AGENT-26] [AGENT-45] A committed write call's row: the tasks and bytes it counted toward `token`'s ceiling, now, and, when the
  * call gave a `request_id`, that id and its answer for a retry (`answerText`, `retry.ts`; null until the runner writes it,
  * just after the commit). `token` is the token's random id, never its
  * name. The id is random: a lookup by request scans a token's day of rows (a few thousand), so an id derived from the request
@@ -112,13 +147,20 @@ export async function ceilingUsed(ctx: CoreContext, token: string): Promise<numb
 export const doneRow = (
   ctx: CoreContext,
   token: string,
-  tasks: number,
+  counted: Counted,
   answer?: { requestId: string; text: string | null },
 ): Extract<LocalMutation, { type: 'upsert' }> => ({
   type: 'upsert',
   table: '_agent_done',
   id: ctx.ids(),
-  values: { token, at: ctx.clock.now(), tasks, request_id: answer?.requestId ?? null, answer: answer?.text ?? null },
+  values: {
+    token,
+    at: ctx.clock.now(),
+    tasks: counted.tasks,
+    bytes: counted.bytes,
+    request_id: answer?.requestId ?? null,
+    answer: answer?.text ?? null,
+  },
 });
 
 /** [AGENT-30] Every token's `_agent_done` rows past keeping (`keptAge`): deleted with the next step. */
@@ -133,10 +175,16 @@ export async function staleDoneRows(ctx: CoreContext): Promise<LocalMutation[]> 
     .map((r) => ({ type: 'delete', table: '_agent_done', id: r.id }));
 }
 
-/** [AGENT-30] A step past the ceiling: how many tasks it would count and how many the token has left this hour. */
-export interface CeilingRefusal {
-  wouldChange: number;
+/** [AGENT-30] [AGENT-45] What a token has left of a bound it would pass this hour. */
+interface Passed {
   remaining: number;
+}
+
+/** [AGENT-30] [AGENT-45] A step past a token's ceiling: what it counts (what a yes allows) and each bound it passes. */
+export interface CeilingRefusal {
+  step: Counted;
+  tasks?: Passed | undefined;
+  bytes?: Passed | undefined;
   /** It changes no task, counting as one: its words say so. */
   noTask?: true | undefined;
   /** The step's label, when the step was made: what the person's question names. */
@@ -144,30 +192,71 @@ export interface CeilingRefusal {
 }
 
 /**
- * [AGENT-30] Whether a step counting `step` takes a token that counted `used` this hour past `ceiling`; not when the person
- * allowed this one call for as many tasks as they were asked about or fewer (`allowed`), whose step still counts, nor when
- * it counts nothing (it writes nothing).
+ * [AGENT-30] [AGENT-45] Whether a step counting `step` takes a token that counted `used` this hour past its ceiling or
+ * its byte limit, each judged on its own: a bound isn't passed when the person allowed this one call for at least what
+ * the step counts of it (`allowed`, as they were asked), whose step still counts. A step that writes nothing (no task
+ * counted) passes nothing.
  */
 export function ceilingRefusal(o: {
-  used: number;
-  step: number;
+  used: Counted;
+  step: Counted;
   /** It changes no task, counting as one. */
   noTask?: boolean | undefined;
   ceiling: number;
-  /** [AGENT-30] The tasks the person allowed this call to change, as asked: a step changing more is asked about again. */
-  allowed?: number | undefined;
+  /** What the person allowed this call, as asked: a step counting more of either is asked about again. */
+  allowed?: Counted | undefined;
 }): CeilingRefusal | null {
-  if ((o.allowed !== undefined && o.step <= o.allowed) || o.step === 0 || o.used + o.step <= o.ceiling) return null;
-  return { wouldChange: o.step, remaining: Math.max(0, o.ceiling - o.used), ...(o.noTask ? { noTask: true } : {}) };
+  if (o.step.tasks === 0) return null;
+  const passed = (bound: keyof Counted, limit: number): Passed | undefined =>
+    (o.allowed && o.step[bound] <= o.allowed[bound]) || o.used[bound] + o.step[bound] <= limit
+      ? undefined
+      : { remaining: Math.max(0, limit - o.used[bound]) };
+  const tasks = passed('tasks', o.ceiling);
+  const bytes = passed('bytes', byteLimit(o.ceiling));
+  if (!tasks && !bytes) return null;
+  return { step: o.step, tasks, bytes, ...(o.noTask ? { noTask: true } : {}) };
 }
 
-/** [AGENT-30] A ceiling's refusal in words: what the step would change and what the token has left this hour. */
-export const ceilingText = (r: CeilingRefusal, ceiling: number): string =>
-  `${r.noTask ? 'This changes no task but counts as one' : `This would change ${plural(r.wouldChange, 'task', 'tasks')}`}; this token can change ${r.remaining} more this hour (its ceiling is ${ceiling}).`;
+/** [AGENT-45] Bytes as the words say them: "500,000". */
+const bytesText = (n: number): string => grouped(n);
 
-/** [AGENT-30] The question to the person past a token's ceiling (ADR 250 decision 8): its numbers, and one call allowed. */
-export const ceilingQuestion = (name: string, r: CeilingRefusal, ceiling: number): string =>
-  `${name} wants to ${r.noTask ? 'make a change that counts as one task' : `change ${plural(r.wouldChange, 'task', 'tasks')}`}${r.label ? ` (${r.label})` : ''}; its ceiling is ${ceiling} an hour, and ${r.remaining} ${r.remaining === 1 ? 'is' : 'are'} left. Allow this once?`;
+/** [AGENT-30] [AGENT-45] A refusal in words: what the step would change or add, and what the token has left this hour. */
+export function ceilingText(r: CeilingRefusal, ceiling: number): string {
+  const tasks = r.noTask
+    ? 'This changes no task but counts as one'
+    : `This would change ${plural(r.step.tasks, 'task', 'tasks')}`;
+  const bytes = `add ${bytesText(r.step.bytes)} bytes`;
+  const limit = `its byte limit is ${bytesText(byteLimit(ceiling))}`;
+  if (r.tasks && r.bytes)
+    return `${tasks}${r.noTask ? ', and would' : ' and'} ${bytes}; this token can change ${r.tasks.remaining} more and add ${bytesText(r.bytes.remaining)} more this hour (its ceiling is ${ceiling}; ${limit}).`;
+  if (r.bytes)
+    return `This would ${bytes}; this token can add ${bytesText(r.bytes.remaining)} more this hour (${limit}).`;
+  return `${tasks}; this token can change ${r.tasks?.remaining ?? 0} more this hour (its ceiling is ${ceiling}).`;
+}
+
+/** "is" or "are", as a count left takes it. */
+const left = (n: number, text: string) => `${text} ${n === 1 ? 'is' : 'are'} left`;
+
+/** [AGENT-30] [AGENT-45] The question to the person past a token's ceiling (ADR 250 decision 8): its numbers, and one call allowed. */
+export function ceilingQuestion(name: string, r: CeilingRefusal, ceiling: number): string {
+  const wants = [
+    ...(r.tasks
+      ? [r.noTask ? 'make a change that counts as one task' : `change ${plural(r.step.tasks, 'task', 'tasks')}`]
+      : []),
+    ...(r.bytes ? [`add ${bytesText(r.step.bytes)} bytes`] : []),
+  ].join(' and ');
+  const bounds = [
+    ...(r.tasks
+      ? [`its ceiling is ${ceiling} an hour, and ${left(r.tasks.remaining, String(r.tasks.remaining))}`]
+      : []),
+    ...(r.bytes
+      ? [
+          `its byte limit is ${bytesText(byteLimit(ceiling))} an hour, and ${left(r.bytes.remaining, bytesText(r.bytes.remaining))}`,
+        ]
+      : []),
+  ].join('; ');
+  return `${name} wants to ${wants}${r.label ? ` (${r.label})` : ''}; ${bounds}. Allow this once?`;
+}
 
 /** [AGENT-30] What the question's one field says. */
 export const ALLOW_FIELD_TEXT = 'Allow this one call';

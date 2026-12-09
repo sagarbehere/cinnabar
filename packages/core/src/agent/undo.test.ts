@@ -60,7 +60,7 @@ describe('[AGENT-28] undo', () => {
     });
     expect(await titleOf(s.t, id)).toBe('B');
     expect((await listSteps(s.t.ctx, token.id)).length).toBe(1);
-    expect(await ceilingUsed(s.t.ctx, token.id)).toBe(used);
+    expect(await ceilingUsed(s.t.ctx, token.id)).toEqual(used);
   });
 
   it('[AGENT-28] [CMD-46] a row changed since is kept and said; a step it can’t take back at all leaves the list and ends the call', async () => {

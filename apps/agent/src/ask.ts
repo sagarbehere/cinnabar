@@ -2,8 +2,8 @@
 // never the model. The call answers *input required* with one yes/no question; the client asks the person and calls
 // again with the answer (on a 2025-era session the SDK asks with a pushed question and calls again itself). The
 // question's state is signed with a key made at start (a restart asks afresh), and bound to the token, the tool, the
-// call's arguments, the count asked about and a nonce used once, for 10 minutes: an answer can't be replayed, moved to
-// another call or token, or stretched to more tasks. Every failure is the call's refusal, recorded as any is.
+// call's arguments, the tasks and bytes the step counted when asked and a nonce used once, for 10 minutes: an answer
+// can't be replayed, moved to another call or token, or stretched to more tasks or bytes ([AGENT-45]). Every failure is the call's refusal, recorded as any is.
 import { canonicalJson } from '@cinnabar/core';
 import {
   ALLOW_FIELD_TEXT,
@@ -12,6 +12,7 @@ import {
   ceilingRaiseText,
   NOT_ALLOWED_TEXT,
   type CeilingRefusal,
+  type Counted,
 } from '@cinnabar/core/agent';
 import {
   acceptedContent,
@@ -37,7 +38,7 @@ interface Asked {
   token: string;
   tool: string;
   args: string;
-  count: number;
+  allowed: Counted;
   nonce: string;
 }
 
@@ -45,8 +46,8 @@ interface Asked {
 const digestOf = (args: Record<string, unknown>): string =>
   createHash('sha256').update(canonicalJson(args)).digest('base64url');
 
-/** [AGENT-30] What a call's retry carries: nothing asked yet; the person's yes, for this many tasks; or a refusal. */
-type Answer = { kind: 'none' } | { kind: 'allowed'; count: number } | { kind: 'refused'; text: string };
+/** [AGENT-30] [AGENT-45] What a call's retry carries: nothing asked yet; the person's yes, for these tasks and bytes; or a refusal. */
+type Answer = { kind: 'none' } | { kind: 'allowed'; allowed: Counted } | { kind: 'refused'; text: string };
 
 /** Whether the client said it can ask the person (a form question), on either revision. */
 function canAsk(ctx: ServerContext, declared: ClientCapabilities | undefined): boolean {
@@ -85,7 +86,7 @@ export function createAsker(o: { now: () => number }) {
       used.set(asked.nonce, o.now() + ANSWER_TTL_SECONDS * 1000);
       const said = acceptedContent(ctx.mcpReq.inputResponses, ALLOW, ALLOW_SCHEMA);
       return said?.allow === true
-        ? { kind: 'allowed', count: asked.count }
+        ? { kind: 'allowed', allowed: asked.allowed }
         : { kind: 'refused', text: NOT_ALLOWED_TEXT };
     },
     /**
@@ -107,7 +108,7 @@ export function createAsker(o: { now: () => number }) {
         token: call.token.id,
         tool: call.tool,
         args: digestOf(call.args),
-        count: call.over.wouldChange,
+        allowed: call.over.step,
         nonce: randomUUID(),
       };
       const result = inputRequired({

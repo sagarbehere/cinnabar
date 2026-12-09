@@ -70,13 +70,23 @@ describe('[AGENT-03] get_context', () => {
     expect((await agentContext(t.ctx, { token, zone: null, sync })).weekStart).toBe(7);
   });
 
-  it('[AGENT-29] [AGENT-30] the token: its preset by name (none it can’t read), and its ceiling left, never below 0', async () => {
+  it('[AGENT-29] [AGENT-30] [AGENT-45] the token: its preset by name (none it can’t read), and its ceiling and byte limit left, never below 0', async () => {
     const t = core();
     const read = async (tk: typeof token) => (await agentContext(t.ctx, { token: tk, zone: null, sync })).token;
-    expect(await read(token)).toEqual({ name: 'claude', preset: 'Look', ceiling: 100, ceilingLeft: 100 });
-    await committed(t, doneRow(t.ctx, 'tok', 40), doneRow(t.ctx, 'other', 99));
-    expect((await read(token)).ceilingLeft).toBe(60);
-    expect((await read({ ...token, ceiling: 30 })).ceilingLeft).toBe(0);
+    expect(await read(token)).toEqual({
+      name: 'claude',
+      preset: 'Look',
+      ceiling: 100,
+      ceilingLeft: 100,
+      bytesLeft: 1_000_000,
+    });
+    await committed(
+      t,
+      doneRow(t.ctx, 'tok', { tasks: 40, bytes: 400_000 }),
+      doneRow(t.ctx, 'other', { tasks: 99, bytes: 9 }),
+    );
+    expect(await read(token)).toMatchObject({ ceilingLeft: 60, bytesLeft: 600_000 });
+    expect(await read({ ...token, ceiling: 30 })).toMatchObject({ ceilingLeft: 0, bytesLeft: 0 });
     expect((await read({ ...token, preset: 'curator' })).preset).toBeNull();
   });
 
@@ -96,19 +106,19 @@ describe('[AGENT-03] get_context', () => {
     const c = await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync });
     expect(contextText(c)).toEqual([
       `Today is ${FIXTURE_TODAY}, 14:30 in Asia/Kolkata.`,
-      'This token, “claude”, has the preset Look; it can change 100 more tasks this hour (its ceiling is 100).',
+      'This token, “claude”, has the preset Look; it can change 100 more tasks and add 1,000,000 more bytes this hour (its ceiling is 100; its byte limit is 1,000,000).',
       sync.words,
     ]);
     const other = {
       ...c,
       today: null,
-      token: { ...c.token, preset: null, ceilingLeft: 1 },
+      token: { ...c.token, preset: null, ceilingLeft: 1, bytesLeft: 1 },
       sync: { upToDate: false, words: 'Syncing…' },
       newerData: true,
     };
     expect(contextText(other)).toEqual([
       HOME_ZONE_NEEDED_TEXT,
-      'This token, “claude”, has a preset this version can’t read: it allows nothing; it can change 1 more task this hour (its ceiling is 100).',
+      'This token, “claude”, has a preset this version can’t read: it allows nothing; it can change 1 more task and add 1 more bytes this hour (its ceiling is 100; its byte limit is 1,000,000).',
       'Syncing…',
       'The account holds data from a newer version: writes are refused until the agent is updated.',
     ]);

@@ -7,7 +7,7 @@ import { tokenEntry } from './testing';
 
 const hermes = tokenEntry('Hermes', { preset: 'capture' });
 const args = { title: 'Plan trip', request_id: 'r1' };
-const over = { wouldChange: 240, remaining: 40 };
+const over = { step: { tasks: 240, bytes: 30_000 }, tasks: { remaining: 40 } };
 const canAsk = { elicitation: { form: {} } };
 
 /** A handler's context as the SDK gives it: the question's state and the person's answer, when the call carries them. */
@@ -44,7 +44,7 @@ describe('[AGENT-30] the ceiling’s question', () => {
     });
   });
 
-  it('[AGENT-30] a yes allows this call for the tasks asked about, once; a call with no state has none', async () => {
+  it('[AGENT-30] [AGENT-45] a yes allows this call for the tasks and bytes asked about, once; a call with no state has none', async () => {
     const asker = createAsker({ now: Date.now });
     expect(await asker.answerOf(ctxOf(), { token: hermes, tool: 'create_task', args: args })).toEqual({ kind: 'none' });
     const state = await asked(asker);
@@ -56,7 +56,7 @@ describe('[AGENT-30] the ceiling’s question', () => {
       }),
     ).toEqual({
       kind: 'allowed',
-      count: 240,
+      allowed: { tasks: 240, bytes: 30_000 },
     }); // the same call, its keys in another order
     expect(
       await asker.answerOf(ctxOf({ state, answer: yes }), { token: hermes, tool: 'create_task', args: args }),

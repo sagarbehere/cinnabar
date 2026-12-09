@@ -564,7 +564,7 @@ describe('the agent’s rows kept on its device (ADR 250 decisions 8–10, lesso
     fc.json(),
     fc.constant('2026-09-27T12:00:00.000Z'),
   );
-  it('[AGENT-25] [AGENT-26] [AGENT-30] any stored step, count or answer reads as a step, newer, unreadable or none, never a throw', async () => {
+  it('[AGENT-25] [AGENT-26] [AGENT-30] [AGENT-45] any stored step, count or answer reads as a step, newer, unreadable or none, never a throw', async () => {
     await fc.assert(
       fc.asyncProperty(
         stored,
@@ -573,14 +573,16 @@ describe('the agent’s rows kept on its device (ADR 250 decisions 8–10, lesso
         stored,
         stored,
         stored,
-        async (body, seq, at, tasks, request, answer) => {
+        stored,
+        async (body, seq, at, tasks, bytes, request, answer) => {
           const t = createTestCore();
           await storedLocally(t, '_agent_step', 's', { token: 'tok', body, seq, at });
-          await storedLocally(t, '_agent_done', 'd', { token: 'tok', at, tasks, request_id: request, answer });
+          await storedLocally(t, '_agent_done', 'd', { token: 'tok', at, tasks, bytes, request_id: request, answer });
           for (const step of await listSteps(t.ctx, 'tok'))
             expect(['step', 'newer', 'unreadable']).toContain(step.kind);
           await pruneSteps(t.ctx, 'tok', 'x');
-          expect(await ceilingUsed(t.ctx, 'tok')).toBeGreaterThanOrEqual(0);
+          const used = await ceilingUsed(t.ctx, 'tok');
+          expect([used.tasks >= 0, used.bytes >= 0, Number.isInteger(used.bytes)]).toEqual([true, true, true]);
           if (typeof request === 'string') {
             const found = await storedAnswer(t.ctx, 'tok', request);
             expect(found === null || ['answer', 'unreadable'].includes(found.kind)).toBe(true);

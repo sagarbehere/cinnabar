@@ -70,7 +70,7 @@ export async function undoSteps(
   /** The call's own row, joining its first commit: none without a `request_id`. */
   const firstCommit = (): LocalMutation[] => {
     if (doneId !== null || o.requestId === undefined) return [];
-    const row = doneRow(ctx, token, 0, { requestId: o.requestId, text: null });
+    const row = doneRow(ctx, token, { tasks: 0, bytes: 0 }, { requestId: o.requestId, text: null });
     doneId = row.id;
     return [row];
   };

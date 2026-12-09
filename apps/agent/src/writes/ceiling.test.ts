@@ -79,18 +79,20 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-30] past the ceiling, %s cl
 describe('[AGENT-30] a yes for fewer tasks than the call then changes', () => {
   it('[AGENT-30] is asked about again with the new count; the next yes lets it through', async () => {
     const runs: (number | undefined)[] = [];
+    const bytes = 2_000;
     const growing: ServedTool = {
       definition: CREATE_TASK.definition,
       // a step that changes 3 tasks, then 5 once allowed 3: as when the account changed between the question and the call
       answer: async (_args, _token, o = {}) => {
-        runs.push(o.allowed);
+        runs.push(o.allowed?.tasks);
+        expect(o.allowed === undefined || o.allowed.bytes === bytes).toBe(true); // the bytes asked about, carried
         const wouldChange = o.allowed === undefined ? 3 : 5;
-        if (o.allowed !== undefined && o.allowed >= 5)
+        if (o.allowed !== undefined && o.allowed.tasks >= 5)
           return { result: { content: [{ type: 'text', text: 'done' }], structuredContent: done } };
         return {
           result: { content: [{ type: 'text', text: 'over' }], isError: true },
           refused: 'ceiling',
-          ceiling: { wouldChange, remaining: 0 },
+          ceiling: { step: { tasks: wouldChange, bytes }, tasks: { remaining: 0 } },
         };
       },
     };

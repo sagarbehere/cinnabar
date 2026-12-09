@@ -103,7 +103,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - Should anything bound the writes that change no task? [AGENT-30] says "a step that changes no task is never refused", and the code does exactly that: with a ceiling of 3, the probe made six views after the third task (`p3.mts`), and `create_view`, `update_view`, `delete_view` are never counted. A runaway Organiser token can make or delete views without limit, each change up to the sync limit (640,000 bytes, `packages/storage/src/evolu/size.ts`), and sync keeps every change's history: undo takes the views back but not the bytes on the relay or the other devices. Likewise `update_task` rewriting one task's notes counts one task a step: 100 rewrites an hour of up to 640,000 bytes each.
 - **From G-16** (its last paragraph; the rest is R-661):
   - **What an agent's writes can do that the app's paths prevent (the service's side; the steps are C's):** a step that changes no task is never held by the ceiling ([AGENT-30], by design), so an Organiser token can create, pin, change and delete views, and rename a select's options, without limit and without the person being asked; each is undoable for a day. A remote token may be Organiser (the owner's answer, ADR 250 question 1). The service has only the client's word that a person answered the ceiling's question ([AGENT-30], by design): on the Mac a client that can read its own token file can answer it itself (decision 7, stated in the README).
-- **Status:** first part fixed in 6aac5fc (a step that changes no task counts one; ADR 250 Amendment 3); the bytes, before the real account
+- **Status:** first part fixed in 6aac5fc (a step that changes no task counts one; ADR 250 Amendment 3); the bytes fixed by the commit after 7662e50 ([AGENT-45], ADR 250 Amendment 4, D215; its design reviewed in `docs/reviews/2026-12-09-r650-bytes-plan.md`)
 
 #### R-651 Phase 8's exit asks for a chaos test with the agent as a third replica; no such test, plan or runbook step exists
 - **Reviewers:** S-1
@@ -272,7 +272,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Spec or ADR:** C-3's spec change ([DATA-nn]); [UI-68] and [UI-05] gain a reference to it. No ADR beyond C-3's.
   - **Guard:** core's check, paired by `stored-readers.test.ts` (C-3's). For ui, a test built from the components, not a hand list: every `<textarea>` in `packages/ui/src/components` is either flattened through the one function or listed with a reason (notes, the recovery phrase, the filter's text). Three textareas exist today besides the entry's (`DetailPane.vue:106,116`, `ViewEditor.vue:205`, `SyncDialog.vue:262`), so the list starts short.
   - **Lesson:** 7 (a second path around the rule). Its guards (operations by id, `tx-call-in-command`, the queue's entry points) hold rules that live in an operation; this one lived in a component's handler, below anything they see. Lesson 6 as C says: the "writer" was an HTML element.
-- **Status:** open
+- **Status:** core's part fixed in 12d7bf2 and 7662e50 ([DATA-68]); the detail pane's title, ui's `oneLine` through core's rule, the textarea guard and the agent's schemas next
 
 #### R-655 ★ The installation's folder is decided three ways on the Mac; `cinnabar-agent uninstall` can run `forget` on another installation's folder
 - **Reviewers:** G-1
