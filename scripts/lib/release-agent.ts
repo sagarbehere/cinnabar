@@ -67,7 +67,7 @@ export function storedFormsProblem(o: {
   if (o.newColumns.length)
     return `Synced columns the app's ${o.appTag} doesn't have: ${o.newColumns.join(', ')}. Release the app with them first (ADR 240 decision 4).`;
   if (o.owners.length && !o.reason?.trim())
-    return `Since ${o.appTag}, owners of stored forms changed (${o.owners.slice(0, 5).join(', ')}${o.owners.length > 5 ? ', …' : ''}): check that the agent writes nothing ${o.appTag} can't read, then give --stored-forms-checked "<what you checked>".`;
+    return `Since ${o.appTag}, owners of stored forms changed (${o.owners.slice(0, 5).join(', ')}${o.owners.length > 5 ? ', …' : ''}): check that the agent writes nothing ${o.appTag} can't read, then build with --stored-forms-checked "<what you checked>" (npm run release:agent, which keeps it for --publish).`;
   return null;
 }
 

@@ -81,6 +81,10 @@ const newColumns = syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PA
 );
 // the person's reason, given to the build and kept beside its files, so --publish releases what was checked
 const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
+if (process.argv.includes('--publish') && process.argv.includes('--stored-forms-checked'))
+  throw new Error(
+    '--stored-forms-checked is given to the build (npm run release:agent), which keeps it for --publish: build again with it.',
+  );
 const reason = process.argv.includes('--publish')
   ? existsSync(reasonFile)
     ? readFileSync(reasonFile, 'utf8').trim()
