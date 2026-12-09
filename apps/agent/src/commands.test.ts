@@ -1,7 +1,7 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] The command line's commands, each on a test's folder.
 import { fixedClock, movableClock } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
@@ -95,6 +95,17 @@ describe('[AGENT-31] tokens on the command line', () => {
     expect(statSync(out).mode & 0o777).toBe(0o600);
     expect(said.join('\n')).not.toContain(secret);
     expect(tokenOf(settings(dir).read, secret)?.name).toBe('claude');
+  });
+
+  it('[AGENT-31] add whose settings can’t be saved keeps no secret for it: the --out file goes again', async () => {
+    const dir = folder();
+    const { run } = cli(dir);
+    await run({ kind: 'updates', on: true }); // the folder made
+    const out = join(dir, '..', 'claude.token');
+    chmodSync(dir, 0o500); // the settings can be read, not written
+    onTestFinished(() => chmodSync(dir, 0o700));
+    await expect(run(add('claude', { out }))).rejects.toThrow();
+    expect(existsSync(out)).toBe(false);
   });
 
   it('[AGENT-31] add --out -: the secret alone on standard output, its words beside it on standard error', async () => {
@@ -329,6 +340,17 @@ describe('[AGENT-31] [AGENT-44] a token’s secret in the Keychain', () => {
     ]);
     expect([...said, ...noted].join('\n')).not.toContain(secret);
     await run({ kind: 'token-remove', name: ' claude DESKTOP ' }); // as the person types it: the item by its stored name
+    expect(items.size).toBe(0);
+  });
+
+  it('[AGENT-31] [AGENT-44] token add --keychain whose settings can’t be saved leaves no secret in the Keychain', async () => {
+    const dir = folder();
+    const { items, keychain } = memoryKeychain();
+    const { run } = cli(dir, { keychain });
+    await run({ kind: 'updates', on: true }); // the folder made
+    chmodSync(dir, 0o500); // the settings can be read, not written
+    onTestFinished(() => chmodSync(dir, 0o700));
+    await expect(run(add('Claude desktop', { keychain: true }))).rejects.toThrow();
     expect(items.size).toBe(0);
   });
 

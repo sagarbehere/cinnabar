@@ -7,7 +7,7 @@ import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
 import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { prepareFolder, writePrivateFile } from './folder';
+import { isTemporaryOf, prepareFolder, writePrivateFile } from './folder';
 import { takeLock } from './lock';
 import { openReplica, type AgentLogger } from './replica';
 import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './settings';
@@ -164,6 +164,7 @@ export function forgetInstallation(dir: string): string[] {
     const removed = readdirSync(dir).filter(
       (name) =>
         (kept.has(name) && name !== 'service.lock') ||
+        [...kept].some((of) => isTemporaryOf(name, of)) || // a write killed before its rename: the phrase's, say
         isDatabaseFile(name) ||
         /^agent\.log\.\d+$/.test(name) ||
         /^service\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended

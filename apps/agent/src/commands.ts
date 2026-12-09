@@ -1,6 +1,6 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, agentUpdateText } from '@cinnabar/core/agent';
@@ -236,9 +236,17 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     const added = orThrow(addToken(file.read, c, x.clock.now()));
     const toOutput = c.out === '-'; // [AGENT-31] the secret alone for a file of the person's, the words beside it
     // where the secret is kept, before the token exists
-    if (c.out !== undefined && !toOutput) writePrivateFile(c.out, `${added.secret}\n`);
+    const toFile = c.out !== undefined && !toOutput ? c.out : null;
+    if (toFile !== null) writePrivateFile(toFile, `${added.secret}\n`);
     if (c.keychain) keychainHere(x).store(added.entry, added.secret);
-    saveSettings(x, withTokenAdded(file.stored, added.entry));
+    try {
+      saveSettings(x, withTokenAdded(file.stored, added.entry));
+    } catch (error) {
+      // no token holds the secret kept for it: it goes too, so nothing is left that no token answers to
+      if (toFile !== null) rmSync(toFile, { force: true });
+      if (c.keychain) keychainHere(x).remove(added.entry.id);
+      throw error;
+    }
     const addedWords = WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset));
     if (c.keychain) return say([addedWords, WORDS.secretInKeychain(added.entry.name)]);
     if (toOutput) {

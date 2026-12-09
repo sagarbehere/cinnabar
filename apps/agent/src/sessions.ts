@@ -72,6 +72,15 @@ export class Sessions {
     return s.transport.handleRequest(request, { parsedBody: call.body, authInfo: call.authInfo });
   }
 
+  /**
+   * [AGENT-37] Whether `handle` takes a request of `token` into a session, rather than refusing it outside one: an
+   * `initialize` without a session, or a request in the token's own open session.
+   */
+  admits(sessionId: string | null, token: TokenEntry, body: unknown): boolean {
+    if (sessionId === null) return isInitialize(body);
+    return this.sessions.get(sessionId)?.token.id === token.id;
+  }
+
   /** [AGENT-37] Closes every session idle past its time, or whose token is gone from `tokens`, removed or changed there. */
   async sweep(tokens: readonly TokenEntry[]): Promise<void> {
     const now = this.o.now();

@@ -40,12 +40,22 @@ export function prepareFolder(dir: string, uid: number): void {
     throw new Error(`Others can use ${dir}: make it the user’s alone (chmod 700) or choose another folder.`);
 }
 
+/** The end of a file `writePrivateFile` is still writing, before it is renamed into place. */
+const TEMPORARY_SUFFIX = '.tmp';
+
+/**
+ * [AGENT-33] Whether `name` is a file `writePrivateFile` left while writing `of` (a process killed before its rename):
+ * `<of>.<12 hex digits>.tmp`, holding what `of` would have held.
+ */
+export const isTemporaryOf = (name: string, of: string): boolean =>
+  name.startsWith(`${of}.`) && new RegExp(`^\\.[0-9a-f]{12}\\${TEMPORARY_SUFFIX}$`).test(name.slice(of.length));
+
 /**
  * [AGENT-32] Writes `text` to `path` whole: to a new file only the user can read, flushed to the disk, then renamed over
  * the old one, so a crash leaves the old file or the new one, never an empty one.
  */
 export function writePrivateFile(path: string, text: string): void {
-  const temporary = `${path}.${randomBytes(6).toString('hex')}.tmp`;
+  const temporary = `${path}.${randomBytes(6).toString('hex')}${TEMPORARY_SUFFIX}`;
   try {
     const fd = openSync(temporary, 'wx', 0o600);
     try {

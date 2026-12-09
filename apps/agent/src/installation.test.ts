@@ -121,7 +121,8 @@ describe('[AGENT-33] forgetting', () => {
   it('[AGENT-33] removes the replica, the phrase, the settings, the logs and the lock left behind, and nothing else', () => {
     const dir = folder();
     mkdirSync(join(dir, 'audit'), { recursive: true });
-    const kept = ['notes.txt', 'program']; // [AGENT-32] the Mac's install keeps its program here: not forget's
+    // [AGENT-32] the Mac's install keeps its program here: not forget's; nor a file only named like a write's
+    const kept = ['notes.txt', 'notes.txt.0a1b2c3d4e5f.tmp', 'phrase.tmp', 'program'];
     mkdirSync(join(dir, 'program'));
     const theirs = [
       'settings.json',
@@ -134,8 +135,11 @@ describe('[AGENT-33] forgetting', () => {
       'service.lock.0a1b2c.new',
       'a1b2.db',
       'a1b2.db-wal',
+      'phrase.0a1b2c3d4e5f.tmp', // a write of the phrase killed before its rename: it holds the phrase
+      'settings.json.ffffffffffff.tmp',
     ];
-    for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', 'notes.txt']) writeFileSync(join(dir, name), '');
+    for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', ...kept.filter((k) => k !== 'program')])
+      writeFileSync(join(dir, name), '');
     const minuteAgo = new Date(Date.now() - 60_000);
     utimesSync(join(dir, 'service.lock.takeover'), minuteAgo, minuteAgo); // left by a taker that ended
     writeFileSync(join(dir, 'audit', '2026-12-07.jsonl'), '');

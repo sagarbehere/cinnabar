@@ -54,7 +54,7 @@ export interface ServedTool {
 }
 
 /** [AGENT-07] Why a call was refused, as the audit log keeps it: a check's or step's reason (core's), or the service's. */
-type CallRefusal = RefusalReason | 'storage' | 'catching-up' | 'not-allowed';
+type CallRefusal = RefusalReason | 'storage' | 'catching-up' | 'not-allowed' | 'unknown-tool';
 
 /** [AGENT-07] A call's outcome as the audit log keeps it: done, asked the person (past the ceiling), refused, or failed. */
 type CallOutcome = 'ok' | 'asked:ceiling' | `refused:${CallRefusal}` | 'error';
@@ -215,24 +215,25 @@ async function callTool(
 }
 
 /**
- * [AGENT-29] A call to one of the agent's tools that the token's preset doesn't allow: its refusal, naming the preset it
- * needs, answered as a tool's error result in the request's own JSON-RPC exchange; else null.
+ * [AGENT-07] [AGENT-29] What becomes of a `tools/call` before any tool runs, decided once from its body: refused for
+ * the token's preset (answered here, as a tool's error result in the request's own JSON-RPC exchange, naming the
+ * preset it needs), or recorded as refused while the SDK answers it (a tool the agent doesn't serve, arguments its
+ * schema doesn't take); null for any other request, and for a call that goes on to its tool.
  */
-function presetRefused(body: unknown, token: TokenEntry): { id: unknown; tool: AgentTool; text: string } | null {
-  const call = body as { method?: unknown; id?: unknown; params?: { name?: unknown } } | null;
+function beforeTheTool(
+  body: unknown,
+  token: TokenEntry,
+  tools: readonly ServedTool[],
+): { tool: string; outcome: CallOutcome; answer?: { id: unknown; text: string } } | null {
+  const call = body as { method?: unknown; id?: unknown; params?: { name?: unknown; arguments?: unknown } } | null;
   if (call?.method !== 'tools/call' || call.id === undefined) return null; // a notification is answered by none
-  const tool = findAgentTool(call.params?.name);
-  const text = tool ? presetRefusal(token.preset, tool) : null;
-  return tool && text ? { id: call.id, tool, text } : null;
-}
-
-/** [AGENT-07] The tool a call names when its arguments are ones the tool's input schema refuses; else null. */
-function invalidArguments(body: unknown, tools: readonly ServedTool[]): string | null {
-  const call = body as { method?: unknown; params?: { name?: unknown; arguments?: unknown } } | null;
-  if (call?.method !== 'tools/call') return null;
-  const served = tools.find((t) => t.definition.tool.name === call.params?.name);
+  const tool: AgentTool | undefined = findAgentTool(call.params?.name);
+  if (!tool) return { tool: 'unknown', outcome: 'refused:unknown-tool' }; // the audit never keeps a client's name
+  const text = presetRefusal(token.preset, tool);
+  if (text) return { tool: tool.name, outcome: 'refused:preset', answer: { id: call.id, text } };
+  const served = tools.find((t) => t.definition.tool === tool);
   return served && !served.definition.input.safeParse(call.params?.arguments ?? {}).success
-    ? served.definition.tool.name
+    ? { tool: tool.name, outcome: 'refused:input' }
     : null;
 }
 
@@ -286,22 +287,37 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { s
     res.setHeader('connection', 'close'); // its body is left unread: the connection can't carry another request
     return answerPlain(res, 413, 'This request is too large.');
   }
-  if (req.method === 'POST') {
-    const call = parsedJson(body.toString('utf8'))?.value; // not JSON: no call, so no tool's refusal to give
-    const refused = presetRefused(call, access.token);
-    if (refused) {
-      o.record({ kind: 'call', token: access.token, tool: refused.tool.name, outcome: 'refused:preset', ids: [] });
+  const request = webRequest(req, body);
+  // not JSON: null, which the SDK answers as no JSON-RPC message (400); `undefined` would read as no body at all and
+  // send the request down the 2025 route
+  const parsed = body.length ? (parsedJson(body.toString('utf8'))?.value ?? null) : undefined;
+  const legacy = await isLegacyRequest(request.clone(), parsed);
+  // [AGENT-37] a 2025-era request its session route refuses (none, or another token's) reaches no tool: it is
+  // refused there, before anything of the call is answered or recorded
+  const admitted = !legacy || o.sessions.admits(request.headers.get('mcp-session-id'), access.token, parsed);
+  const before = req.method === 'POST' && admitted ? beforeTheTool(parsed, access.token, o.tools) : null;
+  if (before) {
+    o.record({ kind: 'call', token: access.token, tool: before.tool, outcome: before.outcome, ids: [] });
+    if (before.answer) {
       res.writeHead(200, { 'content-type': 'application/json' });
       // `resultType` as 2026-07-28 requires of a finished result; an earlier client ignores it
-      const result = { ...refusalOf(refused.text), resultType: 'complete' };
-      return void res.end(JSON.stringify({ jsonrpc: '2.0', id: refused.id, result }));
+      const result = { ...refusalOf(before.answer.text), resultType: 'complete' };
+      return void res.end(JSON.stringify({ jsonrpc: '2.0', id: before.answer.id, result }));
     }
-    // [AGENT-07] the SDK refuses arguments its schema doesn't take before the tool runs: recorded here, answered there
-    const invalid = invalidArguments(call, o.tools);
-    if (invalid !== null)
-      o.record({ kind: 'call', token: access.token, tool: invalid, outcome: 'refused:input', ids: [] });
   }
-  await answerMcp(req, res, { ...o, token: access.token, body });
+  await answerMcp(res, { ...o, token: access.token, request, parsed, legacy });
+}
+
+/** A Node request with its body read, as the web's `Request` the SDK takes. */
+function webRequest(req: IncomingMessage, body: Buffer): Request {
+  return new Request(`http://${req.headers.host}${req.url}`, {
+    method: req.method ?? 'GET',
+    headers: Object.entries(req.headers).flatMap(([k, v]) =>
+      v === undefined ? [] : [[k, String(v)] as [string, string]],
+    ),
+    // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
+    ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(body) }),
+  });
 }
 
 /**
@@ -309,30 +325,18 @@ async function serve(req: IncomingMessage, res: ServerResponse, o: Serving & { s
  * statelessly, a server made for it alone.
  */
 async function answerMcp(
-  req: IncomingMessage,
   res: ServerResponse,
-  o: Serving & { sessions: Sessions; token: TokenEntry; body: Buffer },
+  o: Serving & { sessions: Sessions; token: TokenEntry; request: Request; parsed: unknown; legacy: boolean },
 ): Promise<void> {
-  const request = new Request(`http://${req.headers.host}${req.url}`, {
-    method: req.method ?? 'GET',
-    headers: Object.entries(req.headers).flatMap(([k, v]) =>
-      v === undefined ? [] : [[k, String(v)] as [string, string]],
-    ),
-    // a copy as a plain Uint8Array: the web's `BodyInit` (the DOM's types, which core's testing brings in) takes no Buffer
-    ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { body: new Uint8Array(o.body) }),
-  });
-  // not JSON: null, which the SDK answers as no JSON-RPC message (400); `undefined` would read as no body at all and
-  // send the request down the 2025 route
-  const parsedBody = o.body.length ? (parsedJson(o.body.toString('utf8'))?.value ?? null) : undefined;
   const authInfo = authInfoOf(o.token);
-  if (await isLegacyRequest(request.clone(), parsedBody)) {
-    return pipeResponse(res, await o.sessions.handle(request, { token: o.token, body: parsedBody, authInfo }));
+  if (o.legacy) {
+    return pipeResponse(res, await o.sessions.handle(o.request, { token: o.token, body: o.parsed, authInfo }));
   }
   const handler = createMcpHandler(() => serverFor(o.token, o), { legacy: 'reject' });
   try {
     await pipeResponse(
       res,
-      await handler.fetch(request, { authInfo, ...(parsedBody === undefined ? {} : { parsedBody }) }),
+      await handler.fetch(o.request, { authInfo, ...(o.parsed === undefined ? {} : { parsedBody: o.parsed }) }),
     );
   } finally {
     await handler.close();

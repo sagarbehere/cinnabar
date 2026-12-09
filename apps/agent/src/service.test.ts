@@ -325,6 +325,10 @@ describe('[AGENT-07] [AGENT-34] what the service keeps of its requests', () => {
     expect(kept).toContain(
       '"tool":"create_task","token":{"id":"id-looker","name":"looker"},"outcome":"refused:preset"',
     );
+    // [AGENT-07] a tool the agent doesn't have is recorded too, as `unknown`, never by the name the client sent
+    expect(kept).toContain(
+      '"tool":"unknown","token":{"id":"id-looker","name":"looker"},"outcome":"refused:unknown-tool"',
+    );
     expect(kept.toLowerCase()).not.toContain('cinnamon');
   });
 });
@@ -554,6 +558,36 @@ describe('[AGENT-37] a session’s end', () => {
     });
     expect(r.status).toBe(400);
     expect(await r.text()).toContain('opens a session with initialize first');
+  });
+
+  it('[AGENT-37] [AGENT-29] [AGENT-07] a 2025-era call outside a session is refused there, whatever it asks: no preset’s answer, nothing recorded', async () => {
+    const port = await service();
+    const capturer = await initialize(port, 'cin_capturer');
+    const calls = [
+      { name: 'create_task', arguments: {} }, // outside the Look preset
+      { name: 'get_context', arguments: { not: 'taken' } }, // arguments its schema refuses
+      { name: 'no_such_tool', arguments: {} }, // no tool of the agent's
+    ];
+    for (const [i, params] of calls.entries()) {
+      for (const session of [null, capturer.session]) {
+        const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+          method: 'POST',
+          headers: {
+            authorization: 'Bearer cin_looker',
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2025-11-25',
+            ...(session ? { 'mcp-session-id': session } : {}),
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: i + 1, method: 'tools/call', params }),
+        });
+        await r.body?.cancel();
+        expect(r.status, `${params.name}, ${session ? 'another token’s session' : 'no session'}`).toBe(
+          session ? 404 : 400,
+        );
+      }
+    }
+    expect(events.filter((e) => e.kind === 'call')).toEqual([]);
   });
 
   it('[AGENT-37] a client that drops its standing stream can open it again', async () => {

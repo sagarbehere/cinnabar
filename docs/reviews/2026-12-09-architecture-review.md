@@ -468,7 +468,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec/ADR:** none if the code is brought to [AGENT-07]; a spec edit if the owner prefers the present behaviour (Q-G4).
 - **Guard:** the service test above, written through HTTP (the audit unit test alone cannot fail).
 - **Lesson:** 9 (a test whose data never reached the branch); its guard is the reviewer's question on a bug fix, and this was not a bug fix.
-- **Status:** open
+- **Status:** fixed in the commit that records this (one pre-check of a `tools/call`, `beforeTheTool`, deciding its record from its body: the preset, a tool the agent doesn't have (recorded as `unknown`), arguments its schema refuses; the tool's own outcome stays `callTool`'s and the person's undo `control.ts`'s; the pre-pass's record of a request the session route refuses gone; tests through HTTP in `apps/agent/src/service.test.ts`)
 
 #### R-664 The preset's refusal is answered before the session route, so a 2025-era call is answered outside a session, against [AGENT-37]
 - **Reviewers:** G-4
@@ -485,7 +485,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec/ADR:** none.
 - **Guard:** the [AGENT-37] test repeated with a `tools/call` outside the preset.
 - **Lesson:** 7 (a second path around the rule).
-- **Status:** open
+- **Status:** fixed with R-663 in the commit that records this (the pre-check runs only once the session route admits the request, `Sessions.admits`: a 2025-era call outside a session or in another token's is refused there, 400 or 404, for each kind of call)
 
 #### R-665 The service's address is written four times, and "this machine's names" twice
 - **Reviewers:** G-5
@@ -980,7 +980,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Canonical:** `forget` removes `*.tmp` of its own files; `token add` removes what it kept when the save fails.
 - **Spec/ADR:** none ([AGENT-33] already says `forget` removes the phrase).
 - **Guard:** a `forget` test with a leftover `phrase.<hex>.tmp`.
-- **Status:** open
+- **Status:** fixed in the commit that records this (`forget` removes a write's leftover `<its file>.<hex>.tmp`, `isTemporaryOf`; `token add` removes the `--out` file or the Keychain item when its settings can't be saved; tests in `installation.test.ts` and `commands.test.ts`); the settings' read-change-write without a lock (its second evidence item, outside the canonical fix) is B-258
 
 #### R-694 Checks that pass without running on the other system
 - **Reviewers:** T-11
@@ -1400,7 +1400,7 @@ Each with its options marked as the owner asks (Cheapest: the least work and ris
 - ~~R-653 after Q159 (what `isCode` covers), before the last changes to `install.sh` so they are reviewed by the gate.~~ Done.
 - R-660 after Q156 (the test runs what ships; ARM64 once by hand); R-662 (the Node's hash on every run) done.
 - ~~R-661's items 1 and 2 (the installer refuses in words), its README lines (the Mac's session, forgetting, the home time zone and the app version with R-649), and Q160 to Q162's answers.~~ Done (and R-689, Q163).
-- ~~R-657 (the command's one owner and quoting)~~ done; R-663 with R-664 (one place that records a call; the preset's refusal inside the session), R-658's fix if confirmed, R-693 (a phrase's `.tmp` surviving `forget`).
+- ~~R-657 (the command's one owner and quoting)~~ done; ~~R-663 with R-664~~ done (one place that records a call; the preset's refusal inside the session), R-658's fix if confirmed, ~~R-693 (a phrase's `.tmp` surviving `forget`)~~ done.
 - B-249's three Mac checks, as already planned.
 
 **Debt, grouped by files** (after the rollout starts, none blocks it):
