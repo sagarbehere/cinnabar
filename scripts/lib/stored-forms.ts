@@ -4,10 +4,8 @@
  * snapshot; a new value form in an existing column leaves no trace a script reads, so a change to an owner of stored
  * forms asks the person's reason (`--stored-forms-checked`).
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { changedPaths, fileAt } from './git';
-import { isTestCode, REPO_ROOT } from './paths';
+import { isTestCode } from './paths';
 
 /** The synced schema as storage records it ([DATA-23]): its tables and columns at a commit. */
 const SCHEMA_SNAPSHOT_PATH = 'packages/storage/src/schema.snapshot.json';
@@ -42,22 +40,36 @@ export function storedFormOwners(changed: readonly { path: string; text: string 
     .map((c) => c.path);
 }
 
+/** How `storedFormsSince` reads the repository: a file at a commit, and the paths changed between two. */
+export interface GitReaders {
+  fileAt: (rev: string, path: string) => string | null;
+  changed: (from: string, to: string) => string[];
+}
+
+/** The repository's own readers. */
+export const GIT_READERS: GitReaders = {
+  fileAt: (rev, path) => fileAt(rev, path),
+  changed: (from, to) => changedPaths(from, to).map((c) => c.path),
+};
+
 /**
- * What the commits to `head` may write that the release `tag` can't read: the synced columns it doesn't have, and the
- * owners of stored forms changed since `since` (the tag itself, or a later commit whose forms the person checked).
+ * What the commits to `head` may write that the release `tag` can't read: the synced columns it doesn't have, always
+ * judged from the tag (a column is never checked away), and the owners of stored forms changed since `since` (the tag
+ * itself, or a later commit whose forms the person checked).
  */
-export function storedFormsSince(o: { tag: string; since: string; head: string }): {
-  newColumns: string[];
-  owners: string[];
-} {
-  const before = fileAt(o.tag, SCHEMA_SNAPSHOT_PATH);
-  if (before === null) throw new Error(`${o.tag} has no ${SCHEMA_SNAPSHOT_PATH}: judge its stored forms by hand.`);
+export function storedFormsSince(
+  o: { tag: string; since: string; head: string },
+  git: GitReaders,
+): { newColumns: string[]; owners: string[] } {
+  const [before, now] = [git.fileAt(o.tag, SCHEMA_SNAPSHOT_PATH), git.fileAt(o.head, SCHEMA_SNAPSHOT_PATH)];
+  if (before === null || now === null)
+    throw new Error(
+      `${before === null ? o.tag : o.head} has no ${SCHEMA_SNAPSHOT_PATH}: judge its stored forms by hand.`,
+    );
   const known = syncedColumns(before);
-  const newColumns = syncedColumns(readFileSync(join(REPO_ROOT, SCHEMA_SNAPSHOT_PATH), 'utf8')).filter(
-    (c) => !known.includes(c),
-  );
-  const paths = changedPaths(o.since, o.head).map((c) => c.path);
-  return { newColumns, owners: storedFormOwners(paths.map((path) => ({ path, text: fileAt(o.head, path) }))) };
+  const newColumns = syncedColumns(now).filter((c) => !known.includes(c));
+  const paths = git.changed(o.since, o.head);
+  return { newColumns, owners: storedFormOwners(paths.map((path) => ({ path, text: git.fileAt(o.head, path) }))) };
 }
 
 /**

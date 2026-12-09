@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storedFormOwners, storedFormsProblem, syncedColumns } from './stored-forms';
+import { storedFormOwners, storedFormsProblem, storedFormsSince, syncedColumns, type GitReaders } from './stored-forms';
 
 describe('ADR 253 decision 3, ADR 254 decision 3: what the commits since a release may write', () => {
   it('the synced columns of a snapshot, a local table’s left out (it never syncs)', () => {
@@ -48,5 +48,30 @@ describe('ADR 253 decision 3, ADR 254 decision 3: what the commits since a relea
     expect(
       storedFormsProblem({ ...base, owners: ['packages/core/src/settings.ts'], reason: 'no new form' }),
     ).toBeNull();
+  });
+
+  it('ADR 254 decision 3: a new synced column is judged from the tag, never from a later commit checked; owners from that commit', () => {
+    const snapshot = (columns: Record<string, string>) => JSON.stringify({ task: columns });
+    const files: Record<string, Record<string, string>> = {
+      tag: { 'packages/storage/src/schema.snapshot.json': snapshot({ title: 'text' }) },
+      checked: { 'packages/storage/src/schema.snapshot.json': snapshot({ title: 'text', mood: 'text' }) },
+      head: {
+        'packages/storage/src/schema.snapshot.json': snapshot({ title: 'text', mood: 'text' }),
+        'packages/core/src/settings.ts': 'export function settingProblem() {}',
+      },
+    };
+    const changed: Record<string, string[]> = {
+      'tag..head': ['packages/storage/src/schema.snapshot.json', 'packages/core/src/settings.ts'],
+      'checked..head': ['packages/core/src/settings.ts'],
+    };
+    const git: GitReaders = {
+      fileAt: (rev, path) => files[rev]?.[path] ?? null,
+      changed: (from, to) => changed[`${from}..${to}`] ?? [],
+    };
+    expect(storedFormsSince({ tag: 'tag', since: 'checked', head: 'head' }, git)).toEqual({
+      newColumns: ['task.mood'], // added between the tag and the checked commit: still new to the tag
+      owners: ['packages/core/src/settings.ts'],
+    });
+    expect(() => storedFormsSince({ tag: 'none', since: 'none', head: 'head' }, git)).toThrow('none has no');
   });
 });

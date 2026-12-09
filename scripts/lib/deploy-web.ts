@@ -4,7 +4,7 @@
  * full run passed, unless the owner overrides that with a reason (ADR 202, ADR 205).
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
-import { STORED_FORMS_CHECKED_FLAG } from './stored-forms';
+import { STORED_FORMS_CHECKED_FLAG, storedFormsProblem } from './stored-forms';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -267,4 +267,42 @@ export function formsJudgedFrom(o: {
 }): string {
   const within = o.checked.filter((c) => o.isAncestor(o.tag, c) && o.isAncestor(c, o.head));
   return within.find((c) => within.every((d) => o.isAncestor(d, c))) ?? o.tag;
+}
+
+/** [SYNC-14] ADR 254 decision 3: the person's word that the stored forms were checked, or null; given empty, refused. */
+export function formsCheckedArg(argv: readonly string[]): string | null {
+  const needs = `Say what you checked: ${DEPLOY_FLAGS.storedFormsChecked} "<what you checked>".`;
+  const what = arg(DEPLOY_FLAGS.storedFormsChecked, argv, { needs })?.trim();
+  if (what === undefined) return null;
+  if (!what) throw new Error(needs);
+  return what;
+}
+
+/**
+ * [SYNC-14] ADR 254 decision 3: why the web app can't deploy against the mark's `tag` (null: no mark yet), or null.
+ * With no mark, what the apps in people's hands read can't be judged, so the person's word is asked; a tag this clone
+ * lacks can't be diffed against; else what the commits since may write (`storedFormsProblem`).
+ */
+export function webFormsProblem(o: {
+  tag: string | null;
+  inClone: boolean;
+  newColumns: readonly string[];
+  owners: readonly string[];
+  checked: string | null;
+  marks: string;
+}): string | null {
+  const retry = `deploy with ${DEPLOY_FLAGS.storedFormsChecked} "<what you checked>"`;
+  if (o.tag === null)
+    return o.checked === null
+      ? `No native app version is marked yet (${o.marks}), so what the apps in people's hands read can't be judged: check that this commit writes nothing they can't read, then ${retry}.`
+      : null;
+  if (!o.inClone)
+    return `${o.tag} isn't in this clone: git fetch --tags; if it isn't published yet, publish the Mac release first (ADR 254 decision 1).`;
+  return storedFormsProblem({
+    tag: o.tag,
+    newColumns: o.newColumns,
+    owners: o.owners,
+    reason: o.checked ?? undefined,
+    retry,
+  });
 }

@@ -1,6 +1,7 @@
 /**
  * The records the person writes in docs/runbooks.md that the release tools read: each release's data check (ADR 219
- * decision 10, ADR 253) and the mark of the version every native app is on (ADR 254 decision 2). One reader of each, so
+ * decision 10, ADR 253), the mark of the version every native app is on (ADR 254 decision 2), and the commits whose
+ * stored forms the person checked for a web deploy ahead of it (decision 3). One reader of each, so
  * a tool never words a record's form a second way.
  */
 import { readFileSync } from 'node:fs';

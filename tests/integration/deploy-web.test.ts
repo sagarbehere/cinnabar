@@ -8,6 +8,7 @@ import {
   appProtocol,
   deployGate,
   deployProblem,
+  formsCheckedArg,
   formsJudgedFrom,
   gateWords,
   overrideArg,
@@ -17,6 +18,7 @@ import {
   relayCheck,
   relayVersionUrl,
   WRANGLER,
+  webFormsProblem,
   wranglerArgs,
 } from '../../scripts/lib/deploy-web';
 import { REPO_ROOT } from '../../scripts/lib/paths';
@@ -130,6 +132,33 @@ describe('the web app’s deploy (ADR 147 decision 1)', () => {
     expect(from(['a', 'c', 'b'])).toBe('c'); // the newest, whatever the records' order
     expect(from(['old'])).toBe('v'); // checked before the mark: the mark counts
     expect(from(['x'])).toBe('v'); // not on the way to HEAD
+  });
+
+  it('[SYNC-14] ADR 254 decision 3: a stored form ahead of the mark is refused, unless the owner says what was checked', () => {
+    const base = { tag: 'v0.11.0', inClone: true, newColumns: [], owners: [], checked: null, marks: 'the runbook' };
+    expect(webFormsProblem(base)).toBeNull();
+    // no mark yet: every deploy asks
+    expect(webFormsProblem({ ...base, tag: null })).toContain('No native app version is marked yet (the runbook)');
+    expect(webFormsProblem({ ...base, tag: null, checked: 'nothing new is written' })).toBeNull();
+    // the mark's tag must be here to diff against
+    expect(webFormsProblem({ ...base, inClone: false })).toContain("v0.11.0 isn't in this clone: git fetch --tags");
+    expect(webFormsProblem({ ...base, inClone: false, checked: 'x' })).toContain('git fetch --tags');
+    // a changed owner asks; a new synced column is refused whatever is said
+    const owners = ['packages/core/src/settings.ts'];
+    expect(webFormsProblem({ ...base, owners })).toContain('--stored-forms-checked');
+    expect(webFormsProblem({ ...base, owners, checked: 'the new setting is read by 0.11.0' })).toBeNull();
+    expect(webFormsProblem({ ...base, newColumns: ['task.mood'], checked: 'x' })).toContain('task.mood');
+  });
+
+  it('[SYNC-14] the owner’s word is read as the full run’s override is: given empty, refused', () => {
+    expect(formsCheckedArg([])).toBeNull();
+    expect(formsCheckedArg(['--stored-forms-checked', ' read by 0.11.0 '])).toBe('read by 0.11.0');
+    for (const argv of [
+      ['--stored-forms-checked'],
+      ['--stored-forms-checked', '  '],
+      ['--stored-forms-checked', '--project', 'x'],
+    ])
+      expect(() => formsCheckedArg(argv), argv.join(' ')).toThrow('Say what you checked');
   });
 
   it('[SYNC-14] the owner’s word that the stored forms were checked is kept in the deployment’s message', () => {

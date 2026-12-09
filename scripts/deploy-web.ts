@@ -15,7 +15,9 @@ import {
   askRelay,
   deployProblem,
   deployState,
+  formsCheckedArg,
   formsJudgedFrom,
+  webFormsProblem,
   gateWords,
   headDeployGate,
   projectArg,
@@ -24,7 +26,6 @@ import {
   relayVersionUrl,
   wranglerArgs,
 } from './lib/deploy-web';
-import { arg } from './lib/argv';
 import { commitExists, git, isAncestor } from './lib/git';
 import { APP_RELEASE, releaseTag } from './lib/release-mac';
 import {
@@ -35,7 +36,7 @@ import {
   RUNBOOKS_PATH,
   runbooksText,
 } from './lib/runbook-records';
-import { STORED_FORMS_CHECKED_FLAG, storedFormsProblem, storedFormsSince } from './lib/stored-forms';
+import { GIT_READERS, storedFormsSince } from './lib/stored-forms';
 import { REPO_ROOT } from './lib/paths';
 
 const project = projectArg(process.argv.slice(2));
@@ -48,29 +49,26 @@ console.log(`deploy:web: ${gateWords(gate)}${gate.kind === 'override' ? "; the d
 
 // [SYNC-14] ADR 254 decision 3: nothing ahead of what the version every native app is on reads, unless the owner checked it
 const head = git(['rev-parse', 'HEAD']);
-const formsChecked =
-  arg(STORED_FORMS_CHECKED_FLAG, process.argv, {
-    needs: `${STORED_FORMS_CHECKED_FLAG} takes what you checked.`,
-  })?.trim() || null;
+const formsChecked = formsCheckedArg(process.argv);
 const runbooks = runbooksText();
 const mark = everyAppOn(runbooks);
-const retry = `deploy with ${STORED_FORMS_CHECKED_FLAG} "<what you checked>"`;
-if (mark === null) {
-  if (formsChecked === null)
-    throw new Error(
-      `No native app version is marked yet ("${MARK_SECTION}" in ${RUNBOOKS_PATH}), so what the apps in people's hands read can't be judged: check that this commit writes nothing they can't read, then ${retry}.`,
-    );
-} else {
-  const tag = releaseTag(APP_RELEASE, mark.version);
-  if (!commitExists(tag))
-    throw new Error(
-      `${tag} isn't in this clone: git fetch --tags; if it isn't published yet, publish the Mac release first (ADR 254 decision 1).`,
-    );
-  const since = formsJudgedFrom({ tag, head, checked: formsCheckedThrough(runbooks), isAncestor });
-  const { newColumns, owners } = storedFormsSince({ tag, since, head });
-  const formsProblem = storedFormsProblem({ tag, newColumns, owners, reason: formsChecked ?? undefined, retry });
-  if (formsProblem) throw new Error(formsProblem);
-}
+const tag = mark === null ? null : releaseTag(APP_RELEASE, mark.version);
+const inClone = tag !== null && commitExists(tag);
+const forms =
+  tag !== null && inClone
+    ? storedFormsSince(
+        { tag, since: formsJudgedFrom({ tag, head, checked: formsCheckedThrough(runbooks), isAncestor }), head },
+        GIT_READERS,
+      )
+    : { newColumns: [], owners: [] };
+const formsProblem = webFormsProblem({
+  tag,
+  inClone,
+  ...forms,
+  checked: formsChecked,
+  marks: `"${MARK_SECTION}" in ${RUNBOOKS_PATH}`,
+});
+if (formsProblem) throw new Error(formsProblem);
 if (formsChecked !== null)
   console.log(
     `deploy:web: stored forms checked (${formsChecked}); the deployment's message records it. Record it, with the deploy log's line:\n  ${checkedLine(head.slice(0, 7), formsChecked)}`,

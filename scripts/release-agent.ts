@@ -25,7 +25,7 @@ import { failureKind } from '../packages/storage/src/failure-words';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { commitExists, git } from './lib/git';
-import { STORED_FORMS_CHECKED_FLAG, storedFormsProblem, storedFormsSince } from './lib/stored-forms';
+import { GIT_READERS, STORED_FORMS_CHECKED_FLAG, storedFormsProblem, storedFormsSince } from './lib/stored-forms';
 import { REPO_ROOT } from './lib/paths';
 import { dataCheckProblem, everyAppOn, MARK_SECTION, RUNBOOKS_PATH, runbooksText } from './lib/runbook-records';
 import {
@@ -129,7 +129,7 @@ fail(
   }),
 );
 const head = git(['rev-parse', 'HEAD']);
-const { newColumns, owners } = storedFormsSince({ tag: appTag, since: appTag, head });
+const { newColumns, owners } = storedFormsSince({ tag: appTag, since: appTag, head }, GIT_READERS);
 // the person's reason, given to the build and kept beside its files, so --publish releases what was checked
 const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
 if (publishing && process.argv.includes(STORED_FORMS_CHECKED_FLAG))
