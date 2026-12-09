@@ -39,7 +39,7 @@ export const CREATE_TASK_INPUT = z.strictObject({
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
     .optional()
     .describe(
-      'By property key (list_properties): a value as the app’s editor takes it; a select’s option by its label; a multi-select’s as a list.',
+      'By property key (list_properties): a value as the app’s editor takes it; a select’s option by its label; a multi-select’s as a list; a date property’s as a phrase, as do_date takes one (“fri 5pm”).',
     ),
   parent_id: z.string().optional().describe('Make it a subtask of this task: it inherits from it.'),
   view_id: z

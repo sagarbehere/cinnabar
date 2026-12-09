@@ -1,4 +1,4 @@
-import { childTitles, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
+import { childTitles, EDITOR_PHRASES, propertyIdOf, readTask, writtenElsewhere } from '@cinnabar/core/testing';
 import { VIEW_ICONS, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { isProxy } from 'vue';
@@ -124,6 +124,12 @@ describe('the pickers (ADR 112)', () => {
     expect('extra' in props && pickOf(props.extra?.('day after tomorrow')[0])).toEqual({
       kind: 'date',
       date: '2026-09-29',
+    });
+    // [AGENT-10] the phrase the agent's tests give a date property is one this picker takes (one table for both)
+    expect('extra' in props && pickOf(props.extra?.(EDITOR_PHRASES.date)[0])).toEqual({
+      kind: 'date',
+      date: '2026-10-02',
+      time: '17:00',
     });
     expect('calendar' in props && props.calendar).toEqual({ value: null, today: FIXTURE_TODAY, weekStart: 1 });
     await store.onPick({ kind: 'date', date: '2026-09-28' });

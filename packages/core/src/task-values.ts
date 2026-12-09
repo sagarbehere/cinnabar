@@ -98,11 +98,19 @@ export function propertyWrite(
   own: unknown,
   clock: Pick<Clock, 'today' | 'timeZone'>,
 ): { value: SqlValue; options: readonly string[] | null } {
-  const v =
-    isDateEdit(p, value) && !(typeof value === 'string' && !isIsoDate(value)) // not a date: the write's check refuses it, as before
-      ? editedDateValue(typeof value === 'string' ? { date: value } : value.dateEdit, own, clock)
-      : value;
+  const v = writtenValue(p, value, own, clock);
   return { value: encodePropertyValue(p, v), options: optionRowsOf(p.type, v) };
+}
+
+/**
+ * [PROP-27] The value of property `p` that writing `value` over the task's own (`own`, as read; none for a new task)
+ * stores, decoded: a date edit made into the date's value, anything else as given. `propertyWrite` encodes it; a preview
+ * of the write (the agent's answer, what a new task was read as) shows it.
+ */
+export function writtenValue(p: PropertyDef, value: unknown, own: unknown, clock: Pick<Clock, 'today' | 'timeZone'>) {
+  return isDateEdit(p, value) && !(typeof value === 'string' && !isIsoDate(value)) // not a date: the write's check refuses it, as before
+    ? editedDateValue(typeof value === 'string' ? { date: value } : value.dateEdit, own, clock)
+    : value;
 }
 
 /** [PROP-27] D123: the task's own value of property `p` as read (this step's write of it first): what a date edit is made from. */

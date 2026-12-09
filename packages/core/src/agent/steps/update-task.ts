@@ -30,7 +30,7 @@ export type UpdateTaskInput = {
   deadline?: string | null | undefined;
   /** [AGENT-16] Added and removed; `null` clears them. */
   tags?: ListDelta | null | undefined;
-  /** By key: a value as the property's editor reads it, `null` to clear, a multi-select's as `{ add, remove }` by label. */
+  /** By key: a value as the property's editor reads it (a date property's as a date's phrase), `null` to clear, a multi-select's as `{ add, remove }` by label. */
   props?: Readonly<Record<string, string | null | ListDelta>> | undefined;
   /** A repeat phrase, or `null` to remove it: alone in its call. */
   repeat?: string | null | undefined;
@@ -55,9 +55,9 @@ async function patchOf(ctx: CoreContext, schema: Schema, input: UpdateTaskInput)
   if (input.tags !== undefined) patch.tags = input.tags;
   const props: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input.props ?? {})) {
-    const read = readValueEdit(schema, key, value, ctx.clock.timeZone);
-    if (read === undefined) return refused('input', `“${JSON.stringify(value)}” isn’t a value ${key} can hold.`);
-    props[key] = read;
+    const read = readValueEdit(schema, key, value, day);
+    if ('problem' in read) return refused('input', read.problem);
+    props[key] = read.value;
   }
   if (Object.keys(props).length) patch.props = props;
   return patch as TaskUpdate;

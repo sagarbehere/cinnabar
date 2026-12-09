@@ -1,6 +1,6 @@
 // [AGENT-10] ADR 250 decision 4: `create_task`. Each date (with its time) and the repeat come as a phrase for that field,
 // read by the reader the app has for it: a date by its picker's (`parseDateTimeInput`: "fri 5pm"), the repeat by quick
-// entry's (`readRepeatPhrase`), a property's value by its editor's (`parseValue`: a select by its option's label), so a
+// entry's (`readRepeatPhrase`), a property's value by its editor's (`fields.ts`: a select by its option's label), so a
 // title is never read for fields. Or one whole quick-entry `line`, read as the entry row reads it. Either way the answer
 // says what was read, field by field (`newTaskRead`), and a `dry_run` reads without writing.
 import { DATE_FIELDS } from '@cinnabar/filter';
@@ -14,6 +14,7 @@ import { readRepeatPhrase } from '../../quick-repeat';
 import { weekStart } from '../../settings';
 import type { Tx } from '../../tx';
 import type { CreateTask } from '../../typed-tasks';
+import { writtenValue } from '../../task-values';
 import { formatValue } from '../../values';
 import { getView, loadViews } from '../../views';
 import { liveTaskOrNull } from '../../live-tasks';
@@ -34,7 +35,7 @@ export interface CreateTaskInput {
   inbox?: boolean | undefined;
   someday?: boolean | undefined;
   tags?: readonly string[] | undefined;
-  /** By key: a value as the property's editor reads it, a select's option by its label; a multi-select's as a list. */
+  /** By key: a value as the property's editor reads it, a select's option by its label; a multi-select's as a list; a date property's as a date's phrase. */
   props?: Readonly<Record<string, string | readonly string[]>> | undefined;
   parent_id?: string | undefined;
   view_id?: string | undefined;
@@ -65,9 +66,9 @@ async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInp
   }
   const props: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input.props ?? {})) {
-    const read = readValue(schema, key, value, ctx.clock.timeZone);
-    if (read === undefined) return refused('input', `“${String(value)}” isn’t a value ${key} can hold.`);
-    props[key] = read;
+    const read = readValue(schema, key, value, { today, weekStart: start });
+    if ('problem' in read) return refused('input', read.problem);
+    props[key] = read.value;
   }
   return {
     ...task,
@@ -140,14 +141,15 @@ async function placeProblem(ctx: CoreContext, input: CreateTaskInput): Promise<s
 
 /**
  * [AGENT-10] What was read, as the answer says it, in the person's terms: the title, and each field as the task will be
- * made from it, a property's value as its editor shows it (a select's option by its label).
+ * made from it, a property's value as its editor shows it once written (`writtenValue`: a select's option by its label, a
+ * date property's with the time it is set to).
  */
-export function newTaskRead(task: CreateTask, schema: Schema): NewTaskRead {
+export function newTaskRead(task: CreateTask, schema: Schema, clock: CoreContext['clock']): NewTaskRead {
   const { title, parentId, viewId, props, repeat, ...fields } = task;
-  const shown = Object.entries(props ?? {}).map(([key, v]) => [
-    key,
-    formatValue(propertyByKey(schema, key, { flagged: false }), v, 'edit'),
-  ]);
+  const shown = Object.entries(props ?? {}).map(([key, v]) => {
+    const p = propertyByKey(schema, key, { flagged: false });
+    return [key, formatValue(p, writtenValue(p, v, undefined, clock), 'edit')];
+  });
   return {
     title,
     fields: {
@@ -179,6 +181,6 @@ export async function createTaskStep(
     inboxInstead: made.inboxInstead,
     repeat: made.repeat,
     view,
-    read: newTaskRead(task, schema),
+    read: newTaskRead(task, schema, ctx.clock),
   };
 }

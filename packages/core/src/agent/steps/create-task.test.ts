@@ -2,14 +2,18 @@
 // one quick-entry line; refusals write nothing; a dry run reads without writing.
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { parseFilter } from '@cinnabar/filter';
+import { parseFilter, PROPERTY_TYPES } from '@cinnabar/filter';
 import { builtinViewId } from '../../ids';
+import { createProperty } from '../../operations/properties';
 import { createView } from '../../operations/views';
+import { propertyByKey } from '../../query';
+import { formatValue } from '../../values';
 import { seedNewAccount } from '../../views';
 import { readTaskAsRead } from '../../task-as-read';
 import {
   addMockProperties,
   createTestCore,
+  EDITOR_PHRASES,
   startedAgentRunner,
   readTask,
   runOp,
@@ -102,6 +106,82 @@ describe('[AGENT-10] create_task', () => {
     expect((await readTask(t, plain.changed.tasks[0]!)).inbox).toBe(true);
     expect((await readTask(t, outside.changed.tasks[0]!)).inbox).toBe(false);
     expect((await readTask(t, today.changed.tasks[0]!)).do_date).toBe(FIXTURE_TODAY);
+  });
+});
+
+describe('[AGENT-10] [PROP-27] create_task’s date property', () => {
+  /** An account with a date property, Review. */
+  async function withReview() {
+    const s = await setUp();
+    await runOp(s.t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    return s;
+  }
+  const review = async (t: TestCore, id: string) => {
+    const task = await readTask(t, id);
+    return [task.review, task.review__time ?? null];
+  };
+
+  it('[AGENT-10] [PROP-27] a date property’s value is read by the date picker’s reader, a day with its time or alone', async () => {
+    const { t, create } = await withReview();
+    for (const [phrase, stored] of [
+      ['fri', ['2026-10-02', null]],
+      ['fri 5pm', ['2026-10-02', '17:00']],
+      ['2026-12-11 17:00', ['2026-12-11', '17:00']],
+    ] as const) {
+      const r = await create({ title: 'Review the plan', props: { review: phrase } });
+      if (r.kind !== 'done') throw new Error(`refused ${phrase}: ${JSON.stringify(r)}`);
+      expect(await review(t, r.changed.tasks[0]!)).toEqual(stored);
+      expect(r.made).toMatchObject({ read: { fields: { props: { review: stored.filter(Boolean).join(' ') } } } });
+    }
+  });
+
+  it('[AGENT-10] [PROP-27] what the date picker can’t read, or a time naming no day, is refused naming the property, nothing written', async () => {
+    const { t, create } = await withReview();
+    const before = await tasks(t);
+    expect(await create({ title: 'A', props: { review: 'whenever' } })).toMatchObject({
+      reason: 'input',
+      text: '“whenever” isn’t a date for review.',
+    });
+    expect(await create({ title: 'A', props: { review: '5pm' } })).toMatchObject({
+      reason: 'input',
+      text: '“5pm” names no day for review: give one with the time, as “today 5pm”.',
+    });
+    expect(await tasks(t)).toBe(before);
+  });
+
+  it('[AGENT-10] [PROP-27] a line setting a date property with its time is answered with the value as stored, its dry run alike', async () => {
+    const { t, runner, create } = await withReview();
+    const line = 'Call Bob /review fri 5pm';
+    expect(await runner.preview(hermes, 'create_task', { line })).toMatchObject({
+      fields: { props: { review: '2026-10-02 17:00' } },
+    });
+    const r = await create({ line });
+    if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+    expect(await review(t, r.changed.tasks[0]!)).toEqual(['2026-10-02', '17:00']);
+    expect(r.made).toMatchObject({ read: { title: 'Call Bob', fields: { props: { review: '2026-10-02 17:00' } } } });
+  });
+
+  it('[AGENT-10] [PROP-20] every property type: the phrase its editor takes is taken, and the answer says the value as stored', async () => {
+    const { t, create } = await setUp();
+    const options = { select: ['P1', 'P2'], multi_select: ['Laptop', 'Phone'] } as Record<string, string[]>;
+    for (const type of PROPERTY_TYPES)
+      await runOp(t, createProperty, {
+        key: `p_${type}`,
+        name: `P ${type}`,
+        type,
+        ...(options[type] ? { options: options[type].map((label) => ({ label })) } : {}),
+      });
+    const schema = await t.schema();
+    for (const type of PROPERTY_TYPES) {
+      const key = `p_${type}`;
+      const r = await create({ title: type, props: { [key]: EDITOR_PHRASES[type] } });
+      if (r.kind !== 'done') throw new Error(`refused ${type}: ${JSON.stringify(r)}`);
+      const task = await readTask(t, r.changed.tasks[0]!);
+      const p = propertyByKey(schema, key, { flagged: false });
+      const stored =
+        type === 'date' ? `${String(task[key])} ${String(task[`${key}__time`])}` : formatValue(p, task[key], 'edit');
+      expect([type, r.made && 'read' in r.made ? r.made.read?.fields.props : null]).toEqual([type, { [key]: stored }]);
+    }
   });
 });
 

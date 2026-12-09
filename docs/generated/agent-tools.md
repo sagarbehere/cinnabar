@@ -1917,7 +1917,7 @@ Input:
       }
     },
     "props": {
-      "description": "By property key (list_properties): a value as the app’s editor takes it; a select’s option by its label; a multi-select’s as a list.",
+      "description": "By property key (list_properties): a value as the app’s editor takes it; a select’s option by its label; a multi-select’s as a list; a date property’s as a phrase, as do_date takes one (“fri 5pm”).",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -2393,7 +2393,7 @@ Input:
       "description": "Tags to add and remove, { add, remove }; null clears them. Never a whole list."
     },
     "props": {
-      "description": "By property key (list_properties): a value as the app’s editor takes it, a select’s option by its label; null clears it; a multi-select’s options as { add, remove } by label.",
+      "description": "By property key (list_properties): a value as the app’s editor takes it, a select’s option by its label, a date property’s as a phrase, as do_date takes one (“fri”, “5pm”); null clears it; a multi-select’s options as { add, remove } by label.",
       "type": "object",
       "propertyNames": {
         "type": "string"

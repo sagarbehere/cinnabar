@@ -1,6 +1,6 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
 import { isSigned, OTHER_DEVICE, writableValues } from './tables';
-import { asPropId, asPropKey, type Change, type PropId } from '@cinnabar/filter';
+import { asPropId, asPropKey, type Change, type PropId, type PropertyType } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import type {
   LocalMutation,
@@ -178,6 +178,23 @@ export const propertyIdOf = async (t: Pick<TestCore, 'schema'>, key: string): Pr
 
 /** Adds the fixture's properties (the Paper mocks: Priority, Energy, Estimate, Context, Waiting on), as the seed does. */
 export const addMockProperties = (t: TestCore): Promise<void> => createFixtureProperties(t.ctx);
+
+/**
+ * [AGENT-10] [PROP-20] [CMD-21] A phrase each property type's editor in the app takes, by type (a select's options P1 and P2,
+ * a multi-select's Laptop and Phone): the agent's `props` are read by the same readers, so its test and the date picker's
+ * read this one table, and a type added fails to compile here.
+ */
+export const EDITOR_PHRASES = {
+  text: 'Ask Sam',
+  long_text: 'Bring the plans',
+  url: 'https://example.org/plans',
+  number: '42',
+  duration: '1h 30m',
+  date: 'fri 5pm',
+  boolean: 'yes',
+  select: 'P2',
+  multi_select: 'Laptop, Phone',
+} as const satisfies Record<PropertyType, string>;
 
 /** [DATA-31] A test core with the fixture's properties and a yes/no Blocked, Blocked and Context both passed down to children. */
 export async function inheritingCore(): Promise<TestCore<SqliteAdapter>> {

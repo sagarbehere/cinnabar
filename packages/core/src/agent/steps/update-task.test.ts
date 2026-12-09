@@ -4,6 +4,7 @@
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { taskFieldsAsRead } from '../../operations/if-unchanged';
+import { createProperty } from '../../operations/properties';
 import { readTaskAsRead } from '../../task-as-read';
 import { seedNewAccount } from '../../views';
 import {
@@ -13,6 +14,7 @@ import {
   startedAgentRunner,
   optionId,
   readTask,
+  runOp,
   storedRows,
   writtenElsewhere,
 } from '../../testing';
@@ -114,6 +116,45 @@ describe('[AGENT-23] update_task', () => {
     expect(JSON.stringify(await readTask(t, id))).toContain(p1);
     await update({ ids: [id], props: { priority: null }, expected: { [id]: { props: await props() } } });
     expect(JSON.stringify(await readTask(t, id))).not.toContain(p1);
+  });
+
+  it('[AGENT-23] [PROP-27] [DATA-47] a date property’s value by the date picker’s reader, written as the picker writes it; null clears it', async () => {
+    const { t, update, read } = await setUp();
+    await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    const id = await t.task({ title: 'Plan trip' });
+    const set = async (phrase: string | null) =>
+      update({
+        ids: [id],
+        props: { review: phrase },
+        expected: { [id]: { props: { review: (await read(id))['props.review'] ?? null } } },
+      });
+    const stored = async () => {
+      const task = await readTask(t, id);
+      return [task.review ?? null, task.review__time ?? null];
+    };
+    expect(await set('6pm')).toMatchObject({ kind: 'done' }); // a time alone, on a task without a day: today's
+    expect(await stored()).toEqual([FIXTURE_TODAY, '18:00']);
+    await set('fri'); // a day alone keeps the time
+    expect(await stored()).toEqual(['2026-10-02', '18:00']);
+    await set('tomorrow 9am');
+    expect(await stored()).toEqual(['2026-09-28', '09:00']);
+    await set(null);
+    expect(await stored()).toEqual([null, null]);
+  });
+
+  it('[AGENT-23] a value its reader can’t read is refused naming the property, the value quoted once as given', async () => {
+    const { t, update } = await setUp();
+    await runOp(t, createProperty, { key: 'review', name: 'Review', type: 'date' });
+    const id = await t.task({ title: 'Plan trip' });
+    expect(await update({ ids: [id], props: { review: 'whenever' } })).toMatchObject({
+      text: '“whenever” isn’t a date for review.',
+    });
+    expect(await update({ ids: [id], props: { estimate: 'soon' } })).toMatchObject({
+      text: '“soon” isn’t a value estimate can hold.',
+    });
+    expect(await update({ ids: [id], props: { context: { add: ['Nowhere'] } } })).toMatchObject({
+      text: '“Nowhere” isn’t a value context can hold.',
+    });
   });
 
   it('[AGENT-23] notes_append adds a line to each task’s notes with no expected value; never with notes or a repeat', async () => {

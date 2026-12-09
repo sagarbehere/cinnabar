@@ -59,7 +59,7 @@ export function touchedIds(set: { rows: readonly { table: string; id: string }[]
 export const AGENT_PREVIEWS = {
   create_task: async (ctx: CoreContext, schema: Schema, input: StepInput<typeof AGENT_STEPS, 'create_task'>) => {
     const task = await readNewTask(ctx, schema, input);
-    return 'kind' in task ? task : newTaskRead(task, schema);
+    return 'kind' in task ? task : newTaskRead(task, schema, ctx.clock);
   },
   move_to_view: previewMoveToViewStep,
 } satisfies Partial<Record<StepToolName, (ctx: CoreContext, schema: Schema, input: never) => Promise<unknown>>>;
