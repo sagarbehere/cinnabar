@@ -55,12 +55,11 @@ The intended architecture is:
 6. **Tests as a mirror of the architecture.** Do tests pin implementation details instead
    of behaviour? Do several test helpers or fixtures build the same data differently?
    Does important core logic run only through end-to-end tests?
-7. **Readiness for Phase 7's exit (the native iOS and iPadOS apps: Tauri wrapping the
-   existing code; ADR 207) and for the public launch (the App Store, the website, the Mac
-   .dmg; open source for anyone to run).** List what holds only on one platform (the Mac
-   app, the iOS app, a browser or the PWA); what iOS's suspend, kill, background wake and
-   cold launch break; what a stranger building and running it would hit; and anything in
-   the code or `infra/` that names the owner's machines, addresses or accounts.
+7. **Readiness for Phase 8's rollout and exit (the agent, ADR 250: the owner's week with it on throwaway accounts,
+   then its downloads attached to a public release).** List what holds only on one system (the Mac, Linux, WSL) or one
+   client (Claude Code, Claude Desktop through the bridge, Hermes, claude.ai's connector); what a stranger installing
+   it from its README would hit; what an agent's writes could do to an account that the app's own paths prevent; and
+   anything in the code, `infra/` or the README that names the owner's machines, addresses or accounts.
 
 ## Scope
 The whole repo, including tests and `scripts/`, with the most attention on
