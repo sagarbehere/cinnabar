@@ -73,6 +73,11 @@ describe('[AGENT-46] asking for the feed', () => {
     expect('error' in answer && answer.error).toBeInstanceOf(TypeError);
   });
 
+  it('[AGENT-46] a forward it can’t read fails as a check, never as a fault', async () => {
+    const { fetch } = web({ [FEED]: '→ https://exa mple.org:99999/x' });
+    expect(await askFeed(FEED, { fetch, version: '0.1.0' })).toEqual({ failed: 'a forward it can’t read' });
+  });
+
   it('[AGENT-46] gives up after its time limit', async () => {
     const fetch: FeedFetch = (_, init) =>
       new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason)));
@@ -155,6 +160,38 @@ describe('[AGENT-46] the service’s daily check', () => {
     ]);
     expect(JSON.stringify(c.warned)).not.toContain('secret');
     expect(later.current()?.version).toBe('99.0.0');
+  });
+
+  it('[AGENT-46] a failed check counts as the day’s ask: a start later that day asks nothing', async () => {
+    const c = checks({ pages: { [FEED]: '→ https://exa mple.org:99999/x' } });
+    await c.stop();
+    expect(c.asked).toHaveLength(1);
+    const again = startUpdateChecks({
+      path: c.path,
+      links,
+      on: () => true,
+      clock,
+      log: { warn: () => {} },
+      fetch: web({ [FEED]: '{"version":"99.0.0"}' }).fetch,
+    });
+    await again.stop();
+    expect(again.current()).toBeNull(); // not asked again
+  });
+
+  it('[AGENT-46] asks nothing when it can’t keep the time of asking', async () => {
+    const w = web({ [FEED]: '{"version":"99.0.0"}' });
+    const warned: string[] = [];
+    const c = startUpdateChecks({
+      path: '/nonexistent-folder-of-the-test/update-check.json',
+      links,
+      on: () => true,
+      clock,
+      log: { warn: (message) => void warned.push(message) },
+      fetch: w.fetch,
+    });
+    await c.stop();
+    expect(w.asked).toEqual([]);
+    expect(warned).toEqual(['The check for a newer agent couldn’t be kept.']);
   });
 
   it('[AGENT-46] off, it asks nothing and offers nothing', async () => {

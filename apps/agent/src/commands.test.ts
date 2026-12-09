@@ -230,6 +230,19 @@ describe('[AGENT-46] the check for a newer agent, as the command line sees it', 
     said.length = 0;
     await run({ kind: 'status' });
     expect(updatesLine(said)).toBe(`Updates: none newer, as of ${checked}`);
+    // a check that failed since dates nothing it never got
+    const later = '2026-12-12T10:00:00.000Z';
+    writeFileSync(
+      installationFiles(dir).updates,
+      JSON.stringify({ checked: later, latest: { version: '0.0.1', read: checked } }),
+    );
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe(`Updates: none newer, as of ${checked}; the last check, ${later}, got no answer`);
+    writeFileSync(installationFiles(dir).updates, JSON.stringify({ checked: later, latest: null }));
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe(`Updates: no answer yet: the last check, ${later}, got none`);
   });
 
   it('[AGENT-46] a build that names no website checks for none, and says so', async () => {

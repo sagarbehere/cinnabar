@@ -34,6 +34,7 @@ const CHECK_LOOK_EVERY_MS = 60 * 60 * 1000;
 export type FeedFailure =
   | 'no answer'
   | 'a forward that isn’t https'
+  | 'a forward it can’t read'
   | 'too many forwards'
   | 'an answer that isn’t 200'
   | 'an answer longer than 4 KB'
@@ -61,10 +62,41 @@ async function boundedText(answer: Response): Promise<string | null> {
   return new TextDecoder().decode(Buffer.concat(parts));
 }
 
+/** What one request came to: a forward to follow, or the check's outcome. */
+type Step = { forward: string } | { version: string } | { failed: FeedFailure; error?: unknown };
+
+/** [AGENT-46] One request of the check, at `at`: never following a forward itself, reading at most `FEED_MAX_BYTES`. */
+async function askOnce(at: string, o: { fetch: FeedFetch; version: string; signal: AbortSignal }): Promise<Step> {
+  let answer: Response;
+  let text: string | null;
+  try {
+    answer = await o.fetch(at, {
+      redirect: 'manual',
+      credentials: 'omit',
+      cache: 'no-store',
+      headers: { 'user-agent': `cinnabar-agent/${o.version}` },
+      signal: o.signal,
+    });
+    text = answer.status === 200 ? await boundedText(answer) : null;
+  } catch (error) {
+    return { failed: 'no answer', error }; // the network, the time limit: the caller logs it by its kind
+  }
+  if (answer.status !== 200) await answer.body?.cancel(); // a forward's or a refusal's body is never read
+  const next = answer.headers.get('location');
+  if (answer.status >= 300 && answer.status < 400 && next !== null) {
+    const forward = URL.parse(next, at);
+    return forward === null ? { failed: 'a forward it can’t read' } : { forward: forward.href };
+  }
+  if (answer.status !== 200) return { failed: 'an answer that isn’t 200' };
+  if (text === null) return { failed: 'an answer longer than 4 KB' };
+  const version = feedVersion(text);
+  return version === null ? { failed: 'an answer that isn’t the feed' } : { version };
+}
+
 /**
  * [AGENT-46] Asks `address` for the feed: `https:` forwards alone, at most `FEED_MAX_FORWARDS`, within
- * `FEED_TIMEOUT_MS`, sending nothing but the request and `User-Agent: cinnabar-agent/<version>`. The version the feed
- * names, or why there is none; `error` is a request that got no answer, for the log by its kind.
+ * `FEED_TIMEOUT_MS`, sending nothing of the account and nothing identifying but `User-Agent: cinnabar-agent/<version>`.
+ * The version the feed names, or why there is none; `error` is a request that got no answer, for the log by its kind.
  */
 export async function askFeed(
   address: string,
@@ -74,30 +106,10 @@ export async function askFeed(
   let at = address;
   for (let forwards = 0; ; forwards++) {
     if (URL.parse(at)?.protocol !== 'https:') return { failed: 'a forward that isn’t https' };
-    let answer: Response;
-    let text: string | null;
-    try {
-      answer = await o.fetch(at, {
-        redirect: 'manual',
-        credentials: 'omit',
-        cache: 'no-store',
-        headers: { 'user-agent': `cinnabar-agent/${o.version}` },
-        signal,
-      });
-      text = answer.status === 200 ? await boundedText(answer) : null;
-    } catch (error) {
-      return { failed: 'no answer', error }; // the network, the time limit: the caller logs it by its kind
-    }
-    const next = answer.headers.get('location');
-    if (answer.status >= 300 && answer.status < 400 && next !== null) {
-      if (forwards >= FEED_MAX_FORWARDS) return { failed: 'too many forwards' };
-      at = new URL(next, at).href;
-      continue;
-    }
-    if (answer.status !== 200) return { failed: 'an answer that isn’t 200' };
-    if (text === null) return { failed: 'an answer longer than 4 KB' };
-    const version = feedVersion(text);
-    return version === null ? { failed: 'an answer that isn’t the feed' } : { version };
+    const step = await askOnce(at, { fetch: o.fetch, version: o.version, signal });
+    if (!('forward' in step)) return step;
+    if (forwards >= FEED_MAX_FORWARDS) return { failed: 'too many forwards' };
+    at = step.forward;
   }
 }
 
@@ -137,13 +149,15 @@ export function startUpdateChecks(o: {
     const kept = keptCheck(o.path);
     const now = o.clock.now();
     if (!checkDue(kept, now)) return;
+    // the time first, so at most one request a day whatever comes of it: no request when it can't be kept
+    writePrivateFile(o.path, updateCheckText(afterCheck(kept, null, now)));
     const answer = await askFeed(address, { fetch: o.fetch, version: AGENT_VERSION });
     if ('failed' in answer)
-      o.log.warn('The check for a newer agent failed.', {
+      return o.log.warn('The check for a newer agent failed.', {
         reason: answer.failed,
         ...(answer.error === undefined ? {} : { error: failureKind(answer.error) }),
       });
-    writePrivateFile(o.path, updateCheckText(afterCheck(kept, 'version' in answer ? answer.version : null, now)));
+    writePrivateFile(o.path, updateCheckText(afterCheck(kept, answer.version, now)));
   };
   const next = () => queue.post(look, 'the check for a newer agent');
   next();

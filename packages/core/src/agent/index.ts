@@ -59,7 +59,7 @@ export {
   readUpdateCheck,
   updateCheckText,
   updateFound,
-  updateText,
+  agentUpdateText,
   type AgentUpdate,
   type UpdateCheck,
 } from './update-notice';

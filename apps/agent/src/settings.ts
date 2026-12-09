@@ -28,7 +28,7 @@ export interface AgentSettings {
   hosts: string[];
   origins: string[];
   tokens: TokenEntry[];
-  /** [AGENT-46] Whether the daily check for a newer agent runs: on unless turned off. */
+  /** [AGENT-46] Whether the daily check for a newer agent runs: on unless turned off; a value this version can't read, off. */
   updates: boolean;
 }
 
@@ -96,7 +96,7 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
       hosts: texts(stored['hosts']),
       origins: texts(stored['origins']),
       tokens: read,
-      updates: stored['updates'] !== false,
+      updates: stored['updates'] === undefined || stored['updates'] === true, // a value it can't read asks nothing
     },
   };
 }

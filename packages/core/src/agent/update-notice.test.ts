@@ -13,7 +13,7 @@ import {
   readUpdateCheck,
   updateCheckText,
   updateFound,
-  updateText,
+  agentUpdateText,
 } from './update-notice';
 
 describe('[AGENT-46] the feed a release carries', () => {
@@ -117,7 +117,7 @@ describe('[AGENT-46] the daily check, as kept', () => {
   });
 
   it('[AGENT-46] says where to get it and how to update', () => {
-    expect(updateText({ version: '0.2.0', page: `${source}/releases/tag/agent-v0.2.0` })).toBe(
+    expect(agentUpdateText({ version: '0.2.0', page: `${source}/releases/tag/agent-v0.2.0` })).toBe(
       `A newer agent is out: 0.2.0. Get it from ${source}/releases/tag/agent-v0.2.0, and update with its install.sh install.`,
     );
   });

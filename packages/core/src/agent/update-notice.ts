@@ -105,5 +105,5 @@ export function updateFound(check: UpdateCheck, mine: string, source: string): A
 }
 
 /** [AGENT-46] The sentence `status` and `get_context` say of a newer agent. */
-export const updateText = (update: AgentUpdate): string =>
+export const agentUpdateText = (update: AgentUpdate): string =>
   `A newer agent is out: ${update.version}. Get it from ${update.page}, and update with its install.sh install.`;

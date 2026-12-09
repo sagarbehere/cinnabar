@@ -2,7 +2,7 @@
 // installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
-import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, updateText } from '@cinnabar/core/agent';
+import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, agentUpdateText } from '@cinnabar/core/agent';
 import type { ProjectLinks } from '@cinnabar/core/app-info';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
@@ -84,7 +84,9 @@ const WORDS = {
   updatesOff: 'off (cinnabar-agent updates on turns it on)',
   updatesNone: 'none: this build names no project website to ask',
   updatesNever: 'not checked yet: the service asks once a day',
-  updatesLatest: (checked: string) => `none newer, as of ${checked}`,
+  updatesNoAnswer: (checked: string) => `no answer yet: the last check, ${checked}, got none`,
+  updatesLatest: (read: string) => `none newer, as of ${read}`,
+  updatesSince: (checked: string) => `; the last check, ${checked}, got no answer`,
 };
 
 /** [AGENT-46] What `status` says of the check for a newer agent. */
@@ -92,9 +94,12 @@ function updatesLine(path: string, on: boolean, links: ProjectLinks | null): str
   if (!links?.website || !links.source) return `Updates: ${WORDS.updatesNone}`;
   if (!on) return `Updates: ${WORDS.updatesOff}`;
   const update = keptUpdate(path, links);
-  if (update) return updateText(update);
-  const { checked } = keptCheck(path);
-  return `Updates: ${checked === null ? WORDS.updatesNever : WORDS.updatesLatest(checked)}`;
+  if (update) return agentUpdateText(update);
+  // dated by the answer it got, never by a check that failed since
+  const { checked, latest } = keptCheck(path);
+  if (checked === null) return `Updates: ${WORDS.updatesNever}`;
+  if (latest === null) return `Updates: ${WORDS.updatesNoAnswer(checked)}`;
+  return `Updates: ${WORDS.updatesLatest(latest.read)}${latest.read === checked ? '' : WORDS.updatesSince(checked)}`;
 }
 
 /** [AGENT-31] The settings file, a new installation's when there is none, or an error saying why it can't be read. */

@@ -109,11 +109,12 @@ describe('[AGENT-19] the listed hosts and origins', () => {
 });
 
 describe('[AGENT-46] the check for a newer agent', () => {
-  it('[AGENT-46] is on unless turned off; anything else stored reads as on', () => {
+  it('[AGENT-46] is on unless turned off; a value it can’t read asks nothing, as a field it can’t read allows nothing', () => {
     expect(read({}).read.updates).toBe(true);
     expect(read(withUpdates({}, false)).read.updates).toBe(false);
     expect(read(withUpdates(withUpdates({}, false), true)).read.updates).toBe(true);
-    expect(read({ updates: 'no' }).read.updates).toBe(true);
+    for (const unreadable of ['off', 'on', 0, 1, null, { daily: true }])
+      expect(read({ updates: unreadable }).read.updates).toBe(false);
   });
 
   it('[AGENT-46] turning it off keeps everything else as found', () => {
