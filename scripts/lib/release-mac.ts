@@ -395,19 +395,18 @@ export const MAC_ONLY_FLAG = '--mac-only';
 const MAC_SHELL = 'apps/app/src-tauri/';
 /** The Mac's release files: its release script and the rules beside it. */
 const MAC_RELEASE_FILES = ['scripts/release-mac.ts', 'scripts/lib/release-mac.ts'];
-/** The shell's modules only the iOS app builds (`#[cfg(target_os = "ios")]` in its lib.rs), beside those named for iOS. */
-const IOS_ONLY_MODULES = ['apps/app/src-tauri/src/background.rs'];
+/** The shell's Rust root, whose `mod` lines say which modules each system builds. */
+const SHELL_LIB = 'apps/app/src-tauri/src/lib.rs';
+
+/** The shell's modules only the iOS app builds: each `mod` under `#[cfg(target_os = "ios")]` in `lib`'s text. */
+export const iosOnlyModules = (lib: string): string[] =>
+  [...lib.matchAll(/#\[cfg\(target_os = "ios"\)\]\s*\n\s*(?:pub )?mod (\w+);/g)].map(
+    (m) => `apps/app/src-tauri/src/${m[1]}.rs`,
+  );
 
 /** Whether `path`, in the shell, is the iOS app's alone: its generated project, a file named for iOS, an iOS-only module. */
-const isIosOnly = (path: string): boolean =>
-  path.startsWith(`${BUILD_REWRITES}/`) || /(^|[._/])ios([._/]|$)/i.test(path) || IOS_ONLY_MODULES.includes(path);
-
-/** Whether `path` is the Mac's own code: its shell, but what is the iOS app's alone. */
-const isMacCode = (path: string): boolean => path.startsWith(MAC_SHELL) && !isIosOnly(path);
-
-/** Whether `path` changes the Mac's release alone: its own code, its release files, a test, or docs. */
-const isMacOnly = (path: string): boolean =>
-  isMacCode(path) || MAC_RELEASE_FILES.includes(path) || isTestCode(path) || path.startsWith('docs/');
+const isIosOnly = (path: string, iosModules: readonly string[]): boolean =>
+  path.startsWith(`${BUILD_REWRITES}/`) || /(^|[._/])ios([._/]|$)/i.test(path) || iosModules.includes(path);
 
 /**
  * ADR 254 decision 4: why a Mac release can't go out ahead of the mark's `tag` as a Mac-only fix, or null. `paths` are
@@ -427,7 +426,12 @@ export function macOnlyProblem(o: {
   const bumpOnly = (p: string) =>
     withoutVersionBump(p === VERSION_SOURCE ? [p] : [VERSION_SOURCE, p], o.fileAt, o.tag, o.built).length === 0;
   const changed = o.paths.filter((p) => !bumpOnly(p));
-  const shared = changed.filter((p) => !isMacOnly(p));
+  const iosModules = iosOnlyModules(o.fileAt(o.built, SHELL_LIB) ?? '');
+  // the Mac's own code: its shell, but what is the iOS app's alone
+  const isMacCode = (p: string) => p.startsWith(MAC_SHELL) && !isIosOnly(p, iosModules);
+  const shared = changed.filter(
+    (p) => !(isMacCode(p) || MAC_RELEASE_FILES.includes(p) || isTestCode(p) || p.startsWith('docs/')),
+  );
   if (shared.length)
     return `Not a Mac-only fix: since ${o.tag}, ${shared.slice(0, 5).join(', ')}${shared.length > 5 ? ', …' : ''} changed, which the other apps share. A Mac-only release goes out only from a commit holding nothing shared since ${o.tag}; else it waits for the next release's mark (ADR 254 decisions 1 and 4).`;
   if (!changed.some(isMacCode))

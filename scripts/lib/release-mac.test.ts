@@ -1,15 +1,16 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { changedPaths, fileAt, git } from './git';
 import { REPO_ROOT } from './paths';
-import type { FileAt } from './version-bump';
+import { VERSION_SOURCE, type FileAt } from './version-bump';
 import { tempDir } from './temp-dir';
 import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
   AGENT_RELEASE,
   macOnlyNotes,
+  iosOnlyModules,
   macOnlyProblem,
   macOnlyRelease,
   BUILT_FROM_NAME,
@@ -420,6 +421,24 @@ describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
       'apps/app/src-tauri/Info.ios.plist',
     ])
       expect(problem([LIB, ios]), ios).toContain(ios);
+  });
+
+  it('a version file changed beyond its version line is no bump: refused when it is the other apps’', () => {
+    const info = atTag('built', VERSION_SOURCE)!;
+    const shared = real({ [VERSION_SOURCE]: `${info}export const ANOTHER = 1;\n` });
+    expect(problem([...bump, LIB], { fileAt: shared })).toContain(VERSION_SOURCE);
+    const plist = 'apps/app/src-tauri/gen/apple/cinnabar_iOS/Info.plist';
+    const ios = real({ [plist]: `${atTag('built', plist)!}<!-- an iOS change -->\n` });
+    expect(problem([...bump, LIB], { fileAt: ios })).toContain(plist);
+  });
+
+  it('the iOS-only modules are read from the shell’s lib.rs, as each system builds them', () => {
+    const lib =
+      '#[cfg(target_os = "ios")]\nmod background;\n#[cfg(apple)]\nmod shell_files;\n#[cfg(target_os = "ios")]\npub mod push;\n';
+    expect(iosOnlyModules(lib)).toEqual(['apps/app/src-tauri/src/background.rs', 'apps/app/src-tauri/src/push.rs']);
+    expect(iosOnlyModules(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/lib.rs'), 'utf8'))).toContain(
+      'apps/app/src-tauri/src/background.rs',
+    );
   });
 
   it('is refused with nothing of the Mac’s own code: a bump alone, its release files alone, docs and tests', () => {
