@@ -41,6 +41,8 @@ import { serverInfo } from './build';
 const MCP_PATH = '/mcp';
 /** [AGENT-19] The largest request body taken: a tool's call is a few kilobytes. */
 const MAX_BODY_BYTES = 1024 * 1024;
+/** How often a closing service looks for connections gone idle (ms): a stream's end is seen within this. */
+const CLOSE_POLL_MS = 20;
 
 /** A tool as the service serves it: its definition and what answers a call. */
 export interface ServedTool {
@@ -382,8 +384,16 @@ export async function startService(
     port,
     openSessions: () => sessions.count(),
     close: async () => {
+      const closed = new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
       await sessions.closeAll(); // [AGENT-37] its sessions end with it
-      await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+      // A 2025-era client's connection goes idle once its standing stream has ended, which `server.close` doesn't wait
+      // to see: closed as soon as it is idle, rather than after Node's keep-alive; a call still being answered isn't idle.
+      const idle = setInterval(() => server.closeIdleConnections(), CLOSE_POLL_MS);
+      try {
+        await closed;
+      } finally {
+        clearInterval(idle);
+      }
     },
   };
 }

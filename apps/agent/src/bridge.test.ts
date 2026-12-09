@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { SdkHttpError, SdkErrorCode } from '@modelcontextprotocol/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hangBoundMs } from '../../../scripts/lib/load-limits';
+import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { bridgeKeychain, bridgeTarget, failureOf, NOT_RUNNING_BRIDGE_TEXT, type BridgeTarget } from './bridge';
 import { installationFiles } from './installation';
@@ -55,10 +55,10 @@ async function throughBridge(
 }
 
 /**
- * A test that starts a bridge in a process of its own: Node transpiles the bridge's imports through tsx at each start,
- * about 3 s alone and past Vitest's 5 s on a busy machine, so its bound is a hang's (ADR 217), not a unit test's.
+ * A test that starts a bridge in a process of its own (Node transpiling its imports through tsx) and a service: under a
+ * second alone, past Vitest's 5 s on a busy machine, so its bound is a hang's (ADR 217), not a unit test's.
  */
-const SPAWNS = { timeout: hangBoundMs(30_000) };
+const SPAWNS = { timeout: scaledTimeout(30_000) };
 
 const to = (port: number): BridgeTarget => ({ url: new URL(`http://127.0.0.1:${port}/mcp`), secret: 'cin_hermes' });
 

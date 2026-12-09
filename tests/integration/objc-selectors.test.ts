@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { codeOf } from '../../scripts/lib/comments';
-import { hangBoundMs } from '../../scripts/lib/load-limits';
+import { scaledTimeout } from '../../scripts/lib/load-limits';
 import { iosSdkPath } from '../../scripts/lib/machine-reach';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
@@ -133,7 +133,7 @@ describe('Objective-C messages sent by name (review F1 of 17360f9)', () => {
   // it reads every header of the SDK's frameworks: about 1 s alone, past Vitest's 5 s on a busy machine (ADR 217)
   it.skipIf(sdk === null)(
     'every selector the shell sends is declared in the iOS SDK’s headers',
-    { timeout: hangBoundMs(30_000) },
+    { timeout: scaledTimeout(30_000) },
     () => {
       const headers = FRAMEWORKS.flatMap((f) => {
         const dir = join(sdk!, 'System/Library/Frameworks', `${f}.framework/Headers`);
