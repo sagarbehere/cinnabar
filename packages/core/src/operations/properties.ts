@@ -61,12 +61,12 @@ function propertyPartsProblem(parts: {
   type?: unknown;
   options?: readonly OptionPart[];
 }): string | null {
-  if (parts.name !== undefined && !parts.name.trim()) return 'A property needs a name.';
+  if (parts.name !== undefined && !oneLineName(parts.name)) return 'A property needs a name.'; // [DATA-68]
   if (parts.type !== undefined) {
     const problem = propertyTypeProblem(parts.type);
     if (problem) return problem;
   }
-  if (parts.options?.some((o) => !o.label.trim())) return 'Every option needs a label.';
+  if (parts.options?.some((o) => !oneLineName(o.label))) return 'Every option needs a label.';
   // [DATA-12] A colour this version can't draw is refused when written; one already stored reads as muted (`optionColor`).
   const odd = parts.options?.find((o) => o.color && !OPTION_COLORS.some((c) => c === o.color)); // none ('' too, which the writers drop) is no colour
   return odd

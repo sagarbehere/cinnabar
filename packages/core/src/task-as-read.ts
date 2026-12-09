@@ -22,6 +22,10 @@ import { shownDate, type ShownDate, type ShownField } from './shown-date';
 import { statusIs } from './status';
 import { storedDateSql } from './tasks-view';
 import { formatValue } from './values';
+import { oneLineName } from './one-line';
+
+/** [DATA-68] A signer's label as stored, on one line: an older version may have stored one otherwise. */
+const signedBy = <T>(label: T): T | string => (typeof label === 'string' ? oneLineName(label) : label);
 
 /** Another task a task names (its parent, a value's source, its series): its id, and its title where it is live. */
 interface TaskRef {
@@ -210,8 +214,8 @@ export function taskAsRead(t: DecodedTask, schema: Schema, clock: Clock): TaskAs
     notesDigest: notesDigest(t.notes),
     status: t.status,
     completed: t.completed_at,
-    created: { at: t.created_at, by: t.created_by },
-    updated: { at: t.updated_at, by: t.updated_by },
+    created: { at: t.created_at, by: signedBy(t.created_by) },
+    updated: { at: t.updated_at, by: signedBy(t.updated_by) },
     parent: parentId === undefined ? null : refOf(schema, parentId),
     dates: Object.fromEntries(
       DATE_FIELDS.map((f) => {

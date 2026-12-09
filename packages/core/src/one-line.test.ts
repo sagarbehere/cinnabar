@@ -1,12 +1,29 @@
 // [DATA-68] A name is one line: the rule, every writer of a name, and every reader of one stored otherwise.
+import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
 import { labelProblem, renameDevice } from './device';
+import { updatedByText } from './updated-by';
+import { taskFieldProblem } from './tasks';
 import { flattenLines, oneLineName, storedName } from './one-line';
 import { createProperty, updateProperty } from './operations/properties';
-import { updateTasks } from './operations/tasks';
-import { createSidebarGroup, createView, renameSidebarGroup } from './operations/views';
+import { completeTasks, updateTasks } from './operations/tasks';
+import {
+  createSidebarGroup,
+  createView,
+  groupNameProblem,
+  renameSidebarGroup,
+  viewShapeProblem,
+} from './operations/views';
 import { findPropertyByKey } from './query';
-import { createTestCore, readTask, runOp, storedRows, windowsLocalState, writtenElsewhere } from './testing';
+import {
+  createTestCore,
+  readTask,
+  repeatStored,
+  runOp,
+  storedRows,
+  windowsLocalState,
+  writtenElsewhere,
+} from './testing';
 import { inTx } from './tx';
 import { getView, loadSidebarGroups } from './views';
 
@@ -99,5 +116,33 @@ describe('[DATA-68] a name stored otherwise reads on one line', () => {
     expect((await loadSidebarGroups(t.ctx)).find((g) => g.id === group)?.name).toBe('Work stuff');
     const p = findPropertyByKey(await t.schema(), 'stage', { flagged: false });
     expect([p?.name, p?.options.map((o) => o.label)]).toEqual(['Stage of work', ['To do']]);
+  });
+});
+
+describe('[DATA-68] a name judged as it will be stored', () => {
+  it('[DATA-68] [DATA-05] a name of line breaks alone, of any kind, is empty: refused as a blank one is', () => {
+    for (const blank of ['\u0085', '\u2028\t', ' \r\n '])
+      expect([taskFieldProblem('title', blank), viewShapeProblem({ name: blank }), groupNameProblem(blank)]).toEqual([
+        'A task needs a title.',
+        'A view needs a name.',
+        'A group needs a name.',
+      ]);
+  });
+
+  it('[DATA-68] a signer’s label an older version stored on two lines reads on one', () => {
+    expect([updatedByText('Studio\nMac'), updatedByText('agent:Her\nmes')]).toEqual([
+      'updated by Studio Mac',
+      'updated by agent Her mes',
+    ]);
+  });
+
+  it('[DATA-68] a done copy of a series whose stored title holds a line break is written on one line', async () => {
+    const t = createTestCore();
+    const series = await t.task({ title: 'x' });
+    await writtenElsewhere(t, 'task', series, { title: 'Water\nthe plants', do_date: FIXTURE_TODAY });
+    await repeatStored(t, series, 'FREQ=DAILY');
+    await runOp(t, completeTasks, { ids: [series] });
+    const copies = (await storedRows(t, 'task')).filter((r) => r.id !== series);
+    expect(copies.map((r) => r.title)).toEqual(['Water the plants']);
   });
 });

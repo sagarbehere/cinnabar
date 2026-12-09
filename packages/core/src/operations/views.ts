@@ -46,12 +46,12 @@ import { oneLineName } from '../one-line';
  * so an import doesn't refuse it.
  */
 export function viewShapeProblem(v: { name: string; layout?: string | undefined }): string | null {
-  if (!v.name.trim()) return 'A view needs a name.';
+  if (!oneLineName(v.name)) return 'A view needs a name.'; // [DATA-68] judged as it will be stored
   return (v.layout ?? NEW_VIEW.layout) === 'list' ? null : 'A view is shown as a list; this one names another layout.';
 }
 
 /** What a sidebar group's name needs, or null: for creating one and for an import ([EXP-09]). */
-export const groupNameProblem = (name: string): string | null => (name.trim() ? null : 'A group needs a name.');
+export const groupNameProblem = (name: string): string | null => (oneLineName(name) ? null : 'A group needs a name.');
 
 function checkView(schema: Schema, v: ViewInput): void {
   const shape = viewShapeProblem(v);

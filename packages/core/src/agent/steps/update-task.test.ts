@@ -48,6 +48,21 @@ describe('[AGENT-23] update_task', () => {
     expect(await readTask(t, id)).toMatchObject({ title: 'Call dad', updated_by: 'agent:Hermes' });
   });
 
+  it('[AGENT-23] [DATA-68] a title set with another field is quoted in the answer as it is stored, on one line', async () => {
+    const { t, update, read } = await setUp();
+    const id = await t.task({ title: 'Call mum' });
+    const was = await read(id);
+    const r = await update({
+      ids: [id],
+      title: 'line one\nline two  ',
+      notes: 'ring after six',
+      expected: { [id]: { title: was.title, notes: was.notes } },
+    });
+    if (r.kind !== 'done') throw new Error(JSON.stringify(r));
+    expect(r.label).toContain('“line one line two”');
+    expect(JSON.stringify(r)).not.toContain('line one\\n');
+  });
+
   it('[AGENT-23] [AGENT-27] a field changed since it was read refuses the call, nothing written or kept; read again, the same request_id goes through', async () => {
     const { t, update, read } = await setUp();
     const id = await t.task({ title: 'Call mum', due_date: '2026-09-28' });

@@ -10,6 +10,7 @@ import { updateSelection } from './selection-update';
 import { undoable } from './undoable';
 import { createdNote, editedLabel, fieldStepLabel, newTaskLabel, wentTo } from './step-events';
 import { builtinName } from '@cinnabar/filter';
+import { oneLineName } from '../one-line';
 
 /**
  * [CMD-44] Saves the row editor's edit of one task: the title alone as a rename; otherwise the fields, and
@@ -21,7 +22,8 @@ async function saveRowEdit(ctx: RunContext, id: string, edit: RowSave): Promise<
       ? undefined
       : updateSelection(ctx, fieldStepLabel('title', builtinName), { title: edit.title });
   const schema = await ctx.schema();
-  const title = edit.title ?? (await getTask(ctx.core, schema, id))?.title ?? '';
+  const title =
+    edit.title === undefined ? ((await getTask(ctx.core, schema, id))?.title ?? '') : oneLineName(edit.title); // [DATA-68] as stored
   await undoable(ctx, editedLabel([title]), (tx) => editTaskInRow(tx, ctx.core, schema, { id, edit }));
 }
 
@@ -35,7 +37,7 @@ async function newTask(ctx: RunContext, input: CreateTask) {
   let step = '';
   await undoable(
     ctx,
-    (set) => (step = newTaskLabel(set, made?.id, input.title)),
+    (set) => (step = newTaskLabel(set, made?.id, oneLineName(input.title))),
     async (tx) => {
       made = await createTask(tx, ctx.core, schema, { ...input, viewId: ctx.view?.id });
     },

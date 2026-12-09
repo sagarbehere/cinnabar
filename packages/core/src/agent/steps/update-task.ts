@@ -15,6 +15,7 @@ import type { Tx } from '../../tx';
 import { refused, type StepRefusal } from '../checks';
 import { STALE_TEXT } from '../words';
 import { dateEdit, readValueEdit } from './fields';
+import { oneLineName } from '../../one-line';
 
 /** [AGENT-23] `update_task`'s input, as its schema takes it: the tasks, the fields set, and what was read for each. */
 export type UpdateTaskInput = {
@@ -93,6 +94,9 @@ export async function updateTaskStep(
   const r = await updateTasksIfUnchanged(tx, ctx, schema, { ids, set, expected });
   if (r.stale.length) return refused('stale', STALE_TEXT, { stale: r.stale });
   if (r.repeat) return { kind: 'repeat', outcome: r.repeat };
-  const titles = ids.map((id) => input.title ?? schema.filter.tasks?.titleOf(id) ?? '');
+  // [DATA-68] a title set is quoted as it is stored
+  const titles = ids.map((id) =>
+    input.title === undefined ? (schema.filter.tasks?.titleOf(id) ?? '') : oneLineName(input.title),
+  );
   return { kind: 'changed', ids, fields, titles };
 }

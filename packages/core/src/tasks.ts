@@ -70,7 +70,7 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
       : null;
   switch (field) {
     case 'title':
-      return !v || !v.trim() ? 'A task needs a title.' : null;
+      return !v || !oneLineName(v) ? 'A task needs a title.' : null; // [DATA-68] judged as it will be stored
     case 'status':
       return !v || !(STATUS_VALUES as readonly string[]).includes(v) ? 'Status must be open or done.' : null;
     case 'notes':
