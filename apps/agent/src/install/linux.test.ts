@@ -104,7 +104,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     expect(unit).toContain(
       `ExecStart=/opt/cinnabar-agent/node/bin/node /opt/cinnabar-agent/app/cinnabar-agent.mjs serve --dir ${LINUX_PATHS.folder}`,
     );
-    expect(unit).not.toMatch(/ProcSubset|IPAddressDeny/); // the lock's `ps` needs /proc/stat; the relay is on the network
+    expect(unit).not.toMatch(/ProcSubset|IPAddressDeny/); // the lock reads the boot's id in /proc/sys; the relay is on the network
   });
 
   it('[AGENT-43] the command: every command as the agent’s user on its folder, uninstall as root, a folder of one’s own refused', () => {

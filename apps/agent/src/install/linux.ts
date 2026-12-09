@@ -25,8 +25,7 @@ const joinedMarker = `${LINUX_PATHS.folder}/joined`;
 
 /**
  * The systemd service: started only once a join has finished (the mark it leaves), restarted after a failure,
- * sandboxed to its own folder. Not `ProcSubset=pid`, which hides `/proc/stat`: the lock reads a process's start with
- * `ps`, which needs it.
+ * sandboxed to its own folder. Not `ProcSubset=pid`, which hides `/proc/sys`: the lock reads the boot's id there.
  */
 export const systemdUnit =
   (): string => `# The ${APP_DISPLAY_NAME} agent ([AGENT-43]). Installed by its download's install.sh; removed by: sudo ${USER} uninstall

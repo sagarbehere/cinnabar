@@ -351,7 +351,8 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Guard:** a test on Linux that takes the lock, and reads `processStart` equal after `faketime`/a mocked boot time; at least a unit test that `processStart` on Linux reads `/proc`.
 - **To confirm:** on the VPS, `ps -o lstart= -p <pid>` before and after `sudo date -s '+90 seconds'` (on a throwaway machine, not the relay's).
 - **Lesson:** 5 (identity by a value that can change: a time).
-- **Status:** open
+- **Checked (2026-12-09, a throwaway arm64 VM: Ubuntu 24.04, kernel 6.8, procps-ng 4.0.4):** **confirmed.** A process's `ps -o lstart=` moved by each step of the clock (`date -s '+90 seconds'`: 90 s later; `-2 hours`: 2 h earlier) and back with it, as `/proc/stat`'s `btime` did; its start in ticks (`/proc/<pid>/stat` field 22) never moved. Unstepped, 20 reads over 10 s were the same (the second suspicion, a drift between calls, not seen on this procps). The ★ stands.
+- **Status:** confirmed, and fixed in the commit that records the check (`processStart` on Linux: the start in ticks since boot with the boot's id; the lock, run on the VM across clock steps, holds; the code before it called a live service not running)
 
 #### R-659 A date property's typed value has three readers, and the agent's `props` took the narrowest; the tool says "as the app's editor takes it"
 - **Reviewers:** C-2

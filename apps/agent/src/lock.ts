@@ -14,8 +14,32 @@ interface Holder {
   started: string;
 }
 
-/** When process `pid` started, as `ps` tells it (the same on macOS and Linux), or null when there is no such process. */
+/**
+ * When process `pid` started, as text compared for equality, or null when there is no such process. On Linux the kernel's
+ * start in clock ticks since boot (`/proc/<pid>/stat`), with the boot's id so an id reused after a reboot isn't taken for
+ * the old process: `ps`'s start there is worked out from the wall clock's boot time, so it moves when the clock is set.
+ * On macOS, `ps`'s, which the kernel keeps as it was.
+ */
 export function processStart(pid: number): string | null {
+  return process.platform === 'linux' ? linuxStart(pid) : psStart(pid);
+}
+
+/** [AGENT-33] A process's start in ticks since boot, from its `/proc/<pid>/stat` text: field 22, counted after the name's `)`. */
+export function startTicks(stat: string): string | null {
+  const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' '); // the name, in parentheses, may hold spaces and `)`
+  const ticks = fields[19]; // fields 3 onward: field 22 is the 20th
+  return ticks !== undefined && /^\d+$/.test(ticks) ? ticks : null;
+}
+
+function linuxStart(pid: number): string | null {
+  const stat = readIfThere(`/proc/${pid}/stat`);
+  if (stat === null) return null;
+  const ticks = startTicks(stat);
+  if (ticks === null) throw new Error(`/proc/${pid}/stat doesn’t name when the process started.`);
+  return `${readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim()}:${ticks}`;
+}
+
+function psStart(pid: number): string | null {
   try {
     return (
       execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { LC_ALL: 'C' } }).trim() ||

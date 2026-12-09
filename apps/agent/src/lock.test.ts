@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { replicaTimeoutMs } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { lockProblem, processStart, takeLock } from './lock';
+import { lockProblem, processStart, startTicks, takeLock } from './lock';
 
 function lockIn(): { dir: string; path: string } {
   const dir = tempDir('agent-lock');
@@ -90,6 +90,13 @@ describe('[AGENT-33] one process holds the replica', () => {
 
   it('[AGENT-33] a process that has ended has no start', () => {
     expect(processStart(endedPid())).toBeNull();
-    expect(processStart(process.pid)).toMatch(/\d{4}$/);
+    expect(processStart(process.pid)).toMatch(process.platform === 'linux' ? /^[0-9a-f-]{36}:\d+$/ : /\d{4}$/);
+  });
+
+  it('[AGENT-33] on Linux, the start is the kernel’s ticks since boot (field 22), read past a name holding spaces and parentheses', () => {
+    const rest = 'S 1 1 1 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 7947 9000 300';
+    expect(startTicks(`4321 (node) ${rest}`)).toBe('7947');
+    expect(startTicks(`4321 (a (b) c) ${rest}`)).toBe('7947');
+    expect(startTicks('4321 (node) S 1')).toBeNull();
   });
 });
