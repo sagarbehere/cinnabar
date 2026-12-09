@@ -88,7 +88,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     );
   });
 
-  it('[AGENT-43] the unit: its user, its folder, started only once joined, sandboxed, without hiding /proc/stat from the lock', () => {
+  it('[AGENT-43] the unit: its user, its folder, started only once joined, sandboxed, without hiding /proc/sys from the lock', () => {
     const unit = systemdUnit();
     for (const line of [
       'User=cinnabar-agent',
