@@ -26,6 +26,7 @@ import {
 import { createAsker, type Asker } from './ask';
 import { Sessions } from './sessions';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { Server as NetServer, type Socket } from 'node:net';
 import { statSync, readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -41,8 +42,6 @@ import { serverInfo } from './build';
 const MCP_PATH = '/mcp';
 /** [AGENT-19] The largest request body taken: a tool's call is a few kilobytes. */
 const MAX_BODY_BYTES = 1024 * 1024;
-/** How often a closing service looks for connections gone idle (ms): a stream's end is seen within this. */
-const CLOSE_POLL_MS = 20;
 
 /** A tool as the service serves it: its definition and what answers a call. */
 export interface ServedTool {
@@ -375,6 +374,7 @@ export async function startService(
       else res.destroy();
     });
   });
+  const close = closingOf(server);
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(o.port, '127.0.0.1', () => resolve());
@@ -383,17 +383,43 @@ export async function startService(
   return {
     port,
     openSessions: () => sessions.count(),
-    close: async () => {
-      const closed = new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
-      await sessions.closeAll(); // [AGENT-37] its sessions end with it
-      // A 2025-era client's connection goes idle once its standing stream has ended, which `server.close` doesn't wait
-      // to see: closed as soon as it is idle, rather than after Node's keep-alive; a call still being answered isn't idle.
-      const idle = setInterval(() => server.closeIdleConnections(), CLOSE_POLL_MS);
-      try {
-        await closed;
-      } finally {
-        clearInterval(idle);
-      }
-    },
+    close: () => close(() => sessions.closeAll()), // [AGENT-37] its sessions end with it
+  };
+}
+
+/**
+ * [AGENT-37] How the service's HTTP server closes, set up with it: no new connection, `endSessions` (whose 2025-era
+ * standing streams end with them), then each connection ended as soon as it has no answer in progress, after what it
+ * has written is sent (`socket.end`). Not `http.Server.close`, which destroys a connection whose answer has been ended
+ * but not yet sent (a large one is cut), and holds one that goes idle afterwards (a stream's) for Node's keep-alive.
+ */
+export function closingOf(server: Server): (endSessions: () => Promise<void>) => Promise<void> {
+  const answering = new Map<Socket, number>(); // each connection's answers begun and not yet done
+  let closing = false;
+  const endIfIdle = (socket: Socket) => void (closing && answering.get(socket) === 0 && socket.end());
+  server.on('connection', (socket: Socket) => {
+    answering.set(socket, 0);
+    socket.on('close', () => answering.delete(socket));
+  });
+  server.on('request', (req: IncomingMessage, res: ServerResponse) => {
+    const socket = req.socket;
+    answering.set(socket, (answering.get(socket) ?? 0) + 1);
+    res.on('close', () => {
+      answering.set(socket, (answering.get(socket) ?? 1) - 1);
+      endIfIdle(socket);
+    });
+  });
+  return async (endSessions) => {
+    closing = true;
+    // net's close: no new connection, and every open one left to end as above
+    const closed = new Promise<void>((resolve, reject) =>
+      NetServer.prototype.close.call(server, (e?: Error) => (e ? reject(e) : resolve())),
+    );
+    for (const socket of answering.keys()) endIfIdle(socket);
+    try {
+      await endSessions();
+    } finally {
+      await closed;
+    }
   };
 }
