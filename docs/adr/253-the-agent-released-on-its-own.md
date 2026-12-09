@@ -1,6 +1,6 @@
 # 253. The agent is released on its own, and tells you when a newer one is out
 
-- Status: **accepted (by owner, 2026-12-09, in conversation: "I'm accepting the ADR as proposed along with all your recommendations")**, after his direction the same day ("keep the agent releases completely independent of the app releases … and once that happens, the agent updates should be as per your recommended (b)") and the recommendations shown before it: the feed at `cinnabar.app/agent/latest.json`, the first version 0.1.0, and compatibility held by the release's check rather than a handshake. Amended 2026-12-09 by the owner (OQ-37, OQ-38: *Amendment*); decision 3 by ADR 254 (proposed).
+- Status: **accepted (by owner, 2026-12-09, in conversation: "I'm accepting the ADR as proposed along with all your recommendations")**, after his direction the same day ("keep the agent releases completely independent of the app releases … and once that happens, the agent updates should be as per your recommended (b)") and the recommendations shown before it: the feed at `cinnabar.app/agent/latest.json`, the first version 0.1.0, and compatibility held by the release's check rather than a handshake. Amended 2026-12-09 by the owner (OQ-37, OQ-38: *Amendment*); decision 3 by ADR 254.
 - Date: 2026-12-09
 - Amends: ADR 250 (decision 20's downloads "attached to every release" by its amendment of 2026-12-06; decision 11's version), and the owner's answer to Q155 of `docs/reviews/2026-12-09-architecture-review.md` (one version, one release), which this replaces
 
@@ -37,5 +37,5 @@ And nothing tells a person running the agent that a newer one is out: ADR 250 de
 ## Amendment (2026-12-09, the owner, in conversation: OQ-37 "(b)", OQ-38 "also (b)")
 
 1. **Decision 4's check has a switch:** `cinnabar-agent updates off|on`, on unless turned off, kept in the installation's settings; off, the agent makes no request ([AGENT-46]).
-2. **Decision 3's app release** is the one ADR 254's mark names ("every native app is on X"), not the Mac's GitHub release, once ADR 254 is accepted; until then, the Mac's, as built.
+2. **Decision 3's app release** is the one ADR 254's mark names ("every native app is on X"), not the Mac's GitHub release (ADR 254, accepted 2026-12-09; built with its mark).
 
