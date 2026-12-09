@@ -1,8 +1,9 @@
 // Development and end-to-end test hooks (dev builds only): ?today=YYYY-MM-DD fixes the date,
 // ?seed=fixture|large fills an empty database through core (ADR 050), ?linger, ?dblclick and ?lostGrace shorten waits, and
-// `window.__reads` lets end-to-end tests read what was stored through core (ADR 049).
+// `window.__reads` lets end-to-end tests read what was stored through core (ADR 049), outside the jobs' measure (ADR 186).
 import {
   clockOnDay,
+  createContext,
   exportData,
   loadSchema,
   ownValues,
@@ -27,15 +28,22 @@ import type { AppStore } from './store';
  * share this one shape and neither declares it by a cast of its own.
  */
 export interface DevHooks {
-  /** The store (App.vue): its queue's `idle()`, its rows, its core. */
-  __cinnabar: AppStore;
+  /**
+   * The store (App.vue): its queue's `idle()`, its rows. Not its core: its storage is measured, so a test's own read through
+   * it, made while a job runs, would be charged to that job (ADR 186); a test reads and writes through `__reads`.
+   */
+  __cinnabar: Omit<AppStore, 'core'>;
   /** Raises (or clears) a storage fault ([UI-73]). */
   __fault: (kind: StorageFault['kind'] | null) => void;
   /** Holds the serial queue until `__releaseQueue` (ADR 055). */
   __holdQueue: () => Promise<void>;
   __releaseQueue: () => void;
-  /** Reads through core (ADR 049). */
+  /**
+   * Reads through core (ADR 049), and the storage as it was opened for what a helper writes as another device would: both
+   * outside the jobs' measure, so the test's own queries are no job's cost (ADR 186).
+   */
   __reads: {
+    storage: StorageAdapter;
     storedTask: (title: string) => Promise<StoredTask | null>;
     /** Every synced table as an export holds it ([EXP-01]): what two devices that have synced must agree on (ADR 156). */
     synced: () => Promise<ExportFile['tables']>;
@@ -135,10 +143,12 @@ export interface StoredTask {
 
 /**
  * [ADR 049] End-to-end tests read what was stored through core's reads, as the app reads it, not
- * through SQL (dev builds only): `window.__reads.storedTask(title)`, `window.__reads.synced()`.
+ * through SQL (dev builds only): `window.__reads.storedTask(title)`, `window.__reads.synced()`. They read `storage`, the
+ * storage as opened, never the store's measured one: a test's poll made while a job runs isn't that job's (ADR 186).
  */
-export function exposeTestReads(core: CoreContext): void {
+export function exposeTestReads(storage: StorageAdapter, store: CoreContext): void {
   if (!import.meta.env.DEV) return;
+  const core = createContext({ storage, device: store.device, clock: store.clock });
   const storedTask = async (title: string): Promise<StoredTask | null> => {
     const schema = await loadSchema(core);
     const rows = (await queryTasks(core, schema)).filter((r) => r.title === title);
@@ -158,7 +168,7 @@ export function exposeTestReads(core: CoreContext): void {
       times,
     };
   };
-  devWindow().__reads = { storedTask, synced: async () => (await exportData(core)).tables };
+  devWindow().__reads = { storage, storedTask, synced: async () => (await exportData(core)).tables };
 }
 
 /** Elements with a list row's role in `nodes`, themselves or inside them: the rows a change drew. */

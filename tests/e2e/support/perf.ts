@@ -240,7 +240,7 @@ export const doneOccurrence = (page: Page, made: boolean): Promise<void> =>
   withHooks(
     page,
     async (h, { on, otherDevice }) => {
-      const { storage } = h.__cinnabar.core;
+      const { storage } = h.__reads;
       const [series, copy] = await storage.query<{ id: string }>({
         sql: 'SELECT id FROM task t WHERE NOT EXISTS (SELECT 1 FROM task c WHERE c.parent_id = t.id) ORDER BY id LIMIT 2',
         params: [],

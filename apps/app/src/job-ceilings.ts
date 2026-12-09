@@ -27,8 +27,9 @@ export interface JobCost {
 /**
  * Judges each job's cost, a listener on the measure (ADR 226): its database queries as the measure counted them
  * (`DATABASE_STEP`), and the rows drawn (`drew(n)`) from its start until two `frame`s after it ends, as they are drawn
- * after it; `over` hears a job that cost more than `ceilings`. Work outside the queue meanwhile is charged to the job:
- * the ceilings have room for it.
+ * after it; `over` hears a job that cost more than `ceilings`. The app's work outside the queue meanwhile is charged to
+ * the job: the ceilings have room for it. An end-to-end test's own reads are not: they go through `window.__reads`, the
+ * storage as opened (`dev.ts`).
  */
 export function jobCosts(o: {
   ceilings: JobCost;

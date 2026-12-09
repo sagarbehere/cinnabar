@@ -13,9 +13,10 @@ export const CEILINGS_JUDGED_HERE = 'ceilings judged here';
  * ADR 186 decision 2: so does a queued job over its ceilings (`job-ceilings.ts`), as a fault: a scan or a query per task, or rows drawn for a whole list.
  * [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
  * Watches from now; the function returned fails the test on what it saw, the ceilings unless the test judges them itself (B-101). Every page's fixture runs it; a page a
- * test opens itself (the chaos test's second browser) runs it too.
+ * test opens itself (the chaos test's second browser) runs it too. On a page still open it first waits two frames, as a
+ * job's cost is judged two frames after it ends (`jobCosts`): else the test's last job would go unjudged.
  */
-export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = () => false): () => void {
+export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = () => false): () => Promise<void> {
   const faults: string[] = [];
   const refused: string[] = [];
   const over: string[] = [];
@@ -29,7 +30,8 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
       faults.push(m.text());
     if (m.text().includes('Content Security Policy')) refused.push(m.text());
   });
-  return () => {
+  return async () => {
+    if (!page.isClosed()) await twoFrames(page);
     expect(faults, 'the app reported a storage fault (the [UI-73] banner) or a storage or sync error').toEqual([]);
     expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
     if (!ceilingsJudgedHere())
@@ -40,12 +42,16 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
   };
 }
 
+/** Resolves once the page has drawn two more frames. */
+const twoFrames = (page: Page) =>
+  page.evaluate(() => new Promise<void>((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn()))));
+
 /** Every test's page fails the test on what `watchForFaults` saw. */
 const base = playwright.extend<{ page: Page }>({
   page: async ({ page }, use, testInfo) => {
     const checkPage = watchForFaults(page, () => testInfo.annotations.some((a) => a.type === CEILINGS_JUDGED_HERE));
     await use(page);
-    checkPage();
+    await checkPage();
   },
 });
 

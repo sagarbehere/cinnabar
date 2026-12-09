@@ -126,7 +126,7 @@ test('[SYNC-06] the web app in WebKit and in Chromium, cut off at random while b
   await agree(pages);
   for (const p of pages)
     expect((await synced(p)).task?.map((t) => t.title)).toEqual(expect.arrayContaining(['Chaos end 0', 'Chaos end 1']));
-  checkWeb();
+  await checkWeb();
 });
 
 test("[SYNC-24] a connection that dies without closing is replaced by Evolu itself, with no check of the app's, and syncs again (ADR 189)", async ({

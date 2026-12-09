@@ -71,7 +71,7 @@ async function ownBrowser(
     ...(userAgent ? { userAgent } : {}),
     serviceWorkers: 'block',
   });
-  const checks: (() => void)[] = [];
+  const checks: (() => Promise<void>)[] = [];
   const page = async () => {
     const p = await context.newPage();
     checks.push(watchForFaults(p));
@@ -85,7 +85,7 @@ async function ownBrowser(
   } finally {
     await context.close();
   }
-  for (const check of checks) check();
+  for (const check of checks) await check();
 }
 
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Erase this device’s data?' });
@@ -190,8 +190,8 @@ test.describe('erasing this device’s data', () => {
         for (const title of ['Water the plants', 'Call the bank'])
           await expect(row(joined.page, title)).toBeVisible(within(30_000));
         await expect(row(erased, 'Call the bank')).toHaveCount(0); // the erased device is another account now
-        kept.check();
-        joined.check();
+        await kept.check();
+        await joined.check();
       });
     } finally {
       await others.close();

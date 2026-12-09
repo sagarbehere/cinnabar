@@ -35,7 +35,7 @@ export async function syncedChange(
     page,
     async (h, { title, property, setting, tag, value, under, values, signers, otherDevice }) => {
       const todos = h.__cinnabar;
-      const storage = todos.core.storage;
+      const { storage } = h.__reads;
       const [table, column, name]: [TableName, string, string] = value
         ? ['task_prop', 'id', '']
         : tag
@@ -112,7 +112,7 @@ export async function sqliteRefusedCalls(
     async (h, all) => {
       const tried = await Promise.allSettled(
         all.map(({ name, args }) =>
-          h.__cinnabar.core.storage.query({
+          h.__reads.storage.query({
             sql: `SELECT ${name}(${Array(args).fill('NULL').join(', ')}) WHERE 0`,
             params: [],
           }),
