@@ -483,7 +483,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
   });
 
-  it("changed-brand: a save's patch made anywhere but the two diffs (ADR 138 decision 2)", () => {
+  it("changed-brand: a save's patch made anywhere but its three makers (ADR 138 decision 2, ADR 250 decision 17)", () => {
     const sig = SIGNATURES.filter((s) => s.id === 'changed-brand');
     const text = [
       "await run('view.save', { id, view: asChanged(draft) });",

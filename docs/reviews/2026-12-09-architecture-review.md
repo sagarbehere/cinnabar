@@ -732,7 +732,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Lesson 13's guard** (every whole-repo review reads the backlog first) is what found these; it held.
 - **From C's note to the merger:**
   - **B-19** (`docs/backlog.md:139`) says `changedFields` and `rowEditOf` move to core "when a second client (the phone's own editor, the agent) needs them". The agent is built and didn't need them: it brands its own patch (`packages/core/src/operations/if-unchanged.ts:86`, a third maker of `Changed<T>`, named in `packages/core/src/changed.ts:1-4`). The entry's trigger has passed without firing; it should be reworded to what is still wanted, or closed with the reason.
-- **Status:** open
+- **Status:** fixed in the records unit of 2026-12-09 (B-223, B-228 removed; B-19 closed: the agent's maker is core's own, the editors' diffs stay theirs; B-222 and B-227 cut; B-90, B-28, B-85 name things, not lines)
 
 #### R-677 The store's surface still offers the row's unguarded `select` and `openRow`, and three more members only tests read, outside `testing`
 - **Reviewers:** AU-1
@@ -1091,7 +1091,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - Closed by a later docs commit rather than the one that did the work (named there, so within the letter): **B-141** (`533859b5`, the work in `8e55912`), **B-152** (`32a101d2`, the work in `cf5782c`).
   - The other fifteen entries that left since `0eb49b5e` (B-129, B-202, B-212 to B-219, B-230, B-231, B-233, B-236, and B-138 before it) are named in their commits.
 - **Canonical / guard:** the `commit-msg` hook already reads the message for spec IDs; the same hook comparing the staged `docs/backlog.md` diff's removed `B-nn` ids with the message is a check built from the file itself (lesson 8's "derive from the catalogue"). The owner's yes (rule 11); three measured misses in two weeks.
-- **Status:** open
+- **Status:** the three entries named in the records unit of 2026-12-09 (B-210: e5090fe; B-234: e2bc37d; B-242: 2ecfee8); the `commit-msg` hook (Q159's item 2, yes) open
 
 #### R-701 Status lines that no longer say what is true (R-324, R-550, R-567)
 - **Reviewers:** S-10
@@ -1105,7 +1105,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - Still correctly half: R-551 (B-224) and R-558 (B-143).
 - **Steps:** three status lines rewritten in the next records unit.
 - **Why lesson 13's guard didn't hold for R-567:** `deferralProblem` reads `review-deferred:` lines in commit messages; a remainder written into a report's status line passes through no hook.
-- **Status:** open
+- **Status:** fixed in the records unit of 2026-12-09 (R-324, R-550 and R-567 read fixed, with where)
 
 #### R-702 `docs/architecture.md` §4 and lesson 4 still describe the write guards as they were before the agent
 - **Reviewers:** S-11
@@ -1116,7 +1116,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - `docs/architecture.md:45` (§4 rule 1's guard: "the `Changed<T>` type that only `changedFields` and `rowEditOf` make") and `docs/lessons.md:12` (lesson 4: "which only those two diffs make"); `scripts/arch/arch.test.ts:486` ("anywhere but the two diffs"). The code has three makers since ADR 250 decision 17: `packages/core/src/changed.ts:1-4` ("`changedFields` …, `rowEditOf` … and `updateViewIfUnchanged` … make one with `asChanged`, and only they may").
   - `docs/architecture.md:49` (§4 rule 4's guard: `apps/app/src/state/second-start.test.ts` alone). The agent's start is held by a different test, `tests/sync/agent-join.test.ts:54`, which the rule doesn't name; [AGENT-33] cites the rule.
 - **Steps:** both sentences name the third maker and the agent's test; the arch test's title follows. **Guard:** none can see prose; reviewer item for a unit that adds a maker to a signature's allowed files.
-- **Status:** open
+- **Status:** fixed in the records unit of 2026-12-09 (§4 rules 1 and 4, lesson 4 and the signature's test title name the agent's maker and its start test)
 
 #### R-703 A stranger's relay README and the relay's code speak in backlog and review numbers
 - **Reviewers:** S-13
