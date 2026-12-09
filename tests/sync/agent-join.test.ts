@@ -93,7 +93,7 @@ describe('the agent joining an account', () => {
     const first = await account();
     sync = first.sync;
     const dir = testDir('agent-join');
-    // the first account's join opens its replica (its files made), then fails before it is done
+    // the first account's join opens its replica (its files made) and catches up, then fails before its mark is written
     const failing: typeof openReplica = async (o) => {
       const opened = await openReplica(o);
       await opened.whenCaughtUp(REPLICA_TEST_MS / 2);

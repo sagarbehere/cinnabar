@@ -86,7 +86,6 @@ service finishes catching up if it takes longer, and its tools say "still catchi
 Your account needs a home time zone, set in the app (Settings → General, Cinnabar 0.11.0 or later): until it has one,
 every tool that reads tasks or dates answers "Set a home time zone in Settings → General first."
 
-
 On the Mac the service starts by itself once the join has finished. On Linux, start it:
 
 ```sh
@@ -245,7 +244,9 @@ another device) takes back only what still holds what the step left.
   A phrase that leaked can't be revoked: the only remedy is moving to a new account.
 - **Forget.** `cinnabar-agent forget` removes the installation's copy of your account, its phrase, settings, tokens,
   undo lists and logs, after asking (`--yes` skips the question); it refuses while the service runs, which `uninstall`
-  stops first. Your account on your other devices is untouched.
+  stops first. On the Mac, where launchd keeps the service running while the installation has joined, that means
+  `cinnabar-agent uninstall` (it offers the forget), then installing again and `join`. Your account on your other
+  devices is untouched.
 - **The version.** `cinnabar-agent help` lists every command and says the version and build; so does the server
   information a client sees, with where the source is.
 - **Trying it without installing.** The unpacked download runs as it is, on a folder of its own (`--dir`, or

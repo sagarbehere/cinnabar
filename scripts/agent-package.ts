@@ -1,8 +1,9 @@
 /**
  * npm run agent:package [-- --target <darwin-arm64|linux-x64|linux-arm64>]   [AGENT-42] the agent's downloads, in
  *   dist/agent: one `.tar.gz` per target (every target unless one is named), and `SHA256SUMS` beside them. The pinned
- *   Node is downloaded once into dist/agent-node and checked by its hash. A Mac download's SQLite is signed and
- *   notarized as the Mac app is: it needs release:mac's variables (APPLE_SIGNING_IDENTITY and the App Store Connect key).
+ *   Node is downloaded once into dist/agent-node, checked by its hash at every run and unpacked fresh. A Mac download's
+ *   SQLite is signed and notarized as the Mac app is: it needs release:mac's variables (APPLE_SIGNING_IDENTITY and the
+ *   App Store Connect key).
  */
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';

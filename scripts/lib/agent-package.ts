@@ -150,12 +150,14 @@ export interface NodeFiles {
 }
 
 /**
- * The pinned Node for `target`, from `cache` (downloaded there once): the download is checked against its pinned hash
- * before it is unpacked, and one that differs is deleted and refused.
+ * The pinned Node for `target`, unpacked fresh into `into`: its download is kept in `cache` (downloaded there once)
+ * and checked against its pinned hash on every call, so nothing unchecked ships; one that differs is deleted and
+ * refused, and the next call downloads it again.
  */
 export async function pinnedNode(
   target: AgentTarget,
   cache: string,
+  into: string,
   download: (url: string) => Promise<Uint8Array> = async (url) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -163,27 +165,21 @@ export async function pinnedNode(
   },
 ): Promise<NodeFiles> {
   const pin = nodeDownload(target);
-  const unpacked = join(cache, pin.file.replace(/\.tar\.xz$/, ''));
-  const files = { bin: join(unpacked, 'bin/node'), licence: join(unpacked, 'LICENSE') };
-  if (existsSync(files.bin) && existsSync(files.licence)) return files;
-  mkdirSync(cache, { recursive: true });
   const tarball = join(cache, pin.file);
-  writeFileSync(tarball, await download(pin.url));
+  if (!existsSync(tarball)) {
+    mkdirSync(cache, { recursive: true });
+    writeFileSync(tarball, await download(pin.url));
+  }
   const found = sha256(readFileSync(tarball));
   if (found !== pin.sha256) {
     rmSync(tarball);
     throw new Error(`${pin.file}: its SHA-256 is ${found}, not the pinned ${pin.sha256}; refused.`);
   }
-  execFileSync('tar', [
-    '-xJf',
-    tarball,
-    '-C',
-    cache,
-    `${basename(unpacked)}/bin/node`,
-    `${basename(unpacked)}/LICENSE`,
-  ]);
-  rmSync(tarball);
-  return files;
+  const folder = pin.file.replace(/\.tar\.xz$/, '');
+  rmSync(join(into, folder), { recursive: true, force: true });
+  mkdirSync(into, { recursive: true });
+  execFileSync('tar', ['-xJf', tarball, '-C', into, `${folder}/bin/node`, `${folder}/LICENSE`]);
+  return { bin: join(into, folder, 'bin/node'), licence: join(into, folder, 'LICENSE') };
 }
 
 export const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -334,7 +330,7 @@ export async function buildDownloads(o: {
   const made: string[] = [];
   for (const target of o.targets) {
     const folder = archiveFolder(o.version, target);
-    const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
+    const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'), join(stage, 'node'));
     stageTarget({
       dir: join(stage, folder),
       target,

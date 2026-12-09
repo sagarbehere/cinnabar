@@ -449,7 +449,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   its test gains "a cached tarball that differs is refused".
 - **Spec or ADR:** none; [AGENT-42] already says "checked by its hash".
 - **Guard:** that test.
-- **Status:** open
+- **Status:** fixed in the commit that records this (the tarball kept and checked against `NODE_SHA256` at every run, unpacked fresh into the stage; guard `scripts/lib/agent-package.test.ts`, a cached tarball changed since refused and deleted)
 
 #### R-663 A call is recorded in four places, each seeing a part; a call to a tool that isn't the agent's is never audited, though [AGENT-07] says it is
 - **Reviewers:** G-3
@@ -1397,10 +1397,10 @@ Each with its options marked as the owner asks (Cheapest: the least work and ris
 
 **Before the agent's downloads go public** (a release that carries them):
 - R-652's rest after Q155 (the release's files, the gates, the root README's mention of the agent, the CHANGELOG entry), with R-692's guard (the README's `curl` lines held to `archiveName`). R-695 moves the signing steps into the lib in the same unit.
-- R-653 after Q159 (what `isCode` covers), before the last changes to `install.sh` so they are reviewed by the gate.
-- R-660 after Q156 (the test runs what ships; ARM64 once by hand) and R-662 (the Node's hash on every run).
-- R-661's items 1 and 2 (the installer refuses in words), its README lines (the Mac's session, forgetting, the home time zone and the app version with R-649), and Q160 to Q162's answers.
-- R-657 (the command's one owner and quoting), R-663 with R-664 (one place that records a call; the preset's refusal inside the session), R-658's fix if confirmed, R-693 (a phrase's `.tmp` surviving `forget`).
+- ~~R-653 after Q159 (what `isCode` covers), before the last changes to `install.sh` so they are reviewed by the gate.~~ Done.
+- R-660 after Q156 (the test runs what ships; ARM64 once by hand); R-662 (the Node's hash on every run) done.
+- ~~R-661's items 1 and 2 (the installer refuses in words), its README lines (the Mac's session, forgetting, the home time zone and the app version with R-649), and Q160 to Q162's answers.~~ Done (and R-689, Q163).
+- ~~R-657 (the command's one owner and quoting)~~ done; R-663 with R-664 (one place that records a call; the preset's refusal inside the session), R-658's fix if confirmed, R-693 (a phrase's `.tmp` surviving `forget`).
 - B-249's three Mac checks, as already planned.
 
 **Debt, grouped by files** (after the rollout starts, none blocks it):

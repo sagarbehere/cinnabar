@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { testDir } from '../../tests/setup/test-dir';
 import {
   AGENT_TARGETS,
@@ -52,10 +52,24 @@ describe('[AGENT-42] the agent’s downloads', () => {
 
   it('[AGENT-42] refuses a Node download whose hash isn’t the pinned one, keeping nothing', async () => {
     const cache = testDir('agent-node');
-    await expect(pinnedNode('linux-x64', cache, async () => new TextEncoder().encode('not node'))).rejects.toThrow(
+    const into = testDir('agent-node-stage');
+    await expect(
+      pinnedNode('linux-x64', cache, into, async () => new TextEncoder().encode('not node')),
+    ).rejects.toThrow(
       `node-v${NODE_VERSION}-linux-x64.tar.xz: its SHA-256 is ${sha256(new TextEncoder().encode('not node'))}, not the pinned`,
     );
-    expect(readdirSync(cache)).toEqual([]);
+    expect([readdirSync(cache), readdirSync(into)]).toEqual([[], []]);
+  });
+
+  it('[AGENT-42] checks a cached Node download on every use: one changed since is refused and deleted, never unpacked', async () => {
+    const cache = testDir('agent-node');
+    const into = testDir('agent-node-stage');
+    const file = `node-v${NODE_VERSION}-linux-x64.tar.xz`;
+    writeFileSync(join(cache, file), 'changed since it was checked');
+    const download = vi.fn(async () => new Uint8Array());
+    await expect(pinnedNode('linux-x64', cache, into, download)).rejects.toThrow(`${file}: its SHA-256 is`);
+    expect(download).not.toHaveBeenCalled(); // the cached one was read, and refused
+    expect([readdirSync(cache), readdirSync(into)]).toEqual([[], []]);
   });
 
   it('[AGENT-42] writes an archive owned by root, without extended attributes or macOS metadata', () => {
