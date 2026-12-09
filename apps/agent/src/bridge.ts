@@ -231,15 +231,16 @@ class PassThrough {
   /** A replaced connection with no request left awaiting its answer is closed. */
   private closeIfDone(c: Connection): void {
     if (!c.retired || c.pending.size > 0 || !this.retired.delete(c)) return;
-    this.closeOld(c);
+    const [closed, failed] = this.closedWords(c);
+    c.service.close().then(closed, failed);
   }
 
-  /** A replaced connection closed, its last answer in (or the bridge ending): said in the app's log. */
-  private closeOld(c: Connection): Promise<void> {
-    return c.service.close().then(
+  /** A replaced connection's close (its last answer in, or the bridge ending), said in the app's log either way. */
+  private closedWords(c: Connection): [() => void, (e: unknown) => void] {
+    return [
       () => this.note(`bridge: the old connection to ${c.to.url} closed.`),
       (e: unknown) => this.note(`bridge: couldn’t close the old connection (${String(e)})`),
-    );
+    ];
   }
 
   /** A message that couldn't be sent: the target read again, then sent again where nothing was done, else answered why. */
@@ -260,7 +261,7 @@ class PassThrough {
 
   /** The app ended this server: its session at the service ends too, as a client's DELETE does ([AGENT-37]). */
   end = async () => {
-    for (const old of this.retired) await this.closeOld(old); // a failure noted, so the live session still ends
+    for (const old of this.retired) await old.service.close().then(...this.closedWords(old)); // a failure noted: the session ends
     this.retired.clear();
     const now = this.connection;
     if (!now) return;

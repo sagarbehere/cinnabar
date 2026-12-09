@@ -211,8 +211,12 @@ describe.each(['modern', 'legacy'] as const)(
 describe('[AGENT-44] a request still running on a connection that is replaced', () => {
   it('[AGENT-44] finishes with its own answer there, and the old connection closes only after it', async () => {
     const s = await service();
-    let release = () => {};
-    const slow = new Promise<void>((resolve) => (release = resolve));
+    let held: (() => void) | null = null; // the first call's answer, written when the test releases it
+    const release = () => {
+      const answer = held;
+      held = null; // once: the test releases it, and its end again
+      answer?.();
+    };
     // the old secret's service: a session opened, the first call slow (answered once released), a later one refused (401)
     const old = createServer((request, response) => {
       let body = '';
@@ -231,11 +235,10 @@ describe('[AGENT-44] a request still running on a connection that is replaced', 
         }
         if (id === undefined) return void response.writeHead(202).end();
         if (id !== 1) return void response.writeHead(401).end('{"error":{"message":"old secret"}}');
-        void slow.then(() =>
-          response
+        held = () =>
+          void response
             .writeHead(200, json)
-            .end(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [], slow: true } })),
-        );
+            .end(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [], slow: true } }));
       });
     });
     await new Promise<void>((resolve) => old.listen(0, '127.0.0.1', resolve));
