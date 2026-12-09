@@ -3,7 +3,7 @@
 // version alone: whatever else a person reads of a release (its page, its link) the agent builds itself, so nothing the
 // feed says reaches a client's model but a version checked to be one.
 import { parsedJson } from '../json';
-import { isVersion, websitePage } from '../updates';
+import { isVersion, linkPage } from '../updates';
 
 /** [AGENT-46] The feed's name in a release's files. */
 export const FEED_NAME = 'agent-latest.json';
@@ -18,11 +18,11 @@ export const AGENT_TAG_PREFIX = 'agent-v';
 export const AGENT_FEED_PATH = '/agent/latest.json';
 
 /** [AGENT-46] The feed's address on the project's `website` (`project-links.json`'s). */
-export const agentFeedAddress = (website: string): string => websitePage(website, AGENT_FEED_PATH);
+export const agentFeedAddress = (website: string): string => linkPage(website, AGENT_FEED_PATH);
 
 /** [AGENT-46] The feed of the release of `version`, where the website's forward points: a file of the release on GitHub, the project's `source`. */
 export const agentFeedTarget = (source: string, version: string): string =>
-  `${source.replace(/\/+$/, '')}/releases/download/${AGENT_TAG_PREFIX}${version}/${FEED_NAME}`;
+  linkPage(source, `/releases/download/${AGENT_TAG_PREFIX}${version}/${FEED_NAME}`);
 
 /**
  * [AGENT-46] The version a feed's `text` names: a JSON object whose `version` is a version (three numbers); anything

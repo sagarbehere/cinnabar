@@ -89,8 +89,8 @@ export function agentReleaseNotes(o: { section: string; appVersion: string; reas
 export const feedForwardLine = (source: string, version: string): string =>
   `${AGENT_FEED_PATH}   ${agentFeedTarget(source, version)}   302`;
 
-/** How often, and how long, `--check-feed` asks: the website's deploy takes a minute or two. */
-export const FEED_CHECK = { everyMs: 15_000, forMs: 10 * 60_000 } as const;
+/** How often, and how long, `--check-feed` asks (the website's deploy takes a minute or two), and how long one request may take. */
+export const FEED_CHECK = { everyMs: 15_000, forMs: 10 * 60_000, timeoutMs: 10_000 } as const;
 
 /** What the feed's address answered: its status and text, or why there was no answer. */
 export type FeedAnswer = { status: number; text: string } | { error: string };

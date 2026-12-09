@@ -108,7 +108,7 @@ describe('[AGENT-46] the website’s forward of the feed, and its check', () => 
     [{ status: 200, text: '{"version":"0.1.0"}' }, `${address} still answers 0.1.0, not 0.2.0.`],
     [{ status: 404, text: 'Not Found' }, `${address} answered 404.`],
     [{ status: 200, text: '<!doctype html>' }, `${address} answered something that isn't the agent's feed.`],
-    [{ error: 'getaddrinfo ENOTFOUND example.org' }, `${address} gave no answer: getaddrinfo ENOTFOUND example.org.`],
+    [{ error: 'TypeError ← Error (ENOTFOUND)' }, `${address} gave no answer: TypeError ← Error (ENOTFOUND).`],
   ])('refuses %j, saying what it answered', (answer, words) => {
     expect(feedCheckProblem(address, answer, '0.2.0')).toBe(words);
   });

@@ -7,7 +7,7 @@
  *   --stored-forms-checked reason, kept beside its files, goes in the notes.
  * npm run release:agent -- --check-feed   [AGENT-46] after publishing and the website's new forward: asks the website's
  *   /agent/latest.json until it answers AGENT_VERSION, or says what it answered after ten minutes.
- * Both refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD; the build, no passed
+ * The build and --publish refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD; the build, no passed
  * full run), a version not newer than the latest agent release, a version without a section in apps/agent/CHANGELOG.md,
  * and a commit that may write what the latest app release can't read ([AGENT-42]). Signing needs release:mac's
  * variables (APPLE_SIGNING_IDENTITY and the App Store Connect key).
@@ -21,6 +21,7 @@ import { agentFeedAddress, FEED_NAME, feedText } from '../packages/core/src/agen
 import { AGENT_TARGETS, buildDownloads, macSigningSteps } from './lib/agent-package';
 import { arg } from './lib/argv';
 import { projectLinks } from './lib/build-info';
+import { failureKind } from '../packages/storage/src/failure-words';
 import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { changedPaths, commitExists, fileAt, git, isAncestor } from './lib/git';
@@ -70,10 +71,14 @@ const links = projectLinks();
 /** [AGENT-46] What the feed's `address` answers now, following its forwards. */
 async function feedAnswer(address: string): Promise<FeedAnswer> {
   try {
-    const answer = await fetch(address, { redirect: 'follow', cache: 'no-store' });
+    const answer = await fetch(address, {
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(FEED_CHECK.timeoutMs),
+    });
     return { status: answer.status, text: await answer.text() };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) }; // no answer is the check's to say, as words
+    return { error: failureKind(e) }; // no answer is the check's to say: by its kind and code (`TypeError ← Error (ENOTFOUND)`)
   }
 }
 
@@ -163,6 +168,10 @@ if (process.argv.includes('--publish')) {
   console.log(
     `release:agent: ${releaseTag(AGENT_RELEASE, AGENT_VERSION)} published; GitHub's latest is still the app's.`,
   );
+  if (links.website && !links.source)
+    console.log(
+      'release:agent: project-links.json names a website but no source, so no forward to the release can be written: the agent built from it checks for none ([AGENT-46]).',
+    );
   if (links.website && links.source)
     console.log(
       `release:agent: next, the website's forward: in its public/_redirects, the /agent/latest.json line becomes\n  ${feedForwardLine(links.source, AGENT_VERSION)}\ncommitted and deployed; then npm run release:agent -- --check-feed.`,

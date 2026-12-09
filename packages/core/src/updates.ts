@@ -57,14 +57,17 @@ export function updateOutcome(answer: string, mine: string): UpdateOutcome {
   return isNewerVersion(version, mine) ? { kind: 'newer', version } : { kind: 'latest' };
 }
 
-/** ADR 219 amendment 2, point 4: a page of the project's website by its path, the one way its addresses are made. */
-export const websitePage = (website: string, path: `/${string}`): string => `${website.replace(/\/+$/, '')}${path}`;
+/**
+ * ADR 219 amendment 2, point 4: a page under one of the project's links (`project-links.json`: its website, its source) by
+ * its path, the one way their addresses are made, a trailing slash on the link or none.
+ */
+export const linkPage = (link: string, path: `/${string}`): string => `${link.replace(/\/+$/, '')}${path}`;
 
 /** The latest release's file on the website; the shell asks no other address (`latest_address_allowed` in its lib.rs). */
 export const MAC_LATEST_PATH = '/mac/latest.json';
 
 /** ADR 219 amendment 2, point 4: the address the Mac app asks for the latest release, on the project's website. */
-export const macLatestAddress = (website: string): string => websitePage(website, MAC_LATEST_PATH);
+export const macLatestAddress = (website: string): string => linkPage(website, MAC_LATEST_PATH);
 
 /** …and the page *Download* opens: the Install page's steps for updating the Mac app, quitting it first among them. */
-export const macDownloadPage = (website: string): string => websitePage(website, '/docs/install#updating-the-mac-app');
+export const macDownloadPage = (website: string): string => linkPage(website, '/docs/install#updating-the-mac-app');
