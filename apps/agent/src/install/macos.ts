@@ -53,6 +53,8 @@ export function launchdPlist(home: string): string {
     ${string(p.node)}
     ${string(p.agent)}
     ${string('serve')}
+    ${string('--dir')}
+    ${string(p.folder)}
   </array>
   <key>KeepAlive</key>
   <dict>
@@ -82,6 +84,7 @@ export function macLauncher(home: string): string {
   const quoted = shellWord;
   return `#!/bin/sh
 # The ${APP_DISPLAY_NAME} agent's command ([AGENT-43]), installed by its download's install.sh.
+unset CINNABAR_AGENT_DIR
 case "\${1:-}" in
   uninstall) exec ${quoted(p.node)} ${quoted(join(p.program, DOWNLOAD_LAYOUT.installer))} "$@" ;;
   install) echo "${COMMAND}: install or update from a download: sh <its folder>/install.sh" >&2; exit 2 ;;
@@ -91,7 +94,6 @@ for arg in "$@"; do
     --dir | --dir=*) echo "${COMMAND}: this installation's folder is ${p.folder}" >&2; exit 2 ;;
   esac
 done
-unset CINNABAR_AGENT_DIR
 exec ${quoted(p.node)} ${quoted(p.agent)} "$@" --dir ${quoted(p.folder)}
 `;
 }
@@ -210,13 +212,13 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
     // forget asks when there's an account to lose; an installation that never joined holds only its settings and its
     // tokens' Keychain items, forgotten without asking ([AGENT-43]), when an install got as far as the program
     ...(f.phrase
-      ? [{ kind: 'run', argv: [p.node, p.agent, 'forget'] } as const]
+      ? [{ kind: 'run', argv: [p.node, p.agent, 'forget', '--dir', p.folder] } as const]
       : [
           {
             kind: 'ifMissing',
             path: p.agent,
             then: [],
-            otherwise: [{ kind: 'run', argv: [p.node, p.agent, 'forget', '--yes'] }],
+            otherwise: [{ kind: 'run', argv: [p.node, p.agent, 'forget', '--yes', '--dir', p.folder] }],
           } as const,
         ]),
     { kind: 'ifMissing', path: p.phrase, then: removed, otherwise: kept },

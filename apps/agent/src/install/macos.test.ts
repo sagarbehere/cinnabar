@@ -71,7 +71,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
       // forget refuses while the service's process holds the lock, which outlives bootout's return
       'wait, at most 30 s, until this fails: launchctl print gui/501/com.codemastery.cinnabar.agent',
       'remove: /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
-      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget`,
+      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --dir ${FOLDER}`,
     ]);
     const [gone, kept] = plan.split('\nelse:\n');
     for (const removed of ['/Users/sam/.local/bin/cinnabar-agent', '/Users/sam/Library/Logs/Cinnabar Agent', FOLDER])
@@ -82,7 +82,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
     expect(unjoined).not.toContain('bootout');
     // only when an install got as far as the program: one stopped before has nothing to forget it with
     expect(unjoined).toContain(
-      `if ${FOLDER}/program/app/cinnabar-agent.mjs is gone:\nelse:\n  run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes`,
+      `if ${FOLDER}/program/app/cinnabar-agent.mjs is gone:\nelse:\n  run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes --dir ${FOLDER}`,
     );
   });
 

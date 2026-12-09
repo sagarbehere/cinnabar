@@ -54,7 +54,8 @@ const WORDS = {
     ...COMMAND_USAGE.map((usage) => `  ${usage}`),
   ],
   phrasePrompt: 'Recovery phrase, or the text of an Add a device code (not shown as you type): ',
-  forgetQuestion: 'Forget this installation: its replica, phrase, settings, tokens and logs? (y/N) ',
+  forgetQuestion: (dir: string) =>
+    `Forget the installation in ${dir}: its replica, phrase, settings, tokens and logs? (y/N) `,
   notForgotten: 'Nothing was forgotten.',
   forgot: (names: readonly string[]) => `Forgot the installation: removed ${names.join(', ')}.`,
   tokenAdded: (name: string, preset: string) => `Added the token “${name}” (${preset}).`,
@@ -169,7 +170,7 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     say(joined.lines);
   },
   forget: async (c, x, say) => {
-    if (!c.yes && !(await x.terminal.confirm(WORDS.forgetQuestion))) return say([WORDS.notForgotten]);
+    if (!c.yes && !(await x.terminal.confirm(WORDS.forgetQuestion(x.dir)))) return say([WORDS.notForgotten]);
     const removed = forgetInstallation(x.dir);
     x.keychain?.removeAll(); // [AGENT-33] its tokens' secrets, kept for the bridge
     say([WORDS.forgot(removed)]);
