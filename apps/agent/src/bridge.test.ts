@@ -77,13 +77,14 @@ async function throughBridge(
 /** A bridge in this process, its app's side a stand-in that keeps what the bridge sends it in `sent`. */
 async function inProcess(target: () => BridgeTarget) {
   const sent: JSONRPCMessage[] = [];
+  const lines: string[] = [];
   const app = {
     start: async () => undefined,
     send: async (m: JSONRPCMessage) => void sent.push(m),
     close: async () => undefined,
   } as unknown as Parameters<typeof startBridge>[0]['app'];
-  await startBridge({ app, target, note: () => undefined });
-  return { app, sent };
+  await startBridge({ app, target, note: (l) => void lines.push(l) });
+  return { app, sent, lines };
 }
 
 /**
@@ -206,6 +207,74 @@ describe.each(['modern', 'legacy'] as const)(
     });
   },
 );
+
+describe('[AGENT-44] a request still running on a connection that is replaced', () => {
+  it('[AGENT-44] finishes with its own answer there, and the old connection closes only after it', async () => {
+    const s = await service();
+    let release = () => {};
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    // the old secret's service: a session opened, the first call slow (answered once released), a later one refused (401)
+    const old = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
+      request.on('end', () => {
+        if (request.method !== 'POST') return void response.writeHead(405).end(); // no stream, no DELETE: as a server may
+        const { id, method } = JSON.parse(body) as { id?: number; method: string };
+        const json = { 'content-type': 'application/json', 'mcp-session-id': 'old-session' };
+        if (method === 'initialize') {
+          const result = {
+            protocolVersion: '2025-11-25',
+            capabilities: { tools: {} },
+            serverInfo: { name: 'old', version: '1' },
+          };
+          return void response.writeHead(200, json).end(JSON.stringify({ jsonrpc: '2.0', id, result }));
+        }
+        if (id === undefined) return void response.writeHead(202).end();
+        if (id !== 1) return void response.writeHead(401).end('{"error":{"message":"old secret"}}');
+        void slow.then(() =>
+          response
+            .writeHead(200, json)
+            .end(JSON.stringify({ jsonrpc: '2.0', id, result: { content: [], slow: true } })),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => old.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => {
+      release();
+      old.closeAllConnections();
+      return new Promise<void>((resolve) => old.close(() => resolve()));
+    });
+    const oldUrl = `http://127.0.0.1:${(old.address() as AddressInfo).port}/mcp`;
+    let target: BridgeTarget = { url: new URL(oldUrl), secret: 'cin_old' };
+    const { app, sent, lines } = await inProcess(() => target);
+    const call = (id: number): JSONRPCMessage => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: { name: 'get_context', arguments: {} },
+    });
+    app.onmessage?.({
+      jsonrpc: '2.0',
+      id: 0,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'app', version: '1' } },
+    });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    app.onmessage?.({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    sent.length = 0;
+    app.onmessage?.(call(1)); // on its way at the old connection
+    target = to(s.port); // the token replaced: the next refusal moves the bridge
+    app.onmessage?.(call(2));
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ id: 2, result: { structuredContent: { sync: { upToDate: true } } } });
+    expect(lines.some((l) => l.includes('old connection') && l.includes('closed'))).toBe(false); // call 1 still awaits
+    release();
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ id: 1, result: { slow: true } }); // its own answer, from where it was sent
+    await vi.waitFor(() => expect(lines).toContain(`bridge: the old connection to ${oldUrl} closed.`));
+    app.onclose?.();
+  });
+});
 
 describe('[AGENT-44] a connection lost after its request was sent, the target moved meanwhile', () => {
   it('[AGENT-44] is answered that it may have been done, and never sent again, not even to the new target', async () => {
