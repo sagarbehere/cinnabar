@@ -7,6 +7,9 @@
  *   build number of the commit they were built from: refused without the data check's record for the version, or
  *   until the mark of the version every native app is on names it and the App Store's build of that commit (ADR 254:
  *   the App Store first; code committed since the build is allowed, as the files are what was checked).
+ * npm run release:mac -- --publish --mac-only "<why>"   ADR 254 decision 4: a fix for the Mac alone, ahead of the mark,
+ *   refused unless everything changed since the marked version's tag is the Mac's (its shell, its release files,
+ *   tests, docs); why goes in the notes.
  * The release's notes are the version's section of docs/CHANGELOG.md: both refuse a version without one.
  * Both refuse what the other deploys refuse (another branch, uncommitted changes, an unpushed HEAD) and a version not
  * newer than the latest release's. Needs APPLE_SIGNING_IDENTITY (a "Developer ID Application: …" identity) and the App
@@ -21,7 +24,8 @@ import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { pathWithCargo } from './lib/format-rust';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { commitCount } from './lib/build-info';
-import { fileAt, git } from './lib/git';
+import { arg } from './lib/argv';
+import { changedPaths, commitExists, fileAt, git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import {
   BUILT_FROM_NAME,
@@ -29,6 +33,9 @@ import {
   DMG_DIR,
   DMG_NAME,
   LATEST_NAME,
+  MAC_ONLY_FLAG,
+  macOnlyNotes,
+  macOnlyProblem,
   NOTES_NAME,
   RELEASE_DIR,
   gatekeeperArgs,
@@ -46,6 +53,7 @@ import {
   releaseNotes,
   releasePublishArgs,
   releaseStateArgs,
+  releaseTag,
   releaseUploadArgs,
   theDmg,
   verifyArgs,
@@ -54,7 +62,7 @@ import {
 } from './lib/release-mac';
 import { dataCheckProblem, everyAppOn, markProblem, runbooksText } from './lib/runbook-records';
 import { macReleaseConfig } from './lib/tauri-config';
-import { readAppVersion, VERSION_SOURCE } from './lib/version-bump';
+import { readAppVersion, VERSION_SOURCE, withoutVersionBump } from './lib/version-bump';
 
 const fail = (problem: string | null) => {
   if (problem) throw new Error(problem);
@@ -69,6 +77,8 @@ const latest = join(RELEASE_DIR, LATEST_NAME);
 const builtFromFile = join(RELEASE_DIR, BUILT_FROM_NAME);
 const head = git(['rev-parse', 'HEAD']);
 const publishing = process.argv.includes('--publish');
+const macOnly = arg(MAC_ONLY_FLAG, process.argv, { needs: `${MAC_ONLY_FLAG} takes why the fix is the Mac's alone.` });
+if (macOnly !== undefined && !publishing) throw new Error(`${MAC_ONLY_FLAG} is for --publish: build as usual.`);
 const builtFrom = publishing
   ? builtCommit({ dir: RELEASE_DIR, command: 'npm run release:mac', kind: APP_RELEASE, head })
   : null;
@@ -84,7 +94,16 @@ const notesFile = join(RELEASE_DIR, NOTES_NAME);
 if (publishing) {
   const runbooks = runbooksText();
   const build = commitCount({ rev: from });
-  fail(markProblem(everyAppOn(runbooks), version, build));
+  const mark = everyAppOn(runbooks);
+  if (macOnly === undefined) fail(markProblem(mark, version, build));
+  else {
+    if (mark === null)
+      throw new Error(`No native app version is marked yet: ${MAC_ONLY_FLAG} goes out ahead of a marked one.`);
+    const tag = releaseTag(APP_RELEASE, mark.version);
+    if (!commitExists(tag)) throw new Error(`${tag} isn't in this clone: git fetch --tags, then run again.`);
+    const changed = changedPaths(tag, from).map((c) => c.path);
+    fail(macOnlyProblem({ tag, paths: withoutVersionBump(changed, fileAt, tag, from), why: macOnly }));
+  }
   fail(dataCheckProblem(runbooks, version, APP_RELEASE, build));
   for (const file of [dmg, latest, notesFile])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
@@ -96,7 +115,10 @@ if (publishing) {
         kind: APP_RELEASE,
         version,
         files: [dmg, latest],
-        notes: readFileSync(notesFile, 'utf8'), // written by the build, from its commit (the minimum macOS too)
+        notes:
+          macOnly === undefined
+            ? readFileSync(notesFile, 'utf8') // written by the build, from its commit (the minimum macOS too)
+            : macOnlyNotes(readFileSync(notesFile, 'utf8'), macOnly),
         commit: from,
       }),
     );

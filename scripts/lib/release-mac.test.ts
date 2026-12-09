@@ -7,6 +7,8 @@ import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
   AGENT_RELEASE,
+  macOnlyNotes,
+  macOnlyProblem,
   BUILT_FROM_NAME,
   builtCommit,
   APP_RELEASE,
@@ -363,5 +365,44 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
         problem: `docs/CHANGELOG.md's section for 0.10.10 makes notes of ${RELEASE_NOTES_LIMIT + 1} characters, more than GitHub's ${RELEASE_NOTES_LIMIT}: shorten it.`,
       });
     });
+  });
+});
+
+describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
+  const problem = (paths: string[], why = 'the menu bar icon was blank') =>
+    macOnlyProblem({ tag: 'v0.12.0', paths, why });
+
+  it('goes when every change is the Mac’s: its shell, its release files, a test, docs', () => {
+    expect(problem(['apps/app/src-tauri/src/lib.rs'])).toBeNull();
+    expect(
+      problem([
+        'apps/app/src-tauri/src/lib.rs',
+        'apps/app/src-tauri/tauri.conf.json',
+        'scripts/lib/release-mac.ts',
+        'scripts/lib/release-mac.test.ts',
+        'docs/CHANGELOG.md',
+      ]),
+    ).toBeNull();
+  });
+
+  it('is refused for anything the other apps share, the iOS project among them, naming it', () => {
+    expect(problem(['apps/app/src-tauri/src/lib.rs', 'apps/app/src/main.ts'])).toContain(
+      'since v0.12.0, apps/app/src/main.ts changed, which the other apps share',
+    );
+    expect(problem(['apps/app/src-tauri/src/lib.rs', 'packages/core/src/settings.ts'])).toContain(
+      'packages/core/src/settings.ts',
+    );
+    expect(problem(['apps/app/src-tauri/gen/apple/project.yml'])).toContain('gen/apple/project.yml');
+  });
+
+  it('is refused with nothing of the Mac’s own to release, or without why', () => {
+    expect(problem(['docs/runbooks.md', 'scripts/lib/release-mac.test.ts'])).toContain('no Mac-only fix to release');
+    expect(problem(['apps/app/src-tauri/src/lib.rs'], '  ')).toContain('--mac-only takes why');
+  });
+
+  it('its notes say why it went ahead', () => {
+    expect(macOnlyNotes('### Fixed\n- x', ' the icon ')).toBe(
+      '### Fixed\n- x\n\nA fix for the Mac alone, ahead of the other apps: the icon',
+    );
   });
 });

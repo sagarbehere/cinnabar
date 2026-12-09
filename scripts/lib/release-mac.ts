@@ -13,7 +13,7 @@ import { AGENT_TAG_PREFIX } from '../../packages/core/src/agent/update-notice';
 import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { headDeployGate, type DeployGate } from './deploy-web';
 import { changedPaths, isAncestor } from './git';
-import { REPO_ROOT } from './paths';
+import { isTestCode, REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
 /**
@@ -385,3 +385,39 @@ export function releaseNotes(section: string): string {
   const install = `Open ${DMG_NAME} and drag ${APP_DISPLAY_NAME} into Applications. Apple Silicon Macs, macOS ${tauriMacosConfig().bundle.macOS.minimumSystemVersion.replace(/\.0$/, '')} or later.`;
   return `${section}\n\n## Install\n\n${install}`;
 }
+
+/** ADR 254 decision 4: the flag that publishes a Mac-only fix ahead of the mark, with why. */
+export const MAC_ONLY_FLAG = '--mac-only';
+
+/** The Mac's shell: its Rust and its config, but the iOS project Tauri generates (`gen/apple/`). */
+const MAC_SHELL = 'apps/app/src-tauri/';
+const IOS_PROJECT = 'apps/app/src-tauri/gen/apple/';
+/** The Mac's release files: its release script and the rules beside it. */
+const MAC_RELEASE_FILES = ['scripts/release-mac.ts', 'scripts/lib/release-mac.ts'];
+
+/** Whether `path` changes the Mac's release alone: its shell, its release files, a test, or docs. */
+const isMacOnly = (path: string): boolean =>
+  (path.startsWith(MAC_SHELL) && !path.startsWith(IOS_PROJECT)) ||
+  MAC_RELEASE_FILES.includes(path) ||
+  isTestCode(path) ||
+  path.startsWith('docs/');
+
+/**
+ * ADR 254 decision 4: why a Mac release can't go out ahead of the mark's `tag` as a Mac-only fix, or null. `paths` are
+ * those changed since the tag (a version bump's lines set aside): each must be the Mac's alone, and one must be the
+ * Mac's code (a fix with nothing for the Mac to release isn't one). No stored form's owner can be among them: storage,
+ * core and filter are no Mac path. `why` goes in the notes.
+ */
+export function macOnlyProblem(o: { tag: string; paths: readonly string[]; why: string }): string | null {
+  if (!o.why.trim()) return `${MAC_ONLY_FLAG} takes why the fix is the Mac's alone.`;
+  const shared = o.paths.filter((p) => !isMacOnly(p));
+  if (shared.length)
+    return `Not a Mac-only fix: since ${o.tag}, ${shared.slice(0, 5).join(', ')}${shared.length > 5 ? ', …' : ''} changed, which the other apps share. A Mac-only release goes out only while main holds nothing shared since ${o.tag}; else it waits for the next release's mark (ADR 254 decisions 1 and 4).`;
+  if (!o.paths.some((p) => p.startsWith(MAC_SHELL) || MAC_RELEASE_FILES.includes(p)))
+    return `Nothing of the Mac's own changed since ${o.tag}: no Mac-only fix to release.`;
+  return null;
+}
+
+/** ADR 254 decision 4: a Mac-only release's notes, saying why it went ahead of the other apps. */
+export const macOnlyNotes = (notes: string, why: string): string =>
+  `${notes}\n\nA fix for the Mac alone, ahead of the other apps: ${why.trim()}`;
