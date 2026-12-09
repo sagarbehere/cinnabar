@@ -261,6 +261,17 @@ export const sha256Sums = (files: readonly string[]): string =>
   files.map((f) => `${sha256(readFileSync(f))}  ${basename(f)}\n`).join('');
 
 /**
+ * [AGENT-42] `dir`'s staging folder, made empty, for a run to lay its downloads out in: the downloads already in `dir`
+ * (another target's, from an earlier run) stay.
+ */
+export function freshStage(dir: string): string {
+  const stage = join(dir, 'stage');
+  rmSync(stage, { recursive: true, force: true });
+  mkdirSync(stage, { recursive: true });
+  return stage;
+}
+
+/**
  * [AGENT-42] The downloads of `version` in `dir`, every target's that is there, in the targets' order: one run per
  * target (the Mac's signed, Linux's not) adds to the others, and `SHA256SUMS` covers them all.
  */

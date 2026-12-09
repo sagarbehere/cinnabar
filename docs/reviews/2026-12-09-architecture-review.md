@@ -174,7 +174,8 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Canonical:** the script's own default: one run for every target (no `--target`), one `SHA256SUMS` for the set, as a release will need (`apps/agent/README.md:21-23` downloads one `SHA256SUMS` for all).
   - **Steps:** the runbook's line becomes one command with the Mac's variables set; or `--target` taken several times. If single-target runs must coexist, the script removes only its own target's archive and rewrites `SHA256SUMS` from every archive present.
   - **Spec/ADR:** none. **Guard:** `scripts/lib/agent-package.test.ts` gains the case if the script changes; the runbook is prose (reviewer).
-- **Status:** open
+- **Later (the review of 9c3b197, its first part's fix, note F2):** downloads now stay between runs, so `SHA256SUMS` may vouch for a same-version archive an earlier run built at another commit or from a dirty tree; the release's part builds every target in one gated run, or checks each archive's build record before summing.
+- **Status:** open (its first part, S-4, fixed in 9c3b197)
 
 #### R-653 "Product code" for the gates leaves out code that ships and runs as root (`install.sh`, the README a guard holds, the packager, `infra/relay`)
 - **Reviewers:** T-2

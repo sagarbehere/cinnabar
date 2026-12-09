@@ -5,7 +5,7 @@
  *   notarized as the Mac app is: it needs release:mac's variables (APPLE_SIGNING_IDENTITY and the App Store Connect key).
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { APP_VERSION } from '../packages/core/src/app-info';
@@ -20,6 +20,7 @@ import {
   notaryZipArgs,
   pinnedNode,
   archivesIn,
+  freshStage,
   sha256Sums,
   stageTarget,
   thirdPartyText,
@@ -41,9 +42,7 @@ if (keys && 'problem' in keys)
   throw new Error(`a Mac download is signed and notarized: ${keys.problem} (or --target linux-x64)`);
 
 const out = join(REPO_ROOT, 'dist/agent');
-const stage = join(out, 'stage');
-rmSync(stage, { recursive: true, force: true }); // the other targets' downloads stay: a run adds its own
-mkdirSync(stage, { recursive: true });
+const stage = freshStage(out);
 const bundles = join(stage, 'bundles');
 const bundled = await bundleAgent(bundles);
 for (const target of targets) {

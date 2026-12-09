@@ -15,6 +15,7 @@ import {
   pinnedNode,
   sha256,
   archivesIn,
+  freshStage,
   sha256Sums,
   shippedModes,
   tarArgs,
@@ -139,6 +140,9 @@ describe('[AGENT-42] the agent’s downloads', () => {
   it('[AGENT-42] a run for one target keeps the others’ downloads, and the sums cover every one there', () => {
     const dir = testDir('agent-archives');
     for (const t of ['linux-x64', 'darwin-arm64'] as const) writeFileSync(join(dir, archiveName('1.2.3', t)), t);
+    mkdirSync(join(dir, 'stage', 'left'), { recursive: true }); // an earlier run's staging
+    expect(readdirSync(freshStage(dir))).toEqual([]); // a run's own folder made empty …
+    expect(existsSync(join(dir, archiveName('1.2.3', 'linux-x64')))).toBe(true); // … the other downloads kept
     writeFileSync(join(dir, archiveName('1.2.2', 'linux-arm64')), 'an older version'); // not this version's
     expect(archivesIn(dir, '1.2.3').map((f) => f.slice(dir.length + 1))).toEqual([
       archiveName('1.2.3', 'darwin-arm64'),
