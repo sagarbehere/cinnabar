@@ -36,6 +36,19 @@ export interface MacUpdateDeps {
   noted: ((line: LogLine) => void) | null;
 }
 
+/**
+ * `run` every 6 hours while the window is shown, from the first call of what it returns (the first ask, which waits for
+ * the switch: not from the launch); later calls change nothing.
+ */
+function sixHourly(d: Pick<MacUpdateDeps, 'timers' | 'life'>, run: () => void): () => void {
+  let started = false;
+  return () => {
+    if (started) return;
+    started = true;
+    whileShown({ timers: d.timers, life: d.life, everyMs: MAC_UPDATE_CHECK_MS, run });
+  };
+}
+
 export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps): AppUpdates | null {
   const website = d.website;
   if (!host.macUpdates || !website) return null;
@@ -71,13 +84,8 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
       },
     );
   };
-  whileShown({
-    timers: d.timers,
-    life: d.life,
-    everyMs: MAC_UPDATE_CHECK_MS,
-    run: () => {
-      if (askedAt === null || d.now() - askedAt >= MAC_UPDATE_CHECK_MS) ask(); // shown again within 6 hours: not yet
-    },
+  const tick = sixHourly(d, () => {
+    if (askedAt === null || d.now() - askedAt >= MAC_UPDATE_CHECK_MS) ask(); // shown again within 6 hours: not yet
   });
   return {
     onWaiting: (listener) => {
@@ -86,8 +94,12 @@ export function startMacUpdates(host: Pick<Host, 'macUpdates'>, d: MacUpdateDeps
     },
     apply: () => d.open(macDownloadPage(website)),
     switchTo: (next) => {
+      if (next === on) return; // told again what it is (another value of this device changed): nothing to ask
       on = next;
-      if (on) return ask(); // at once: the launch's ask, or the switch turned on again
+      if (on) {
+        tick();
+        return ask(); // at once: the launch's ask, or the switch turned on again
+      }
       if (known === null) return;
       known = null;
       for (const listener of listeners) listener(null);

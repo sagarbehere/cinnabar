@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- On the Mac, Settings → General has *Check for updates*: turned off, Cinnabar no longer asks the website whether a newer version is out, and an update notice already shown goes away. It is on unless you turn it off, and only on that Mac.
+
 ### Fixed
 - A task's title, and the name of a view, sidebar group, property, option or device, is now always one line. Before, a line break pasted or dictated into a task's title in its details (the only way to rename a task on the iPhone) was kept, and showed up in toasts and the names of views pinned from it. A line break or tab now becomes a space, and a title that already holds one is shown on one line.
 

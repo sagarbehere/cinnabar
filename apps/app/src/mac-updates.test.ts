@@ -109,6 +109,19 @@ describe('the Mac app’s newer release', () => {
     expect(m.asks).toHaveLength(1); // off: the 6-hourly ask asks nothing
     m.updates!.switchTo!(true);
     expect(m.asks).toHaveLength(2); // on again: at once
+    m.updates!.switchTo!(true);
+    expect(m.asks).toHaveLength(2); // told again it is on: nothing more asked
+  });
+
+  it('[UI-81] its 6 hours count from its first ask, not from the launch', async () => {
+    const m = mac({ switchedOn: false });
+    await m.advance(MAC_UPDATE_CHECK_MS / 2); // the account opens late: the switch is read then
+    m.updates!.switchTo!(true);
+    expect(m.asks).toHaveLength(1);
+    m.asks[0]!.answer(newer);
+    await m.settle();
+    await m.advance(MAC_UPDATE_CHECK_MS);
+    expect(m.asks).toHaveLength(2); // 6 hours after the first ask, not 12
   });
 
   it('[UI-81] the same or an older version, or a file that isn’t one, reports nothing', async () => {

@@ -436,9 +436,12 @@ describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
     const lib =
       '#[cfg(target_os = "ios")]\nmod background;\n#[cfg(apple)]\nmod shell_files;\n#[cfg(target_os = "ios")]\npub mod push;\n';
     expect(iosOnlyModules(lib)).toEqual(['apps/app/src-tauri/src/background.rs', 'apps/app/src-tauri/src/push.rs']);
-    expect(iosOnlyModules(readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/lib.rs'), 'utf8'))).toContain(
-      'apps/app/src-tauri/src/background.rs',
-    );
+    const real = readFileSync(join(REPO_ROOT, 'apps/app/src-tauri/src/lib.rs'), 'utf8');
+    expect(iosOnlyModules(real)).toContain('apps/app/src-tauri/src/background.rs');
+    // every module under a cfg naming iOS, in whatever form, is one the reader finds: a form it can't read fails here
+    const lines = real.split('\n').map((l) => l.trim());
+    const underIos = lines.filter((l, i) => /^#\[cfg\(.*ios/.test(l) && /^(pub )?mod \w+/.test(lines[i + 1] ?? ''));
+    expect(iosOnlyModules(real)).toHaveLength(underIos.length);
   });
 
   it('is refused with nothing of the Mac’s own code: a bump alone, its release files alone, docs and tests', () => {

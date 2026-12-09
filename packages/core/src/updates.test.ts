@@ -1,11 +1,15 @@
 // [UI-81] The update banner's words and commands (ADR 147 decision 6; ADR 219 amendment 2).
+import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
+import { readLocal, writeLocal } from './local-value';
 import { APP_DISPLAY_NAME } from './app-info';
 import { createDefaultRegistry } from './commands/defaults';
 import type { CommandContext } from './commands/registry';
 import { commandContext, NEWER_VERSIONS, testCore } from './testing';
 import {
   isNewerVersion,
+  MAC_UPDATES,
+  macUpdatesOn,
   macDownloadPage,
   macLatestAddress,
   UPDATE_READY,
@@ -93,5 +97,15 @@ describe('a newer version', () => {
       'https://example.org/mac/latest.json',
       'https://example.org/docs/install#updating-the-mac-app',
     ]);
+  });
+});
+
+describe('[UI-81] ADR 254 decision 5: the Mac app’s Check for updates', () => {
+  it('[UI-81] is on unless turned off on this device, and kept there alone', async () => {
+    const local = createMemoryLocalState();
+    expect(macUpdatesOn(await readLocal(local, MAC_UPDATES))).toBe(true);
+    await writeLocal(local, MAC_UPDATES, false);
+    expect(macUpdatesOn(await readLocal(local, MAC_UPDATES))).toBe(false);
+    expect(MAC_UPDATES.scope).toBe('device');
   });
 });

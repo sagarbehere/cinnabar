@@ -112,6 +112,7 @@ describe('a new version that waits', () => {
     await store.idle();
     expect([u.switched, store.state.macUpdates]).toEqual([[true], true]);
     await store.run('settings.macUpdatesOff');
+    await store.idle(); // the command's own write is heard too: the check isn't told twice
     expect([u.switched, store.state.macUpdates]).toEqual([[true, false], false]);
     // off, then a restart: never switched on, so the check asks nothing, not even at launch
     const again = macUpdates();
@@ -120,6 +121,17 @@ describe('a new version that waits', () => {
     expect([again.switched, restarted.store.state.macUpdates]).toEqual([[false], false]);
     await restarted.store.run('settings.macUpdatesOn');
     expect(again.switched).toEqual([false, true]);
+  });
+
+  it('[UI-81] ADR 254 decision 5: another value of this device changing tells the check nothing (it would ask again)', async () => {
+    const u = macUpdates();
+    const localState = createMemoryLocalState();
+    const { store } = await createTestStore({ updates: u.updates, localState });
+    await store.idle();
+    await localState.set('lastView', 'a view'); // as opening a view writes, in this window or another
+    await localState.set('theme', 'dark');
+    await store.idle();
+    expect(u.switched).toEqual([true]);
   });
 
   it('[UI-81] ADR 254 decision 5: a version the check tells of as gone takes the banner away', async () => {

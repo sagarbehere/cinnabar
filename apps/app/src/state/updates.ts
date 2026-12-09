@@ -33,10 +33,13 @@ export function createUpdates(d: UpdatesDeps) {
       // follows it as another window changes it (ADR 167)
       const switchTo = updates?.switchTo;
       if (!switchTo) return;
+      // any value of this device changing calls it (a view opened writes one): only a change of the switch is passed on
       const follow = () =>
         d.post(async () => {
-          state.macUpdates = macUpdatesOn(await readLocal(d.localState, MAC_UPDATES));
-          switchTo(state.macUpdates);
+          const on = macUpdatesOn(await readLocal(d.localState, MAC_UPDATES));
+          if (on === state.macUpdates) return;
+          state.macUpdates = on;
+          switchTo(on);
         }, 'Check for updates');
       follow();
       d.localState.onChange(follow);
