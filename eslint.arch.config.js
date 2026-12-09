@@ -81,6 +81,12 @@ const config = tseslint.config(
     languageOptions: { parserOptions: { project: './tsconfig.scripts.json', tsconfigRootDir: import.meta.dirname } },
     rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
   },
+  // the relay a server runs, type-checked by its own project (its imports name `.ts` files, as Node runs them)
+  {
+    files: [INFRA_CODE],
+    languageOptions: { parserOptions: { project: './tsconfig.infra.json', tsconfigRootDir: import.meta.dirname } },
+    rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false, ignoreIIFE: false }] },
+  },
   // Tests leave no promise floating either (ADR 097): an un-awaited assertion can't fail its test. Each
   // test file is linted with the project that type-checks it; the size limits above still skip tests.
   ...[

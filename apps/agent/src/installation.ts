@@ -1,6 +1,7 @@
 // [AGENT-33] ADR 250 decision 23: joining an account and forgetting it. An installation joins once, an existing account
 // only (the phrase, or an *Add a device* code's text, and the relay); `forget` removes everything it keeps. Both refuse
 // while the service holds the replica (`lock.ts`).
+import { AGENT_COMMAND } from '@cinnabar/core/app-info';
 import { joinPlan, oneLineName, type Clock } from '@cinnabar/core';
 import { agentCommand } from './command-text';
 import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
@@ -23,11 +24,30 @@ export const installationFiles = (dir: string) => ({
   control: join(dir, 'control.sock'),
   audit: join(dir, 'audit'),
   log: join(dir, 'agent.log'),
+  /** [AGENT-31] Held while a command reads, changes and writes the settings, so two at once don't lose one's change. */
+  settingsLock: join(dir, 'settings.lock'),
   /** [AGENT-46] The check for a newer agent: when it last asked, and what a good answer named. */
   updates: join(dir, 'update-check.json'),
   /** [AGENT-31] The port the running service listens on, written once it listens: `status` tells it from the setting. */
   listening: join(dir, 'listening'),
 });
+
+/**
+ * [AGENT-31] Runs `job`, which reads, changes and writes the settings, holding the settings' lock: two commands at once
+ * would otherwise each write what it read, one change lost. The second is refused, to be run again.
+ */
+export function holdingSettings<T>(dir: string, job: () => T): T {
+  const release = takeLock(
+    installationFiles(dir).settingsLock,
+    process.pid,
+    (pid) => `Another ${AGENT_COMMAND} command is changing the settings (process ${pid}): run this again once it has.`,
+  );
+  try {
+    return job();
+  } finally {
+    release();
+  }
+}
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */
 export function loadSettings(dir: string): SettingsFile | { problem: string } {
@@ -95,21 +115,25 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     if (resuming && readFileSync(files.phrase, 'utf8').trim() !== plan.phrase) throw new Error(UNFINISHED_OTHER);
     // [AGENT-43] a mark left without a phrase (a forget or a join stopped partway) marks nothing: gone before a new join
     if (state === 'not joined') rmSync(files.joined, { force: true });
-    const settings = loadSettings(asked.dir);
-    if ('problem' in settings) throw new Error(settings.problem);
-    const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
-    writePrivateFile(files.phrase, `${plan.phrase}\n`);
-    writePrivateFile(
-      files.settings,
-      settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
-    );
+    const before = holdingSettings(asked.dir, () => {
+      const settings = loadSettings(asked.dir);
+      if ('problem' in settings) throw new Error(settings.problem);
+      const was = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
+      writePrivateFile(files.phrase, `${plan.phrase}\n`);
+      writePrivateFile(
+        files.settings,
+        settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
+      );
+      return was;
+    });
     try {
       result = await joined(asked, plan, o);
     } catch (error) {
       // not joined after all: as it was before, so `join` can be tried again (a resumed one's phrase stays, unfinished)
       if (!resuming) rmSync(files.phrase, { force: true });
-      if (before === null) rmSync(files.settings, { force: true });
-      else writePrivateFile(files.settings, before);
+      holdingSettings(asked.dir, () =>
+        before === null ? rmSync(files.settings, { force: true }) : writePrivateFile(files.settings, before),
+      );
       throw error;
     }
     // [AGENT-43] the mark, under the lock, so no forget comes between; a service it starts (launchd) is a new Node

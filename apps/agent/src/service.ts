@@ -265,6 +265,10 @@ async function bodyOf(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks);
 }
 
+/** [AGENT-37] A batch's refusal. */
+const BATCH_REFUSED_TEXT =
+  'A batch of messages isn’t answered: send each on its own (MCP has had no batches since 2025-06-18).';
+
 const answerPlain = (res: ServerResponse, status: number, text: string) => {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(`${text}\n`);
 };
@@ -303,6 +307,8 @@ async function answerRequest(
   // not JSON: null, which the SDK answers as no JSON-RPC message (400); `undefined` would read as no body at all and
   // send the request down the 2025 route
   const parsed = o.body.length ? (parsedJson(o.body.toString('utf8'))?.value ?? null) : undefined;
+  // [AGENT-37] [AGENT-07] no revision the agent speaks has batches: refused, so every call is checked and recorded alone
+  if (Array.isArray(parsed)) return answerPlain(res, 400, BATCH_REFUSED_TEXT);
   const legacy = await isLegacyRequest(request.clone(), parsed);
   // [AGENT-37] a 2025-era request its session route refuses (none, or another token's) reaches no tool: it is
   // refused there, before anything of the call is answered or recorded

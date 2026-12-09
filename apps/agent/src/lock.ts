@@ -76,11 +76,14 @@ const isLive = (holder: Holder): boolean => holder.pid > 0 && processStart(holde
 /** [AGENT-33] Why the replica can't be used now (a live service holds it), or null. */
 export function lockProblem(path: string): string | null {
   const text = readIfThere(path);
-  return text === null ? null : liveProblem(holderIn(text));
+  return text === null ? null : liveProblem(holderIn(text), serviceHolds);
 }
 
-const liveProblem = (holder: Holder): string | null =>
-  isLive(holder) ? `The agent’s service is running (process ${holder.pid}): stop it first.` : null;
+/** The service's lock, held: what a command that needs it stopped is told. */
+const serviceHolds = (pid: number) => `The agent’s service is running (process ${pid}): stop it first.`;
+
+const liveProblem = (holder: Holder, holds: (pid: number) => string): string | null =>
+  isLive(holder) ? holds(holder.pid) : null;
 
 /** A takeover file older than this was left by a taker that ended mid-way: a takeover takes milliseconds. */
 const TAKEOVER_STALE_MS = 10_000;
@@ -123,7 +126,7 @@ function linked(ours: string, path: string): boolean {
  * at the same moment. A lock left by a process that ended is set aside by one taker at a time (`asTheOneTakingOver`),
  * which removes it only while it still names that process. Returns how to let it go.
  */
-export function takeLock(path: string, pid = process.pid): () => void {
+export function takeLock(path: string, pid = process.pid, holds: (pid: number) => string = serviceHolds): () => void {
   const started = processStart(pid);
   if (started === null) throw new Error(`No process ${pid} to hold the lock.`);
   const mine = JSON.stringify({ pid, started });
@@ -136,7 +139,7 @@ export function takeLock(path: string, pid = process.pid): () => void {
     if (linked(ours, path)) return letGo;
     // judged and compared by one reading: the lock as read here is the one found stale, and the one removed
     const seen = readIfThere(path);
-    const problem = seen === null ? null : liveProblem(holderIn(seen));
+    const problem = seen === null ? null : liveProblem(holderIn(seen), holds);
     if (problem) throw new Error(problem);
     const took = asTheOneTakingOver(path, () => {
       // still the lock judged stale above? Another taker may have taken it meanwhile

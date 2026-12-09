@@ -21,7 +21,7 @@
     "postinstall": "cd infra/relay && npm ci --no-audit --no-fund",
     "agent": "tsx apps/agent/src/cli.ts",
     "agent:package": "tsx scripts/agent-package.ts",
-    "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.tests.json",
+    "typecheck": "tsx scripts/wait-for-full-run.ts typecheck && tsx scripts/arch/test-names.ts && npm run typecheck --workspaces --if-present && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.infra.json",
     "lint": "tsx scripts/wait-for-full-run.ts lint && eslint .",
     "lint:deps": "tsx scripts/wait-for-full-run.ts lint:deps && depcruise apps packages scripts --config .dependency-cruiser.cjs",
     "lint:css": "tsx scripts/wait-for-full-run.ts lint:css && stylelint \"packages/**/*.css\" --allow-empty-input",

@@ -10,7 +10,14 @@ import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
-import { forgetInstallation, installationFiles, joinAccount, loadSettings, joinState } from './installation';
+import {
+  forgetInstallation,
+  holdingSettings,
+  installationFiles,
+  joinAccount,
+  loadSettings,
+  joinState,
+} from './installation';
 import { LINUX_CLIENT_TEXT, NO_KEYCHAIN_TEXT, type Keychain } from './keychain';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
@@ -25,6 +32,7 @@ import {
   withTokenChanged,
   withUpdates,
   type SettingsFile,
+  type TokenEntry,
 } from './settings';
 import { addToken, changeToken, removeToken } from './tokens';
 import { keptCheck, keptUpdate } from './update-check';
@@ -131,6 +139,35 @@ function saveSettings(x: CommandContext, stored: Readonly<Record<string, unknown
   writePrivateFile(installationFiles(x.dir).settings, settingsText(kept));
 }
 
+/** [AGENT-31] `change` given the settings as read, the settings' lock held from that read to its write. */
+function changingSettings<T>(x: CommandContext, change: (file: SettingsFile) => T): T {
+  prepareFolder(x.dir, x.uid); // the lock is a file in the folder
+  return holdingSettings(x.dir, () => change(settingsOf(x.dir)));
+}
+
+/**
+ * [AGENT-31] `token add` as read from `file`: its secret kept where asked (a file, the Keychain) before the token
+ * exists, then the token saved; a save that fails removes the secret kept, so none is left that no token answers to.
+ */
+function tokenAdded(
+  c: Extract<Command, { kind: 'token-add' }>,
+  x: CommandContext,
+  file: SettingsFile,
+): { entry: TokenEntry; secret: string } {
+  const added = orThrow(addToken(file.read, c, x.clock.now()));
+  const toFile = c.out !== undefined && c.out !== '-' ? c.out : null;
+  if (toFile !== null) writePrivateFile(toFile, `${added.secret}\n`);
+  if (c.keychain) keychainHere(x).store(added.entry, added.secret);
+  try {
+    saveSettings(x, withTokenAdded(file.stored, added.entry));
+  } catch (error) {
+    if (toFile !== null) rmSync(toFile, { force: true });
+    if (c.keychain) keychainHere(x).remove(added.entry.id);
+    throw error;
+  }
+  return added;
+}
+
 /** [AGENT-44] The Keychain, or the error saying this system has none. */
 function keychainHere(x: CommandContext): Keychain {
   if (!x.keychain) throw new Error(`${NO_KEYCHAIN_TEXT} ${LINUX_CLIENT_TEXT}`);
@@ -232,24 +269,10 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     say([WORDS.forgot(removed)]);
   },
   'token-add': async (c, x, say) => {
-    const file = settingsOf(x.dir);
-    const added = orThrow(addToken(file.read, c, x.clock.now()));
-    const toOutput = c.out === '-'; // [AGENT-31] the secret alone for a file of the person's, the words beside it
-    // where the secret is kept, before the token exists
-    const toFile = c.out !== undefined && !toOutput ? c.out : null;
-    if (toFile !== null) writePrivateFile(toFile, `${added.secret}\n`);
-    if (c.keychain) keychainHere(x).store(added.entry, added.secret);
-    try {
-      saveSettings(x, withTokenAdded(file.stored, added.entry));
-    } catch (error) {
-      // no token holds the secret kept for it: it goes too, so nothing is left that no token answers to
-      if (toFile !== null) rmSync(toFile, { force: true });
-      if (c.keychain) keychainHere(x).remove(added.entry.id);
-      throw error;
-    }
+    const added = changingSettings(x, (file) => tokenAdded(c, x, file));
     const addedWords = WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset));
     if (c.keychain) return say([addedWords, WORDS.secretInKeychain(added.entry.name)]);
-    if (toOutput) {
+    if (c.out === '-') {
       x.terminal.note(addedWords);
       x.terminal.note(WORDS.secretToOutput);
       return x.terminal.out(added.secret);
@@ -259,15 +282,18 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   },
   'token-list': async (_c, x, say) => say(tokenLines(settingsOf(x.dir))),
   'token-set': async (c, x, say) => {
-    const file = settingsOf(x.dir);
-    const edit = orThrow(changeToken(file.read, c.name, c));
-    saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    changingSettings(x, (file) => {
+      const edit = orThrow(changeToken(file.read, c.name, c));
+      saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    });
     say([WORDS.tokenChanged(oneLineName(c.name))]);
   },
   'token-remove': async (c, x, say) => {
-    const file = settingsOf(x.dir);
-    const edit = orThrow(removeToken(file.read, c.name, x.clock.now()));
-    saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+    const edit = changingSettings(x, (file) => {
+      const removed = orThrow(removeToken(file.read, c.name, x.clock.now()));
+      saveSettings(x, withTokenChanged(file.stored, removed.id, removed.patch));
+      return removed;
+    });
     x.keychain?.remove(edit.id); // [AGENT-31] its secret, if kept there
     say([WORDS.tokenRemoved(oneLineName(c.name))]);
   },
@@ -287,19 +313,19 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     say(answer.lines);
   },
   updates: async (c, x, say) => {
-    saveSettings(x, withUpdates(settingsOf(x.dir).stored, c.on));
+    changingSettings(x, (file) => saveSettings(x, withUpdates(file.stored, c.on)));
     say([WORDS.updates(c.on)]);
   },
   port: async (c, x, say) => {
     const problem = portProblem(c.value);
     if (problem) throw new Error(problem);
-    saveSettings(x, withPort(settingsOf(x.dir).stored, Number(c.value)));
+    changingSettings(x, (file) => saveSettings(x, withPort(file.stored, Number(c.value))));
     say(WORDS.port(Number(c.value), serviceRuns(x.dir), x.restart));
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);
     if (problem && c.listed) throw new Error(problem);
-    saveSettings(x, withListed(settingsOf(x.dir).stored, c.list, c.value, c.listed));
+    changingSettings(x, (file) => saveSettings(x, withListed(file.stored, c.list, c.value, c.listed)));
     say([WORDS.listed(c.list, c.value, c.listed)]);
   },
 };

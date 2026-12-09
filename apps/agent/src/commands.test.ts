@@ -206,6 +206,23 @@ describe('[AGENT-33] status and forget', () => {
   });
 });
 
+describe('[AGENT-31] two commands changing the settings at once', () => {
+  it('[AGENT-31] the second is refused while the first holds the settings, to be run again; nothing lost', async () => {
+    const dir = folder();
+    const { run } = cli(dir);
+    await run(add('first'));
+    const release = takeLock(installationFiles(dir).settingsLock); // another command, between its read and its write
+    onTestFinished(release);
+    for (const c of [add('second'), { kind: 'updates', on: false } as const, { kind: 'port', value: '4800' } as const])
+      await expect(run(c), c.kind).rejects.toThrow(
+        /^Another cinnabar-agent command is changing the settings \(process \d+\): run this again/,
+      );
+    release();
+    await run(add('second')); // once it has let go
+    expect(settings(dir).read.tokens.map((t) => t.name)).toEqual(['first', 'second']);
+  });
+});
+
 describe('[AGENT-31] the port on the command line', () => {
   it('[AGENT-31] port set keeps the port in the settings, only it; the service not running listens there when it starts', async () => {
     const dir = folder();

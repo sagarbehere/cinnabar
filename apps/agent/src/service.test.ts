@@ -560,6 +560,31 @@ describe('[AGENT-37] a session’s end', () => {
     expect(await r.text()).toContain('opens a session with initialize first');
   });
 
+  it('[AGENT-37] [AGENT-07] a batch is refused in a session and without one: no call in it runs or goes unrecorded', async () => {
+    const port = await service();
+    const capturer = await initialize(port, 'cin_capturer');
+    const batch = [
+      { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'no_such_tool', arguments: {} } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_context', arguments: {} } },
+    ];
+    for (const session of [capturer.session, null]) {
+      const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer cin_capturer',
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2025-11-25',
+          ...(session ? { 'mcp-session-id': session } : {}),
+        },
+        body: JSON.stringify(batch),
+      });
+      expect(r.status).toBe(400);
+      expect(await r.text()).toContain('A batch of messages isn’t answered');
+    }
+    expect(events.filter((e) => e.kind === 'call')).toEqual([]);
+  });
+
   it('[AGENT-37] [AGENT-29] a session used only by calls refused for the preset stays open: each is a use', async () => {
     const port = await service();
     const looker = await initialize(port, 'cin_looker');

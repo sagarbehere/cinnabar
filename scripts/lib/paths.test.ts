@@ -245,6 +245,21 @@ describe('what a path is (ADR 048, Q23; ADR 205)', () => {
     expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
   });
 
+  it('every TypeScript file under infra/ is in a project npm run typecheck checks: the relay a server runs', () => {
+    const { include } = JSON.parse(readFileSync(join(REPO_ROOT, 'tsconfig.infra.json'), 'utf8')) as {
+      include: string[];
+    };
+    const scripts = (
+      JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+    ).scripts;
+    expect(scripts['typecheck']).toContain('tsc -p tsconfig.infra.json');
+    const files = git(['ls-files', '--cached', '--others', '--exclude-standard', 'infra'], { cwd: REPO_ROOT })
+      .split('\n')
+      .filter((p) => p.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(3);
+    expect(files.filter((p) => !include.some((glob) => matchesGlob(p, glob)))).toEqual([]);
+  });
+
   it('git ignores everything a full run writes into its checkout, so none of it reads as a change there (ADR 078 traces, 2026-10-12)', () => {
     const o = fullRunOutputs('2c2d8bf0123');
     for (const p of [
