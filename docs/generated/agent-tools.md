@@ -90,7 +90,7 @@ Output:
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991,
-          "description": "The tasks its writes may change in a rolling hour."
+          "description": "The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one."
         },
         "ceilingLeft": {
           "type": "integer",

@@ -26,7 +26,12 @@ const GET_CONTEXT_OUTPUT = z.object({
   token: z.object({
     name: z.string(),
     preset: z.string().nullable().describe('Its preset; null for one this version can’t read, which allows nothing.'),
-    ceiling: z.number().int().describe('The tasks its writes may change in a rolling hour.'),
+    ceiling: z
+      .number()
+      .int()
+      .describe(
+        'The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one.',
+      ),
     ceilingLeft: z.number().int().describe('How many more it may change this hour.'),
   }),
   sync: z.object({
