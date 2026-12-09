@@ -115,8 +115,9 @@ if [ "$previous" = --out ]; then out; fi
 # the agent's user may not enter the folder this was run from
 cd /
 if [ "$(id -un)" = ${USER} ]; then exec "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
-# root switches without sudo, which a system worked on as root may not have
-if [ "$(id -u)" = 0 ]; then exec runuser -u ${USER} -- "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
+# root switches without sudo, which a system worked on as root may not have; runuser is in /sbin, which a plain su leaves
+# off the PATH
+if [ "$(id -u)" = 0 ]; then PATH=/usr/sbin:/usr/bin:/sbin:/bin:$PATH exec runuser -u ${USER} -- "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}; fi
 exec sudo -u ${USER} -- "$NODE" ${agent} "$@" --dir ${LINUX_PATHS.folder}
 `;
 

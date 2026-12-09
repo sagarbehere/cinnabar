@@ -181,7 +181,9 @@ describe('[AGENT-42] the agent’s download', () => {
     expect(ran()).toMatchObject({
       code: 1,
       said: expect.stringMatching(
-        /can't run on this system \(it needs glibc 2\.28 or later.*\): GLIBC_2\.28 not found\n$/,
+        process.platform === 'darwin'
+          ? /can't run on this system: GLIBC_2\.28 not found\n$/
+          : /can't run on this system \(it needs glibc 2\.28 or later.*\): GLIBC_2\.28 not found\n$/,
       ),
     });
     rmSync(node);

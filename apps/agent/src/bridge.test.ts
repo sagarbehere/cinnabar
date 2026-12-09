@@ -3,16 +3,24 @@
 // restarted under it, closing the session, or refusing its token; where it sends, and when it sends again.
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it, onTestFinished } from 'vitest';
-import { SdkHttpError, SdkErrorCode } from '@modelcontextprotocol/client';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { SdkHttpError, SdkErrorCode, type JSONRPCMessage } from '@modelcontextprotocol/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
-import { bridgeKeychain, bridgeTarget, failureOf, NOT_RUNNING_BRIDGE_TEXT, type BridgeTarget } from './bridge';
+import {
+  bridgeKeychain,
+  bridgeTarget,
+  failureOf,
+  NOT_RUNNING_BRIDGE_TEXT,
+  startBridge,
+  type BridgeTarget,
+} from './bridge';
 import { installationFiles } from './installation';
 import type { Keychain } from './keychain';
 import { settingsText, withTokenAdded, type AgentSettings } from './settings';
+import { hashSecret } from './tokens';
 import { askingClient, hermesCapture, servedOverHttp, tokenEntry } from './testing';
 
 const BRIDGE = fileURLToPath(new URL('./bridge.ts', import.meta.url));
@@ -24,18 +32,28 @@ const service = (port = 0, holder?: { settings: AgentSettings }) =>
 
 /**
  * The app's client of `era` through a bridge in its own process to `target`, answering the person's question with
- * `answer` (none: it can't ask); the bridge's lines for the app's log in `lines`.
+ * `answer` (none: it can't ask); the bridge's lines for the app's log in `lines`. The bridge reads its target from a
+ * file, as it reads the settings and the Keychain, so `retarget` changes what it reads next.
  */
 async function throughBridge(
   target: BridgeTarget,
   era: 'modern' | 'legacy',
   answer?: { action: string; content?: unknown },
 ) {
+  const dir = tempDir('bridge-target');
+  onTestFinished(() => dir[Symbol.dispose]());
+  const file = join(dir.path, 'target.json');
+  const retarget = (t: BridgeTarget) =>
+    writeFileSync(file, JSON.stringify('problem' in t ? t : { url: t.url.href, secret: t.secret }));
+  retarget(target);
   const script = `
+    import { readFileSync } from 'node:fs';
     import { startBridge } from ${JSON.stringify(BRIDGE)};
     import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
-    const t = JSON.parse(process.env.BRIDGE_TARGET);
-    const target = t.problem ? t : { url: new URL(t.url), secret: t.secret };
+    const target = () => {
+      const t = JSON.parse(readFileSync(process.env.BRIDGE_TARGET_FILE, 'utf8'));
+      return t.problem ? t : { url: new URL(t.url), secret: t.secret };
+    };
     const bridge = await startBridge({ app: new StdioServerTransport(), target, note: (l) => process.stderr.write(l + '\\n') });
     await bridge.closed;
     process.exit(0);
@@ -44,14 +62,14 @@ async function throughBridge(
     command: process.execPath,
     args: ['--import', 'tsx', '--input-type=module', '-e', script],
     cwd: AGENT_DIR,
-    env: { PATH: process.env['PATH'] ?? '', BRIDGE_TARGET: JSON.stringify(target) },
+    env: { PATH: process.env['PATH'] ?? '', BRIDGE_TARGET_FILE: file },
     stderr: 'pipe',
   });
   const lines: string[] = [];
   transport.stderr?.on('data', (chunk: Buffer) => lines.push(...chunk.toString('utf8').split('\n').filter(Boolean)));
   const { c, asked } = askingClient(era, answer);
   await c.connect(transport);
-  return { c, asked, lines };
+  return { c, asked, lines, retarget };
 }
 
 /**
@@ -106,6 +124,67 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-44] the bridge, %s clients'
     await expect(c.callTool({ name: 'get_context', arguments: {} })).rejects.toThrow(
       'A token the agent holds is needed: Authorization: Bearer <token>.',
     );
+  });
+});
+
+describe.each(['modern', 'legacy'] as const)(
+  '[AGENT-44] the bridge reads its target again, %s clients',
+  SPAWNS,
+  (era) => {
+    it('[AGENT-44] the port changed and the service moved there: the app’s next call goes through, unrestarted', async () => {
+      const s = await service();
+      const { c, lines, retarget } = await throughBridge(to(s.port), era);
+      expect((await c.callTool({ name: 'get_context', arguments: {} })).isError).toBeFalsy();
+      const moved = await service(0, s.holder); // the person set another port and restarted the service
+      retarget(to(moved.port));
+      await s.close();
+      expect((await c.callTool({ name: 'get_context', arguments: {} })).isError).toBeFalsy();
+      expect(lines).toContain(
+        `bridge: the agent’s address or the token’s secret changed: now http://127.0.0.1:${moved.port}/mcp.`,
+      );
+      await c.close();
+    });
+
+    it('[AGENT-44] the token replaced under its name, a new secret in the Keychain: the next call goes through', async () => {
+      const s = await service();
+      const { c, retarget } = await throughBridge(to(s.port), era);
+      expect((await c.callTool({ name: 'get_context', arguments: {} })).isError).toBeFalsy();
+      s.holder.settings = {
+        ...s.holder.settings,
+        tokens: [{ ...hermesCapture, id: 'id-new', hash: hashSecret('cin_new') }],
+      };
+      retarget({ url: new URL(`http://127.0.0.1:${s.port}/mcp`), secret: 'cin_new' });
+      expect((await c.callTool({ name: 'get_context', arguments: {} })).isError).toBeFalsy();
+      await c.close();
+    });
+  },
+);
+
+describe('[AGENT-44] a bridge started before its token was there', () => {
+  it('[AGENT-44] answers with why until the token is added, then the app’s next initialize opens a session', async () => {
+    const s = await service();
+    let target: BridgeTarget = { problem: 'No token is called “Hermes”.' };
+    const sent: JSONRPCMessage[] = [];
+    const app = {
+      start: async () => undefined,
+      send: async (m: JSONRPCMessage) => void sent.push(m),
+      close: async () => undefined,
+    } as unknown as Parameters<typeof startBridge>[0]['app'];
+    await startBridge({ app, target: () => target, note: () => undefined });
+    const initialize = (id: number): JSONRPCMessage => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'app', version: '1' } },
+    });
+    app.onmessage?.(initialize(1));
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ id: 1, error: { message: 'No token is called “Hermes”.' } });
+    target = to(s.port); // the person added the token: read at the next request
+    app.onmessage?.(initialize(2));
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ id: 2, result: { serverInfo: { name: 'cinnabar' } } });
+    app.onclose?.();
   });
 });
 

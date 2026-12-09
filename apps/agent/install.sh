@@ -25,8 +25,10 @@ done
 [ -z "$bad" ] || { echo "install.sh: $bad belongs to another user, or its group or others may write it (chmod go-w); refusing" >&2; exit 1; }
 # the download's Node is built for glibc 2.28 or later: on musl or an older glibc it can't start, so say why first
 # (with an empty environment, as below: NODE_OPTIONS and the like never reach a Node run as root)
+needs=
+[ "$have" = darwin-arm64 ] || needs=" (it needs glibc 2.28 or later; Alpine and other musl-based systems aren't supported)"
 why=$(env -i "$HERE/node/bin/node" -e '' 2>&1) || {
-  echo "install.sh: this download's Node can't run on this system (it needs glibc 2.28 or later; Alpine and other musl-based systems aren't supported): $why" >&2
+  echo "install.sh: this download's Node can't run on this system$needs: $why" >&2
   exit 1
 }
 exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME="${HOME:-/}" PERSON_PATH="${PATH:-}" "$HERE/node/bin/node" "$HERE/app/install.mjs" "$@"

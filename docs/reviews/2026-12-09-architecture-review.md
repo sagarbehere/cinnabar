@@ -430,7 +430,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Canonical:** the installer's plan decided from the machine's facts (its own stated design, `docs/architecture.md:20`): facts for "systemd runs" and "sudo exists", refused first, in words, before any step; `install.sh` refusing a non-glibc Linux in words. The port: a documented way (a `port` command beside `host`/`origin`, or the README naming the file and key).
   - **Steps:** one run of the `linux-arm64` download and one WSL install during the rollout, logged in `docs/runbooks.md`; until then the README says "not yet tried" for each, as it does for Claude Desktop on Windows.
   - **Spec/ADR:** [AGENT-43] (what `install` refuses). **Guard:** `install/linux.test.ts` cases for the two new facts.
-- **Status:** in progress by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo (661a) in the commit that records this; R-689 before the port (661b), then 661c
+- **Status:** in progress by `docs/reviews/2026-12-09-r661-plan.md` (design-reviewed): items 1 and 2 with S-6's glibc and sudo (661a) in 7fa0c63; R-689 done; then the port (661b) and 661c
 
 #### R-662 The Node a download carries is checked by its hash only when first downloaded
 - **Reviewers:** T-5
@@ -916,7 +916,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Canonical:** the target is read where the session is opened (`reopen`), so one path covers the service's restart and the token's change.
 - **Spec/ADR:** [AGENT-44] says nothing either way: Q163.
 - **Guard:** a bridge test: the token replaced in the settings and the Keychain, the next call goes through.
-- **Status:** open
+- **Status:** fixed in the commit that records this (the target read at the first message and after a failed request; a moved port or secret sent again there when nothing was done; [AGENT-44]; tests in `apps/agent/src/bridge.test.ts`)
 
 #### R-690 Comments that no longer describe the agent's code (the service's header says 2025-era clients are served statelessly)
 - **Reviewers:** G-12, S-12; merged

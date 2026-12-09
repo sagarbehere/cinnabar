@@ -39,7 +39,7 @@ else {
     if (command.kind === 'bridge') {
       const bridging = bridgeKeychain(command.token, keychain);
       if ('problem' in bridging) throw new Error(bridging.problem);
-      const target = bridgeTarget(dir, command.token, bridging);
+      const target = () => bridgeTarget(dir, command.token, bridging); // read again after a failure ([AGENT-44])
       const note = (line: string) => void process.stderr.write(`${line}\n`);
       const bridge = await startBridge({ app: new StdioServerTransport(), target, note });
       await bridge.closed; // the app closed its side

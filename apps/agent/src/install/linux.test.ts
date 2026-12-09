@@ -118,7 +118,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     // root switches with runuser, before sudo is reached: a system worked on as root may have no sudo
     const asRoot =
       'exec runuser -u cinnabar-agent -- "$NODE" /opt/cinnabar-agent/app/cinnabar-agent.mjs "$@" --dir /var/lib/cinnabar-agent';
-    expect(wrapper).toContain(`if [ "$(id -u)" = 0 ]; then ${asRoot}; fi`);
+    expect(wrapper).toContain(`if [ "$(id -u)" = 0 ]; then PATH=/usr/sbin:/usr/bin:/sbin:/bin:$PATH ${asRoot}; fi`);
     expect(wrapper.indexOf(asRoot)).toBeLessThan(wrapper.indexOf('exec sudo -u cinnabar-agent'));
     const ran = (...args: string[]) =>
       spawnSync('sh', ['-c', wrapper, 'cinnabar-agent', ...args], { encoding: 'utf8' });
