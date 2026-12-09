@@ -158,10 +158,14 @@ const versionOf = (m: JSONRPCMessage): string | null => {
   return typeof result?.protocolVersion === 'string' ? result.protocolVersion : null;
 };
 
-/** Where the bridge sends now, and the connection to it. */
+/** Where the bridge sends, the connection to it, and the requests sent on it still awaiting their answers. */
 interface Connection {
   to: { url: URL; secret: string };
   service: StreamableHTTPClientTransport;
+  /** The ids of requests sent here and not yet answered: a replaced connection closes only once none is left. */
+  pending: Set<JSONRPCRequest['id']>;
+  /** Replaced by a connection to a new port or secret: closed once its last answer has come. */
+  retired: boolean;
 }
 
 /**
@@ -169,8 +173,10 @@ interface Connection {
  * target read again (its port, its secret) at the first message and after a failed request.
  */
 class PassThrough {
-  /** The connection to the target as last read; null before the first message, or while the target is a problem. */
+  /** The connection to the target as last read well; null until a message finds a target. */
   private connection: Connection | null = null;
+  /** Connections replaced and not yet closed: their requests still awaiting answers. */
+  private readonly retired = new Set<Connection>();
   /** The latest reading of the target: requests arriving together wait on one. */
   private connecting: Promise<Connection | string> | null = null;
   /** The app's `initialize` and `initialized`, kept to open its session again once it is gone. */
@@ -198,11 +204,35 @@ class PassThrough {
     if (typeof now === 'string') return this.cannot(m, now);
     const before = this.reopened;
     try {
-      return await now.service.send(m);
+      return await this.send(now, m);
     } catch (error) {
       return this.failed(m, now, error, before);
     }
   };
+
+  /** Sends `m` on `c`, a request kept as awaiting its answer until it comes, or the send fails. */
+  private async send(c: Connection, m: JSONRPCMessage): Promise<void> {
+    const id = isJSONRPCRequest(m) ? m.id : null;
+    if (id !== null) c.pending.add(id);
+    try {
+      await c.service.send(m);
+    } catch (error) {
+      if (id !== null) this.answered(c, id);
+      throw error;
+    }
+  }
+
+  /** A request of `c`'s answered (or failed). */
+  private answered(c: Connection, id: JSONRPCRequest['id']): void {
+    c.pending.delete(id);
+    this.closeIfDone(c);
+  }
+
+  /** A replaced connection with no request left awaiting its answer is closed. */
+  private closeIfDone(c: Connection): void {
+    if (!c.retired || c.pending.size > 0 || !this.retired.delete(c)) return;
+    c.service.close().catch((e: unknown) => this.note(`bridge: couldn’t close the old connection (${String(e)})`));
+  }
 
   /** A message that couldn't be sent: the target read again, then sent again where nothing was done, else answered why. */
   private async failed(m: JSONRPCMessage, now: Connection, error: unknown, before: number): Promise<void> {
@@ -211,10 +241,10 @@ class PassThrough {
     if (typeof again === 'string') return this.cannot(m, again);
     if (!isJSONRPCRequest(m)) return this.note(noteOf(failure)); // a notification or an answer: none is answered
     const opened = this.initialize !== null && !isInitializeRequest(m) ? this.initialize : null;
-    // moved (a new port or secret) when nothing was done (refused, gone, or its old secret refused: 401): sent again
-    // there, after opening the app's session again if it had one; a lost connection never is (it may have been done)
+    // moved (a new port or secret, the app's session opened there already) when nothing was done (refused, gone, or
+    // its old secret refused: 401): sent again there; a lost connection never is (it may have been done)
     const refusedSecret = error instanceof SdkHttpError && error.status === 401;
-    if (again !== now && (failure.kind !== 'said' || refusedSecret)) return this.sendAgain(m, again, opened, before);
+    if (again !== now && (failure.kind !== 'said' || refusedSecret)) return this.sendAgain(m, again, null, before);
     // a session gone or a service down, for an app that opened one: its session opened again, the request again
     if (failure.kind !== 'said' && opened !== null) return this.sendAgain(m, again, opened, before);
     this.toApp(errorAnswer(m.id, wordsOf(failure)));
@@ -222,6 +252,8 @@ class PassThrough {
 
   /** The app ended this server: its session at the service ends too, as a client's DELETE does ([AGENT-37]). */
   end = async () => {
+    for (const old of this.retired) await old.service.close();
+    this.retired.clear();
     const now = this.connection;
     if (!now) return;
     await now.service
@@ -238,7 +270,8 @@ class PassThrough {
 
   /**
    * The target read again (at the first message, or after a failed request): the same connection while the port and
-   * the secret are unchanged, else a new one (the old one closed); or why there is none.
+   * the secret are unchanged, else a new one, the app's session opened on it before any request uses it, and the old
+   * one closed once its requests are answered; or why there is none.
    */
   private read(): Promise<Connection | string> {
     this.connecting ??= this.connect().finally(() => (this.connecting = null));
@@ -253,28 +286,36 @@ class PassThrough {
     const service = new StreamableHTTPClientTransport(t.url, {
       requestInit: { headers: { authorization: `Bearer ${t.secret}` } },
     });
-    service.onmessage = (m) => this.fromService(service, m, t.url);
+    const fresh: Connection = { to: t, service, pending: new Set(), retired: false };
+    service.onmessage = (m) => this.fromService(fresh, m);
     service.onerror = (e) => this.note(`bridge: ${e.name}: ${e.message}`);
     await service.start();
-    this.connection = { to: t, service };
     if (old) {
       this.note(`bridge: the agent’s address or the token’s secret changed: now ${t.url}.`);
-      await old.service
-        .close()
-        .catch((e: unknown) => this.note(`bridge: couldn’t close the old connection (${String(e)})`));
+      // a request that meets it next finds the app's session there; one that can't be opened is opened when a request
+      // finds it gone, as after a restart
+      if (this.initialize)
+        await this.reopen(fresh, this.initialize).catch((e: unknown) =>
+          this.note(`bridge: the app’s session couldn’t be opened at ${t.url} yet (${failureCode(e)}).`),
+        );
+      old.retired = true;
+      this.retired.add(old);
+      this.closeIfDone(old);
     }
-    return this.connection;
+    this.connection = fresh;
+    return fresh;
   }
 
   /** A message of the service's: the answer to the bridge's own `initialize` kept, any other the app's. */
-  private fromService(service: StreamableHTTPClientTransport, m: JSONRPCMessage, url: URL): void {
+  private fromService(c: Connection, m: JSONRPCMessage): void {
     const id = (m as { id?: unknown }).id;
+    if ((typeof id === 'string' || typeof id === 'number') && !('method' in m)) this.answered(c, id);
     const own = typeof id === 'string' ? this.answers.get(id) : undefined;
     if (own) return own(m);
     const version = this.initialize && id === this.initialize.id && !('method' in m) ? versionOf(m) : null;
     if (version) {
-      service.setProtocolVersion(version); // a 2025-era session's header, as the SDK's client sets it
-      this.note(`bridge: the app speaks MCP ${version}, passed to ${url}`);
+      c.service.setProtocolVersion(version); // a 2025-era session's header, as the SDK's client sets it
+      this.note(`bridge: the app speaks MCP ${version}, passed to ${c.to.url}`);
     }
     this.toApp(m);
   }
@@ -297,7 +338,7 @@ class PassThrough {
     const failed = first === null ? null : await this.reopening;
     try {
       if (failed !== null) throw failed;
-      await now.service.send(m);
+      await this.send(now, m);
     } catch (error) {
       this.toApp(errorAnswer(m.id, wordsOf(failureOf(error, false))));
     }
@@ -308,13 +349,13 @@ class PassThrough {
     const id = `bridge-reopen-${++this.reopened}`;
     try {
       const answered = new Promise<JSONRPCMessage>((resolve) => this.answers.set(id, resolve));
-      await now.service.send({ ...first, id });
+      await this.send(now, { ...first, id });
       const answer = await answered;
       if ('error' in answer)
         throw new SessionRefused(serviceWords(JSON.stringify(answer), 'The agent refused a session.'));
       const version = versionOf(answer);
       if (version) now.service.setProtocolVersion(version);
-      if (this.initialized) await now.service.send(this.initialized);
+      if (this.initialized) await this.send(now, this.initialized);
       this.note('bridge: the app’s session was gone at the agent: opened again.');
     } finally {
       this.answers.delete(id);

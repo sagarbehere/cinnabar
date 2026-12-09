@@ -207,8 +207,9 @@ path) and restart Claude Desktop:
 
 Claude Desktop doesn't yet tell its servers it can ask you a question, so through the bridge a step past the ceiling is
 refused rather than asked: give its token a ceiling that fits how you use it. If the service restarts, the bridge
-reconnects by itself. `token remove` deletes the token's secret from the Keychain; `forget` deletes all of the
-installation's.
+reconnects by itself; a port you change, a token you replace under the same name, or one you add after Claude Desktop
+started is taken at its next request, without restarting Claude Desktop. `token remove` deletes the token's secret from
+the Keychain; `forget` deletes all of the installation's.
 
 **Any other client** that speaks MCP over HTTP: the address above and the header. The service speaks the protocol's
 2026-07-28 revision and, for older clients, 2025-11-25.

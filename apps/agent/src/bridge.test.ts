@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { SdkHttpError, SdkErrorCode, type JSONRPCMessage } from '@modelcontextprotocol/client';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
@@ -70,6 +72,18 @@ async function throughBridge(
   const { c, asked } = askingClient(era, answer);
   await c.connect(transport);
   return { c, asked, lines, retarget };
+}
+
+/** A bridge in this process, its app's side a stand-in that keeps what the bridge sends it in `sent`. */
+async function inProcess(target: () => BridgeTarget) {
+  const sent: JSONRPCMessage[] = [];
+  const app = {
+    start: async () => undefined,
+    send: async (m: JSONRPCMessage) => void sent.push(m),
+    close: async () => undefined,
+  } as unknown as Parameters<typeof startBridge>[0]['app'];
+  await startBridge({ app, target, note: () => undefined });
+  return { app, sent };
 }
 
 /**
@@ -160,17 +174,67 @@ describe.each(['modern', 'legacy'] as const)(
   },
 );
 
+describe.each(['modern', 'legacy'] as const)(
+  '[AGENT-44] requests arriving together across a change, %s clients',
+  SPAWNS,
+  (era) => {
+    const burst = (c: Awaited<ReturnType<typeof throughBridge>>['c']) =>
+      Promise.all(Array.from({ length: 8 }, () => c.callTool({ name: 'get_context', arguments: {} })));
+
+    it('[AGENT-44] the token replaced while eight calls are on their way: every one goes through, none lost', async () => {
+      const s = await service();
+      const { c, retarget } = await throughBridge(to(s.port), era);
+      await c.callTool({ name: 'get_context', arguments: {} });
+      s.holder.settings = {
+        ...s.holder.settings,
+        tokens: [{ ...hermesCapture, id: 'id-new', hash: hashSecret('cin_new') }],
+      };
+      retarget({ url: new URL(`http://127.0.0.1:${s.port}/mcp`), secret: 'cin_new' });
+      expect((await burst(c)).map((r) => r.isError ?? false)).toEqual(Array(8).fill(false));
+      await c.close();
+    });
+
+    it('[AGENT-44] the service restarted on another port, then eight calls at once: every one goes through there', async () => {
+      const s = await service();
+      const { c, retarget } = await throughBridge(to(s.port), era);
+      await c.callTool({ name: 'get_context', arguments: {} });
+      const moved = await service(0, s.holder);
+      retarget(to(moved.port));
+      await s.close(); // the old port refuses: nothing sent there was done, so each is sent again at the new one
+      expect((await burst(c)).map((r) => r.isError ?? false)).toEqual(Array(8).fill(false));
+      await c.close();
+    });
+  },
+);
+
+describe('[AGENT-44] a connection lost after its request was sent, the target moved meanwhile', () => {
+  it('[AGENT-44] is answered that it may have been done, and never sent again, not even to the new target', async () => {
+    const s = await service();
+    let target: BridgeTarget = { url: new URL('http://127.0.0.1:1/mcp'), secret: 'cin_hermes' };
+    let seen = 0;
+    const dropping = createServer((request) => {
+      seen += 1;
+      target = to(s.port); // the port changed while the request was on its way
+      request.socket.destroy(); // the answer never comes: the request may have been done
+    });
+    await new Promise<void>((resolve) => dropping.listen(0, '127.0.0.1', resolve));
+    onTestFinished(() => new Promise<void>((resolve) => dropping.close(() => resolve())));
+    target = { url: new URL(`http://127.0.0.1:${(dropping.address() as AddressInfo).port}/mcp`), secret: 'cin_hermes' };
+    const { app, sent } = await inProcess(() => target);
+    app.onmessage?.({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'create_task', arguments: {} } });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ id: 1, error: { message: expect.stringContaining('may have been done') } });
+    expect(seen).toBe(1);
+    expect(await s.titled('')).toBe(0); // nothing reached the moved service either
+    app.onclose?.();
+  });
+});
+
 describe('[AGENT-44] a bridge started before its token was there', () => {
   it('[AGENT-44] answers with why until the token is added, then the app’s next initialize opens a session', async () => {
     const s = await service();
     let target: BridgeTarget = { problem: 'No token is called “Hermes”.' };
-    const sent: JSONRPCMessage[] = [];
-    const app = {
-      start: async () => undefined,
-      send: async (m: JSONRPCMessage) => void sent.push(m),
-      close: async () => undefined,
-    } as unknown as Parameters<typeof startBridge>[0]['app'];
-    await startBridge({ app, target: () => target, note: () => undefined });
+    const { app, sent } = await inProcess(() => target);
     const initialize = (id: number): JSONRPCMessage => ({
       jsonrpc: '2.0',
       id,
