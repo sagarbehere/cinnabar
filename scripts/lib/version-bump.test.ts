@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { changedPaths, fileAt, gitLines } from './git';
 import { REPO_ROOT } from './paths';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AGENT_VERSION, APP_VERSION } from '../../packages/core/src/app-info';
 import {
+  readAgentVersion,
   readAppVersion,
   VERSION_COPIES,
   VERSION_SOURCE,
@@ -76,6 +80,11 @@ describe('a release’s version bump, set aside by the full run and the deploys 
       'docs/CHANGELOG.md',
       'packages/core/src/x.ts',
     ]);
+  });
+
+  it('ADR 253: reads both versions from the real app-info.ts, in the form the catalogue knows', () => {
+    const text = readFileSync(join(REPO_ROOT, VERSION_SOURCE), 'utf8');
+    expect([readAppVersion(text), readAgentVersion(text)]).toEqual([APP_VERSION, AGENT_VERSION]);
   });
 
   it('ADR 253: sets aside a bump of the agent’s version alone, or of both at once; any other change beside it still counts', () => {

@@ -22,11 +22,16 @@ const TIME_FORMATTERS = {
   message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.',
 };
 
-/** ADR 253 decision 1: the agent is released on its own, so its code names its own version, never the app's. */
+/** ADR 253 decision 1: the agent and the app are released apart, so each names its own version, never the other's. */
 const APP_VERSION_IN_AGENT = {
   group: ['**/app-info'],
   importNames: ['APP_VERSION'],
   message: 'The agent has its own version: AGENT_VERSION (ADR 253).',
+};
+const AGENT_VERSION_IN_APP = {
+  group: ['**/app-info'],
+  importNames: ['AGENT_VERSION'],
+  message: 'The app has its own version: APP_VERSION (ADR 253).',
 };
 
 export default tseslint.config(
@@ -118,23 +123,25 @@ export default tseslint.config(
   {
     // [UI-98] R-390: a time of day is shown through ui's format.ts (`formatTimeOfDay`, `formatDayDateTime`, the chips and
     // panes), its one caller of core's formatters, so a date and its time are joined in one place.
-    files: ['apps/*/src/**/*.{ts,vue}', 'packages/ui/src/**/*.{ts,vue}'],
+    files: ['packages/ui/src/**/*.{ts,vue}'],
     ignores: ['packages/ui/src/logic/format.ts', ...TEST_FILES],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [TIME_FORMATTERS],
-        },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { paths: [TIME_FORMATTERS] }] },
+  },
+  // ESLint keeps one set of a rule's options per file, the last block's, so each group below names every restriction
+  // that applies to it: [UI-98]'s in each app's code, ADR 253's version in each app's code and tests, the platform's in core.
+  {
+    files: ['apps/app/src/**/*.{ts,vue}'],
+    ignores: TEST_FILES,
+    rules: { 'no-restricted-imports': ['error', { paths: [TIME_FORMATTERS], patterns: [AGENT_VERSION_IN_APP] }] },
   },
   {
-    // ADR 253 decision 1 (after the blocks above, whose restrictions it carries for these files: a later block's options replace theirs)
-    files: ['apps/agent/**/*.ts', 'scripts/*agent*.ts', 'scripts/lib/*agent*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { paths: [TIME_FORMATTERS], patterns: [APP_VERSION_IN_AGENT] }],
-    },
+    files: ['apps/agent/src/**/*.ts'],
+    ignores: TEST_FILES,
+    rules: { 'no-restricted-imports': ['error', { paths: [TIME_FORMATTERS], patterns: [APP_VERSION_IN_AGENT] }] },
+  },
+  {
+    files: ['apps/agent/**/*.{test,spec}.ts', 'scripts/*agent*.ts', 'scripts/lib/*agent*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [APP_VERSION_IN_AGENT] }] },
   },
   {
     files: ['packages/core/src/agent/**'],

@@ -1,12 +1,12 @@
 /**
  * A release's version commit counts as no change for the full run and the deploy gates (the owner, 2026-12-01): a
- * commit that only moves the app's version in its one place and its copies (docs/runbooks.md, "Mac releases", step 1)
+ * commit that only moves the app's version in its one place and its copies, or the agent's in its one place (ADR 253) (docs/runbooks.md, "Mac releases", step 1)
  * changes no behaviour a full run could catch; the tests that read the version run in verify:fast. Judged by content,
  * never by path alone: each changed line must be its file's own version line, the old version replaced by the new, and
  * nothing else.
  */
 
-/** Where the app's version is set (`APP_VERSION`). */
+/** Where the app's version is set (`APP_VERSION`), and the agent's beside it (`AGENT_VERSION`, ADR 253). */
 export const VERSION_SOURCE = 'packages/core/src/app-info.ts';
 
 /**
@@ -54,9 +54,9 @@ const VERSION_LINES: Readonly<Record<string, { own: VersionLine; count: number }
 /** Its copies, which the builds read: the version is written in each as it is in `VERSION_SOURCE`. */
 export const VERSION_COPIES: readonly string[] = Object.keys(VERSION_LINES).filter((p) => p !== VERSION_SOURCE);
 
-/** The versions a version file's text holds on its own version lines (`VERSION_LINES`), in order; none for another file. */
-export function versionsIn(path: string, text: string): string[] {
-  const own = VERSION_LINES[path]?.own;
+/** The versions a version file's text holds on its own version lines (`catalogue`'s, the app's unless given), in order; none for another file. */
+export function versionsIn(path: string, text: string, catalogue: Moved['lines'] = VERSION_LINES): string[] {
+  const own = catalogue[path]?.own;
   const lines = text.split('\n');
   return own ? lines.flatMap((_, i) => own(lines, i) ?? []) : [];
 }
@@ -112,12 +112,11 @@ function onlyVersionsMoved(path: string, was: string, is: string, moved: readonl
 }
 
 /** The version `lines` sets in its source's text, or null when it sets none in the form written there. */
-const versionOf = (lines: Moved['lines'], text: string | null): string | null => {
-  if (text === null) return null;
-  const own = lines[VERSION_SOURCE]?.own;
-  const all = text.split('\n');
-  return own ? (all.flatMap((_, i) => own(all, i) ?? [])[0] ?? null) : null;
-};
+const versionOf = (lines: Moved['lines'], text: string | null): string | null =>
+  text === null ? null : (versionsIn(VERSION_SOURCE, text, lines)[0] ?? null);
+
+/** ADR 253: the agent's version `app-info.ts`'s text sets, or null when it sets none in the form written there. */
+export const readAgentVersion = (appInfo: string): string | null => versionOf(AGENT_VERSION_LINES, appInfo);
 
 /**
  * The paths changed from `from` to `to` (`paths`) with a version bump set aside: when a version moved (the app's, the

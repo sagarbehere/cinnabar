@@ -16,7 +16,7 @@ const BUILD: BuildFacts | null = typeof __AGENT_BUILD__ === 'undefined' ? null :
 /** The project's links (`project-links.json`), as the bundle was made; null run from the repository. */
 const LINKS: ProjectLinks | null = typeof __AGENT_LINKS__ === 'undefined' ? null : __AGENT_LINKS__;
 
-/** [AGENT-42] The version line `help` and the log's first line say: "Version 0.11.0 · Build 2600 (<its commit>)". */
+/** [AGENT-42] The version line `help` and the log's first line say: "Version 0.1.0 · Build 2600 (<its commit>)". */
 export const AGENT_VERSION_TEXT = versionText(AGENT_VERSION, BUILD);
 
 /**
