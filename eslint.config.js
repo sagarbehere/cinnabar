@@ -15,6 +15,20 @@ const PLATFORM_IMPORTS = {
   ],
 };
 
+/** [UI-98] A time of day is shown through ui's format.ts, its one caller of core's formatters. */
+const TIME_FORMATTERS = {
+  name: '@cinnabar/core',
+  importNames: ['formatTime', 'formatInstantTime'],
+  message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.',
+};
+
+/** ADR 253 decision 1: the agent is released on its own, so its code names its own version, never the app's. */
+const APP_VERSION_IN_AGENT = {
+  group: ['**/app-info'],
+  importNames: ['APP_VERSION'],
+  message: 'The agent has its own version: AGENT_VERSION (ADR 253).',
+};
+
 export default tseslint.config(
   // ADR 215: the comment rule, known here so a reasoned exception to it reads in every lint; `eslint.arch.config.js` turns it on
   { plugins: { cinnabar: { rules: { 'history-reference': historyReferenceRule } } } },
@@ -110,16 +124,21 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: '@cinnabar/core',
-              importNames: ['formatTime', 'formatInstantTime'],
-              message: 'Show a time through ui’s format.ts (formatTimeOfDay, formatDayDateTime), R-390.',
-            },
-          ],
+          paths: [TIME_FORMATTERS],
         },
       ],
     },
+  },
+  {
+    // ADR 253 decision 1 (after the blocks above, whose restrictions it carries for these files: a later block's options replace theirs)
+    files: ['apps/agent/**/*.ts', 'scripts/*agent*.ts', 'scripts/lib/*agent*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [TIME_FORMATTERS], patterns: [APP_VERSION_IN_AGENT] }],
+    },
+  },
+  {
+    files: ['packages/core/src/agent/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [...PLATFORM_IMPORTS.patterns, APP_VERSION_IN_AGENT] }] },
   },
   {
     // ADR 159: the store builds each module after everything it calls; a lambda reaching one built later is refused.

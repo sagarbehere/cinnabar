@@ -13,13 +13,13 @@ It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc); Windo
 ## Download and check
 
 Each release has one download per system and a `SHA256SUMS` file beside them, on the project's releases page
-(https://github.com/sagarbehere/cinnabar/releases). With the version and your system's name
+(https://github.com/sagarbehere/cinnabar/releases). With the agent's version (its own, apart from the app's: the releases named `agent-v…`) and your system's name
 (`darwin-arm64`, `linux-x64` or `linux-arm64`):
 
 ```sh
 v=<version>; t=<system>
-curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/v$v/cinnabar-agent-$v-$t.tar.gz"
-curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/v$v/SHA256SUMS"
+curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/agent-v$v/cinnabar-agent-$v-$t.tar.gz"
+curl -fLO "https://github.com/sagarbehere/cinnabar/releases/download/agent-v$v/SHA256SUMS"
 shasum -a 256 -c SHA256SUMS --ignore-missing       # on Linux: sha256sum -c SHA256SUMS --ignore-missing
 tar -xzf "cinnabar-agent-$v-$t.tar.gz"
 ```

@@ -1,5 +1,5 @@
 import { agentToolNamed, createAgentRunner, toolsOf, type AgentToolName } from '@cinnabar/core/agent';
-import { APP_VERSION } from '@cinnabar/core/app-info';
+import { AGENT_VERSION } from '@cinnabar/core/app-info';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { request } from 'node:http';
 import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
@@ -101,7 +101,7 @@ describe.each(['modern', 'legacy'] as const)('[AGENT-01] the service, %s clients
     const port = await service();
     const looker = await connect(port, 'cin_looker', era);
     expect((await looker.listTools()).tools.map((t) => t.name)).toEqual(['get_context']);
-    expect(looker.getServerVersion()).toMatchObject({ name: 'cinnabar', version: APP_VERSION });
+    expect(looker.getServerVersion()).toMatchObject({ name: 'cinnabar', version: AGENT_VERSION });
     const capturer = await connect(port, 'cin_capturer', era);
     expect((await capturer.listTools()).tools.map((t) => t.name)).toEqual(['get_context', 'create_task']);
   });

@@ -78,6 +78,23 @@ describe('a release’s version bump, set aside by the full run and the deploys 
     ]);
   });
 
+  it('ADR 253: sets aside a bump of the agent’s version alone, or of both at once; any other change beside it still counts', () => {
+    const source = (app: string, agent: string, more = '') =>
+      `export const APP_VERSION = '${app}';\n\nexport const AGENT_VERSION = '${agent}';\n${more}`;
+    const at = (app: string, agent: string, more = '') => ({
+      ...files(app),
+      [VERSION_SOURCE]: source(app, agent, more),
+    });
+    expect(judge(at('1.0.0', '0.1.0'), at('1.0.0', '0.2.0'), [VERSION_SOURCE, 'apps/agent/CHANGELOG.md'])).toEqual([
+      'apps/agent/CHANGELOG.md',
+    ]);
+    expect(judge(at('1.0.0', '0.1.0'), at('1.1.0', '0.2.0'))).toEqual(['docs/CHANGELOG.md']);
+    expect(judge(at('1.0.0', '0.1.0'), at('1.0.0', '0.2.0', 'export const X = 1;\n'), [VERSION_SOURCE])).toEqual([
+      VERSION_SOURCE,
+    ]); // code beside it
+    expect(judge(at('1.0.0', '0.1.0'), at('1.0.0', '0.1.0'), [VERSION_SOURCE])).toEqual([VERSION_SOURCE]); // nothing moved
+  });
+
   it('sets aside the real 0.10.0 bump (the release tag’s commit), every file in its real form', () => {
     const paths = changedPaths('v0.10.0~1', 'v0.10.0', REPO_ROOT).map((c) => c.path);
     const real: FileAt = (rev, path) => fileAt(rev === 'a' ? 'v0.10.0~1' : 'v0.10.0', path, REPO_ROOT);

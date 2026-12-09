@@ -82,7 +82,7 @@ import { afterFailedStart, afterWrites, reloadPage } from './reload';
 import { BUILD, LINKS } from './build-info';
 import { linkOpener } from './links';
 import { licenceTexts, openSourceLicences } from './licence-texts';
-import { versionText } from '@cinnabar/core/app-info';
+import { APP_VERSION, versionText } from '@cinnabar/core/app-info';
 import { browserFacts, browserKeeping } from './keep-data';
 import type { AppUpdates } from './service-worker';
 import type { Host } from './host';
@@ -290,7 +290,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     log: props.log, // [UI-113] where a log is kept (iOS, the Mac)
     held: props.held, // [UI-113] ADR 243 decision 2: the lines that can repeat (repairs)
     startTimes: { sinceLoad: () => performance.now(), storageMs: opened.storageMs, onShown: props.life.onShown }, // [UI-113] ADR 243 decision 6
-    version: versionText(BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
+    version: versionText(APP_VERSION, BUILD), // [UI-113] ADR 232 decision 2: the diagnostics' header
     trace: deviceTraceFor(props.host), // [UI-113] ADR 224's amendment: a slow job's stages, in the iOS build
     storage: opened.adapter,
     ...jobCeilings((then) => requestAnimationFrame(then)), // ADR 186, ADR 226: a listener on the store's measure

@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { SCHEMA } from '@cinnabar/storage';
 import type { LocalMutation, SqlValue } from '@cinnabar/storage/adapter';
 import { describe, expect, it } from 'vitest';
-import { APP_VERSION } from '../app-info';
+import { AGENT_VERSION } from '../app-info';
 import { completeTasks, updateTasks } from '../operations/tasks';
 import { coreOn, createTestCore, movableClock, repeatStored, committedLocally, type TestCore } from '../testing';
 import { inTx, type ChangeSet } from '../tx';
@@ -53,7 +53,7 @@ describe('[AGENT-25] a step kept and read back', () => {
       id: row!.id,
       seq: 1,
       kind: 'step',
-      version: APP_VERSION,
+      version: AGENT_VERSION,
       label: 'Completed “Water plants”',
     });
     expect(step!.kind === 'step' && step!.set).toEqual(JSON.parse(JSON.stringify(set)) as ChangeSet);

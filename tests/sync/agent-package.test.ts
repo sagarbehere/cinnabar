@@ -14,7 +14,7 @@ import {
   type Bundled,
 } from '../../scripts/lib/agent-package';
 import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
-import { versionText } from '../../packages/core/src/app-info';
+import { AGENT_VERSION, versionText } from '../../packages/core/src/app-info';
 import { testDir, testDirWithin } from '../setup/test-dir';
 import { connectedClient, onFreePort, serveProcess } from './agent-process';
 import { replicas, type Replicas } from './harness';
@@ -107,11 +107,11 @@ describe('[AGENT-42] the agent’s download', () => {
     const served = await serveProcess(join(root, LAYOUT.node), [join(root, LAYOUT.agent), 'serve', '--dir', dir], root);
     stopServe = async () => void (await served.stop());
     const help = await agent(root, ['help']);
-    expect(help).toContain(`cinnabar-agent: ${versionText(buildFacts())}`); // the build compiled in, not "Development"
+    expect(help).toContain(`cinnabar-agent: ${versionText(AGENT_VERSION, buildFacts())}`); // the build compiled in, not "Development"
     const client = await connectedClient(served.address, readFileSync(token, 'utf8').trim());
     expect(client.getServerVersion()).toMatchObject({
       name: 'cinnabar',
-      description: versionText(buildFacts()),
+      description: versionText(AGENT_VERSION, buildFacts()),
       websiteUrl: projectLinks().source,
     });
     const context = await client.callTool({ name: 'get_context', arguments: {} });
@@ -128,7 +128,7 @@ describe('[AGENT-42] the agent’s download', () => {
       if (s.isFile()) expect(s.mode & 0o077, name).toBe(0);
     }
     // the log's first line names the build too
-    expect(readFileSync(installationFiles(dir).log, 'utf8')).toContain(versionText(buildFacts()));
+    expect(readFileSync(installationFiles(dir).log, 'utf8')).toContain(versionText(AGENT_VERSION, buildFacts()));
   });
 
   it('[AGENT-43] its installer holds only the install’s modules, the names and the folder’s owner, since it runs as root', async () => {

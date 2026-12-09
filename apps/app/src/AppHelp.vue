@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Help ([UI-60]), wired to the store: the page shown, each page's content, and About's build, links and licence
 // ([UI-117]).
-import { versionText } from '@cinnabar/core/app-info';
+import { APP_VERSION, versionText } from '@cinnabar/core/app-info';
 import {
   AboutHelp,
   CreatingTasksHelp,
@@ -53,6 +53,11 @@ const APP_ICON = `${import.meta.env.BASE_URL}icons/192x192.png`;
       v-else-if="page === 'about' && store.state.helpSubpage === 'openSource' && store.state.openSource"
       :list="store.state.openSource"
     /><!-- [UI-117] under About -->
-    <AboutHelp v-else-if="page === 'about'" :version="versionText(BUILD)" :icon="APP_ICON" :rows="aboutRows(LINKS)" />
+    <AboutHelp
+      v-else-if="page === 'about'"
+      :version="versionText(APP_VERSION, BUILD)"
+      :icon="APP_ICON"
+      :rows="aboutRows(LINKS)"
+    />
   </HelpScreen>
 </template>

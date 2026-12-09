@@ -12,6 +12,9 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
  */
 export const APP_VERSION = '0.11.0';
 
+/** [AGENT-42] ADR 253 decision 1: the agent's own version, released on its own (`release:agent`), apart from the app's. */
+export const AGENT_VERSION = '0.1.0';
+
 // Permanent identifiers, renamed once before sync started (ADR 029). Never rename them again.
 export const BUNDLE_ID = 'com.codemastery.cinnabar';
 export const STORAGE_NAME = 'cinnabar';
@@ -42,9 +45,9 @@ export type BuildFacts =
  * [UI-82] [UI-117] Which build this is, as Help → About and the diagnostics' header say it: "Version 0.1.0 · Build 2277
  * (4a56da2)", "· modified" after the hash for a build with uncommitted changes; a packager's name as it is.
  */
-export function versionText(build: BuildFacts | null): string {
+export function versionText(of: string, build: BuildFacts | null): string {
   if (build?.kind === 'named') return build.name;
-  const version = `Version ${APP_VERSION}`;
+  const version = `Version ${of}`;
   if (build === null) return `${version} · Development`;
   if (build.kind === 'unknown') return `${version} · unknown build`;
   return `${version} · Build ${build.count} (${build.hash}${build.modified ? ' · modified' : ''})`;

@@ -15,7 +15,7 @@ _Last updated: 2026-12-09, the hundred-and-forty-seventh session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04), its 0.11.0 deploy waiting for the App Store; the relay on Evolu 8.27.2. **Next numbers:** D216, AGENT-46, DATA-69, B-255, R-719, Q164, OQ-37, ADR 254, UI-120.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04), its 0.11.0 deploy waiting for the App Store; the relay on Evolu 8.27.2. **Next numbers:** D217, AGENT-46, DATA-69, B-255, R-719, Q164, OQ-38, ADR 254, UI-120.
 
 **Waiting for the App Store's 0.11.0:** the web deploy (`npm run deploy:web -- --project cinnabar-webapp --relay wss://sync.cinnabar.app`, the owner's) from the commit after 598b92e's full run; until then a web hotfix deploys from a commit before ebf2efa.
 

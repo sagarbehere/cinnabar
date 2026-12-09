@@ -54,8 +54,6 @@ const VERSION_LINES: Readonly<Record<string, { own: VersionLine; count: number }
 /** Its copies, which the builds read: the version is written in each as it is in `VERSION_SOURCE`. */
 export const VERSION_COPIES: readonly string[] = Object.keys(VERSION_LINES).filter((p) => p !== VERSION_SOURCE);
 
-const VERSION_FILES: readonly string[] = Object.keys(VERSION_LINES);
-
 /** The versions a version file's text holds on its own version lines (`VERSION_LINES`), in order; none for another file. */
 export function versionsIn(path: string, text: string): string[] {
   const own = VERSION_LINES[path]?.own;
@@ -69,46 +67,79 @@ export const versionLineCount = (path: string): number => VERSION_LINES[path]?.c
 /** The version `app-info.ts`'s text sets, or null when it sets none in the form written there. */
 export const readAppVersion = (appInfo: string): string | null => versionsIn(VERSION_SOURCE, appInfo)[0] ?? null;
 
+/**
+ * ADR 253 decision 1: the agent's own version (`AGENT_VERSION`), set in the app's source file and nowhere else: a bump of
+ * it is set aside as the app's is.
+ */
+const AGENT_VERSION_LINES: Readonly<Record<string, { own: VersionLine; count: number }>> = {
+  [VERSION_SOURCE]: { own: (l, i) => matched(/^export const AGENT_VERSION = '([^']+)';$/, l[i]), count: 1 },
+};
+
+/** Each version a release bumps on its own: its files' own version lines. */
+const BUMPS: readonly Readonly<Record<string, { own: VersionLine; count: number }>>[] = [
+  VERSION_LINES,
+  AGENT_VERSION_LINES,
+];
+
+/** A version that moved from one commit to the next: its own lines, and its version before and after. */
+interface Moved {
+  lines: Readonly<Record<string, { own: VersionLine; count: number }>>;
+  old: string;
+  next: string;
+}
+
 /** A file's text at a commit, or null where it doesn't exist there. */
 export type FileAt = (rev: string, path: string) => string | null;
 
 /**
- * Whether `is` is `was` with only the version moved: line for line, each changed line the file's own version line
- * (`VERSION_LINES`) holding `v.old` before and `v.next` after, the rest of it the same; nothing added or removed.
+ * Whether `is` is `was` with only versions moved: line for line, each changed line a moved version's own line in this
+ * file (`moved`'s `lines`) holding its old version before and its new one after, the rest of it the same; nothing added
+ * or removed.
  */
-function onlyVersionMoved(path: string, was: string, is: string, v: { old: string; next: string }): boolean {
-  const own = VERSION_LINES[path]?.own;
+function onlyVersionsMoved(path: string, was: string, is: string, moved: readonly Moved[]): boolean {
   const a = was.split('\n');
   const b = is.split('\n');
-  if (!own || a.length !== b.length) return false;
-  let moved = 0;
+  if (a.length !== b.length) return false;
+  let count = 0;
   for (let i = 0; i < a.length; i++) {
     if (a[i] === b[i]) continue;
-    if (own(a, i) !== v.old || own(b, i) !== v.next || a[i]!.replace(v.old, v.next) !== b[i]) return false;
-    moved++;
+    const own = (m: Moved) => m.lines[path]?.own;
+    const by = moved.find((m) => own(m)?.(a, i) === m.old && own(m)?.(b, i) === m.next);
+    if (!by || a[i]!.replace(by.old, by.next) !== b[i]) return false;
+    count++;
   }
-  return moved > 0;
+  return count > 0;
 }
 
+/** The version `lines` sets in its source's text, or null when it sets none in the form written there. */
+const versionOf = (lines: Moved['lines'], text: string | null): string | null => {
+  if (text === null) return null;
+  const own = lines[VERSION_SOURCE]?.own;
+  const all = text.split('\n');
+  return own ? (all.flatMap((_, i) => own(all, i) ?? [])[0] ?? null) : null;
+};
+
 /**
- * The paths changed from `from` to `to` (`paths`) with a version bump set aside: when the app's version moved and every
- * version file that changed differs only by it (`onlyVersionMoved`), those files are dropped; else `paths` as given (any
- * other change in a version file, a version that didn't move or doesn't read, a file added or deleted: the full run
- * decides as before).
+ * The paths changed from `from` to `to` (`paths`) with a version bump set aside: when a version moved (the app's, the
+ * agent's, or both) and every version file of the versions that moved changed only by them (`onlyVersionsMoved`), those
+ * files are dropped; else `paths` as given (any other change in a version file, a version that didn't move or doesn't
+ * read, a file added or deleted: the full run decides as before).
  */
 export function withoutVersionBump(paths: readonly string[], fileAt: FileAt, from: string, to: string): string[] {
   if (!paths.includes(VERSION_SOURCE)) return [...paths];
-  const before = fileAt(from, VERSION_SOURCE);
-  const after = fileAt(to, VERSION_SOURCE);
-  const old = before === null ? null : readAppVersion(before);
-  const next = after === null ? null : readAppVersion(after);
-  if (old === null || next === null || old === next) return [...paths];
+  const [before, after] = [fileAt(from, VERSION_SOURCE), fileAt(to, VERSION_SOURCE)];
+  const moved = BUMPS.flatMap((lines) => {
+    const [old, next] = [versionOf(lines, before), versionOf(lines, after)];
+    return old !== null && next !== null && old !== next ? [{ lines, old, next }] : [];
+  });
+  if (!moved.length) return [...paths];
+  const files = new Set(moved.flatMap((m) => Object.keys(m.lines)));
   const only = paths
-    .filter((p) => VERSION_FILES.includes(p))
+    .filter((p) => files.has(p))
     .every((p) => {
       const was = fileAt(from, p);
       const is = fileAt(to, p);
-      return was !== null && is !== null && onlyVersionMoved(p, was, is, { old, next });
+      return was !== null && is !== null && onlyVersionsMoved(p, was, is, moved);
     });
-  return only ? paths.filter((p) => !VERSION_FILES.includes(p)) : [...paths];
+  return only ? paths.filter((p) => !files.has(p)) : [...paths];
 }

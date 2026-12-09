@@ -4,7 +4,7 @@
 // module owns the row's form, its reading and the list's limits. A token is its random id, never its name.
 import type { LocalMutation, Row, SqlValue, TableName } from '@cinnabar/storage/adapter';
 import { isRecord, ordinal } from '@cinnabar/filter';
-import { APP_VERSION } from '../app-info';
+import { AGENT_VERSION } from '../app-info';
 import { inChunks } from '../chunks';
 import type { DeepReadonly } from '../commit-hook';
 import type { CoreContext } from '../context';
@@ -31,7 +31,7 @@ const placeOf = (v: SqlValue): number | null =>
 
 /** [AGENT-25] The text a step is stored as: its form, the version that wrote it (words only), its label and change set. */
 export const stepBody = (label: string, set: DeepReadonly<ChangeSet>): string =>
-  JSON.stringify({ form: STEP_FORM, version: APP_VERSION, label, set });
+  JSON.stringify({ form: STEP_FORM, version: AGENT_VERSION, label, set });
 
 /** The rows of `token`'s steps that can be placed, with their place: newest first, by `seq`, then id. */
 async function placedSteps(ctx: CoreContext, token: string): Promise<{ id: string; seq: number; at: string }[]> {

@@ -1,7 +1,7 @@
 // [AGENT-43] [SYNC-13] ADR 250 decision 20: the agent on Linux, run by systemd as its own system user. The program in
 // /opt, root's and read-only to the service; the installation's folder in /var/lib, the agent's user's alone; the
 // command a wrapper that runs every command as that user on that folder, and `uninstall` as root.
-import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME, APP_VERSION } from '@cinnabar/core/app-info';
+import { AGENT_SYSTEM_USER, AGENT_VERSION, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import { DOWNLOAD_LAYOUT } from './layout';
 import type { InstallCommand, InstallStep } from './steps';
 
@@ -136,7 +136,7 @@ function installPlan(f: LinuxFacts): InstallStep[] {
   const fresh = `${LINUX_PATHS.program}.new`;
   const old = `${LINUX_PATHS.program}.old`;
   return [
-    { kind: 'say', text: `Installing the ${APP_DISPLAY_NAME} agent ${APP_VERSION} as the service ${USER}.` },
+    { kind: 'say', text: `Installing the ${APP_DISPLAY_NAME} agent ${AGENT_VERSION} as the service ${USER}.` },
     ...(f.userExists
       ? []
       : [

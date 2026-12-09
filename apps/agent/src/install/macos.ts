@@ -2,7 +2,13 @@
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
 // launcher linked from ~/.local/bin.
-import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
+import {
+  AGENT_SYSTEM_USER,
+  AGENT_VERSION,
+  APP_DISPLAY_NAME,
+  BUNDLE_ID,
+  MCP_SERVER_NAME,
+} from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { DOWNLOAD_LAYOUT } from './layout';
@@ -145,7 +151,10 @@ function installPlan(f: MacFacts): InstallStep[] {
   const old = `${p.program}.old`;
   const onPath = f.path.split(':').includes(join(f.home, '.local', 'bin'));
   return [
-    { kind: 'say', text: `Installing the ${APP_DISPLAY_NAME} agent ${APP_VERSION} as your launchd agent ${p.label}.` },
+    {
+      kind: 'say',
+      text: `Installing the ${APP_DISPLAY_NAME} agent ${AGENT_VERSION} as your launchd agent ${p.label}.`,
+    },
     ...stopSteps(f, p.label),
     { kind: 'folder', path: p.folder, mode: 0o700 },
     { kind: 'folder', path: p.logs, mode: 0o700 },

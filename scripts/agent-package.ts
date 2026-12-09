@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { APP_VERSION } from '../packages/core/src/app-info';
+import { AGENT_VERSION } from '../packages/core/src/app-info';
 import {
   AGENT_TARGETS,
   archiveFolder,
@@ -46,7 +46,7 @@ const stage = freshStage(out);
 const bundles = join(stage, 'bundles');
 const bundled = await bundleAgent(bundles);
 for (const target of targets) {
-  const folder = archiveFolder(APP_VERSION, target);
+  const folder = archiveFolder(AGENT_VERSION, target);
   const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
   const thirdParty = thirdPartyText(bundled.packages, node.licence);
   stageTarget({ dir: join(stage, folder), target, bundled: bundles, node, thirdParty });
@@ -60,10 +60,10 @@ for (const target of targets) {
     rmSync(zip);
     execFileSync('spctl', gatekeeperArgs(sqlite), { stdio: 'inherit' }); // as a Mac that downloaded it will decide
   }
-  const archive = join(out, archiveName(APP_VERSION, target));
+  const archive = join(out, archiveName(AGENT_VERSION, target));
   writeArchive(archive, stage, folder);
   console.log(`agent:package: ${archive}`);
 }
-writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archivesIn(out, APP_VERSION)));
+writeFileSync(join(out, 'SHA256SUMS'), sha256Sums(archivesIn(out, AGENT_VERSION)));
 rmSync(stage, { recursive: true });
 execFileSync('ls', ['-l', out], { stdio: 'inherit' });

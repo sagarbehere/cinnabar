@@ -1,6 +1,12 @@
 // [AGENT-42] ADR 250 decision 11: which build the agent is, and the project's links, compiled into a download by its
 // bundle (`scripts/lib/agent-package.ts` defines both); none when it runs from the repository (`npm run agent`).
-import { APP_VERSION, MCP_SERVER_NAME, versionText, type BuildFacts, type ProjectLinks } from '@cinnabar/core/app-info';
+import {
+  AGENT_VERSION,
+  MCP_SERVER_NAME,
+  versionText,
+  type BuildFacts,
+  type ProjectLinks,
+} from '@cinnabar/core/app-info';
 
 declare const __AGENT_BUILD__: BuildFacts | undefined;
 declare const __AGENT_LINKS__: ProjectLinks | undefined;
@@ -11,7 +17,7 @@ const BUILD: BuildFacts | null = typeof __AGENT_BUILD__ === 'undefined' ? null :
 const LINKS: ProjectLinks | null = typeof __AGENT_LINKS__ === 'undefined' ? null : __AGENT_LINKS__;
 
 /** [AGENT-42] The version line `help` and the log's first line say: "Version 0.11.0 · Build 2600 (<its commit>)". */
-export const AGENT_VERSION_TEXT = versionText(BUILD);
+export const AGENT_VERSION_TEXT = versionText(AGENT_VERSION, BUILD);
 
 /**
  * [AGENT-42] What the service says of itself in MCP's server information: its name, version and build, and where its
@@ -20,8 +26,8 @@ export const AGENT_VERSION_TEXT = versionText(BUILD);
 export function serverInfo(build: BuildFacts | null = BUILD, links: ProjectLinks | null = LINKS) {
   return {
     name: MCP_SERVER_NAME,
-    version: APP_VERSION,
-    description: versionText(build),
+    version: AGENT_VERSION,
+    description: versionText(AGENT_VERSION, build),
     ...(links?.source ? { websiteUrl: links.source } : {}),
   };
 }
