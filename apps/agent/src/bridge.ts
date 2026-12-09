@@ -15,6 +15,7 @@ import {
   type Transport,
 } from '@modelcontextprotocol/client';
 import { oneLineName, parsedJson } from '@cinnabar/core';
+import { agentCommand } from './command-text';
 import { failureCode } from '@cinnabar/storage/failure-words';
 import { LINUX_CLIENT_TEXT, type Keychain } from './keychain';
 import { liveToken } from './tokens';
@@ -38,7 +39,7 @@ export function bridgeTarget(dir: string, name: string, keychain: Keychain): Bri
   const file = loadSettings(dir);
   if ('problem' in file) return { problem: file.problem };
   const token = liveToken(file.read, name);
-  if (!token) return { problem: `No token is called “${oneLineName(name)}”: cinnabar-agent token list names them.` };
+  if (!token) return { problem: `No token is called “${oneLineName(name)}”: ${agentCommand`token list`} names them.` };
   let secret: string | null;
   try {
     secret = keychain.read(token.id);
@@ -48,7 +49,7 @@ export function bridgeTarget(dir: string, name: string, keychain: Keychain): Bri
   }
   if (secret === null)
     return {
-      problem: `The Keychain holds no secret for the token “${token.name}”: add a token with cinnabar-agent token add <name> --preset <preset> --keychain.`,
+      problem: `The Keychain holds no secret for the token “${token.name}”: add a token with ${agentCommand`token add <name> --preset <preset> --keychain`}.`,
     };
   return { url: new URL(`http://127.0.0.1:${file.read.port}/mcp`), secret };
 }

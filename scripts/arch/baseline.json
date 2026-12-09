@@ -548,7 +548,7 @@
     "scripts/arch/property-signatures.ts": 15,
     "scripts/arch/scan.ts": 3,
     "scripts/arch/signatures.test.ts": 14,
-    "scripts/arch/signatures.ts": 71,
+    "scripts/arch/signatures.ts": 69,
     "scripts/arch/size-rule.test.ts": 1,
     "scripts/arch/test-signatures.ts": 11,
     "scripts/deploy-relay.ts": 2,

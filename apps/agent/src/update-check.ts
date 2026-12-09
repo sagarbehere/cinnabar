@@ -16,7 +16,7 @@ import {
   type AgentUpdate,
   type UpdateCheck,
 } from '@cinnabar/core/agent';
-import { AGENT_VERSION, type ProjectLinks } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_VERSION, type ProjectLinks } from '@cinnabar/core/app-info';
 import { createSerialQueue, type Clock } from '@cinnabar/core';
 import { failureKind } from '@cinnabar/storage/failure-words';
 import { writePrivateFile } from './folder';
@@ -74,7 +74,7 @@ async function askOnce(at: string, o: { fetch: FeedFetch; version: string; signa
       redirect: 'manual',
       credentials: 'omit',
       cache: 'no-store',
-      headers: { 'user-agent': `cinnabar-agent/${o.version}` },
+      headers: { 'user-agent': `${AGENT_COMMAND}/${o.version}` },
       signal: o.signal,
     });
     if (answer.status !== 200) await answer.body?.cancel(); // a forward's or a refusal's body is never read

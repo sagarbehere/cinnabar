@@ -4,11 +4,11 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 780, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 787, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
+import { AGENT_COMMAND, APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { BUILTIN_FIELDS } from '../../packages/filter/src/fields';
 import { INFRA_CODE, isTestCode, REPO_ROOT, TESTS_TS } from '../lib/paths';
 import { CHECKER, COMPONENTS, EVERYTHING, PRODUCT, type Signature } from './scopes';
@@ -265,11 +265,11 @@ function isFileHeader(lines: readonly string[], end: number): boolean {
 }
 
 /**
- * literal-display-name's pattern (R-444; review F1 of 6257803): the name, escaped, in a string, in a template's text after
+ * literal-display-name's and literal-agent-command's pattern: the name, escaped, in a string, in a template's text after
  * a tag on its line, or in a line of bare words (a template's text on a line of its own, `{{ }}` and brackets in it, a
  * template literal's continued line, the name first or later); a comment is blanked before any pattern reads it.
  */
-function displayNamePattern(name: string): RegExp {
+function literalNamePattern(name: string): RegExp {
   const n = `\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`;
   return new RegExp(
     `^(?:.*?(?:['"\`][^'"\`]*${n}|>[^<{]*${n})|\\s*(?=[^\\s<>{}=;:()'"\`@/*-]|\\{\\{)(?:[^<>{};=()'"\`]|\\}\\}|\\{\\{|[()])*${n})`,
@@ -650,10 +650,19 @@ export const SIGNATURES: Signature[] = [
     // CLAUDE.md's fixed point (R-444): the display name is written only in app-info.ts; a string or a template's text that
     // writes it out is a second copy. Built from the name itself, so a rename keeps the check.
     id: 'literal-display-name',
-    pattern: displayNamePattern(APP_DISPLAY_NAME),
+    pattern: literalNamePattern(APP_DISPLAY_NAME),
     scope: PRODUCT,
     allowed: ['packages/core/src/app-info.ts'],
     owner: 'APP_DISPLAY_NAME in packages/core/src/app-info.ts',
+  },
+  {
+    // [AGENT-31] The agent's command is written only in app-info.ts: a sentence that shows a command builds it with
+    // `agentCommand`, which quotes each value, so a token's name with a space is shown as one word. Built from the name.
+    id: 'literal-agent-command',
+    pattern: literalNamePattern(AGENT_COMMAND),
+    scope: PRODUCT,
+    allowed: ['packages/core/src/app-info.ts'],
+    owner: 'AGENT_COMMAND in packages/core/src/app-info.ts; agentCommand in apps/agent/src/command-text.ts',
   },
   ...HOST_SIGNATURES,
   {

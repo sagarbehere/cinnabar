@@ -256,9 +256,12 @@ export function ceilingQuestion(name: string, r: CeilingRefusal, ceiling: number
 /** [AGENT-30] What the question's one field says. */
 export const ALLOW_FIELD_TEXT = 'Allow this one call';
 
-/** [AGENT-30] Past the ceiling with a client that can't ask the person: how the person raises it instead. */
-export const ceilingRaiseText = (name: string): string =>
-  `This client can’t ask the person to allow it. The person can raise this token’s ceiling on the agent’s machine: cinnabar-agent token set ${name} --ceiling <n>.`;
+/**
+ * [AGENT-30] Past the ceiling with a client that can't ask the person: how the person raises it instead. `command` is the
+ * service's, which owns the command's syntax and quotes the token's name in it.
+ */
+export const ceilingRaiseText = (command: string): string =>
+  `This client can’t ask the person to allow it. The person can raise this token’s ceiling on the agent’s machine: ${command}.`;
 
 /** [AGENT-30] The person said no (or closed the question): nothing written, and not asked again for this call. */
 export const NOT_ALLOWED_TEXT = 'The person didn’t allow this call, so nothing was written.';

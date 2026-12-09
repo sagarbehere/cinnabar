@@ -1,10 +1,11 @@
 // [AGENT-42] [AGENT-43] Where each part of the agent sits in a download, and so in an installed copy: the packaging lays
 // a download out by it (`scripts/lib/agent-package.ts`) and the installer copies and runs what it names.
+import { AGENT_COMMAND } from '@cinnabar/core/app-info';
 
 /** The download's parts, relative to its folder. */
 export const DOWNLOAD_LAYOUT = {
   node: 'node/bin/node',
-  agent: 'app/cinnabar-agent.mjs',
+  agent: `app/${AGENT_COMMAND}.mjs`,
   /** The installer, a bundle of its own holding only the install's modules and the names. */
   installer: 'app/install.mjs',
   /** What runs it, after checking the download: `apps/agent/install.sh`. */

@@ -2,6 +2,7 @@
 // and the service over it with its control socket (the person's undo), its settings read again as they change, its
 // records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
+import { agentCommand } from './command-text';
 import { AGENT_LINKS, AGENT_VERSION_TEXT } from './build';
 import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,10 +19,10 @@ import { servedTools } from './tools';
 import { startUpdateChecks } from './update-check';
 
 /** What `serve` says when a join didn't finish. */
-const UNFINISHED_JOIN = 'A join didn’t finish here: cinnabar-agent join again with the same phrase first.';
+const UNFINISHED_JOIN = `A join didn’t finish here: ${agentCommand`join`} again with the same phrase first.`;
 
 /** What `serve` says when the installation has joined no account. */
-const NOT_JOINED = 'This installation hasn’t joined an account: cinnabar-agent join first.';
+const NOT_JOINED = `This installation hasn’t joined an account: ${agentCommand`join`} first.`;
 
 /** The phrase and the settings `serve` starts from, or an error saying why it can't. */
 function joinedInstallation(dir: string): { phrase: string; relay: string; port: number } {

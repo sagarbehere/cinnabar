@@ -2,6 +2,7 @@
 // only (the phrase, or an *Add a device* code's text, and the relay); `forget` removes everything it keeps. Both refuse
 // while the service holds the replica (`lock.ts`).
 import { joinPlan, oneLineName, type Clock } from '@cinnabar/core';
+import { agentCommand } from './command-text';
 import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
 import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -32,9 +33,8 @@ export function loadSettings(dir: string): SettingsFile | { problem: string } {
   return readSettings(existsSync(path) ? readFileSync(path, 'utf8') : settingsText(NEW_SETTINGS));
 }
 
-const ALREADY_JOINED = 'This installation has joined an account already: forget it first (cinnabar-agent forget).';
-const UNFINISHED_OTHER =
-  'A join of another account didn’t finish here: join it again with that account’s phrase, or forget it first (cinnabar-agent forget).';
+const ALREADY_JOINED = `This installation has joined an account already: forget it first (${agentCommand`forget`}).`;
+const UNFINISHED_OTHER = `A join of another account didn’t finish here: join it again with that account’s phrase, or forget it first (${agentCommand`forget`}).`;
 
 /** [AGENT-33] Whether the installation has joined: its phrase there and the join finished (the mark it leaves). */
 export const joinState = (dir: string): 'joined' | 'unfinished' | 'not joined' => {

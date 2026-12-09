@@ -22,6 +22,11 @@ export const EXPORT_FORMAT = 'cinnabar-export';
 // Named after the app by the owner's choice (ADR 027); permanent once the agent ships (Phase 8, ADR 199).
 export const MCP_SERVER_NAME = 'cinnabar';
 export const AGENT_SYSTEM_USER = 'cinnabar-agent';
+/**
+ * [AGENT-31] The agent's command, as the person types it on its machine: the same text as the service's user above, a
+ * different thing. Every sentence that shows a command builds it from this (`agentCommand`, `apps/agent`).
+ */
+export const AGENT_COMMAND = 'cinnabar-agent';
 
 /**
  * [DATA-09] [AGENT-06] ADR 250 decision 1: what an agent's label starts with, `agent:<its token's name>`; no device's name

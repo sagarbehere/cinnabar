@@ -3,13 +3,13 @@
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, agentUpdateText } from '@cinnabar/core/agent';
-import type { ProjectLinks } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, type ProjectLinks } from '@cinnabar/core/app-info';
+import { agentCommand } from './command-text';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
 import { forgetInstallation, installationFiles, joinAccount, loadSettings, joinState } from './installation';
-import { shellWord } from './install/steps';
 import { LINUX_CLIENT_TEXT, NO_KEYCHAIN_TEXT, type Keychain } from './keychain';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
@@ -54,7 +54,7 @@ export interface CommandContext {
 /** The command line's words, in one place. */
 const WORDS = {
   help: () => [
-    `cinnabar-agent: ${AGENT_VERSION_TEXT}`,
+    `${AGENT_COMMAND}: ${AGENT_VERSION_TEXT}`,
     `Commands (each takes ${GLOBAL_FLAGS.map((f) => `${f} <folder>`).join(', ')}, else CINNABAR_AGENT_DIR, else your data folder; the installed command always uses the service's own):`,
     ...COMMAND_USAGE.map((usage) => `  ${usage}`),
   ],
@@ -68,7 +68,7 @@ const WORDS = {
   secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
   secretToOutput: 'Its secret is on standard output, alone: keep it where only you can read it.',
   secretInKeychain: (name: string) =>
-    `Its secret is in your Keychain, for Claude Desktop’s bridge: cinnabar-agent bridge --token ${shellWord(name)}.`,
+    `Its secret is in your Keychain, for Claude Desktop’s bridge: ${agentCommand`bridge --token ${name}`}.`,
   tokenChanged: (name: string) => `Changed the token “${name}”.`,
   tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
   noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
@@ -81,7 +81,7 @@ const WORDS = {
     on
       ? 'The check for a newer agent is on: the service asks the project’s website once a day.'
       : 'The check for a newer agent is off: the service asks nothing.',
-  updatesOff: 'off (cinnabar-agent updates on turns it on)',
+  updatesOff: `off (${agentCommand`updates on`} turns it on)`,
   updatesNone: 'none: this build names no project website to ask',
   updatesNever: 'not checked yet: the service asks once a day',
   updatesNoAnswer: (checked: string) => `no answer yet: the last check, ${checked}, got none`,
@@ -155,7 +155,7 @@ function tokenLines(file: SettingsFile): string[] {
 const ACCOUNT_WORDS = {
   joined: 'joined',
   unfinished: 'a join didn’t finish: join again with the same phrase (no service starts until then)',
-  'not joined': 'not joined: cinnabar-agent join',
+  'not joined': `not joined: ${agentCommand`join`}`,
 } as const;
 
 /** `status`: the installation as it stands, and whether its service runs. */
@@ -176,7 +176,7 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
     `Name: ${name ?? 'none yet'}`,
     `Relay: ${relay ?? 'none yet'}`,
     `Address: http://127.0.0.1:${port}/mcp`,
-    `Control socket: ${files.control} (cinnabar-agent undo asks the service there)`,
+    `Control socket: ${files.control} (${agentCommand`undo`} asks the service there)`,
     `Tokens: ${live} (token list names them)`,
     updatesLine(files.updates, updates, links),
   ];

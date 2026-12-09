@@ -210,7 +210,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   reason): an ADR amendment, the owner's yes (rule 11: it widens a gate; the measured case is the root-run script).
 - **Guard:** a test that every file `stageTarget` copies from the repository (`LAYOUT`) and every file
   `deploy:relay` sends (`scripts/lib/deploy-relay.ts:59`) is `isCode`: the list derived, never written again.
-- **Status:** fixed in 6298755 and the commit after it (`isCode` names what ships from outside a `src`; `arch:check`'s tools read `infra`, its code under the size limits, `catch-to-fallback` and every script's signatures (`INFRA_CODE`); ADR 047's amendment; guards `scripts/lib/paths.test.ts`, the relay's files derived from the deploy's copy, and `scripts/arch/arch.test.ts`)
+- **Status:** fixed in 6298755 and the commit after it (`isCode` names what ships from outside a `src`; `arch:check`'s tools read `infra`, its code under the size limits, `catch-to-fallback` and the general signatures (`INFRA_CODE`; not type-checked: B-257); ADR 047's amendment; guards `scripts/lib/paths.test.ts`, the relay's files derived from the deploy's copy, and `scripts/arch/arch.test.ts`)
 
 #### R-654 ★ What a title may hold is unruled past "not empty": the app's detail pane (the phone's only title editor) and the agent both store a line break, a tab or 200,000 characters; "a title is one line" lives in one component's input handler
 - **Reviewers:** C-3, U's settling of C-3, U-1; merged
@@ -332,7 +332,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec or ADR:** none ([AGENT-30] gives the sentence; a quoted name is the same sentence).
 - **Guard:** a signature for the literal `cinnabar-agent` outside `app-info.ts` (as the display name's); the parse test above, built from the CLI's command table.
 - **Lesson:** 3 (an owner in a layer the caller can't import: core can't reach `shellWord`, so it wrote the command without it); its guard, a signature from the catalogue, doesn't exist for this name yet.
-- **Status:** open
+- **Status:** fixed in the commit that records this (`AGENT_COMMAND`; `agentCommand` quoting each value, core's sentence taking the command from the service; guards `literal-agent-command` and `apps/agent/src/command-text.test.ts`)
 
 #### R-658 ★ (suspicion) The lock tells a live service by `ps`'s start time as text, which on Linux may move when the clock is stepped
 - **Reviewers:** G-2

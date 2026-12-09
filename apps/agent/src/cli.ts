@@ -1,6 +1,7 @@
 // `cinnabar-agent`: the command line's entry point. It only wires: the arguments read (`args.ts`), the folder chosen
 // (`folder.ts`), and each command run (`commands.ts`, `serve.ts`, `bridge.ts`) on the process's terminal and clock.
 import { systemClock } from '@cinnabar/core';
+import { AGENT_COMMAND } from '@cinnabar/core/app-info';
 import { homedir } from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { parseArgs } from './args';
@@ -18,7 +19,7 @@ import { processTerminal } from './terminal';
 const JOIN_WAIT_MS = 60_000;
 
 const fail = (message: string, code: number) => {
-  process.stderr.write(`cinnabar-agent: ${message}\n`);
+  process.stderr.write(`${AGENT_COMMAND}: ${message}\n`);
   process.exitCode = code;
 };
 
@@ -32,7 +33,7 @@ else {
   const { command } = asked;
   try {
     const uid = process.getuid?.();
-    if (uid === undefined) throw new Error('cinnabar-agent runs on Linux and macOS.'); // ADR 250 decision 20
+    if (uid === undefined) throw new Error(`${AGENT_COMMAND} runs on Linux and macOS.`); // ADR 250 decision 20
     // [AGENT-44] the Keychain is the Mac's: on Linux `--keychain`, `bridge` and the secrets' removal have none
     const keychain = process.platform === 'darwin' ? keychainOf(dir, runSecurity) : null;
     if (command.kind === 'bridge') {

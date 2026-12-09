@@ -180,7 +180,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(signaturesFor('packages/ui/src/x.test.ts', [sig])).toEqual([]);
   });
 
-  it('infra’s code, which a server runs, is held to the size limits and the signatures every script is', async () => {
+  it('infra’s code, which a server runs, is held to the size limits and catch-to-fallback', async () => {
     const relay = 'infra/relay/relay.ts';
     expect(signaturesFor(relay, SIGNATURES).map((s) => s.id)).toContain('catch-to-fallback');
     const eslint = new ESLint({ cwd: REPO_ROOT, overrideConfigFile: 'eslint.arch.config.js' });

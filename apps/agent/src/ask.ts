@@ -5,6 +5,7 @@
 // call's arguments, the tasks and bytes the step counted when asked and a nonce used once, for 10 minutes: an answer
 // can't be replayed, moved to another call or token, or stretched to more tasks or bytes ([AGENT-45]). Every failure is the call's refusal, recorded as any is.
 import { canonicalJson } from '@cinnabar/core';
+import { agentCommand } from './command-text';
 import {
   ALLOW_FIELD_TEXT,
   ANSWER_NOT_THIS_CALL_TEXT,
@@ -56,6 +57,9 @@ function canAsk(ctx: ServerContext, declared: ClientCapabilities | undefined): b
   return caps?.elicitation !== undefined;
 }
 
+/** [AGENT-30] How the person raises a token's ceiling, its name quoted in the command as the shell reads it. */
+const raiseText = (name: string): string => ceilingRaiseText(agentCommand`token set ${name} --ceiling <n>`);
+
 /** [AGENT-30] The ceiling's question to the person, for the service's one process. */
 export function createAsker(o: { now: () => number }) {
   const codec = createRequestStateCodec<Asked>({ key: randomBytes(32), ttlSeconds: ANSWER_TTL_SECONDS });
@@ -103,7 +107,7 @@ export function createAsker(o: { now: () => number }) {
         declared: ClientCapabilities | undefined;
       },
     ): Promise<{ kind: 'question'; result: InputRequiredResult } | { kind: 'cannot'; text: string }> => {
-      if (!canAsk(ctx, call.declared)) return { kind: 'cannot', text: ceilingRaiseText(call.token.name) };
+      if (!canAsk(ctx, call.declared)) return { kind: 'cannot', text: raiseText(call.token.name) };
       const asked: Asked = {
         token: call.token.id,
         tool: call.tool,

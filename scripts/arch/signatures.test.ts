@@ -280,6 +280,11 @@ const CASES = {
     caught: "refused: 'macOS has notifications off for Cinnabar',",
     passed: 'refused: `macOS has notifications off for ${APP_DISPLAY_NAME}`,',
   },
+  'literal-agent-command': {
+    file: 'apps/agent/src/serve.ts',
+    caught: "const NOT_JOINED = 'This installation hasn’t joined an account: cinnabar-agent join first.';",
+    passed: 'const NOT_JOINED = `This installation hasn’t joined an account: ${agentCommand`join`} first.`;',
+  },
   'literal-device-label': {
     file: 'apps/app/src/state/device.ts',
     caught: "if (label === 'hermes') say();",
