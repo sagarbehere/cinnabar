@@ -62,6 +62,7 @@ export async function storedAnswer(ctx: CoreContext, token: string, requestId: s
  */
 export async function answersPastLimits(ctx: CoreContext, token: string, adding: string): Promise<LocalMutation[]> {
   const now = ctx.clock.now();
+  // `bytes` here is the kept answer's size (`pastLimits`' measure), not the row's `bytes` column, the step's count ([AGENT-45])
   const rows = await ctx.storage.query<{ id: string; at: SqlValue; bytes: number }>({
     sql: 'SELECT id, at, length(CAST(answer AS BLOB)) AS bytes FROM _agent_done WHERE token = ? AND answer IS NOT NULL',
     params: [token],

@@ -10,6 +10,7 @@ import type {
   SqlValue,
   StorageAdapter,
   TableName,
+  MutationOp,
 } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
@@ -514,6 +515,28 @@ export async function storedLocally(
   values: Row,
 ): Promise<void> {
   await t.storage.mutate([{ type: 'upsert', table, id, values }]);
+}
+
+/**
+ * [AGENT-45] The synced writes storage is given while `run` runs (local tables' left out), and their bytes as sync
+ * encodes them: what a step or an undo really sent.
+ */
+export async function syncedWritesDuring(
+  t: Pick<TestCore, 'storage'>,
+  run: () => Promise<unknown>,
+): Promise<{ ops: MutationOp[]; bytes: number }> {
+  const ops: MutationOp[] = [];
+  const mutate = t.storage.mutate;
+  t.storage.mutate = (all) => {
+    ops.push(...all.filter((op): op is MutationOp => !op.table.startsWith('_'))); // a local table's name starts with `_` ([DATA-13])
+    return mutate(all);
+  };
+  try {
+    await run();
+  } finally {
+    t.storage.mutate = mutate;
+  }
+  return { ops, bytes: t.storage.syncBytes(ops) };
 }
 
 /** The agent's local rows committed as its runner commits them (an upsert or a delete), in one commit. */

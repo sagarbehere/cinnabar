@@ -18,6 +18,7 @@ import {
   createTestCore,
   receivedFromNewer,
   storedRows,
+  syncedWritesDuring,
   startedAgentRunner,
   TEST_STEPS,
   writtenElsewhere,
@@ -376,23 +377,17 @@ describe('[AGENT-27] each check refuses with nothing written', () => {
     expect(r.text).toMatch(
       /^This would add [\d,]+ bytes; this token can add 10,000 more this hour \(its byte limit is 10,000\)\.$/,
     );
-    const allowed = await runner.step(
-      small,
-      { tool: 'update_task', allowed: r.ceiling.step },
-      noted([id], prose(12_000)),
-    );
-    if (allowed.kind !== 'done') throw new Error(JSON.stringify(allowed));
-    // what it counted: its changes as storage measures them, and the undo that would write the notes back
-    const undoing = allowed.set.rows.map((row) => ({
-      type: 'update' as const,
-      table: row.table,
-      id: row.id,
-      values: Object.fromEntries(Object.keys(row.after).map((c) => [c, row.original[c] ?? null])),
-    }));
-    expect(allowed.bytes).toBe(t.storage.syncBytes(allowed.set.forward) + t.storage.syncBytes(undoing));
+    let allowed: StepResult | undefined;
+    const step = await syncedWritesDuring(t, async () => {
+      allowed = await runner.step(small, { tool: 'update_task', allowed: r.ceiling!.step }, noted([id], prose(12_000)));
+    });
+    if (allowed?.kind !== 'done') throw new Error(JSON.stringify(allowed));
     expect(await ceilingUsed(t.ctx, small.id)).toEqual({ tasks: 1, bytes: allowed.bytes });
-    await runner.undo(small, {}); // undo gives no count back
-    expect(await ceilingUsed(t.ctx, small.id)).toEqual({ tasks: 1, bytes: allowed.bytes });
+    // what it counted: what it sent, and what its undo then sends, as sync encodes them
+    const undo = await syncedWritesDuring(t, () => runner.undo(small, {}));
+    expect(undo.bytes).toBeGreaterThan(0);
+    expect(allowed.bytes).toBe(step.bytes + undo.bytes);
+    expect(await ceilingUsed(t.ctx, small.id)).toEqual({ tasks: 1, bytes: allowed.bytes }); // undo gives no count back
   });
 
   it('[AGENT-45] clearing a long note counts the bytes its undo writes back, so clearing and undoing again and again is bounded', async () => {

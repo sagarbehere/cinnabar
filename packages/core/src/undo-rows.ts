@@ -99,6 +99,14 @@ function undoValues(ctx: CoreContext, r: RowChange, at: string): Row {
   return values;
 }
 
+/** [AGENT-45] The write that puts row `r` back at `at`, as `revert` makes it: what the agent's ceiling charges a step for its undo. */
+export const undoOp = (ctx: CoreContext, r: RowChange, at: string): MutationOp => ({
+  type: 'update',
+  table: r.table,
+  id: r.id,
+  values: undoValues(ctx, r, at),
+});
+
 /** The change set holding only `rows` of `set`. */
 function only(set: ChangeSet, rows: readonly RowChange[]): ChangeSet {
   const keys = new Set(rows.map(keyOf));
@@ -239,9 +247,9 @@ export async function revert(
       kept.push(r);
       continue;
     }
-    const values = undoValues(ctx, r, at);
-    ops.push({ type: 'update', table: r.table, id: r.id, values });
-    undone.push({ change: r, wrote: values });
+    const op = undoOp(ctx, r, at);
+    ops.push(op);
+    undone.push({ change: r, wrote: op.values });
     applied.push(r);
   }
   // newest first above (each row's undo before the rows it was written after); in the step's own order below

@@ -9,7 +9,7 @@ import { grouped, plural } from '../plural';
 import { findProperty, readOptions, type Schema } from '../query';
 import { storedValues } from '../stored-values';
 import type { RowChange } from '../tx';
-import { taskOf } from '../undo-rows';
+import { taskOf, undoOp } from '../undo-rows';
 import { HOUR_MS } from '../clock';
 import { keptAge } from './kept';
 
@@ -97,20 +97,15 @@ export async function stepCount(
 }
 
 /**
- * [AGENT-45] The bytes a step adds: its synced changes as sync encodes them, and the changes its undo would write (each
- * column it wrote, as it found it), which `undo`, uncounted, may write later. Storage measures ([SYNC-02]).
+ * [AGENT-45] The bytes a step adds: its synced changes as sync encodes them, and the writes its undo would make
+ * (`undoOp`, as `revert` makes them), which `undo`, uncounted, may write later. Storage measures ([SYNC-02]).
  */
 export function stepBytes(
   ctx: CoreContext,
   set: { readonly forward: readonly MutationOp[]; readonly rows: readonly RowChange[] },
 ): number {
-  const undoing: MutationOp[] = set.rows.map((r) => ({
-    type: 'update',
-    table: r.table,
-    id: r.id,
-    values: Object.fromEntries(Object.keys(r.after).map((c) => [c, r.original[c] ?? null])),
-  }));
-  return ctx.storage.syncBytes(set.forward) + ctx.storage.syncBytes(undoing);
+  const at = ctx.clock.now(); // an undo's time takes as many bytes as any
+  return ctx.storage.syncBytes(set.forward) + ctx.storage.syncBytes(set.rows.map((r) => undoOp(ctx, r, at)));
 }
 
 /** A `_agent_done` row's count as read: a whole number, else none (an older row without it, another version's form, damaged). */
