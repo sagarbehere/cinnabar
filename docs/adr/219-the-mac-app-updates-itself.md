@@ -1,6 +1,6 @@
 # 219. The Mac app updates itself
 
-- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked about by the owner before launch, revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below. **Amended 2026-11-27 (by owner, in conversation):** first a direct, signed `.dmg` with an update notice, for good; then, in the owner's order, the Mac App Store as a second channel or this ADR's self-updater (see the amendment below). **Amended again 2026-11-28:** the first release now, public, 0.9.0, and how the notice checks (amendment 2).
+- Status: **accepted (by owner, 2026-11-22, in conversation: "I'm accepting the ADRs as written")**; asked about by the owner before launch, revised the same day after an independent review against the `tauri-plugin-updater` 2.13.3 source, the Tauri CLI, the config generation and the signing set-up; each finding folded in below. **Amended 2026-11-27 (by owner, in conversation):** first a direct, signed `.dmg` with an update notice, for good; then, in the owner's order, the Mac App Store as a second channel or this ADR's self-updater (see the amendment below). **Amended again 2026-11-28:** the first release now, public, 0.9.0, and how the notice checks (amendment 2). Release order amended by ADR 254 (proposed).
 - Date: 2026-11-22
 - Amends: ADR 154 (local signing for development builds only; releases are signed with the Developer ID)
 

@@ -220,7 +220,7 @@
 | [216](216-a-decision-takes-a-task-out-of-the-inbox-and-someday.md) | A decision about a task takes it out of the Inbox for good; a do date and Someday exclude each other | accepted |
 | [217](217-time-limits-judged-by-the-machine-s-load.md) | Test time limits: a wait catches a hang, a budget is judged only on a quiet machine | accepted; amended by 252 |
 | [218](218-arranging-the-sidebar-groups-and-the-order-of-views.md) | Arranging the sidebar: groups, and the order of views | accepted |
-| [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | accepted; amended 2026-11-27 (a direct download first, then the store or the self-updater) |
+| [219](219-the-mac-app-updates-itself.md) | The Mac app updates itself | accepted; amended 2026-11-27 (a direct download first, then the store or the self-updater); release order by 254 (proposed) |
 | [220](220-a-span-of-n-days-covers-n-days.md) | A span of N days covers N days, today included | superseded by 222 |
 | [221](221-calendar-periods-in-the-filter-language.md) | Calendar periods in the filter language | accepted |
 | [222](222-a-day-span-ends-on-the-day-today-plus-n-names.md) | A day span runs from today to the day `today+Nd` names | accepted |
@@ -241,7 +241,7 @@
 | [237](237-one-design-system-type-spacing-and-components.md) | One design system: type as iOS scales it, a spacing scale, and one family of rows, controls and headers | accepted; amends 111, 172, 184, 193 |
 | [238](238-a-task-opened-from-the-palette-is-shown-in-a-list.md) | A task opened from the palette is shown in a list that holds it | accepted; amended by 239 |
 | [239](239-a-task-opened-from-outside-the-list.md) | A task opened from outside the list, and what a notification opens | accepted |
-| [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted; amended by 250 |
+| [240](240-the-web-app-between-releases-the-native-apps-together.md) | The web app between releases; the native apps released together | accepted; amended by 250; by 254 (proposed) |
 | [241](241-nothing-moves-under-the-pointer.md) | Nothing moves under the pointer while it is over the list | superseded by 242 |
 | [242](242-a-click-right-after-the-list-moves-is-ignored.md) | A click right after the list's rows change is ignored | accepted; amended 2026-12-01 (a run of ticks leaves together, the guard watching for a week, the Mac's diagnostic log) |
 | [243](243-more-lines-in-the-diagnostic-log.md) | More lines in the diagnostic log, on the Mac and the iPhone | accepted; amends 208, 232 |
@@ -254,7 +254,8 @@
 | [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251; decisions 11 and 20 by 253 |
 | [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | accepted |
 | [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted |
-| [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted |
+| [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted; amended 2026-12-09 (the check's switch); decision 3 by 254 (proposed) |
+| [254](254-releases-in-order-one-mark-of-what-every-app-reads.md) | Releases go out in order, and one mark says what every app can read | proposed |
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # 240. The web app between releases; the native apps released together
 
-- Status: **accepted (by owner, 2026-11-30, in conversation)**: "Sounds good. Proceed", on the cadence, the version's meaning and the stored-form rule as proposed; amended by ADR 250 (the agent in the release set)
+- Status: **accepted (by owner, 2026-11-30, in conversation)**: "Sounds good. Proceed", on the cadence, the version's meaning and the stored-form rule as proposed; amended by ADR 250 (the agent in the release set) Decisions 1, 2 and 4 amended by ADR 254 (proposed).
 - Date: 2026-11-30
 - Relates to: ADR 205 (a deploy needs a passed full run), ADR 219 amendment 2 (the Mac's direct download and its notice), ADR 207 (TestFlight), `docs/architecture.md` §4 rule 3 (tolerant readers)
 
