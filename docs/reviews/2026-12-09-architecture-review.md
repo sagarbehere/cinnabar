@@ -1319,6 +1319,8 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 
 Each with its options marked as the owner asks (Cheapest: the least work and risk now; Cleanest: by design; Recommended: the merger's judgement, with one line why). Where the merger's recommendation differs from the reviewer's, it says so.
 
+**Answered (the owner, 2026-12-09, in conversation: "All as recommended"):** Q152–Q163, each as its recommendation says; the author's two amendments offered beside them (a length bound on a title for Q154; an exit review after the rollout's fixes for Q158) were not taken.
+
 - **Q152** (R-649, R-675; S's Q-S1) **Which comes first: 0.10.2, or the agent's week?**
   - (a) 0.10.2 first (the native apps, then the web app), then the week on a throwaway account made in the released app. ADR 250's own order. **Cleanest. Recommended:** it is what the accepted ADR already says, it ends R-649 and R-675 instead of guarding them, the week then tests what a stranger will have, and nothing in the agent's code waits on it. Its cost is a release before the week, and B-246 with R-710 before that.
   - (b) The week first, on an account whose zone a build from `main` set (the dev app or a debug Mac build), 0.10.2 after. **Cheapest** now: the runbook and `docs/progress.md` change by a line. The web app stays unfixable meanwhile, and the week runs against an app nobody else has.
