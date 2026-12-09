@@ -175,7 +175,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Steps:** the runbook's line becomes one command with the Mac's variables set; or `--target` taken several times. If single-target runs must coexist, the script removes only its own target's archive and rewrites `SHA256SUMS` from every archive present.
   - **Spec/ADR:** none. **Guard:** `scripts/lib/agent-package.test.ts` gains the case if the script changes; the runbook is prose (reviewer).
 - **Later (the review of 9c3b197, its first part's fix, note F2):** downloads now stay between runs, so `SHA256SUMS` may vouch for a same-version archive an earlier run built at another commit or from a dirty tree; the release's part builds every target in one gated run, or checks each archive's build record before summing.
-- **Status:** open (its first part, S-4, fixed in 9c3b197); its rest is now ADR 253's `release:agent` (the owner replaced Q155's answer, 2026-12-09)
+- **Status:** fixed: its first part, S-4, in 9c3b197; its rest by ADR 253's `release:agent` (the owner replaced Q155's answer, 2026-12-09) in the commit after fe02460, with R-692's guard and R-695
 
 #### R-653 "Product code" for the gates leaves out code that ships and runs as root (`install.sh`, the README a guard holds, the packager, `infra/relay`)
 - **Reviewers:** T-2
@@ -966,7 +966,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Migration / guard:** one test in `tests/integration/deploy-readmes.test.ts`: every target appears as a `have=`
   value in `install.sh` and in the README's list, and the README's download line is `archiveName('$v', '$t')`.
 - **Spec or ADR:** none.
-- **Status:** open
+- **Status:** fixed with R-652's rest, the commit after fe02460 (the README's download lines, its systems and install.sh's `have=` held to `AGENT_TARGETS` and `archiveName`)
 
 #### R-693 What a command leaves when it fails partway (a secret no token has; a `phrase.<hex>.tmp` that survives `forget`)
 - **Reviewers:** G-14
@@ -1018,7 +1018,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Canonical:** a `macSigningSteps(sqlite, keys)` list in the lib (argv per step), run by the entry point; the
   assessment named for what it checks.
 - **Guard:** a unit test of the list; B-249's "first load of the notarized SQLite" check stays the real proof.
-- **Status:** open
+- **Status:** fixed with R-652's rest, the commit after fe02460 (`macSigningSteps`, in the lib and tested, with `codesign --verify --strict`; whether `spctl`'s assessment suits a `.node` stays as before, checked at the first release's data check)
 
 #### R-696 knip's exemption for `app-info.ts` outlived its reason
 - **Reviewers:** T-12

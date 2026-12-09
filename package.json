@@ -45,6 +45,7 @@
     "deploy:web": "tsx scripts/deploy-web.ts",
     "deploy:relay": "tsx scripts/deploy-relay.ts",
     "testflight": "tsx scripts/testflight.ts",
+    "release:agent": "tsx scripts/release-agent.ts",
     "release:mac": "tsx scripts/release-mac.ts",
     "gen": "tsx scripts/gen.ts",
     "gen:check": "tsx scripts/gen.ts --check",

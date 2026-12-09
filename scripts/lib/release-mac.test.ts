@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { NEWER_VERSIONS } from '../../packages/core/src/testing';
 import { deployProblem } from './deploy-web';
 import {
+  AGENT_RELEASE,
+  APP_RELEASE,
+  latestIsAppProblem,
   DMG_DIR,
   dataCheckProblem,
   gatekeeperArgs,
@@ -67,19 +70,21 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
 
   it('decision 5: a version is released once and never lower; the first release has nothing before it', () => {
     expect([
-      versionProblem('0.9.0', null),
-      versionProblem('0.9.1', 'v0.9.0'),
-      versionProblem('0.10.0', 'v0.9.9'),
-      versionProblem('1.0.0', 'v0.99.0'),
+      versionProblem('0.9.0', null, APP_RELEASE),
+      versionProblem('0.9.1', 'v0.9.0', APP_RELEASE),
+      versionProblem('0.10.0', 'v0.9.9', APP_RELEASE),
+      versionProblem('1.0.0', 'v0.99.0', APP_RELEASE),
     ]).toEqual([null, null, null, null]);
-    expect(versionProblem('0.9.0', 'v0.9.0')).toContain("0.9.0 isn't newer than the latest release, v0.9.0");
-    expect(versionProblem('0.8.9', 'v0.9.0')).toContain("isn't newer");
-    expect(versionProblem('0.9', null)).toContain('not three numbers');
-    expect(versionProblem('0.9.1', 'nightly')).toContain('release by hand');
+    expect(versionProblem('0.9.0', 'v0.9.0', APP_RELEASE)).toContain(
+      "0.9.0 isn't newer than the latest release, v0.9.0",
+    );
+    expect(versionProblem('0.8.9', 'v0.9.0', APP_RELEASE)).toContain("isn't newer");
+    expect(versionProblem('0.9', null, APP_RELEASE)).toContain('not three numbers');
+    expect(versionProblem('0.9.1', 'nightly', APP_RELEASE)).toContain('release by hand');
   });
 
   it('[UI-81] releases only what the app’s own check reads as newer, so every release shows its banner', () => {
-    expect(NEWER_VERSIONS.map(([latest, mine]) => versionProblem(latest, `v${mine}`) === null)).toEqual(
+    expect(NEWER_VERSIONS.map(([latest, mine]) => versionProblem(latest, `v${mine}`, APP_RELEASE) === null)).toEqual(
       NEWER_VERSIONS.map(([, , newer]) => newer),
     );
   });
@@ -166,6 +171,7 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
   it('decision 9: the release is made a draft with its files, then published as the latest', () => {
     expect(
       releaseCreateArgs({
+        kind: APP_RELEASE,
         version: '0.9.0',
         files: ['/r/Cinnabar.dmg', '/r/latest.json'],
         notes: 'n',
@@ -180,24 +186,65 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
       '--target',
       'abc123',
       '--draft',
+      '--latest=true',
       '--title',
       'Cinnabar 0.9.0',
       '--notes',
       'n',
     ]);
-    expect(releasePublishArgs('0.9.0')).toEqual(['release', 'edit', 'v0.9.0', '--draft=false', '--latest']);
+    expect(releasePublishArgs(APP_RELEASE, '0.9.0')).toEqual([
+      'release',
+      'edit',
+      'v0.9.0',
+      '--draft=false',
+      '--latest=true',
+    ]);
+    // ADR 253 decision 2: the agent's never becomes GitHub's latest, which the app's download and update check follow
+    expect(releasePublishArgs(AGENT_RELEASE, '0.1.0')).toEqual([
+      'release',
+      'edit',
+      'agent-v0.1.0',
+      '--draft=false',
+      '--latest=false',
+    ]);
+    expect(releaseCreateArgs({ kind: AGENT_RELEASE, version: '0.1.0', files: [], notes: 'n', commit: 'c' })).toEqual(
+      expect.arrayContaining(['agent-v0.1.0', '--latest=false', 'Cinnabar agent 0.1.0']),
+    );
+    expect([latestIsAppProblem('v0.11.0\n'), latestIsAppProblem('agent-v0.1.0')]).toEqual([
+      null,
+      expect.stringContaining('not the app'),
+    ]);
   });
 
   it('the first release finds no latest one; a later release its tag', () => {
-    expect(latestTagArgs()).toContain('.[0].tagName // empty');
-    expect([latestTagOf(''), latestTagOf('\n'), latestTagOf('v0.9.0\n')]).toEqual([null, null, 'v0.9.0']);
+    expect(latestTagArgs()).toEqual(['release', 'list', '--exclude-drafts', '--limit', '100', '--json', 'tagName']);
+    const list = (...tags: string[]) => JSON.stringify(tags.map((tagName) => ({ tagName })));
+    expect([
+      latestTagOf('', APP_RELEASE),
+      latestTagOf('[]', APP_RELEASE),
+      latestTagOf(list('v0.9.0'), APP_RELEASE),
+    ]).toEqual([null, null, 'v0.9.0']);
+    // ADR 253: each kind finds its own newest among the other's
+    const mixed = list('agent-v0.2.0', 'v0.11.0', 'agent-v0.1.0', 'v0.10.1');
+    expect([latestTagOf(mixed, APP_RELEASE), latestTagOf(mixed, AGENT_RELEASE)]).toEqual(['v0.11.0', 'agent-v0.2.0']);
+    expect(latestTagOf(list('v0.11.0'), AGENT_RELEASE)).toBeNull(); // the first agent release
+    expect(versionProblem('0.12.0', latestTagOf(mixed, APP_RELEASE), APP_RELEASE)).toBeNull();
+    expect(versionProblem('0.1.0', 'agent-v0.1.0', AGENT_RELEASE)).toContain('raise AGENT_VERSION');
   });
 
   it('a publish that stopped part way runs again: a draft is finished, its files replaced; a published release is refused', () => {
-    expect([publishStep(null), publishStep('true\n')]).toEqual(['create', 'finish']);
-    expect(publishStep('false\n')).toEqual({ problem: expect.stringContaining('published already') });
-    expect(releaseStateArgs('0.9.0')).toEqual(['release', 'view', 'v0.9.0', '--json', 'isDraft', '--jq', '.isDraft']);
-    expect(releaseUploadArgs('0.9.0', ['/r/Cinnabar.dmg'])).toEqual([
+    expect([publishStep(null, APP_RELEASE), publishStep('true\n', APP_RELEASE)]).toEqual(['create', 'finish']);
+    expect(publishStep('false\n', APP_RELEASE)).toEqual({ problem: expect.stringContaining('published already') });
+    expect(releaseStateArgs(APP_RELEASE, '0.9.0')).toEqual([
+      'release',
+      'view',
+      'v0.9.0',
+      '--json',
+      'isDraft',
+      '--jq',
+      '.isDraft',
+    ]);
+    expect(releaseUploadArgs(APP_RELEASE, '0.9.0', ['/r/Cinnabar.dmg'])).toEqual([
       'release',
       'upload',
       'v0.9.0',
@@ -207,12 +254,19 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
   });
 });
 
+/** Where the app's release is built, and by what. */
+const BUILT = { dir: '/r', command: 'npm run release:mac' };
+
 describe('ADR 219 decision 10: publishing what was checked', () => {
   it('publishes the files built from HEAD, or from a commit behind it with only docs since (the data check’s record)', () => {
-    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: [] })).toBeNull();
-    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: ['docs/runbooks.md'] })).toBeNull();
-    expect(publishProblem({ builtFrom: null, isAncestor: false, pathsSince: [] })).toContain('Nothing is built');
-    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: false, pathsSince: [] })).toContain(
+    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: [], built: BUILT })).toBeNull();
+    expect(
+      publishProblem({ builtFrom: 'abc1234def', isAncestor: true, pathsSince: ['docs/runbooks.md'], built: BUILT }),
+    ).toBeNull();
+    expect(publishProblem({ builtFrom: null, isAncestor: false, pathsSince: [], built: BUILT })).toContain(
+      'Nothing is built',
+    );
+    expect(publishProblem({ builtFrom: 'abc1234def', isAncestor: false, pathsSince: [], built: BUILT })).toContain(
       "abc1234, which isn't behind HEAD",
     );
     expect(
@@ -220,6 +274,7 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
         builtFrom: 'abc1234def',
         isAncestor: true,
         pathsSince: ['docs/runbooks.md', 'apps/app/src/main.ts'],
+        built: BUILT,
       }),
     ).toContain('Code changed since the build (apps/app/src/main.ts)');
   });

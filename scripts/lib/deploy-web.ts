@@ -67,7 +67,7 @@ export function deployState(): DeployState {
 /** Why `what` (the web app, a relay, the iOS app to TestFlight, the Mac app's release) can't be deployed from here, or null. */
 export function deployProblem(
   s: DeployState,
-  what: 'the web app' | 'the relay' | 'the iOS app' | 'the Mac app',
+  what: 'the web app' | 'the relay' | 'the iOS app' | 'the Mac app' | 'the agent',
 ): string | null {
   if (s.branch !== 'main')
     return `This is ${s.branch}: ${what} is deployed from main only, as its production deployment.`;

@@ -12,6 +12,7 @@ Cinnabar is a local-first, open-source todo app with end-to-end encrypted sync t
 - **End-to-end encrypted sync**, off until you turn it on: your devices exchange changes through a relay that only ever sees encrypted data. You can run the open-source relay yourself.
 - **No lock-in.** Export everything to one file of plain JSON at any time.
 - **Mac, iPhone and iPad apps, and a web app** for any browser.
+- **An agent for AI assistants** (`apps/agent`): a service on a Mac or a Linux server that lets an assistant such as Claude read and change your tasks as one more device of your account, within the limits you give it, every change signed and undoable. Released on its own (`agent-v…` releases); how to install it is in [its README](apps/agent/README.md).
 
 More, and the apps themselves, at **[cinnabar.app](https://cinnabar.app)**.
 

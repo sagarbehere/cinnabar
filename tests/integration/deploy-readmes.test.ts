@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { DEPLOY_FLAGS } from '../../scripts/lib/deploy-web';
 import { RELAY_DEPLOY_FLAGS } from '../../scripts/lib/deploy-relay';
 import { REPO_ROOT } from '../../scripts/lib/paths';
+import { AGENT_TARGETS, archiveName } from '../../scripts/lib/agent-package';
+import { AGENT_RELEASE, releaseTag } from '../../scripts/lib/release-mac';
 import { COMMAND_USAGE, GLOBAL_FLAGS } from '../../apps/agent/src/args';
 import { DEFAULT_PORT } from '../../apps/agent/src/settings';
 import { DEFAULT_CEILING } from '../../packages/core/src/agent/ceiling';
@@ -121,5 +123,22 @@ describe('[AGENT-31] [AGENT-43] the agent’s README, which every download carri
     const servers = configuredServers(readme);
     expect(servers.length).toBeGreaterThanOrEqual(3); // Claude Code, Hermes, Claude Desktop
     expect(servers.filter((s) => s !== MCP_SERVER_NAME)).toEqual([]);
+  });
+
+  it('[AGENT-42] downloads each system’s file from an agent release, as the release names it, and lists the systems there are', () => {
+    // the README's lines with `$v` and `$t` filled in, held to what release:agent publishes
+    const urls = [...readme.matchAll(/curl -fLO "([^"]+)"/g)].map((m) => m[1]!);
+    for (const t of AGENT_TARGETS) {
+      const filled = urls.map((u) => u.replaceAll('$v', '0.1.0').replaceAll('$t', t));
+      const release = `${links.source}/releases/download/${releaseTag(AGENT_RELEASE, '0.1.0')}/`;
+      expect(filled).toEqual([`${release}${archiveName('0.1.0', t)}`, `${release}SHA256SUMS`]);
+    }
+    const listed = [...readme.matchAll(/`((?:darwin|linux)-[a-z0-9]+)`/g)].map((m) => m[1]!);
+    expect([...new Set(listed)].sort()).toEqual([...AGENT_TARGETS].sort());
+  });
+
+  it('[AGENT-43] its install.sh knows each system a download is made for, and no other', () => {
+    const have = [...read('apps/agent/install.sh').matchAll(/\) have=([a-z0-9-]+) ;;/g)].map((m) => m[1]!);
+    expect(have.sort()).toEqual([...AGENT_TARGETS].sort());
   });
 });

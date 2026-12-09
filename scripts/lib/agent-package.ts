@@ -66,7 +66,7 @@ export function hostTarget(platform: string = process.platform, arch: string = p
 
 /** A download's name, and the folder it unpacks into. */
 export const archiveName = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_USER}-${version}-${target}.tar.gz`;
-export const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_USER}-${version}-${target}`;
+const archiveFolder = (version: string, target: AgentTarget) => `${AGENT_SYSTEM_USER}-${version}-${target}`;
 
 /** Where each part sits in an unpacked download. */
 export const LAYOUT = {
@@ -296,3 +296,68 @@ export const codesignArgs = (file: string, identity: string): string[] => [
 
 /** `ditto`'s arguments to put `file` in the zip notarization takes. */
 export const notaryZipArgs = (file: string, zip: string): string[] => ['-c', '-k', '--keepParent', file, zip];
+
+/** A command and its arguments, as `execFileSync` takes them. */
+export type Step = readonly [command: string, args: readonly string[]];
+
+/**
+ * [AGENT-42] The steps that sign and notarize a Mac download's SQLite, in their order: sign it, check the signature as
+ * strictly as Apple will, zip it for the notary, notarize it, and assess it as a Mac that downloaded it would.
+ */
+export const macSigningSteps = (
+  sqlite: string,
+  zip: string,
+  o: { identity: string; notarize: readonly string[]; assess: readonly string[] },
+): Step[] => [
+  ['codesign', codesignArgs(sqlite, o.identity)],
+  ['codesign', ['--verify', '--strict', '--verbose=2', sqlite]],
+  ['ditto', notaryZipArgs(sqlite, zip)],
+  ['xcrun', o.notarize],
+  ['spctl', o.assess],
+];
+
+/**
+ * [AGENT-42] Builds `targets`' downloads of `version` into `out`, each beside the others already there, and writes
+ * `SHA256SUMS` over every download of `version` in `out`; a Mac download's SQLite signed and notarized (`macSigning`,
+ * needed when a Mac target is built). `agent:package` builds into `dist/agent`, `release:agent` every target into a
+ * folder of its own.
+ */
+export async function buildDownloads(o: {
+  targets: readonly AgentTarget[];
+  out: string;
+  version: string;
+  macSigning: ((sqlite: string, zip: string) => Step[]) | null;
+  say: (line: string) => void;
+}): Promise<string[]> {
+  if (!o.macSigning && o.targets.some((t) => t.startsWith('darwin-')))
+    throw new Error('A Mac download is signed and notarized: its signing is needed.');
+  const stage = freshStage(o.out);
+  const bundles = join(stage, 'bundles');
+  const bundled = await bundleAgent(bundles);
+  const made: string[] = [];
+  for (const target of o.targets) {
+    const folder = archiveFolder(o.version, target);
+    const node = await pinnedNode(target, join(REPO_ROOT, 'dist/agent-node'));
+    stageTarget({
+      dir: join(stage, folder),
+      target,
+      bundled: bundles,
+      node,
+      thirdParty: thirdPartyText(bundled.packages, node.licence),
+    });
+    if (target.startsWith('darwin-') && o.macSigning) {
+      const sqlite = join(stage, folder, LAYOUT.sqlite(evoluTargetOf(target)));
+      const zip = join(stage, 'notarize.zip');
+      o.say('notarizing the SQLite (a few minutes)');
+      for (const [command, args] of o.macSigning(sqlite, zip)) execFileSync(command, args, { stdio: 'inherit' });
+      rmSync(zip);
+    }
+    const archive = join(o.out, archiveName(o.version, target));
+    writeArchive(archive, stage, folder);
+    o.say(archive);
+    made.push(archive);
+  }
+  writeFileSync(join(o.out, 'SHA256SUMS'), sha256Sums(archivesIn(o.out, o.version)));
+  rmSync(stage, { recursive: true });
+  return made;
+}

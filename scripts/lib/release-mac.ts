@@ -12,6 +12,34 @@ import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
 import { REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
+/**
+ * ADR 253 decision 2: the project's two kinds of release, each with its own tags, title and version, found among the
+ * other's by its tag's prefix; only the app's is ever GitHub's latest, which the website's Mac download and the app's
+ * update check follow.
+ */
+export interface ReleaseKind {
+  prefix: 'v' | 'agent-v';
+  title: string;
+  latest: boolean;
+  /** Where its version is set, as a refusal names it. */
+  versionName: 'APP_VERSION' | 'AGENT_VERSION';
+}
+export const APP_RELEASE: ReleaseKind = {
+  prefix: 'v',
+  title: APP_DISPLAY_NAME,
+  latest: true,
+  versionName: 'APP_VERSION',
+};
+export const AGENT_RELEASE: ReleaseKind = {
+  prefix: 'agent-v',
+  title: `${APP_DISPLAY_NAME} agent`,
+  latest: false,
+  versionName: 'AGENT_VERSION',
+};
+
+/** A release's tag: `v0.11.0`, `agent-v0.1.0`. */
+export const releaseTag = (kind: ReleaseKind, version: string): string => `${kind.prefix}${version}`;
+
 /** The disk image's one name in every release, so the latest release's file always has the same address. */
 export const DMG_NAME = `${APP_DISPLAY_NAME}.dmg`;
 /** The file the app's check reads: `{"version": "…"}`. */
@@ -47,35 +75,48 @@ export function releaseKeys(env: NodeJS.ProcessEnv, home: string): ReleaseKeys |
   return { identity, ...rest };
 }
 
-/** `gh`'s arguments for the latest published release's tag: none printed when there is no release yet. */
+/** `gh`'s arguments for the published releases' tags, newest first, as JSON (`latestTagOf` picks a kind's). */
 export const latestTagArgs = (): string[] => [
   'release',
   'list',
   '--exclude-drafts',
   '--limit',
-  '1',
+  '100',
   '--json',
   'tagName',
-  '--jq',
-  '.[0].tagName // empty',
 ];
 
-/** The latest release's tag from `latestTagArgs`' output, or null when there is no release yet. */
-export const latestTagOf = (output: string): string | null => output.trim() || null;
+/** `gh`'s arguments for the tag of GitHub's latest release, the one its "latest" address and the app's download follow. */
+export const githubLatestArgs = (): string[] => ['release', 'view', '--json', 'tagName', '--jq', '.tagName'];
 
+/** ADR 253 decision 2: why GitHub's latest release, after an agent's was published, isn't the app's, or null. */
+export const latestIsAppProblem = (tag: string): string | null =>
+  /^v[0-9]/.test(tag.trim())
+    ? null
+    : `GitHub's latest release is now ${tag.trim()}, not the app's: mark the app's newest release latest again (gh release edit v<version> --latest).`;
+
+/**
+ * ADR 253 decision 2: the newest release's tag of `kind` in `latestTagArgs`' output (an `agent-v` tag isn't a `v` one:
+ * the other kind's releases between them are passed over), or null when there is none yet.
+ */
+export function latestTagOf(output: string, kind: ReleaseKind): string | null {
+  const tags = output.trim() ? (JSON.parse(output) as { tagName: string }[]).map((r) => r.tagName) : [];
+  return tags.find((t) => t.startsWith(kind.prefix) && /^[0-9]/.test(t.slice(kind.prefix.length))) ?? null;
+}
 /**
  * Why `version` can't be released after the latest release's tag (`v0.9.0`; none: the first release), or null: a
  * version is released once, and never one lower (decision 5's rule, here without the updater: no downgrade offered).
  * Newer as the app's own check reads it (core's `isNewerVersion`), so every release offered shows its banner.
  */
-export function versionProblem(version: string, latestTag: string | null): string | null {
-  if (!isVersion(version)) return `The version is "${version}", not three numbers (packages/core/src/app-info.ts).`;
+export function versionProblem(version: string, latestTag: string | null, kind: ReleaseKind): string | null {
+  if (!isVersion(version))
+    return `The version is "${version}", not three numbers (${kind.versionName}, packages/core/src/app-info.ts).`;
   if (latestTag === null) return null;
-  const theirs = latestTag.replace(/^v/, '');
+  const theirs = latestTag.startsWith(kind.prefix) ? latestTag.slice(kind.prefix.length) : '';
   if (!isVersion(theirs))
-    return `The latest release's tag is "${latestTag}", not v and three numbers: release by hand.`;
+    return `The latest release's tag is "${latestTag}", not ${kind.prefix} and three numbers: release by hand.`;
   if (isNewerVersion(version, theirs)) return null;
-  return `${version} isn't newer than the latest release, ${latestTag}: raise APP_VERSION in a release commit first.`;
+  return `${version} isn't newer than the latest release, ${latestTag}: raise ${kind.versionName} in a release commit first.`;
 }
 
 /**
@@ -169,6 +210,7 @@ export const latestJson = (version: string): string => `${JSON.stringify({ versi
  * release" never points at missing files. Its notes are the version's changelog section (`releaseNotes`).
  */
 export const releaseCreateArgs = (o: {
+  kind: ReleaseKind;
   version: string;
   files: readonly string[];
   notes: string;
@@ -176,31 +218,32 @@ export const releaseCreateArgs = (o: {
 }): string[] => [
   'release',
   'create',
-  `v${o.version}`,
+  releaseTag(o.kind, o.version),
   ...o.files,
   '--target',
   o.commit,
   '--draft',
+  `--latest=${o.kind.latest}`, // ADR 253 decision 2: only the app's release is ever GitHub's latest
   '--title',
-  `${APP_DISPLAY_NAME} ${o.version}`,
+  `${o.kind.title} ${o.version}`,
   '--notes',
   o.notes,
 ];
 
 /** A draft left by an earlier `--publish` that stopped part way: its files put up again, replacing what is there. */
-export const releaseUploadArgs = (version: string, files: readonly string[]): string[] => [
+export const releaseUploadArgs = (kind: ReleaseKind, version: string, files: readonly string[]): string[] => [
   'release',
   'upload',
-  `v${version}`,
+  releaseTag(kind, version),
   ...files,
   '--clobber',
 ];
 
 /** `gh`'s arguments asking whether the release exists already (a draft from a stopped run), and whether it is one. */
-export const releaseStateArgs = (version: string): string[] => [
+export const releaseStateArgs = (kind: ReleaseKind, version: string): string[] => [
   'release',
   'view',
-  `v${version}`,
+  releaseTag(kind, version),
   '--json',
   'isDraft',
   '--jq',
@@ -208,18 +251,19 @@ export const releaseStateArgs = (version: string): string[] => [
 ];
 
 /** What `--publish` does with the release as `releaseStateArgs` found it: none yet, a draft to finish, or published. */
-export function publishStep(found: string | null): 'create' | 'finish' | { problem: string } {
+export function publishStep(found: string | null, kind: ReleaseKind): 'create' | 'finish' | { problem: string } {
   if (found === null) return 'create';
   if (found.trim() === 'true') return 'finish';
-  return { problem: 'That release is published already: raise APP_VERSION for another.' };
+  return { problem: `That release is published already: raise ${kind.versionName} for another.` };
 }
 
-export const releasePublishArgs = (version: string): string[] => [
+/** Publishes the draft: GitHub's latest only for the app's (ADR 253 decision 2; GitHub marks a release latest unless told). */
+export const releasePublishArgs = (kind: ReleaseKind, version: string): string[] => [
   'release',
   'edit',
-  `v${version}`,
+  releaseTag(kind, version),
   '--draft=false',
-  '--latest',
+  `--latest=${kind.latest}`,
 ];
 
 /** The commit the files in `RELEASE_DIR` were built from, written beside them by the build step. */
@@ -233,8 +277,10 @@ export function publishProblem(o: {
   builtFrom: string | null;
   isAncestor: boolean;
   pathsSince: readonly string[];
+  /** Where the release's files are built, and by which command: the app's or the agent's. */
+  built: { dir: string; command: string };
 }): string | null {
-  if (o.builtFrom === null) return `Nothing is built in ${RELEASE_DIR}: run \`npm run release:mac\` first.`;
+  if (o.builtFrom === null) return `Nothing is built in ${o.built.dir}: run \`${o.built.command}\` first.`;
   if (!o.isAncestor)
     return `The files were built from ${o.builtFrom.slice(0, 7)}, which isn't behind HEAD: build again.`;
   const code = o.pathsSince.filter((p) => !p.startsWith('docs/'));
@@ -253,7 +299,11 @@ export const RELEASE_NOTES_LIMIT = 125_000;
  * version (the website's privacy policy points to the releases for what a version changed), so an empty one is refused,
  * and one whose notes would be longer than GitHub takes, before the build rather than at its end.
  */
-export function versionChanges(changelog: string, version: string): { section: string } | { problem: string } {
+export function versionChanges(
+  changelog: string,
+  version: string,
+  path: string = CHANGELOG_PATH,
+): { section: string } | { problem: string } {
   const lines = changelog.split('\n');
   const start = lines.findIndex((l) => l.startsWith(`## [${version}]`));
   const end = lines.findIndex((l, i) => i > start && l.startsWith('## '));
@@ -266,11 +316,11 @@ export function versionChanges(changelog: string, version: string): { section: s
           .trim();
   return section === ''
     ? {
-        problem: `${CHANGELOG_PATH} has no changes for ${version} (a \`## [${version}] - <date>\` section): the release's notes are that section.`,
+        problem: `${path} has no changes for ${version} (a \`## [${version}] - <date>\` section): the release's notes are that section.`,
       }
     : releaseNotes(section).length > RELEASE_NOTES_LIMIT
       ? {
-          problem: `${CHANGELOG_PATH}'s section for ${version} makes notes of ${releaseNotes(section).length} characters, more than GitHub's ${RELEASE_NOTES_LIMIT}: shorten it.`,
+          problem: `${path}'s section for ${version} makes notes of ${releaseNotes(section).length} characters, more than GitHub's ${RELEASE_NOTES_LIMIT}: shorten it.`,
         }
       : { section };
 }

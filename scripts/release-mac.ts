@@ -37,6 +37,7 @@ import {
   notarizeArgs,
   publishProblem,
   publishStep,
+  APP_RELEASE,
   releaseCreateArgs,
   releaseEnv,
   releaseKeys,
@@ -58,7 +59,7 @@ const run = (command: string, args: string[], env?: NodeJS.ProcessEnv) =>
   execFileSync(command, args, { stdio: 'inherit', cwd: REPO_ROOT, env: env ?? process.env });
 
 fail(deployProblem(deployState(), 'the Mac app'));
-fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()))));
+fail(versionProblem(APP_VERSION, latestTagOf(ghRead(latestTagArgs()), APP_RELEASE), APP_RELEASE));
 const changes = versionChanges(readFileSync(join(REPO_ROOT, CHANGELOG_PATH), 'utf8'), APP_VERSION);
 if ('problem' in changes) throw new Error(changes.problem); // before the build too, so a release isn't stopped at its end
 
@@ -74,24 +75,26 @@ if (process.argv.includes('--publish')) {
       builtFrom,
       isAncestor: builtFrom !== null && isAncestor(builtFrom, head),
       pathsSince: builtFrom === null ? [] : changedPaths(builtFrom, head).map((c) => c.path),
+      built: { dir: RELEASE_DIR, command: 'npm run release:mac' },
     }),
   );
   fail(dataCheckProblem(readFileSync(join(REPO_ROOT, 'docs/runbooks.md'), 'utf8'), APP_VERSION));
   for (const file of [dmg, latest])
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
-  const step = publishStep(releaseState(releaseStateArgs(APP_VERSION)));
+  const step = publishStep(releaseState(releaseStateArgs(APP_RELEASE, APP_VERSION)), APP_RELEASE);
   if (typeof step === 'object') throw new Error(step.problem);
   if (step === 'create')
     ghRun(
       releaseCreateArgs({
+        kind: APP_RELEASE,
         version: APP_VERSION,
         files: [dmg, latest],
         notes: releaseNotes(changes.section),
         commit: builtFrom ?? head,
       }),
     );
-  else ghRun(releaseUploadArgs(APP_VERSION, [dmg, latest])); // a draft a stopped run left: its files again
-  ghRun(releasePublishArgs(APP_VERSION));
+  else ghRun(releaseUploadArgs(APP_RELEASE, APP_VERSION, [dmg, latest])); // a draft a stopped run left: its files again
+  ghRun(releasePublishArgs(APP_RELEASE, APP_VERSION));
   console.log(`release:mac: v${APP_VERSION} published, with ${DMG_NAME} and ${LATEST_NAME}.`);
 } else {
   const gate = headDeployGate(process.argv.slice(2));

@@ -99,6 +99,22 @@ Data checks:
 - Mac 0.10.1: data check passed 2026-12-03, from the Developer ID–signed 0.10.0 on the owner's Mac (its account syncs: exported first), the new `Cinnabar.dmg` (77dea68) dragged over it, by the owner's word.
 - Mac 0.10.0: data check passed 2026-12-01, from the Developer ID–signed 0.9.0 on the owner's Mac (its account syncs: exported first), the new `Cinnabar.dmg` (7cedb6f) dragged over it: everything as before, by the owner's word (the account and tasks, sync, Help → About 0.10.0).
 - Mac 0.9.0: data check passed 2026-11-28, from the locally signed build on the owner's Mac (its account syncs: exported first): the same account and tasks, sync as before, the one expected Keychain question (Always Allow), Help → About "Version 0.9.0 · Build 2407 (16f3ab10)".
+## Agent releases (ADR 253)
+
+The agent's downloads, released on their own as `agent-v<version>`, never GitHub's latest (the app's release stays the one the website and the app's update check follow). The same Developer ID and App Store Connect key as *Mac releases* (the agent's Mac download's SQLite is signed and notarized).
+
+Each release:
+1. Raise `AGENT_VERSION` in `packages/core/src/app-info.ts` in a commit of its own, with `apps/agent/CHANGELOG.md`'s section (`## [<version>] - <date>`), after a passed full run (the version bump needs none of its own).
+2. `APPLE_SIGNING_IDENTITY=… APP_STORE_CONNECT_KEY_ID=… APP_STORE_CONNECT_ISSUER_ID=… npm run release:agent`: it refuses what the other deploys refuse, a version not newer than the latest agent release's, and a commit that may write what the latest app release can't read: a synced column it doesn't have, outright; a change since it to an owner of stored forms (storage's schema, core's repairs, a module with a write check), unless `--stored-forms-checked "<what you checked>"` says the agent writes nothing that app can't read (the reason goes in the notes). It builds every target from HEAD in `dist/agent-release`, with `SHA256SUMS`, the feed (`agent-latest.json`) and `built-from`.
+3. **The data check:** update a joined install (the owner's Mac or the VPS) to the new download with its `install.sh install`; the service starts and `cinnabar-agent status` shows the same account; a client's `get_context` answers. Record it under *Data checks* below (`- Agent <version>: data check passed <date>, …`), committed and pushed.
+4. `npm run release:agent -- --publish`: refused without that record or if code changed since the build; makes the release `agent-v<version>` as a draft with its files, publishes it not as the latest, then checks GitHub's latest is still the app's.
+5. Point the website's forward at the new feed: in the website's `public/_redirects`, `/agent/latest.json` → `<source>/releases/download/agent-v<version>/agent-latest.json` (302), committed and deployed.
+6. A line in the *Deploy log* below.
+
+Data checks:
+
+(none yet)
+
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
 - 2026-12-09: release 0.11.0 at 10d7e3e (code as 598b92e, whose full run passed, 11.3 min), by the agent at the owner's go: the Mac app's GitHub release v0.11.0 (`Cinnabar.dmg`, Developer ID, notarized, stapled; `latest.json`, the website's feed following within minutes), the data check passed on the owner's Mac first; TestFlight build 2758, for the App Store submission. The web app waits until 0.11.0 is live on the App Store (ADR 240 decision 4: the home time zone is a new synced setting).
