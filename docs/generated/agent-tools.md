@@ -135,6 +135,32 @@ Output:
     "newerData": {
       "type": "boolean",
       "description": "Whether the account holds data from a newer version: then every write is refused."
+    },
+    "update": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "string",
+              "description": "The newer agent’s version."
+            },
+            "page": {
+              "type": "string",
+              "description": "Its release’s page, where the person gets it."
+            }
+          },
+          "required": [
+            "version",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A newer agent, out: tell the person, who updates it; null when none is known."
     }
   },
   "required": [
@@ -147,7 +173,8 @@ Output:
     "timeFormat",
     "token",
     "sync",
-    "newerData"
+    "newerData",
+    "update"
   ],
   "additionalProperties": false
 }

@@ -6,6 +6,7 @@ import {
   readSettings,
   settingsText,
   withListed,
+  withUpdates,
   withoutOldRemoved,
   withTokenAdded,
   withTokenChanged,
@@ -27,6 +28,7 @@ describe('[AGENT-31] the settings file', () => {
       hosts: [],
       origins: [],
       tokens: [],
+      updates: true,
     });
   });
 
@@ -103,5 +105,19 @@ describe('[AGENT-19] the listed hosts and origins', () => {
     expect(withListed(added, 'hosts', 'agent.example.com', true)['hosts']).toEqual(added['hosts']);
     expect(withListed(added, 'hosts', 'AGENT.example.com', false)['hosts']).toEqual(['a.example.com', 42]);
     expect(withListed({}, 'origins', 'https://claude.ai', true)).toEqual({ origins: ['https://claude.ai'] });
+  });
+});
+
+describe('[AGENT-46] the check for a newer agent', () => {
+  it('[AGENT-46] is on unless turned off; anything else stored reads as on', () => {
+    expect(read({}).read.updates).toBe(true);
+    expect(read(withUpdates({}, false)).read.updates).toBe(false);
+    expect(read(withUpdates(withUpdates({}, false), true)).read.updates).toBe(true);
+    expect(read({ updates: 'no' }).read.updates).toBe(true);
+  });
+
+  it('[AGENT-46] turning it off keeps everything else as found', () => {
+    const stored = { port: 5000, tokens: [{ id: 'a newer version’s' }], later: { x: 1 } };
+    expect(withUpdates(stored, false)).toEqual({ ...stored, updates: false });
   });
 });

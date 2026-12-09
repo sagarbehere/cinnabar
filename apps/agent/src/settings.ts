@@ -1,5 +1,5 @@
 // [AGENT-31] ADR 250 decisions 1, 21 and 23: the installation's settings (`settings.json`): its name, the relay, the port,
-// the hosts and origins it allows, and its tokens. A local file the command line writes and the service reads; never
+// the hosts and origins it allows, its tokens, and whether it checks for a newer agent ([AGENT-46]). A local file the command line writes and the service reads; never
 // synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
 // (a newer version's, or a hand edit), so editing one token never loses another.
 import { instantMs, parsedJson } from '@cinnabar/core';
@@ -28,6 +28,8 @@ export interface AgentSettings {
   hosts: string[];
   origins: string[];
   tokens: TokenEntry[];
+  /** [AGENT-46] Whether the daily check for a newer agent runs: on unless turned off. */
+  updates: boolean;
 }
 
 /** A settings file: what this version reads of it, and the whole object as stored, which every edit starts from. */
@@ -94,6 +96,7 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
       hosts: texts(stored['hosts']),
       origins: texts(stored['origins']),
       tokens: read,
+      updates: stored['updates'] !== false,
     },
   };
 }
@@ -165,3 +168,9 @@ export function withListed(
   const others = found.filter((v) => v !== entry);
   return { ...stored, [list]: listed ? [...others, entry] : others };
 }
+
+/** [AGENT-46] `stored` with the check for a newer agent turned on or off. */
+export const withUpdates = (
+  stored: Readonly<Record<string, unknown>>,
+  on: boolean,
+): Readonly<Record<string, unknown>> => ({ ...stored, updates: on });

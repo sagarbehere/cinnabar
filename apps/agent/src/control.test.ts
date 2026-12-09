@@ -63,6 +63,7 @@ async function setUp(tokens: TokenEntry[] = [hermes], o: { path?: string } = {})
     clock: fixedClock(),
     logger: { warn: () => {} },
     joinWaitMs: 0,
+    links: null,
     keychain: null,
     terminal: {
       out: (l) => void said.push(l),

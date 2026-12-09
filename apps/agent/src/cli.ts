@@ -4,6 +4,7 @@ import { systemClock } from '@cinnabar/core';
 import { homedir } from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { parseArgs } from './args';
+import { AGENT_LINKS } from './build';
 import { bridgeKeychain, bridgeTarget, startBridge } from './bridge';
 import { keychainOf, runSecurity } from './keychain';
 import { runCommand } from './commands';
@@ -64,6 +65,7 @@ else {
         terminal: processTerminal,
         logger,
         joinWaitMs: JOIN_WAIT_MS,
+        links: AGENT_LINKS,
         keychain,
       });
     }

@@ -2,18 +2,20 @@
 // never sees a repair half done, and one that reads tasks, dates or counts refuses while the account has no home time
 // zone, checked in that job, with the zone the job runs in.
 import type { CoreContext } from '@cinnabar/core';
-import { homeZoneRefusal, type AgentRunner, type AgentSync } from '@cinnabar/core/agent';
+import { homeZoneRefusal, type AgentRunner, type AgentSync, type AgentUpdate } from '@cinnabar/core/agent';
 import type { z } from 'zod';
 import { refusalOf } from '../answer';
 import type { ServedTool, ToolAnswer } from '../service';
 import type { TokenEntry } from '../settings';
 import type { ToolDefinition } from '../definition';
 
-/** What the read tools read through: the replica's runner and its sync. */
+/** What the read tools read through: the replica's runner, its sync, and the check for a newer agent. */
 export interface ReadDeps {
   runner: AgentRunner;
   /** [AGENT-36] The replica's sync now. */
   sync: () => AgentSync;
+  /** [AGENT-46] A newer agent the daily check found; null when none (or the check is off). */
+  update: () => AgentUpdate | null;
 }
 
 /** A read tool: its definition, and its read, given the call's arguments as its input schema took them. */

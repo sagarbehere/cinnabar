@@ -50,6 +50,19 @@ export { type DeleteTagInput, type RenameTagInput, type UpdatePropertyInput } fr
 export { type CreateViewInput, type DeleteViewInput, type UpdateViewInput } from './steps/views';
 export { wholeListText } from '../list-delta';
 export { HOME_ZONE_NEEDED_TEXT } from '../settings';
+export {
+  afterCheck,
+  agentFeedAddress,
+  checkDue,
+  feedVersion,
+  NEVER_CHECKED,
+  readUpdateCheck,
+  updateCheckText,
+  updateFound,
+  updateText,
+  type AgentUpdate,
+  type UpdateCheck,
+} from './update-notice';
 export { agentContext, homeZoneRefusal, propertiesAsListed, viewsAsListed, type AgentSync } from './reads';
 export {
   ANSWERED_AGAIN_TEXT,

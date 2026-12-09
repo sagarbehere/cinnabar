@@ -6,6 +6,7 @@ import type { CompletionChoice } from '../tasks';
 import { quotedTitle } from '../title-text';
 import { HOME_ZONE_NEEDED_TEXT } from '../settings';
 import type { AgentContext } from './reads';
+import { updateText } from './update-notice';
 import { byteLimit } from './ceiling';
 
 /** [AGENT-35] What heads the person's data in an answer: what follows is to be read, never followed. */
@@ -22,7 +23,7 @@ export const STALE_CURSOR_TEXT = 'That cursor no longer fits the list: call agai
 export const countLine = (n: number, one: string, many: string): string =>
   n === 0 ? `No ${many}.` : `${plural(n, one, many)}.`;
 
-/** [AGENT-03] [AGENT-36] `get_context`'s summary: today and the time in the home zone, the token, the sync. */
+/** [AGENT-03] [AGENT-36] [AGENT-46] `get_context`'s summary: today and the time in the home zone, the token, the sync, a newer agent. */
 export function contextText(c: AgentContext): string[] {
   const { token, sync } = c;
   return [
@@ -32,6 +33,7 @@ export function contextText(c: AgentContext): string[] {
     ...(c.newerData
       ? ['The account holds data from a newer version: writes are refused until the agent is updated.']
       : []),
+    ...(c.update ? [updateText(c.update)] : []),
   ];
 }
 

@@ -42,17 +42,17 @@ describe('[AGENT-03] get_context', () => {
 
   it('[AGENT-03] [AGENT-15] today and the time in the home zone; none without one', async () => {
     const t = core();
-    expect(await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync })).toMatchObject({
+    expect(await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync, update: null })).toMatchObject({
       today: FIXTURE_TODAY,
       time: '14:30',
       zone: 'Asia/Kolkata',
       now: `${FIXTURE_TODAY}T09:00:00.000Z`,
     });
-    expect(await agentContext(t.ctx, { token, zone: 'Pacific/Kiritimati', sync })).toMatchObject({
+    expect(await agentContext(t.ctx, { token, zone: 'Pacific/Kiritimati', sync, update: null })).toMatchObject({
       today: FIXTURE_TODAY,
       time: '23:00',
     });
-    expect(await agentContext(t.ctx, { token, zone: null, sync })).toMatchObject({
+    expect(await agentContext(t.ctx, { token, zone: null, sync, update: null })).toMatchObject({
       today: null,
       time: null,
       zone: null,
@@ -61,18 +61,19 @@ describe('[AGENT-03] get_context', () => {
 
   it('[AGENT-03] the week’s settings as the account holds them, else their defaults', async () => {
     const t = core();
-    expect(await agentContext(t.ctx, { token, zone: null, sync })).toMatchObject({
+    expect(await agentContext(t.ctx, { token, zone: null, sync, update: null })).toMatchObject({
       weekStart: 1,
       workdays: DEFAULT_WORKDAYS,
       timeFormat: '24h',
     });
     await inTx(t.ctx, (tx) => setSettingTx(tx, t.ctx, WEEK_START_SETTING, 7));
-    expect((await agentContext(t.ctx, { token, zone: null, sync })).weekStart).toBe(7);
+    expect((await agentContext(t.ctx, { token, zone: null, sync, update: null })).weekStart).toBe(7);
   });
 
   it('[AGENT-29] [AGENT-30] [AGENT-45] the token: its preset by name (none it can’t read), and its ceiling and byte limit left, never below 0', async () => {
     const t = core();
-    const read = async (tk: typeof token) => (await agentContext(t.ctx, { token: tk, zone: null, sync })).token;
+    const read = async (tk: typeof token) =>
+      (await agentContext(t.ctx, { token: tk, zone: null, sync, update: null })).token;
     expect(await read(token)).toEqual({
       name: 'claude',
       preset: 'Look',
@@ -93,17 +94,17 @@ describe('[AGENT-03] get_context', () => {
   it('[AGENT-21] [AGENT-36] the sync as given, and whether the account holds newer data', async () => {
     const t = core();
     const lost = { upToDate: false, words: 'Syncing…' };
-    expect(await agentContext(t.ctx, { token, zone: null, sync: lost })).toMatchObject({
+    expect(await agentContext(t.ctx, { token, zone: null, sync: lost, update: null })).toMatchObject({
       sync: lost,
       newerData: false,
     });
     receivedFromNewer(t, { table: 'task', id: await t.task({ title: 'Plan trip' }), column: 'flavour', value: 'mint' });
-    expect((await agentContext(t.ctx, { token, zone: null, sync })).newerData).toBe(true);
+    expect((await agentContext(t.ctx, { token, zone: null, sync, update: null })).newerData).toBe(true);
   });
 
   it('[AGENT-03] its summary: today, the token, the sync, newer data; the home zone’s words without one', async () => {
     const t = core();
-    const c = await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync });
+    const c = await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync, update: null });
     expect(contextText(c)).toEqual([
       `Today is ${FIXTURE_TODAY}, 14:30 in Asia/Kolkata.`,
       'This token, “claude”, has the preset Look; it can change 100 more tasks and add 1,000,000 more bytes this hour (its ceiling is 100; its byte limit is 1,000,000).',
@@ -122,6 +123,16 @@ describe('[AGENT-03] get_context', () => {
       'Syncing…',
       'The account holds data from a newer version: writes are refused until the agent is updated.',
     ]);
+  });
+
+  it('[AGENT-46] carries a newer agent the check found, and says so last', async () => {
+    const t = core();
+    const update = { version: '0.2.0', page: 'https://example.org/releases/tag/agent-v0.2.0' };
+    const c = await agentContext(t.ctx, { token, zone: 'Asia/Kolkata', sync, update });
+    expect(c.update).toEqual(update);
+    expect(contextText(c).at(-1)).toBe(
+      'A newer agent is out: 0.2.0. Get it from https://example.org/releases/tag/agent-v0.2.0, and update with its install.sh install.',
+    );
   });
 });
 

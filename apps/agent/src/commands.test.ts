@@ -20,7 +20,12 @@ function folder(): string {
 /** Runs commands on `dir` as the person would, collecting what they say; `answers` for the questions asked. */
 function cli(
   dir: string,
-  o: { answers?: boolean[]; clock?: CommandContext['clock']; keychain?: CommandContext['keychain'] } = {},
+  o: {
+    answers?: boolean[];
+    clock?: CommandContext['clock'];
+    keychain?: CommandContext['keychain'];
+    links?: CommandContext['links'];
+  } = {},
 ) {
   const said: string[] = [];
   const noted: string[] = [];
@@ -32,6 +37,7 @@ function cli(
     clock: o.clock ?? fixedClock(),
     logger: { warn: () => {} },
     joinWaitMs: 0,
+    links: o.links ?? null,
     keychain: o.keychain ?? null,
     terminal: {
       out: (line) => void said.push(line),
@@ -184,6 +190,52 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'forget', yes: false });
     expect(said.at(-1)).toMatch(/^Forgot the installation: removed .*settings\.json/);
     expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+});
+
+describe('[AGENT-46] the check for a newer agent, as the command line sees it', () => {
+  const links = { source: 'https://github.com/someone/cinnabar', website: 'https://example.org', support: null };
+  const updatesLine = (said: string[]) => said.find((l) => l.startsWith('Updates:') || l.startsWith('A newer agent'));
+
+  it('[AGENT-46] updates off and on keep the switch in the settings, and status says it', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir, { links });
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe('Updates: not checked yet: the service asks once a day');
+    await run({ kind: 'updates', on: false });
+    expect(said.at(-1)).toBe('The check for a newer agent is off: the service asks nothing.');
+    expect(settings(dir).read.updates).toBe(false);
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe('Updates: off (cinnabar-agent updates on turns it on)');
+    await run({ kind: 'updates', on: true });
+    expect(said.at(-1)).toBe('The check for a newer agent is on: the service asks the project’s website once a day.');
+    expect(settings(dir).read.updates).toBe(true);
+  });
+
+  it('[AGENT-46] status names a newer agent the service kept, and its page; none newer, as of when it asked', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir, { links });
+    await run({ kind: 'updates', on: true }); // the folder made
+    const checked = '2026-12-09T10:00:00.000Z';
+    const keep = (version: string) =>
+      writeFileSync(installationFiles(dir).updates, JSON.stringify({ checked, latest: { version, read: checked } }));
+    keep('99.0.0');
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe(
+      'A newer agent is out: 99.0.0. Get it from https://github.com/someone/cinnabar/releases/tag/agent-v99.0.0, and update with its install.sh install.',
+    );
+    keep('0.0.1');
+    said.length = 0;
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe(`Updates: none newer, as of ${checked}`);
+  });
+
+  it('[AGENT-46] a build that names no website checks for none, and says so', async () => {
+    const { said, run } = cli(folder());
+    await run({ kind: 'status' });
+    expect(updatesLine(said)).toBe('Updates: none: this build names no project website to ask');
   });
 });
 

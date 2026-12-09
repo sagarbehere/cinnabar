@@ -31,6 +31,14 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     expect(parseArgs(['forget', '--yes'])).toMatchObject({ command: { kind: 'forget', yes: true } });
   });
 
+  it('[AGENT-46] updates off and updates on, and nothing else of updates', () => {
+    expect(parseArgs(['updates', 'off'])).toEqual({ dir: undefined, command: { kind: 'updates', on: false } });
+    expect(parseArgs(['updates', 'on', '--dir', '/x'])).toEqual({ dir: '/x', command: { kind: 'updates', on: true } });
+    expect(parseArgs(['updates'])).toHaveProperty('problem');
+    expect(parseArgs(['updates', 'maybe'])).toHaveProperty('problem');
+    expect(COMMAND_USAGE).toEqual(expect.arrayContaining(['updates on', 'updates off']));
+  });
+
   it('[AGENT-33] never takes the phrase as an argument: join has no flag for it', () => {
     expect(parseArgs(['join', '--name', 'Studio', '--phrase', 'one two three'])).toEqual({
       problem: 'join takes no --phrase.',

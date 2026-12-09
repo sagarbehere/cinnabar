@@ -22,6 +22,8 @@ export const installationFiles = (dir: string) => ({
   control: join(dir, 'control.sock'),
   audit: join(dir, 'audit'),
   log: join(dir, 'agent.log'),
+  /** [AGENT-46] The check for a newer agent: when it last asked, and what a good answer named. */
+  updates: join(dir, 'update-check.json'),
 });
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */

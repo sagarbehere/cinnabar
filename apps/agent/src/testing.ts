@@ -64,7 +64,7 @@ export async function servedAccount(
   // the zone set above, or none
   const stepping = o.testSteps ? await startedAgentRunner(t, { zone: null, steps: TEST_STEPS }) : null;
   const runner = stepping ? asServedRunner(stepping) : await startedAgentRunner(t, { zone: null });
-  const tools = servedTools({ runner, sync: () => sync });
+  const tools = servedTools({ runner, sync: () => sync, update: () => null });
   const call: Call = async (name, args = {}, token = o.token ?? tokenEntry()) => {
     const served = tools.find((s) => s.definition.tool.name === name);
     if (!served) throw new Error(`${name} isn’t served`);
@@ -99,7 +99,7 @@ export async function servedOverHttp(o: { port?: number; holder?: { settings: Ag
   const s = await startService({
     port: o.port ?? 0,
     settings: () => holder.settings,
-    tools: servedTools({ runner, sync: () => sync }),
+    tools: servedTools({ runner, sync: () => sync, update: () => null }),
     caughtUp: () => true,
     record: (e) => void events.push(e),
   });

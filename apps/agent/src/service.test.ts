@@ -357,7 +357,7 @@ describe('[AGENT-07] [AGENT-34] the tools’ records', () => {
     const s = await startService({
       port: 0,
       settings: () => settings,
-      tools: servedTools({ runner: asServedRunner(runner), sync: () => sync }),
+      tools: servedTools({ runner: asServedRunner(runner), sync: () => sync, update: () => null }),
       caughtUp: () => true,
       record: createRecorder(join(dir.path, 'audit'), log),
     });

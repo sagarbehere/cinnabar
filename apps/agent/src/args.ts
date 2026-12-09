@@ -27,6 +27,7 @@ export type Command =
   | { kind: 'undo'; token: string; added: string | undefined; n: string | undefined; dryRun: boolean }
   | { kind: 'listed'; list: 'hosts' | 'origins'; value: string; listed: boolean }
   | { kind: 'status' }
+  | { kind: 'updates'; on: boolean }
   | { kind: 'bridge'; token: string }
   | { kind: 'help' };
 
@@ -128,6 +129,8 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'origin add': listedShape('origins', true),
   'origin remove': listedShape('origins', false),
   status: { words: [], values: [], switches: [], read: () => ({ kind: 'status' }) },
+  'updates on': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: true }) },
+  'updates off': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: false }) },
   bridge: {
     words: [],
     values: ['token'],

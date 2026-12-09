@@ -2,7 +2,7 @@
 // and the service over it with its control socket (the person's undo), its settings read again as they change, its
 // records in the folder's audit log and diagnostic lines.
 import type { Clock } from '@cinnabar/core';
-import { AGENT_VERSION_TEXT } from './build';
+import { AGENT_LINKS, AGENT_VERSION_TEXT } from './build';
 import { failureCode, failureKind } from '@cinnabar/storage/failure-words';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRecorder } from './audit';
@@ -15,6 +15,7 @@ import { openReplica, type Replica } from './replica';
 import { settingsSource, startService } from './service';
 import { readSettings } from './settings';
 import { servedTools } from './tools';
+import { startUpdateChecks } from './update-check';
 
 /** What `serve` says when a join didn't finish. */
 const UNFINISHED_JOIN = 'A join didn’t finish here: cinnabar-agent join again with the same phrase first.';
@@ -46,12 +47,24 @@ async function serviceOver(
   const files = installationFiles(dir);
   const settings = settingsSource(files.settings, (problem) => o.log.warn('The settings can’t be read.', { problem }));
   const record = createRecorder(files.audit, o.log);
+  // [AGENT-46] on unless turned off; settings it can't read ask nothing, as they allow nothing
+  const checks = startUpdateChecks({
+    path: files.updates,
+    links: AGENT_LINKS,
+    on: () => settings()?.updates === true,
+    clock: o.clock,
+    log: o.log,
+    fetch,
+  });
   const service = await startService({
     port: o.port,
     settings,
-    tools: servedTools({ runner: replica.runner, sync: replica.sync }),
+    tools: servedTools({ runner: replica.runner, sync: replica.sync, update: checks.current }),
     caughtUp: replica.caughtUp,
     record,
+  }).catch(async (error: unknown) => {
+    await checks.stop();
+    throw error;
   });
   try {
     const control = await startControl({
@@ -61,9 +74,10 @@ async function serviceOver(
       record,
       now: () => o.clock.now(),
     });
-    return { port: service.port, closes: [control.close, service.close] };
+    return { port: service.port, closes: [control.close, service.close, checks.stop] };
   } catch (error) {
     await service.close();
+    await checks.stop();
     throw error;
   }
 }

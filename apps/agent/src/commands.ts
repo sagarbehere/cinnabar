@@ -2,7 +2,8 @@
 // installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
-import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem } from '@cinnabar/core/agent';
+import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, updateText } from '@cinnabar/core/agent';
+import type { ProjectLinks } from '@cinnabar/core/app-info';
 import { hostProblem, originProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
 import { askControl } from './control';
@@ -18,9 +19,11 @@ import {
   withoutOldRemoved,
   withTokenAdded,
   withTokenChanged,
+  withUpdates,
   type SettingsFile,
 } from './settings';
 import { addToken, changeToken, removeToken } from './tokens';
+import { keptCheck, keptUpdate } from './update-check';
 
 /** How a command talks to the person. */
 export interface Terminal {
@@ -44,6 +47,8 @@ export interface CommandContext {
   joinWaitMs: number;
   /** [AGENT-44] The installation's secrets in the Keychain: the Mac's; null where there is none. */
   keychain: Keychain | null;
+  /** [AGENT-46] The project's links this build was made with (null run from the repository): where a newer agent is asked for. */
+  links: ProjectLinks | null;
 }
 
 /** The command line's words, in one place. */
@@ -72,7 +77,25 @@ const WORDS = {
   undoNeedsToken: 'undo takes --token <name>: the token whose steps to take back (token list names them).',
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
+  updates: (on: boolean) =>
+    on
+      ? 'The check for a newer agent is on: the service asks the project’s website once a day.'
+      : 'The check for a newer agent is off: the service asks nothing.',
+  updatesOff: 'off (cinnabar-agent updates on turns it on)',
+  updatesNone: 'none: this build names no project website to ask',
+  updatesNever: 'not checked yet: the service asks once a day',
+  updatesLatest: (checked: string) => `none newer, as of ${checked}`,
 };
+
+/** [AGENT-46] What `status` says of the check for a newer agent. */
+function updatesLine(path: string, on: boolean, links: ProjectLinks | null): string {
+  if (!links?.website || !links.source) return `Updates: ${WORDS.updatesNone}`;
+  if (!on) return `Updates: ${WORDS.updatesOff}`;
+  const update = keptUpdate(path, links);
+  if (update) return updateText(update);
+  const { checked } = keptCheck(path);
+  return `Updates: ${checked === null ? WORDS.updatesNever : WORDS.updatesLatest(checked)}`;
+}
 
 /** [AGENT-31] The settings file, a new installation's when there is none, or an error saying why it can't be read. */
 function settingsOf(dir: string): SettingsFile {
@@ -131,7 +154,7 @@ const ACCOUNT_WORDS = {
 } as const;
 
 /** `status`: the installation as it stands, and whether its service runs. */
-function statusLines(dir: string): string[] {
+function statusLines(dir: string, links: ProjectLinks | null): string[] {
   const files = installationFiles(dir);
   const file = loadSettings(dir);
   const running = lockProblem(files.lock) !== null; // a live service holds the lock
@@ -141,7 +164,7 @@ function statusLines(dir: string): string[] {
     `Service: ${running ? 'running' : 'not running'}`,
   ];
   if ('problem' in file) return [...lines, `Settings: ${file.problem}`];
-  const { name, relay, port, tokens } = file.read;
+  const { name, relay, port, tokens, updates } = file.read;
   const live = tokens.filter((t) => t.removed === null).length;
   return [
     ...lines,
@@ -150,6 +173,7 @@ function statusLines(dir: string): string[] {
     `Address: http://127.0.0.1:${port}/mcp`,
     `Control socket: ${files.control} (cinnabar-agent undo asks the service there)`,
     `Tokens: ${live} (token list names them)`,
+    updatesLine(files.updates, updates, links),
   ];
 }
 
@@ -160,7 +184,7 @@ type Ran = Exclude<Command['kind'], 'serve' | 'bridge'>;
 /** What each command does, saying its lines through `say`. */
 const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void> } = {
   help: async (_c, _x, say) => say(WORDS.help()),
-  status: async (_c, x, say) => say(statusLines(x.dir)),
+  status: async (_c, x, say) => say(statusLines(x.dir, x.links)),
   join: async (c, x, say) => {
     const phrase = await x.terminal.secret(WORDS.phrasePrompt, c.phraseFromStdin);
     const joined = await joinAccount(
@@ -221,6 +245,10 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     });
     if (!answer.ok) throw new Error(answer.problem);
     say(answer.lines);
+  },
+  updates: async (c, x, say) => {
+    saveSettings(x, withUpdates(settingsOf(x.dir).stored, c.on));
+    say([WORDS.updates(c.on)]);
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);

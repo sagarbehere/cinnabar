@@ -1,6 +1,7 @@
 // ADR 250 decisions 3, 13 and 23: what the agent's read tools over the account's settings and catalogues read
 // (`get_context`, `list_views`, `list_properties`; `list_tags` and `list_trash` are `tagUsage`'s and `listTrash`'s), as
 // values. `apps/agent` lays them out; every value here is decided once, as the app decides it.
+import type { AgentUpdate } from './update-notice';
 import type { IsoDate } from '@cinnabar/filter';
 import { localDayTime, type TimeFormat } from '../clock';
 import type { CoreContext } from '../context';
@@ -67,6 +68,8 @@ export interface AgentContext {
   sync: AgentSync;
   /** [AGENT-21] Whether the account holds data from a newer version, which every write refuses. */
   newerData: boolean;
+  /** [AGENT-46] A newer agent the daily check found; null when none is (or the check is off, or never answered). */
+  update: AgentUpdate | null;
 }
 
 /** [AGENT-30] [AGENT-45] What `token` has left in the rolling hour of its ceiling and its byte limit, never below 0. */
@@ -83,11 +86,11 @@ async function ceilingLeft(
 
 /**
  * [AGENT-03] `get_context`: today and now in `zone`, the home time zone (none while the account has none, [AGENT-15]);
- * the week's settings; the token's name, preset and ceiling; the replica's sync; whether the account is newer.
+ * the week's settings; the token's name, preset and ceiling; the replica's sync; whether the account is newer; a newer agent.
  */
 export async function agentContext(
   ctx: CoreContext,
-  o: { token: ContextToken; zone: string | null; sync: AgentSync },
+  o: { token: ContextToken; zone: string | null; sync: AgentSync; update: AgentUpdate | null },
 ): Promise<AgentContext> {
   const now = ctx.clock.now();
   const [today, time] = o.zone === null ? [null, null] : localDayTime(now, o.zone);
@@ -108,6 +111,7 @@ export async function agentContext(
     },
     sync: o.sync,
     newerData: (await accountIsNewer(ctx)).length > 0,
+    update: o.update,
   };
 }
 

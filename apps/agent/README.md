@@ -87,7 +87,13 @@ sudo systemctl start cinnabar-agent
 ```
 
 `cinnabar-agent status` says how it stands: the folder, whether it has joined, whether the service runs, its address,
-and how many tokens it has.
+how many tokens it has, and whether a newer agent is out.
+
+Once a day the running service asks the project's website for the newest agent's version
+(`https://cinnabar.app/agent/latest.json`, which forwards to GitHub). The request carries nothing of your account: only
+your machine's address, as any request does, and `User-Agent: cinnabar-agent/<version>`. When a newer agent is out,
+`status` says so and where to get it, and so does `get_context` to your assistant; the agent never updates itself.
+`cinnabar-agent updates off` stops the request (`updates on` starts it again).
 
 ## Tokens and presets
 
@@ -277,6 +283,7 @@ that client needs, and remove it when you stop using it.
 | `token list`, `token set <name>` (`--preset`, `--ceiling`, `--remote`, `--local`), `token remove <name>` | The tokens |
 | `undo [<n>]` (`--token`, `--added`, `--dry-run`) | Take back a token's steps |
 | `host add`, `host remove`, `origin add`, `origin remove` | Who may reach it from elsewhere |
+| `updates on`, `updates off` | The daily check for a newer agent |
 | `bridge` (`--token`) | Claude Desktop's way in (the Mac) |
 | `serve` | The service in the foreground |
 | `forget` (`--yes`) | Forget the installation |

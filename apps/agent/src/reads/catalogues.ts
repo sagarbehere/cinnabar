@@ -43,6 +43,13 @@ const GET_CONTEXT_OUTPUT = z.object({
     words: z.string().describe('Its sync status, with since when (an instant).'),
   }),
   newerData: z.boolean().describe('Whether the account holds data from a newer version: then every write is refused.'),
+  update: z
+    .object({
+      version: z.string().describe('The newer agent’s version.'),
+      page: z.string().describe('Its release’s page, where the person gets it.'),
+    })
+    .nullable()
+    .describe('A newer agent, out: tell the person, who updates it; null when none is known.'),
 });
 
 /** [AGENT-03] `get_context`. */
@@ -57,7 +64,7 @@ export const GET_CONTEXT: ReadTool<typeof NO_INPUT> = {
     hints: READ_HINTS,
   },
   read: async (ctx, _args, { token, deps }) => {
-    const c = await agentContext(ctx, { token, zone: deps.runner.zone(), sync: deps.sync() });
+    const c = await agentContext(ctx, { token, zone: deps.runner.zone(), sync: deps.sync(), update: deps.update() });
     return { result: answerOf(contextText(c), { ...c, workdays: [...c.workdays] }) };
   },
 };
