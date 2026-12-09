@@ -34,7 +34,7 @@ export async function setWeekStart(tx: Tx, ctx: CoreContext, input: { day: numbe
  * A stored repeat names its days, so none changes (decision 6).
  */
 export async function setWorkday(tx: Tx, ctx: CoreContext, input: { day: string; workday: boolean }): Promise<void> {
-  const day = WEEKDAYS.find((d) => d === input.day); // the agent and an import send any text
+  const day = WEEKDAYS.find((d) => d === input.day); // its command's argument may be any text
   if (!day) throw new CoreError(`${input.day} isn’t a weekday (MO to SU).`);
   const problem = settingProblem(workdayKey(day), input.workday);
   if (problem) throw new CoreError(problem);
@@ -49,21 +49,21 @@ export async function setWorkday(tx: Tx, ctx: CoreContext, input: { day: string;
 
 /** [UI-98] Times shown 24- or 12-hour, on every device. */
 export async function setTimeFormat(tx: Tx, ctx: CoreContext, input: { format: string }): Promise<void> {
-  const problem = settingProblem(TIME_FORMAT_SETTING, input.format); // the agent and an import send any text
+  const problem = settingProblem(TIME_FORMAT_SETTING, input.format); // its command's argument may be any text
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, TIME_FORMAT_SETTING, input.format as TimeFormat);
 }
 
 /** [UI-106] The morning summary's time of day (`HH:MM`), on every device. */
 export async function setMorningTime(tx: Tx, ctx: CoreContext, input: { time: string }): Promise<void> {
-  const problem = settingProblem(MORNING_TIME_SETTING, input.time); // the agent and an import send any text
+  const problem = settingProblem(MORNING_TIME_SETTING, input.time); // its command's argument may be any text
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, MORNING_TIME_SETTING, input.time);
 }
 
 /** [DATA-42] The home time zone (ADR 128): an IANA zone this device knows, stored by its current name. */
 export async function setHomeTimeZone(tx: Tx, ctx: CoreContext, input: { zone: string }): Promise<void> {
-  const problem = settingProblem(HOME_TIME_ZONE_SETTING, input.zone); // the agent and an import send any text
+  const problem = settingProblem(HOME_TIME_ZONE_SETTING, input.zone); // its command's argument may be any text
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, HOME_TIME_ZONE_SETTING, currentZoneName(input.zone)); // stored by its current name
 }
@@ -75,7 +75,7 @@ export async function setInherited(
   input: { field: string; inherited: boolean },
 ): Promise<void> {
   const { field, inherited } = input;
-  if (!isInheritableField(field)) throw new CoreError(`${field} can’t be inherited.`); // the agent and an import send any text
+  if (!isInheritableField(field)) throw new CoreError(`${field} can’t be inherited.`); // its command's argument may be any text
   const problem = settingProblem(inheritedKey(field), inherited);
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, inheritedKey(field), inherited);
@@ -84,7 +84,7 @@ export async function setInherited(
 /** [PROP-13] ADR 190: whether a built-in field is a default chip: that field's own row (ADR 084), as `setInherited`'s. */
 export async function setBuiltinChip(tx: Tx, ctx: CoreContext, input: { field: string; chip: boolean }): Promise<void> {
   const { field, chip } = input;
-  if (!isChipField(field)) throw new CoreError(`${field} can’t be a chip.`); // the agent and an import send any text
+  if (!isChipField(field)) throw new CoreError(`${field} can’t be a chip.`); // its command's argument may be any text
   const problem = settingProblem(chipKey(field), chip);
   if (problem) throw new CoreError(problem);
   await setSettingTx(tx, ctx, chipKey(field), chip);

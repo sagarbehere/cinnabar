@@ -200,6 +200,7 @@ describe('chips', () => {
     ).toBe('Thu 4:00 pm in Los Angeles');
     expect(zonePlace('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
     expect(zonePlace('UTC')).toBe('UTC');
+    expect(zonePlace('Asia/Calcutta')).toBe('Kolkata'); // [DATA-42] an older name: the place by its current one
   });
 
   it('[PROP-13] [UI-08] ADR 190: the notes chip, in the view’s chip order, is an icon on a task whose notes hold more than white space', () => {

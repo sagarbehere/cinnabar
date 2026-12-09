@@ -36,6 +36,7 @@ import {
   type ShownDate,
   type TimeFormat,
   type Weekdays,
+  currentZoneName,
 } from '@cinnabar/core';
 import type { IconName } from './icons';
 import { NEAR_DAY_WORDS, nearDayWord } from './near-day';
@@ -131,8 +132,14 @@ export const formatDayDateTime = (
   format: TimeFormat,
 ): string => withTime(formatDayDate(date, today), time, format);
 
-/** [UI-98] D108: the place of a zone, its id's last part: `America/New_York` → "New York". */
-export const zonePlace = (zone: string): string => zoneName(zone.split('/').pop() ?? zone);
+/**
+ * [UI-98] D108: the place of a zone, its current name's last part (`America/New_York` → "New York"; `Asia/Calcutta`, its
+ * older name, → "Kolkata"), so one zone is one place whichever platform named it ([DATA-42]).
+ */
+export const zonePlace = (zone: string): string => {
+  const current = currentZoneName(zone);
+  return zoneName(current.split('/').pop() ?? current);
+};
 
 /** [UI-98] D108, D110, R-391: where a time was set, as every place names it: "in Kolkata". */
 export const inZone = (zone: string): string => `in ${zonePlace(zone)}`;

@@ -1,6 +1,7 @@
 import { asPropId, CHIP_FIELDS, INHERITABLE_FIELDS, parseFilter } from '@cinnabar/filter';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { currentZoneName } from './clock';
 import { loadSchema, queryTasks } from './query';
 import {
   chipKey,
@@ -387,14 +388,30 @@ describe('a synced setting this version can’t use (ADR 124, Q42, R-111)', () =
     const text = fc.oneof(
       fc.string(),
       fc.jsonValue().map((v) => JSON.stringify(v)),
-      fc.constantFrom('1', '7', 'true', '"p1"', '""', '"12h"', '"07:15"', '"24:00"'),
+      fc.constantFrom(
+        '1',
+        '7',
+        'true',
+        '"p1"',
+        '""',
+        '"12h"',
+        '"07:15"',
+        '"24:00"',
+        '"Asia/Calcutta"',
+        '"Europe/Kyiv"',
+      ),
     );
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...keys), text, async (key, value) => {
         const t = createTestCore();
         await stored(t, key, value);
         const read = await readSetting(t.ctx, key);
-        if (read !== undefined) expect([read, settingProblem(key, read)]).toEqual([JSON.parse(value), null]);
+        if (read === undefined) return;
+        // what is read passes the write check, and is what was stored, a zone by its current name ([DATA-42])
+        const asStored: unknown = JSON.parse(value);
+        const expected =
+          key === HOME_TIME_ZONE_SETTING && typeof asStored === 'string' ? currentZoneName(asStored) : asStored;
+        expect([read, settingProblem(key, read)]).toEqual([expected, null]);
       }),
       { numRuns: 200 },
     );
