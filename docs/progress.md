@@ -15,7 +15,7 @@ _Last updated: 2026-12-09, the hundred-and-forty-ninth session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04); the relay on Evolu 8.27.2. **Next numbers:** D218, AGENT-47, DATA-69, B-260, R-719, Q164, OQ-39, ADR 255, UI-120.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04); the relay on Evolu 8.27.2. **Next numbers:** D218, AGENT-47, DATA-69, B-261, R-719, Q164, OQ-39, ADR 255, UI-120.
 
 **When the owner says the App Store has 0.11.0 live:** check the deployed page; write the mark under *Every app on* in `docs/runbooks.md` (`- Every native app on 0.11.0 (build 2758): <date>, the App Store's live, by the owner`); then the web deploy (`npm run deploy:web -- --project cinnabar-webapp --relay wss://sync.cinnabar.app`, the owner's) from the commit after 598b92e's full run, and its deploy-log line. `deploy:web` asks `--stored-forms-checked` for a changed owner of stored forms since the mark, and for every deploy before it; give it there (the deploy is from a commit before the mark's tag), and commit the line it prints.
 
