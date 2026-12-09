@@ -80,12 +80,12 @@ async function ownBrowser(
   try {
     await clearOrigin(context);
     await use(context, page);
+    for (const check of checks) await check(); // before the pages close, so each page's last job is judged too
     for (const p of context.pages()) await p.close();
     await clearOrigin(context);
   } finally {
     await context.close();
   }
-  for (const check of checks) await check();
 }
 
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Erase this device’s data?' });

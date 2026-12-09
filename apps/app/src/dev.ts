@@ -146,9 +146,9 @@ export interface StoredTask {
  * through SQL (dev builds only): `window.__reads.storedTask(title)`, `window.__reads.synced()`. They read `storage`, the
  * storage as opened, never the store's measured one: a test's poll made while a job runs isn't that job's (ADR 186).
  */
-export function exposeTestReads(storage: StorageAdapter, store: CoreContext): void {
+export function exposeTestReads(storage: StorageAdapter, storeCore: CoreContext): void {
   if (!import.meta.env.DEV) return;
-  const core = createContext({ storage, device: store.device, clock: store.clock });
+  const core = createContext({ storage, device: storeCore.device, clock: storeCore.clock });
   const storedTask = async (title: string): Promise<StoredTask | null> => {
     const schema = await loadSchema(core);
     const rows = (await queryTasks(core, schema)).filter((r) => r.title === title);
