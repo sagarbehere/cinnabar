@@ -11,15 +11,30 @@ describe('time zones as shown ([DATA-42])', () => {
     const zones = ['Asia/Kolkata', 'Europe/Stockholm', 'America/New_York'];
     expect(homeZoneChoices('Europe/Stockholm', null, zones)).toEqual([
       { zone: 'Europe/Stockholm', label: 'Europe/Stockholm (this device)' },
-      { zone: 'Asia/Kolkata', label: 'Asia/Kolkata' },
+      { zone: 'Asia/Kolkata', label: 'Asia/Kolkata', formerly: 'Asia/Calcutta' },
       { zone: 'America/New_York', label: 'America/New York' },
     ]);
+    // a zone stored by its older name (another platform's) is the same choice as its current one
     expect(homeZoneChoices('Europe/Stockholm', 'Asia/Calcutta', zones).map((c) => c.zone)).toEqual([
       'Europe/Stockholm',
-      'Asia/Calcutta',
+      'Asia/Kolkata',
+      'America/New_York',
+    ]);
+    expect(homeZoneChoices('Europe/Stockholm', 'Pacific/Apia', zones).map((c) => c.zone)).toEqual([
+      'Europe/Stockholm',
+      'Pacific/Apia', // another device's, which this list lacks
       'Asia/Kolkata',
       'America/New_York',
     ]);
     expect(homeZoneChoices('Asia/Kolkata', 'Asia/Kolkata', zones).map((c) => c.zone)).toEqual(zones);
+  });
+
+  it('[DATA-42] a platform that lists zones by their older names (Chromium): each by its current name, the older beside it', () => {
+    const chromium = ['Asia/Calcutta', 'Europe/Kiev', 'Europe/Stockholm'];
+    expect(homeZoneChoices('Asia/Calcutta', 'Asia/Calcutta', chromium)).toEqual([
+      { zone: 'Asia/Kolkata', label: 'Asia/Kolkata (this device)', formerly: 'Asia/Calcutta' },
+      { zone: 'Europe/Kyiv', label: 'Europe/Kyiv', formerly: 'Europe/Kiev' },
+      { zone: 'Europe/Stockholm', label: 'Europe/Stockholm' },
+    ]);
   });
 });

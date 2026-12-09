@@ -157,6 +157,38 @@ export function isKnownZone(timeZone: unknown): timeZone is string {
   return known;
 }
 
+/**
+ * [DATA-42] Zones IANA renamed that a platform may still list only by the older name (Chromium's and Node's ICU 78 list
+ * these 19 so; WebKit lists the current names): the older name → the current one. Both name the same zone everywhere.
+ */
+export const ZONE_RENAMES: Readonly<Record<string, string>> = {
+  'Africa/Asmera': 'Africa/Asmara',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Catamarca': 'America/Argentina/Catamarca',
+  'America/Coral_Harbour': 'America/Atikokan',
+  'America/Cordoba': 'America/Argentina/Cordoba',
+  'America/Godthab': 'America/Nuuk',
+  'America/Indianapolis': 'America/Indiana/Indianapolis',
+  'America/Jujuy': 'America/Argentina/Jujuy',
+  'America/Louisville': 'America/Kentucky/Louisville',
+  'America/Mendoza': 'America/Argentina/Mendoza',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk',
+};
+
+/** [DATA-42] A zone by its current IANA name: `Asia/Calcutta` → `Asia/Kolkata`; a name not renamed as it is. */
+export const currentZoneName = (zone: string): string => ZONE_RENAMES[zone] ?? zone;
+
+/** [DATA-42] The zones this device knows, each once by its current name, in the platform's order: the one place they are asked. */
+export const deviceZones = (): string[] => [...new Set(Intl.supportedValuesOf('timeZone').map(currentZoneName))];
+
 /** Each name `isKnownZone` was asked, and its answer: a formatter per call cost 270 ms over 10,000 tasks (review F5 of cf0290b). */
 const knownZones = new Map<string, boolean>();
 

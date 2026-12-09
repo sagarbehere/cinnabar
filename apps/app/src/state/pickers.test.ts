@@ -356,6 +356,10 @@ describe('the pickers (ADR 112)', () => {
     expect(t.store.pickerProps()?.title).toBe('Home time zone');
     expect(labels(t.store)?.[0]).toBe(`${device.replaceAll('_', ' ')} (this device)`);
     expect(checked()).toEqual([{ kind: 'zone', zone: device }]);
+    // Node's list, as Chromium's, names Kolkata by its older name: shown by its current one, the older its hint
+    const items = t.store.pickerProps()?.items ?? [];
+    expect(items.find((i) => i.label === 'Asia/Kolkata')).toMatchObject({ hint: 'Asia/Calcutta' });
+    expect(items.some((i) => i.label === 'Asia/Calcutta')).toBe(false);
     const other = device === 'Asia/Kolkata' ? 'Europe/Stockholm' : 'Asia/Kolkata';
     await t.store.onPick({ kind: 'zone', zone: other });
     expect(t.store.state.picker).toBeNull();

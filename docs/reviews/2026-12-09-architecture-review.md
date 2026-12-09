@@ -1218,7 +1218,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Why it matters:** B-246's fix (Chromium's old zone names) needs one owner of this list; today there is none to change, and the store's tests see Node's list (old names too).
 - **Canonical approach:** the list from the `Clock` (or a host in `AppOptions`), beside `timeZone` and `isKnownZone`; B-246 is then built there.
 - **Guard:** a signature: `supportedValuesOf` outside `clock.ts`.
-- **Status:** open
+- **Status:** fixed with B-246 (`deviceZones` in `clock.ts`, beside `isKnownZone`; signature `clock-zone` now holds `supportedValuesOf` there)
 
 #### R-711 Comments and manifest fields that no longer describe the shell
 - **Reviewers:** AU-10

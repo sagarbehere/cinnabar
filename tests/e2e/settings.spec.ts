@@ -152,11 +152,11 @@ test.describe('settings', () => {
       await expect(options.filter({ has: page.locator('.pk-check.on') })).toHaveText([
         'America/New York (this device)',
       ]);
-      await page.keyboard.type('Stockholm'); // a name every engine's list spells alike
+      await page.keyboard.type('Kolkata'); // Chromium lists it as Asia/Calcutta: found by its current name in every engine
       await page.keyboard.press('Enter');
       await expect(page.getByRole('combobox', { name: 'Home time zone' })).toHaveCount(0);
       await openSettings(page, 'key');
-      await expect(settings(page).getByText('Europe/Stockholm', { exact: true })).toBeVisible();
+      await expect(settings(page).getByText('Asia/Kolkata', { exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await page.keyboard.press(`${mod}+z`); // one undo step
       await openSettings(page, 'key');

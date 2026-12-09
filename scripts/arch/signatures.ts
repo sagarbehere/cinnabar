@@ -287,11 +287,11 @@ export const SIGNATURES: Signature[] = [
   {
     // ADR 134 (R-04): an instant read, or a time zone asked of the host, outside the Clock and the date formatters.
     id: 'clock-zone',
-    pattern: /\bIntl\.DateTimeFormat\b|\bDate\.parse\(|\.getTimezoneOffset\(/,
+    pattern: /\bIntl\.DateTimeFormat\b|\bDate\.parse\(|\.getTimezoneOffset\(|\bsupportedValuesOf\(/,
     scope: PRODUCT,
     allowed: ['packages/core/src/clock.ts', 'packages/ui/src/logic/format.ts'],
     owner:
-      'ctx.clock, localIsoDate / localTimeOfDay / dayStartIn in packages/core/src/clock.ts; formatAgo and the formatters in packages/ui/src/logic/format.ts',
+      'ctx.clock, localIsoDate / localTimeOfDay / dayStartIn, and the zones this device knows (deviceZones, isKnownZone) in packages/core/src/clock.ts; formatAgo and the formatters in packages/ui/src/logic/format.ts',
   },
   // §3, ADR 134: text compares in plain character order, as SQLite does; `localeCompare` orders by the host's locale.
   {

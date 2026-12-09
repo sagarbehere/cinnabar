@@ -4,7 +4,7 @@ import { isChipField, isInheritableField, type PropId } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from '../context';
 import { propertyForP } from '../property-for-p';
 import { findProperty, type Schema } from '../query';
-import type { TimeFormat } from '../clock';
+import { currentZoneName, type TimeFormat } from '../clock';
 import { WEEKDAYS } from '../repeat-rule';
 import {
   chipKey,
@@ -61,11 +61,11 @@ export async function setMorningTime(tx: Tx, ctx: CoreContext, input: { time: st
   await setSettingTx(tx, ctx, MORNING_TIME_SETTING, input.time);
 }
 
-/** [DATA-42] The home time zone (ADR 128): an IANA zone this device knows. */
+/** [DATA-42] The home time zone (ADR 128): an IANA zone this device knows, stored by its current name. */
 export async function setHomeTimeZone(tx: Tx, ctx: CoreContext, input: { zone: string }): Promise<void> {
   const problem = settingProblem(HOME_TIME_ZONE_SETTING, input.zone); // the agent and an import send any text
   if (problem) throw new CoreError(problem);
-  await setSettingTx(tx, ctx, HOME_TIME_ZONE_SETTING, input.zone);
+  await setSettingTx(tx, ctx, HOME_TIME_ZONE_SETTING, currentZoneName(input.zone)); // stored by its current name
 }
 
 /** [PROP-17] [DATA-31] Whether subtasks inherit a built-in field: that field's own row (ADR 084). */

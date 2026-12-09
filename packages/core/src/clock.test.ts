@@ -12,7 +12,9 @@ import {
   formatTime,
   instantFits,
   isInstant,
+  deviceZones,
   isKnownZone,
+  ZONE_RENAMES,
   localDayTime,
   localIsoDate,
   localTimeOfDay,
@@ -304,8 +306,27 @@ describe('a day’s start, by the one rule of a time in a zone (R-373)', () => {
     startsTheDay('2011-12-30', 'Pacific/Apia'); // a skipped day
   });
 
+  it('[DATA-42] each renamed zone: both names are the same zone here, the older the one this platform lists; the device’s zones by their current names', () => {
+    const listed = new Set(Intl.supportedValuesOf('timeZone'));
+    const instants = ['2026-01-15T12:00:00Z', '2026-07-15T12:00:00Z', '1995-06-01T00:00:00Z'].map((i) => new Date(i));
+    const wall = (zone: string) =>
+      instants.map((d) =>
+        new Intl.DateTimeFormat('en-US', { timeZone: zone, timeStyle: 'long', dateStyle: 'short' }).format(d),
+      );
+    for (const [older, current] of Object.entries(ZONE_RENAMES)) {
+      expect([older, isKnownZone(older), isKnownZone(current)]).toEqual([older, true, true]);
+      expect(wall(current), older).toEqual(wall(older));
+      // a platform that lists the current name instead leaves the entry unneeded: update the table with its ICU
+      expect(listed.has(older), `${older} is no longer listed by this platform`).toBe(true);
+    }
+    const zones = deviceZones();
+    expect(zones.filter((z) => z in ZONE_RENAMES)).toEqual([]);
+    expect(zones).toContain('Asia/Kolkata');
+    expect(new Set(zones).size).toBe(zones.length);
+  });
+
   it('[DATA-49] [DATA-03] in every zone the platform knows, on any day from 1990 to 2030, the day starts at its first instant', () => {
-    const zones = Intl.supportedValuesOf('timeZone');
+    const zones = deviceZones();
     const day = fc
       .integer({ min: Date.UTC(1990, 0, 1) / DAY_MS, max: Date.UTC(2030, 11, 31) / DAY_MS })
       .map((d) => new Date(d * DAY_MS).toISOString().slice(0, 10));

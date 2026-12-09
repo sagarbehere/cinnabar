@@ -13,7 +13,7 @@ import {
   type PropId,
 } from '@cinnabar/filter';
 import type { MutationOp } from '@cinnabar/storage/adapter';
-import { DEFAULT_TIME_FORMAT, isKnownZone, TIME_FORMATS, type TimeFormat } from './clock';
+import { currentZoneName, DEFAULT_TIME_FORMAT, isKnownZone, TIME_FORMATS, type TimeFormat } from './clock';
 import type { CoreContext } from './context';
 import { settingId } from './ids';
 import { notDeleted, revived } from './lifecycle';
@@ -157,7 +157,7 @@ export async function setSettingTx<K extends SettingKey>(
  * unset, as an account made before the setting (ADR 128 decision 5).
  */
 export function homeZoneSeed(ctx: CoreContext): MutationOp[] {
-  const zone = ctx.clock.timeZone;
+  const zone = currentZoneName(ctx.clock.timeZone); // stored by its current name, whatever the platform calls it
   const problem = settingProblem(HOME_TIME_ZONE_SETTING, zone);
   if (problem) {
     ctx.logger.warn(`setting ${HOME_TIME_ZONE_SETTING}: this device's zone “${zone}” isn't kept: ${problem}`);

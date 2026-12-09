@@ -137,6 +137,15 @@ describe('settings', () => {
     expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
   });
 
+  it('[DATA-42] the home time zone is stored by its current name, however a platform names it: a pick, the agent, a new account', async () => {
+    const t = createTestCore();
+    await inTx(t.ctx, (tx) => setHomeTimeZone(tx, t.ctx, { zone: 'Asia/Calcutta' })); // Chromium's name for it
+    expect(await homeTimeZone(t.ctx)).toBe('Asia/Kolkata');
+    const fresh = createTestCore();
+    await seedNewAccount({ ...fresh.ctx, clock: { ...fresh.ctx.clock, timeZone: 'Europe/Kiev' } });
+    expect(await homeTimeZone(fresh.ctx)).toBe('Europe/Kyiv');
+  });
+
   it('[DATA-42] a new account starts with this device’s zone; one the setting’s check refuses is left unset, and said', async () => {
     const t = createTestCore();
     const kolkata = { ...t.ctx, clock: { ...t.ctx.clock, timeZone: 'Asia/Kolkata' } };

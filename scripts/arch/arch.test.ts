@@ -1179,8 +1179,10 @@ describe('ownership signatures (ADR 046)', () => {
       'const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;', // caught
       'const day = localIsoDate(now, ctx.clock.timeZone);',
       'const n = Intl.NumberFormat();', // let through
+      "const zones = Intl.supportedValuesOf('timeZone');", // caught: the zones a device knows are clock.ts's
+      'const zones = deviceZones();', // let through
     ].join('\n');
-    expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4]);
+    expect(scanFile('packages/core/src/tasks.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 7]);
     expect(signaturesFor('packages/core/src/clock.ts', sig)).toEqual([]);
     expect(signaturesFor('packages/ui/src/logic/format.ts', sig)).toEqual([]);
   });
