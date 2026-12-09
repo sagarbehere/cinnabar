@@ -1,7 +1,8 @@
 // [AGENT-43] [SYNC-13] ADR 250 decision 20: the agent on Linux, run by systemd as its own system user. The program in
 // /opt, root's and read-only to the service; the installation's folder in /var/lib, the agent's user's alone; the
 // command a wrapper that runs every command as that user on that folder, and `uninstall` as root.
-import { AGENT_SYSTEM_USER, AGENT_VERSION, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_SYSTEM_USER, AGENT_VERSION, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import { agentCommand } from '../command-text';
 import { DOWNLOAD_LAYOUT } from './layout';
 import type { InstallCommand, InstallStep } from './steps';
 
@@ -13,7 +14,7 @@ export const LINUX_PATHS = {
   program: `/opt/${USER}`,
   folder: `/var/lib/${USER}`,
   unit: `/etc/systemd/system/${USER}.service`,
-  command: `/usr/local/bin/${USER}`,
+  command: `/usr/local/bin/${AGENT_COMMAND}`,
 } as const;
 
 const node = `${LINUX_PATHS.program}/${DOWNLOAD_LAYOUT.node}`;
@@ -28,12 +29,12 @@ const joinedMarker = `${LINUX_PATHS.folder}/joined`;
  * sandboxed to its own folder. Not `ProcSubset=pid`, which hides `/proc/sys`: the lock reads the boot's id there.
  */
 export const systemdUnit =
-  (): string => `# The ${APP_DISPLAY_NAME} agent ([AGENT-43]). Installed by its download's install.sh; removed by: sudo ${USER} uninstall
+  (): string => `# The ${APP_DISPLAY_NAME} agent ([AGENT-43]). Installed by its download's install.sh; removed by: sudo ${agentCommand`uninstall`}
 [Unit]
 Description=${APP_DISPLAY_NAME} agent (MCP for AI clients)
 After=network-online.target
 Wants=network-online.target
-# Until the installation has joined an account (${USER} join, which leaves this file when done), there is nothing to serve.
+# Until the installation has joined an account (${agentCommand`join`}, which leaves this file when done), there is nothing to serve.
 ConditionPathExists=${joinedMarker}
 StartLimitIntervalSec=300
 StartLimitBurst=5
@@ -96,15 +97,15 @@ case "\${1:-}" in
     if [ "$(id -u)" = 0 ]; then exec "$NODE" ${installer} uninstall "$@"; fi
     exec sudo "$NODE" ${installer} uninstall "$@" ;;
   install)
-    echo "${USER}: install or update from a download: sudo sh <its folder>/install.sh" >&2
+    echo "${AGENT_COMMAND}: install or update from a download: sudo sh <its folder>/install.sh" >&2
     exit 2 ;;
 esac
 # a file the agent's user writes is one the person's client can't read: the secret goes to standard output instead
-out() { echo "${USER}: through this command, give --out - and put the secret in a file of your own: > <file>" >&2; exit 2; }
+out() { echo "${AGENT_COMMAND}: through this command, give --out - and put the secret in a file of your own: > <file>" >&2; exit 2; }
 previous=
 for arg in "$@"; do
   case "$arg" in
-    --dir | --dir=*) echo "${USER}: this installation's folder is ${LINUX_PATHS.folder}" >&2; exit 2 ;;
+    --dir | --dir=*) echo "${AGENT_COMMAND}: this installation's folder is ${LINUX_PATHS.folder}" >&2; exit 2 ;;
     --out=*) [ "$arg" = --out=- ] || out ;;
   esac
   if [ "$previous" = --out ] && [ "$arg" != - ]; then out; fi
@@ -176,10 +177,10 @@ function installPlan(f: LinuxFacts): InstallStep[] {
     {
       kind: 'say',
       text: f.joined
-        ? `Installed and started. ${USER} status says how it is.`
+        ? `Installed and started. ${agentCommand`status`} says how it is.`
         : f.phrase
-          ? `Installed. A join didn't finish here: ${USER} join again with the same phrase, then sudo systemctl start ${USER}.`
-          : `Installed. Next: ${USER} join, then sudo systemctl start ${USER}.`,
+          ? `Installed. A join didn't finish here: ${agentCommand`join`} again with the same phrase, then sudo systemctl start ${USER}.`
+          : `Installed. Next: ${agentCommand`join`}, then sudo systemctl start ${USER}.`,
     },
   ];
 }
@@ -198,7 +199,7 @@ function uninstallPlan(f: LinuxFacts): InstallStep[] {
   const kept: InstallStep[] = [
     {
       kind: 'say',
-      text: `The service is stopped and disabled. Its replica stays in ${LINUX_PATHS.folder}, so the program stays too: forget it with ${USER} forget, then sudo ${USER} uninstall.`,
+      text: `The service is stopped and disabled. Its replica stays in ${LINUX_PATHS.folder}, so the program stays too: forget it with ${agentCommand`forget`}, then sudo ${agentCommand`uninstall`}.`,
     },
   ];
   return [

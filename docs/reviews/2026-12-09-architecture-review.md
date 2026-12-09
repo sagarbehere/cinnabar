@@ -332,7 +332,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec or ADR:** none ([AGENT-30] gives the sentence; a quoted name is the same sentence).
 - **Guard:** a signature for the literal `cinnabar-agent` outside `app-info.ts` (as the display name's); the parse test above, built from the CLI's command table.
 - **Lesson:** 3 (an owner in a layer the caller can't import: core can't reach `shellWord`, so it wrote the command without it); its guard, a signature from the catalogue, doesn't exist for this name yet.
-- **Status:** fixed in the commit that records this (`AGENT_COMMAND`; `agentCommand` quoting each value, core's sentence taking the command from the service; guards `literal-agent-command` and `apps/agent/src/command-text.test.ts`)
+- **Status:** fixed in 9f1775a and the commit after it (`AGENT_COMMAND`, the installers' commands and paths included; `agentCommand` quoting each value, core's sentence taking the command from the service; guards `literal-agent-command` and `apps/agent/src/command-text.test.ts`)
 
 #### R-658 ★ (suspicion) The lock tells a live service by `ps`'s start time as text, which on Linux may move when the clock is stepped
 - **Reviewers:** G-2

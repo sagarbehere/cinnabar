@@ -42,6 +42,12 @@ describe('[AGENT-30] the ceiling’s question', () => {
       kind: 'cannot',
       text: expect.stringContaining('cinnabar-agent token set Hermes --ceiling <n>'),
     });
+    // a name the shell would split is shown quoted, so the command runs as shown
+    const myBot = { ...hermes, name: 'my bot' };
+    expect(await asker.ask(ctxOf(), { token: myBot, tool: 'create_task', args, over, declared: {} })).toEqual({
+      kind: 'cannot',
+      text: expect.stringContaining("cinnabar-agent token set 'my bot' --ceiling <n>"),
+    });
   });
 
   it('[AGENT-30] [AGENT-45] a yes allows this call for the tasks and bytes asked about, once; a call with no state has none', async () => {

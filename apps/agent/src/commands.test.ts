@@ -169,7 +169,7 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'status' });
     expect(said).toContain('Account: not joined: cinnabar-agent join');
     expect(said).toContain('Service: not running');
-    expect(said).toContain('Tokens: 1 (token list names them)');
+    expect(said).toContain('Tokens: 1 (cinnabar-agent token list names them)');
     // [AGENT-33] a join that didn't finish says so, and how to finish it; one that did, joined
     writeFileSync(installationFiles(dir).phrase, 'a phrase\n');
     said.length = 0;

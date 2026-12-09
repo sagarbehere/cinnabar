@@ -2,20 +2,15 @@
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
 // launcher linked from ~/.local/bin.
-import {
-  AGENT_SYSTEM_USER,
-  AGENT_VERSION,
-  APP_DISPLAY_NAME,
-  BUNDLE_ID,
-  MCP_SERVER_NAME,
-} from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_VERSION, APP_DISPLAY_NAME, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
+import { agentCommand } from '../command-text';
 import { DOWNLOAD_LAYOUT } from './layout';
 import { shellWord, type InstallCommand, type InstallStep } from './steps';
 
 /** The command's name, as the person types it. */
-const COMMAND = AGENT_SYSTEM_USER; // the system user's name on Linux, the command's on both
+const COMMAND = AGENT_COMMAND;
 
 /** Where an installation on the Mac keeps each thing, for the person whose home is `home`. */
 export function macPaths(home: string) {
@@ -49,7 +44,7 @@ export function launchdPlist(home: string): string {
   const string = (s: string) => `<string>${xml(s)}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The ${xml(APP_DISPLAY_NAME)} agent ([AGENT-43]). Installed by its download's install.sh; removed by: ${COMMAND} uninstall -->
+<!-- The ${xml(APP_DISPLAY_NAME)} agent ([AGENT-43]). Installed by its download's install.sh; removed by: ${agentCommand`uninstall`} -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
@@ -179,14 +174,14 @@ function installPlan(f: MacFacts): InstallStep[] {
     {
       kind: 'say',
       text: f.joined
-        ? `Installed and started. ${COMMAND} status says how it is.`
+        ? `Installed and started. ${agentCommand`status`} says how it is.`
         : f.phrase
-          ? `Installed. A join didn't finish here: ${COMMAND} join again with the same phrase; the service starts then.`
-          : `Installed. Next: ${COMMAND} join; the service starts once it has joined.`,
+          ? `Installed. A join didn't finish here: ${agentCommand`join`} again with the same phrase; the service starts then.`
+          : `Installed. Next: ${agentCommand`join`}; the service starts once it has joined.`,
     },
     {
       kind: 'say',
-      text: `For Claude Desktop: add a token with ${COMMAND} token add <name> --preset <preset> --keychain, then this to its claude_desktop_config.json:\n${desktopConfig(f.home)}`,
+      text: `For Claude Desktop: add a token with ${agentCommand`token add <name> --preset <preset> --keychain`}, then this to its claude_desktop_config.json:\n${desktopConfig(f.home)}`,
     },
     ...(onPath
       ? []
@@ -211,7 +206,7 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
   const kept: InstallStep[] = [
     {
       kind: 'say',
-      text: `The service is stopped. Its replica stays in ${p.folder}, so the program stays too: forget it with ${COMMAND} forget, then ${COMMAND} uninstall.`,
+      text: `The service is stopped. Its replica stays in ${p.folder}, so the program stays too: forget it with ${agentCommand`forget`}, then ${agentCommand`uninstall`}.`,
     },
   ];
   return [

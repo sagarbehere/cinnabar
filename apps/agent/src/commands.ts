@@ -71,10 +71,10 @@ const WORDS = {
     `Its secret is in your Keychain, for Claude Desktop’s bridge: ${agentCommand`bridge --token ${name}`}.`,
   tokenChanged: (name: string) => `Changed the token “${name}”.`,
   tokenRemoved: (name: string) => `Removed the token “${name}”: refused from now on.`,
-  noTokens: 'No tokens: add one with token add <name> --preset <preset>.',
+  noTokens: `No tokens: add one with ${agentCommand`token add <name> --preset <preset>`}.`,
   unreadable: (ids: readonly string[]) =>
     `${ids.length === 1 ? 'An entry this version can’t read, which allows' : `${ids.length} entries this version can’t read, which allow`} nothing: ${ids.join(', ')}.`,
-  undoNeedsToken: 'undo takes --token <name>: the token whose steps to take back (token list names them).',
+  undoNeedsToken: `undo takes --token <name>: the token whose steps to take back (${agentCommand`token list`} names them).`,
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
   updates: (on: boolean) =>
@@ -177,7 +177,7 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
     `Relay: ${relay ?? 'none yet'}`,
     `Address: http://127.0.0.1:${port}/mcp`,
     `Control socket: ${files.control} (${agentCommand`undo`} asks the service there)`,
-    `Tokens: ${live} (token list names them)`,
+    `Tokens: ${live} (${agentCommand`token list`} names them)`,
     updatesLine(files.updates, updates, links),
   ];
 }

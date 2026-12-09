@@ -133,8 +133,13 @@ describe('[AGENT-42] the agent’s download', () => {
 
   it('[AGENT-43] its installer holds only the install’s modules, the names and the folder’s owner, since it runs as root', async () => {
     const { bundled } = await hostDownload();
-    // the folder's owner (`agentFolder`) names the Mac's default folder; its module runs nothing when loaded
-    const allowed = new Set(['packages/core/src/app-info.ts', 'apps/agent/src/folder.ts']);
+    // the folder's owner (`agentFolder`) names the Mac's default folder, and the commands' (`agentCommand`) writes a
+    // command the installer shows; neither module runs anything when loaded
+    const allowed = new Set([
+      'packages/core/src/app-info.ts',
+      'apps/agent/src/folder.ts',
+      'apps/agent/src/command-text.ts',
+    ]);
     const outside = bundled.installerInputs.filter(
       (input) => !input.startsWith('apps/agent/src/install/') && !allowed.has(input),
     );
