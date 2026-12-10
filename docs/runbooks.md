@@ -97,7 +97,7 @@ Apple rejects the build, or its upload needs a new commit: the App Store's build
 
 Every app on (the mark, ADR 254 decision 2): the version every native app is on, written by the owner when the last of them is live (in practice the App Store's), with the App Store's build of it. `release:mac -- --publish`, `release:agent` and `deploy:web` read the newest (`scripts/lib/runbook-records.ts`). Its form: `- Every native app on <version> (build <the App Store's build>): <date>, <how it was seen>`.
 
-(none yet)
+- Every native app on 0.11.0 (build 2758): 2026-12-10, the App Store's live, by the owner
 
 ## Mac releases (ADR 219 decision 9, amendment 2)
 

@@ -17,12 +17,12 @@ _Last updated: 2026-12-10, the hundred-and-forty-ninth session._
 
 **Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at b449c45 (2026-12-04); the relay on Evolu 8.27.2. **Next numbers:** D218, AGENT-47, DATA-69, B-261, R-719, Q164, OQ-39, ADR 255, UI-120.
 
-**When the owner says the App Store has 0.11.0 live:** check the deployed page; write the mark under *Every app on* in `docs/runbooks.md` (`- Every native app on 0.11.0 (build 2758): <date>, the App Store's live, by the owner`); then the web deploy (`npm run deploy:web -- --project cinnabar-webapp --relay wss://sync.cinnabar.app`, the owner's) from the commit after 598b92e's full run, and its deploy-log line. `deploy:web` asks `--stored-forms-checked` for a changed owner of stored forms since the mark, and for every deploy before it; give it there (the deploy is from a commit before the mark's tag), and commit the line it prints.
+**0.11.0 is live on the App Store (2026-12-10), its mark written; next, the web deploy** (`npm run deploy:web -- --project cinnabar-webapp --relay wss://sync.cinnabar.app --stored-forms-checked "…"`, the owner's) from 5081b49 (its full run passed), then its deploy-log line and the checked line it prints, committed.
 
 **In order:**
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
 2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; **next:** unit 8's gate 1 (the week) once 0.11.0 is live (`docs/runbooks.md`; plan `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** the week's blocking findings. **Before the downloads go public:** B-254 (the website's page); R-660's by-hand part in the UTM VM (its status says what); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
-3. **0.11.0:** in App Store review (build 2758); once live, the steps above, then the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245).
+3. **0.11.0:** live (build 2758); after the web deploy, the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
