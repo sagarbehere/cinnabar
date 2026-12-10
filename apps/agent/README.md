@@ -77,12 +77,13 @@ the command stay, so you can forget and uninstall later.
 cinnabar-agent join --name "Agent on my Mac"
 ```
 
-`join` asks for your recovery phrase, or the text an *Add a device* code holds (Settings → Sync → *Add a device…* in
-the app shows both), with nothing shown as you type. It never takes the phrase as an argument, so it isn't kept in your
-shell's history; `--phrase-stdin` reads it from standard input instead. `--relay <address>` gives the relay your
-devices sync through when the code doesn't carry it, and `--name` the name the agent's device has in your account. It
-joins an existing account and never creates one. It then waits, up to a minute, to catch up with your account; the
-service finishes catching up if it takes longer, and its tools say "still catching up" until it has.
+`join` asks for your recovery phrase, or the text an *Add a device* code holds (Settings → Sync → *Add a device…* in the
+app shows both), with nothing shown as you type. It never takes the phrase as an argument, so it isn't kept in your
+shell's history; `--phrase-stdin` reads it from standard input instead. `--relay <address>` gives the relay your devices
+sync through when the code doesn't carry it, and `--name` a name for this installation, which `status` shows (in the
+app, a change is signed with the name of the token its client used: below). It joins an existing account and never
+creates one. It then waits, up to a minute, to catch up with your account; the service finishes catching up if it takes
+longer, and its tools say "still catching up" until it has.
 
 Your account needs a home time zone, set in the app (Settings → General, Cinnabar 0.11.0 or later): until it has one,
 every tool that reads tasks or dates answers "Set a home time zone in Settings → General first."
