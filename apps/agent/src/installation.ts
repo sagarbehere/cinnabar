@@ -75,7 +75,7 @@ interface JoinAsked {
   /** The recovery phrase, or an *Add a device* code's text (which brings its relay). */
   phrase: string;
   relay: string;
-  /** The installation's name, as a device's ([DATA-09]). */
+  /** The installation's name, kept in its settings for `status`; checked as a device's name is ([DATA-09]). */
   name: string;
 }
 
@@ -164,7 +164,7 @@ async function joined(asked: JoinAsked, plan: { phrase: string; relay: string },
     const caughtUp = await replica.whenCaughtUp(o.waitMs);
     await replica.runner.settled(); // the home time zone is read in the change's job, before its repairs
     const zone = replica.runner.zone();
-    const lines = [`Joined the account as “${oneLineName(asked.name)}”.`];
+    const lines = [`Joined the account. This installation is “${oneLineName(asked.name)}”.`];
     if (!caughtUp) lines.push('Still catching up with it: the service finishes that when it starts.');
     else if (zone === null) lines.push(`This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`);
     return { caughtUp, lines };

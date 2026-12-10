@@ -62,7 +62,7 @@ describe('the agent joining an account', () => {
     const asked = { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' };
     expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toEqual({
       caughtUp: true,
-      lines: ['Joined the account as “Studio agent”.'],
+      lines: ['Joined the account. This installation is “Studio agent”.'],
     });
     // [AGENT-43] the file a service starts on, left once the join let go of the lock (a service finds it free)
     expect(existsSync(installationFiles(dir).joined)).toBe(true);
@@ -85,7 +85,10 @@ describe('the agent joining an account', () => {
     const asked = { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' };
     expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toEqual({
       caughtUp: true,
-      lines: ['Joined the account as “Studio agent”.', `This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`],
+      lines: [
+        'Joined the account. This installation is “Studio agent”.',
+        `This account has no home time zone. ${HOME_ZONE_NEEDED_TEXT}`,
+      ],
     });
   });
 
@@ -132,7 +135,7 @@ describe('the agent joining an account', () => {
     expect(joined).toEqual({
       caughtUp: false,
       lines: [
-        'Joined the account as “Studio agent”.',
+        'Joined the account. This installation is “Studio agent”.',
         'Still catching up with it: the service finishes that when it starts.',
       ],
     });

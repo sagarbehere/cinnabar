@@ -125,7 +125,7 @@ describe.skipIf(hostTarget() === null)('[AGENT-42] the agent’s download', () =
       ['join', '--dir', dir, '--name', 'Packaged agent', '--relay', sync.relay.url, '--phrase-stdin'],
       `${sync.mnemonic}\n`,
     );
-    expect(joined).toContain('Joined the account as “Packaged agent”.');
+    expect(joined).toContain('Joined the account. This installation is “Packaged agent”.');
     expect(joined).not.toMatch(/createEvolu|leaderAcquired/); // Evolu's own lifecycle lines stay out of its words
     await onFreePort(dir);
     const token = join(work, 'claude.token');

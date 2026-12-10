@@ -81,7 +81,7 @@ describe('[AGENT-33] a join that fails to open the replica', () => {
       { dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' },
       { ...options, open: openedFine },
     );
-    expect(joined).toEqual({ caughtUp: true, lines: ['Joined the account as “Studio agent”.'] });
+    expect(joined).toEqual({ caughtUp: true, lines: ['Joined the account. This installation is “Studio agent”.'] });
     expect(readFileSync(installationFiles(dir).phrase, 'utf8')).toBe(`${PHRASE}\n`);
   });
 
@@ -120,7 +120,7 @@ describe('[AGENT-33] a join that didn’t finish', () => {
     expect(
       (await joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: opened }))
         .lines,
-    ).toEqual(['Joined the account as “Studio agent”.']);
+    ).toEqual(['Joined the account. This installation is “Studio agent”.']);
     expect(existsSync(files.joined)).toBe(true);
     await expect(joining(dir)).rejects.toThrow('has joined an account already');
   });
