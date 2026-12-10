@@ -11,6 +11,25 @@ It runs on macOS (Apple Silicon) and Linux (x86-64 and ARM64, with glibc 2.28 or
 Windows runs the Linux download under WSL (not yet tried; below). Each download holds everything it needs: its own Node,
 the agent, and the database engine for that system.
 
+## How it fits together
+
+Two things get in, each with a key of its own:
+
+- **The agent gets into your account with your recovery phrase.** `join` takes it once, as adding any device does; from
+  then on the agent keeps its own synced copy of your tasks. It joins an account you already have and never makes one.
+- **An assistant gets into the agent with a token.** Each assistant has its own. It never sees your phrase, and it may
+  do only what its token's preset allows, through the agent on this machine (or, if you choose, from another: below).
+
+```
+your devices ⇄ your relay ⇄ the agent (joined once with your phrase)
+                               ⇅  http://127.0.0.1:4791/mcp, each request with a token
+           Claude Code · Claude Desktop (through the bridge) · Hermes · any MCP client
+```
+
+So on each machine: install it, join your account, add a token for each assistant, and connect each assistant with
+its token. In the app, a task an assistant made or changed says so by its token's name ("updated by agent
+claude-code"); the name you give the installation when it joins is for you alone, shown by `status`.
+
 ## Download and check
 
 Each release has one download per system and a `SHA256SUMS` file beside them, on the project's releases page
