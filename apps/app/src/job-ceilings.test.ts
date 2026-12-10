@@ -66,6 +66,17 @@ describe('the per-job ceilings (ADR 186 decision 2)', () => {
     ]);
   });
 
+  it('charges each drawn row to one job: a job’s rows end where the next job begins, before its two frames', async () => {
+    const { f, over, costs } = setup();
+    await costs.around('First', async () => costs.drew(2));
+    // keys faster than two frames: the next job begins while the first still waits for its frames
+    await costs.around('Second', async () => costs.drew(2));
+    costs.drew(2); // after the second, within its frames: the second's alone
+    f.next();
+    f.next();
+    expect(over).toEqual([['Second', { queries: 0, rows: 4 }]]);
+  });
+
   it('an import’s queries, which grow with its file, go unjudged; its rows are still judged (ADR 186, a reasoned exception)', async () => {
     const { f, over, costs } = setup();
     expect(Object.keys(QUERIES_GROW_WITH_INPUT)).toEqual(['data.import']);
