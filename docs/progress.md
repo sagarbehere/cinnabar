@@ -22,7 +22,7 @@ _Last updated: 2026-12-10, the hundred-and-forty-ninth session._
 **In order:**
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
 2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; **next:** unit 8's gate 1 (the week) once 0.11.0 is live (`docs/runbooks.md`; plan `docs/reviews/2026-12-09-unit-8-plan.md`). **Before the real account:** the week's blocking findings. **Before the downloads go public:** B-254 (the website's page); R-660's by-hand part in the UTM VM (its status says what); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
-3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04); the owner sets his Logbook to *Flat* (ADR 245).
+3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
