@@ -98,6 +98,7 @@ Apple rejects the build, or its upload needs a new commit: the App Store's build
 Every app on (the mark, ADR 254 decision 2): the version every native app is on, written by the owner when the last of them is live (in practice the App Store's), with the App Store's build of it. `release:mac -- --publish`, `release:agent` and `deploy:web` read the newest (`scripts/lib/runbook-records.ts`). Its form: `- Every native app on <version> (build <the App Store's build>): <date>, <how it was seen>`.
 
 - Every native app on 0.11.0 (build 2758): 2026-12-10, the App Store's live, by the owner
+- Stored forms checked through f80842d: since v0.11.0: _agent_done.bytes is local, never synced; names flattened to one line, a form 0.11.0 reads; Check for updates is device-local; no synced column or setting added
 
 ## Mac releases (ADR 219 decision 9, amendment 2)
 
@@ -134,6 +135,7 @@ Data checks:
 
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
+- 2026-12-10: the web app at f80842d (code as 5081b49, whose full run passed, 10.9 min), by the owner, once the App Store had 0.11.0 live (the mark), its stored forms checked (the line under *Every app on*): ADR 254 unit 4's Check for updates (the Mac's alone), names kept to one line by core's rule (R-654), and the agent's work since 0.11.0 (none of it in the web app).
 - 2026-12-09: release 0.11.0 at 10d7e3e (code as 598b92e, whose full run passed, 11.3 min), by the agent at the owner's go: the Mac app's GitHub release v0.11.0 (`Cinnabar.dmg`, Developer ID, notarized, stapled; `latest.json`, the website's feed following within minutes), the data check passed on the owner's Mac first; TestFlight build 2758, for the App Store submission. The web app waits until 0.11.0 is live on the App Store (ADR 240 decision 4: the home time zone is a new synced setting).
 - 2026-12-04: the Mac app at ead3b9c (code as b449c45; debug, `Cinnabar Local Signing`, not installed), by the agent at the owner's request, for his look at ADR 248, ADR 249 and its amendment beside build 2553.
 - 2026-12-04: the web app and TestFlight build 2553, both at b449c45, by the agent at the owner's request: ADR 249's amendment (the quick filter's bar laid out by the list's width alone: its note on a line of its own, Syntax after the reason); the website's docs and screenshots updated and pushed after. Two full runs of b449c45 failed only on load timeouts (a load of 48–100: `time-section.test.ts`'s teardown errors in test:evolu, all 327 tests passed; `objc-selectors.test.ts` at 25 s, 1.6 s alone); the third, started once the load was under 10, passed (14.5 min).
