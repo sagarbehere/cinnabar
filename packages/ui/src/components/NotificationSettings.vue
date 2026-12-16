@@ -68,7 +68,10 @@ const { run } = useCommand();
         </option>
       </select>
     </label>
-    <p class="note">On every device.</p>
+    <!-- [UI-106] The time is shared, the switches are not; the web app has no switches ([UI-107]). -->
+    <p class="note">
+      Same time on every device.<template v-if="notify"> The two switches above are this device’s own.</template>
+    </p>
     <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
     <p v-if="backgroundWakes" class="note">{{ WAKE_WORDS.line }}</p>
   </div>

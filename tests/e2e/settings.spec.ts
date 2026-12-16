@@ -108,6 +108,8 @@ test.describe('settings', () => {
       .click();
     await expect(screen.getByText(NOTIFY_WORDS.browser)).toBeVisible();
     await expect(screen.getByRole('switch', { name: 'Notify on this device' })).toHaveCount(0);
+    // [UI-106] the time is shared; the web app names no switches, having none
+    await expect(screen.getByText('Same time on every device.', { exact: true })).toBeVisible();
     const morning = screen.getByRole('combobox', { name: 'Morning summary at' });
     await expect(morning).toHaveValue('09:00');
     await morning.selectOption({ label: '9:15 am' }); // every quarter of an hour, in the time format (D146)
