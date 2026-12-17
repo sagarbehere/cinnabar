@@ -115,6 +115,8 @@ test.describe('settings', () => {
         await expect(row(label).getByText('This device', { exact: true })).toBeVisible();
       }
     expect(shown).toEqual(['Theme', 'Text size', 'This device’s name']);
+    // and no other row has one: the pills on screen are those rows' and the sentence's
+    await expect(screen.getByText('This device', { exact: true })).toHaveCount(shown.length + 1);
     for (const synced of ['Week starts on', 'Workdays', 'Time format', 'Home time zone'])
       await expect(row(synced).getByText('This device', { exact: true })).toHaveCount(0);
     // a screen reader tabbing to the control hears it too

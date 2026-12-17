@@ -17,7 +17,6 @@ defineProps<{ sentence?: boolean }>();
 <style scoped>
 /* A chip's look (Chip.vue): the pill marks a setting, it isn't one */
 .pill {
-  margin-inline: var(--space-2) var(--space-half);
   padding: var(--space-half) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--chip);

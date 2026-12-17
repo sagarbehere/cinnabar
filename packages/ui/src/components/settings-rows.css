@@ -28,9 +28,13 @@
   }
 }
 
-/* [UI-120] A label with its "This device" pill: the label's words wrap before the pill leaves them (the pill doesn't
-   break), and a switch beside them keeps its size (Switch.vue) */
+/* [UI-120] A label with its "This device" pill: the pill follows the words, and under them, lined up with their start,
+   when the line is too short (the pill doesn't break); a switch beside them keeps its size (Switch.vue) */
 .device-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
 }
 
