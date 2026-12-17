@@ -1,7 +1,17 @@
 // [AGENT-43] Does an install's steps in order, stopping at the first that fails with what was done and what wasn't;
 // `--dry-run` lists them instead. A command it runs has the person's terminal, so `forget` can ask.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { stepText, type InstallStep } from './steps';
 
@@ -53,6 +63,17 @@ function writeWhole(step: Extract<InstallStep, { kind: 'write' }>): void {
   renameSync(temporary, step.path);
 }
 
+/** [AGENT-47] A failure unless the file holds what the step expects; its words never show the text. */
+function expectFile(step: Extract<InstallStep, { kind: 'expect' }>): void {
+  const text = existsSync(step.path) ? readFileSync(step.path, 'utf8') : null;
+  if (text === step.text) return;
+  throw new Error(
+    step.as === 'read'
+      ? 'another program changed it since it was read: nothing of it was written.'
+      : 'it doesn’t hold what was written: another program may have written it at once.',
+  );
+}
+
 function doStep(step: InstallStep, machine: Machine, say: (line: string) => void): void {
   switch (step.kind) {
     case 'say':
@@ -75,9 +96,20 @@ function doStep(step: InstallStep, machine: Machine, say: (line: string) => void
     case 'link':
       rmSync(step.path, { force: true });
       return symlinkSync(step.to, step.path);
+    case 'expect':
+      return expectFile(step);
     case 'ifMissing':
       for (const s of existsSync(step.path) ? step.otherwise : step.then) doStep(s, machine, say);
       return;
+  }
+}
+
+/** [AGENT-43] A step that failed: its words, and how many steps were done before it. */
+export class StepFailed extends Error {
+  readonly done: number;
+  constructor(message: string, done: number, cause: unknown) {
+    super(message, { cause });
+    this.done = done;
   }
 }
 
@@ -99,7 +131,7 @@ export function applyPlan(
       doStep(step, o.machine, o.say);
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
-      throw new Error(`${stepText(step)} failed after ${done} of ${steps.length} steps: ${why}`, { cause: error });
+      throw new StepFailed(`${stepText(step)} failed after ${done} of ${steps.length} steps: ${why}`, done, error);
     }
   });
 }

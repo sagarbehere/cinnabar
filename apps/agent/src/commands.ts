@@ -1,5 +1,5 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
-// installation's folder, but `serve` (`serve.ts`) and `bridge` (`bridge.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
+// installation's folder, but `serve` (`serve.ts`), `bridge` (`bridge.ts`) and `connect` (`connect.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
@@ -24,6 +24,7 @@ import type { AgentLogger } from './replica';
 import {
   settingsText,
   isPort,
+  mcpAddress,
   portProblem,
   withListed,
   withoutOldRemoved,
@@ -34,7 +35,7 @@ import {
   type SettingsFile,
   type TokenEntry,
 } from './settings';
-import { addToken, changeToken, removeToken } from './tokens';
+import { addToken, changeToken, liveToken, removeToken } from './tokens';
 import { keptCheck, keptUpdate } from './update-check';
 
 /** How a command talks to the person. */
@@ -46,6 +47,8 @@ export interface Terminal {
   secret: (prompt: string, fromStdin: boolean) => Promise<string>;
   /** A yes-or-no question; true for yes. */
   confirm: (question: string) => Promise<boolean>;
+  /** [AGENT-47] A line typed in answer to `question`, or null when there is no terminal to ask at. */
+  ask: (question: string) => Promise<string | null>;
 }
 
 /** What a command runs with. */
@@ -78,6 +81,8 @@ const WORDS = {
   notForgotten: 'Nothing was forgotten.',
   forgot: (names: readonly string[]) => `Forgot the installation: removed ${names.join(', ')}.`,
   tokenAdded: (name: string, preset: string) => `Added the token “${name}” (${preset}).`,
+  tokenReplaced: (old: TokenEntry) =>
+    `It replaces the token of that name (${presetName(old.preset)}, ceiling ${old.ceiling}${old.remote ? ', remote' : ''}), refused from now on: the new one has only what this command gave it (${agentCommand`token set ${old.name}`} changes it).`,
   secretOnce: 'Its secret, shown only now: give it to the client as a Bearer token.',
   secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
   secretToOutput: 'Its secret is on standard output, alone: keep it where only you can read it.',
@@ -93,7 +98,7 @@ const WORDS = {
     running
       ? `The port is now ${port}. The service still listens on the old one until it restarts: ${restart}`
       : `The port is now ${port}: the service listens there when it starts.`,
-    `Give clients the address http://127.0.0.1:${port}/mcp (Claude Desktop's bridge reads it itself).`,
+    `Give clients the address ${mcpAddress(port)} (Claude Desktop's bridge reads it itself).`,
   ],
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
@@ -148,24 +153,31 @@ function changingSettings<T>(x: CommandContext, change: (file: SettingsFile) => 
 /**
  * [AGENT-31] `token add` as read from `file`: its secret kept where asked (a file, the Keychain) before the token
  * exists, then the token saved; a save that fails removes the secret kept, so none is left that no token answers to.
+ * With `replace`, a live token of the name is removed in that same save, and its Keychain secret once it is saved.
  */
 function tokenAdded(
   c: Extract<Command, { kind: 'token-add' }>,
   x: CommandContext,
   file: SettingsFile,
-): { entry: TokenEntry; secret: string } {
-  const added = orThrow(addToken(file.read, c, x.clock.now()));
+): { entry: TokenEntry; secret: string; replaced: TokenEntry | null } {
+  const now = x.clock.now();
+  const old = c.replace ? (liveToken(file.read, c.name) ?? null) : null;
+  const others = old ? { ...file.read, tokens: file.read.tokens.filter((t) => t.id !== old.id) } : file.read;
+  const added = orThrow(addToken(others, c, now));
+  const removal = old ? orThrow(removeToken(file.read, old.name, now)) : null;
   const toFile = c.out !== undefined && c.out !== '-' ? c.out : null;
   if (toFile !== null) writePrivateFile(toFile, `${added.secret}\n`);
   if (c.keychain) keychainHere(x).store(added.entry, added.secret);
   try {
-    saveSettings(x, withTokenAdded(file.stored, added.entry));
+    const kept = removal ? withTokenChanged(file.stored, removal.id, removal.patch) : file.stored;
+    saveSettings(x, withTokenAdded(kept, added.entry));
   } catch (error) {
     if (toFile !== null) rmSync(toFile, { force: true });
     if (c.keychain) keychainHere(x).remove(added.entry.id);
     throw error;
   }
-  return added;
+  if (old) x.keychain?.remove(old.id); // [AGENT-31] its secret, if kept there, as token remove does
+  return { ...added, replaced: old };
 }
 
 /** [AGENT-44] The Keychain, or the error saying this system has none. */
@@ -219,8 +231,14 @@ function listeningPort(path: string): number | null {
 /** [AGENT-31] The address the settings give, and, while the service still answers on another, that one until it restarts. */
 const addressLine = (port: number, listening: number | null): string =>
   listening === null || listening === port
-    ? `Address: http://127.0.0.1:${port}/mcp`
-    : `Address: http://127.0.0.1:${port}/mcp once the service restarts; it answers on http://127.0.0.1:${listening}/mcp until then`;
+    ? `Address: ${mcpAddress(port)}`
+    : `Address: ${mcpAddress(port)} once the service restarts; it answers on ${mcpAddress(listening)} until then`;
+
+/** [AGENT-31] `status --json`: whether the installation has joined and its service runs, and its address, for a program. */
+export function statusJson(dir: string): { joined: boolean; running: boolean; address: string } {
+  const { port } = settingsOf(dir).read;
+  return { joined: joinState(dir) === 'joined', running: serviceRuns(dir), address: mcpAddress(port) };
+}
 
 /** `status`: the installation as it stands, and whether its service runs. */
 function statusLines(dir: string, links: ProjectLinks | null): string[] {
@@ -248,12 +266,12 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
 
 /** A command of the given kind, but `serve`. */
 type Of<K extends Command['kind']> = Extract<Command, { kind: K }>;
-type Ran = Exclude<Command['kind'], 'serve' | 'bridge'>;
+type Ran = Exclude<Command['kind'], 'serve' | 'bridge' | 'connect'>;
 
 /** What each command does, saying its lines through `say`. */
 const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void> } = {
   help: async (_c, _x, say) => say(WORDS.help()),
-  status: async (_c, x, say) => say(statusLines(x.dir, x.links)),
+  status: async (c, x, say) => say(c.json ? [JSON.stringify(statusJson(x.dir))] : statusLines(x.dir, x.links)),
   join: async (c, x, say) => {
     const phrase = await x.terminal.secret(WORDS.phrasePrompt, c.phraseFromStdin);
     const joined = await joinAccount(
@@ -270,14 +288,16 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   },
   'token-add': async (c, x, say) => {
     const added = changingSettings(x, (file) => tokenAdded(c, x, file));
-    const addedWords = WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset));
-    if (c.keychain) return say([addedWords, WORDS.secretInKeychain(added.entry.name)]);
+    const addedWords = [
+      WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset)),
+      ...(added.replaced ? [WORDS.tokenReplaced(added.replaced)] : []),
+    ];
+    if (c.keychain) return say([...addedWords, WORDS.secretInKeychain(added.entry.name)]);
     if (c.out === '-') {
-      x.terminal.note(addedWords);
-      x.terminal.note(WORDS.secretToOutput);
+      [...addedWords, WORDS.secretToOutput].forEach((line) => x.terminal.note(line));
       return x.terminal.out(added.secret);
     }
-    say([addedWords]);
+    say(addedWords);
     say(c.out === undefined ? [WORDS.secretOnce, added.secret] : [WORDS.secretWritten(c.out)]);
   },
   'token-list': async (_c, x, say) => say(tokenLines(settingsOf(x.dir))),

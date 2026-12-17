@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../../scripts/lib/temp-dir';
-import { desktopConfig, launchdPlist, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
+import { parseArgs } from '../args';
+import { launchdPlist, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
 import { stepText, type InstallStep } from './steps';
 
 const HOME = '/Users/sam';
@@ -42,9 +43,11 @@ describe('[AGENT-43] the agent on the Mac', () => {
     expect(plan).toContain(
       'run: launchctl bootstrap gui/501 /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
     );
-    expect(plan).toContain('say: Installed. Next: cinnabar-agent join; the service starts once it has joined.');
+    expect(plan).toContain(
+      'say: Installed. Next: join your account (cinnabar-agent join), then connect your assistants (cinnabar-agent connect claude-code, or claude-desktop).',
+    );
     expect(listed(macPlan('install', facts({ phrase: true })))).toContain(
-      "say: Installed. A join didn't finish here: cinnabar-agent join again with the same phrase; the service starts then.",
+      "say: Installed. A join didn't finish here. Next: join again with the same phrase (cinnabar-agent join), then connect your assistants",
     );
     expect(plan).toContain("/Users/sam/.local/bin isn't on your PATH");
     expect(listed(macPlan('install', facts({ path: '/Users/sam/.local/bin:/usr/bin' })))).not.toContain('PATH');
@@ -86,15 +89,15 @@ describe('[AGENT-43] the agent on the Mac', () => {
     );
   });
 
-  it('[AGENT-44] install shows Claude Desktop’s configuration for the bridge, the command by its full path', () => {
-    expect(JSON.parse(desktopConfig(HOME))).toEqual({
-      mcpServers: {
-        cinnabar: { command: '/Users/sam/.local/bin/cinnabar-agent', args: ['bridge', '--token', '<name>'] },
-      },
-    });
+  it('[AGENT-43] [AGENT-47] install shows no client’s configuration: it ends with connect, a command that reads back as connect', () => {
     const plan = listed(macPlan('install', facts()));
-    expect(plan).toContain('--keychain, then this to its claude_desktop_config.json:');
-    expect(plan).toContain(desktopConfig(HOME));
+    expect(plan).not.toMatch(/mcpServers|claude_desktop_config/);
+    const joined = listed(macPlan('install', facts({ phrase: true, joined: true, loaded: true })));
+    expect(joined.split('\n').at(-2)).toBe(
+      'say: Installed and started. cinnabar-agent status says how it is. Next: connect your assistants (cinnabar-agent connect claude-code, or claude-desktop).',
+    );
+    for (const typed of plan.matchAll(/cinnabar-agent (connect [\w-]+)/g))
+      expect(parseArgs(typed[1]!.split(' '))).toMatchObject({ command: { kind: 'connect' } });
   });
 
   it('[AGENT-43] the plist is one launchd reads: serve kept alive while joined, restarted after 10 s, its output in the logs', () => {

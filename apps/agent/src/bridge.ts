@@ -20,6 +20,7 @@ import { failureCode } from '@cinnabar/storage/failure-words';
 import { LINUX_CLIENT_TEXT, type Keychain } from './keychain';
 import { liveToken } from './tokens';
 import { loadSettings } from './installation';
+import { mcpAddress } from './settings';
 
 /** [AGENT-44] What every request is answered with while the service can't be reached. */
 export const NOT_RUNNING_BRIDGE_TEXT = `The ${APP_DISPLAY_NAME} agent isn’t running: start it, then try again.`;
@@ -51,7 +52,7 @@ export function bridgeTarget(dir: string, name: string, keychain: Keychain): Bri
     return {
       problem: `The Keychain holds no secret for the token “${token.name}”: add a token with ${agentCommand`token add <name> --preset <preset> --keychain`}.`,
     };
-  return { url: new URL(`http://127.0.0.1:${file.read.port}/mcp`), secret };
+  return { url: new URL(mcpAddress(file.read.port)), secret };
 }
 
 /** [AGENT-44] The Keychain `bridge` reads, or why it can't run at all here: no Keychain (Linux), or no token named. */

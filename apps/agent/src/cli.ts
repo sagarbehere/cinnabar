@@ -1,5 +1,6 @@
 // `cinnabar-agent`: the command line's entry point. It only wires: the arguments read (`args.ts`), the folder chosen
-// (`folder.ts`), and each command run (`commands.ts`, `serve.ts`, `bridge.ts`) on the process's terminal and clock.
+// (`folder.ts`), and each command run (`commands.ts`, `serve.ts`, `bridge.ts`, `connect-run.ts`) on the process's
+// terminal and clock.
 import { systemClock } from '@cinnabar/core';
 import { AGENT_COMMAND, AGENT_SYSTEM_USER } from '@cinnabar/core/app-info';
 import { homedir } from 'node:os';
@@ -8,11 +9,13 @@ import { parseArgs } from './args';
 import { AGENT_LINKS } from './build';
 import { bridgeKeychain, bridgeTarget, startBridge } from './bridge';
 import { keychainOf, runSecurity } from './keychain';
-import { runCommand } from './commands';
+import { runCommand, type CommandContext } from './commands';
+import { connectHere } from './connect-run';
 import { agentFolder } from './folder';
 import { installationFiles } from './installation';
 import { macPaths } from './install/macos';
 import { createAgentLog } from './log';
+import { mcpAddress } from './settings';
 import { faultText, startAgent } from './serve';
 import { processTerminal } from './terminal';
 
@@ -27,18 +30,42 @@ const fail = (message: string, code: number) => {
 // [AGENT-32] Everything the agent writes is its user's alone, whatever the shell's umask: the files Evolu makes too
 process.umask(0o077);
 
+/** [AGENT-44] The installation's Keychain: the Mac's; on Linux `--keychain`, `bridge` and the secrets' removal have none. */
+const keychainHere = (dir: string) => (process.platform === 'darwin' ? keychainOf(dir, runSecurity) : null);
+
+/** What a command of the installation at `dir` runs with, on this process's terminal and clock. */
+function contextOf(dir: string, uid: number): CommandContext {
+  return {
+    dir,
+    uid,
+    clock: systemClock,
+    terminal: processTerminal,
+    logger: createAgentLog(installationFiles(dir).log),
+    joinWaitMs: JOIN_WAIT_MS,
+    links: AGENT_LINKS,
+    keychain: keychainHere(dir),
+    restart:
+      process.platform === 'darwin'
+        ? `launchctl kickstart -k gui/${uid}/${macPaths(homedir()).label}`
+        : `sudo systemctl restart ${AGENT_SYSTEM_USER}`,
+  };
+}
+
 const asked = parseArgs(process.argv.slice(2));
 if ('problem' in asked) fail(asked.problem, 2);
 else {
-  const dir = agentFolder(asked.dir, { platform: process.platform, home: homedir(), env: process.env });
+  const folder = () => agentFolder(asked.dir, { platform: process.platform, home: homedir(), env: process.env });
   const { command } = asked;
   try {
     const uid = process.getuid?.();
     if (uid === undefined) throw new Error(`${AGENT_COMMAND} runs on Linux and macOS.`); // ADR 250 decision 20
-    // [AGENT-44] the Keychain is the Mac's: on Linux `--keychain`, `bridge` and the secrets' removal have none
-    const keychain = process.platform === 'darwin' ? keychainOf(dir, runSecurity) : null;
-    if (command.kind === 'bridge') {
-      const bridging = bridgeKeychain(command.token, keychain);
+    if (command.kind === 'connect') {
+      // [AGENT-47] as the person, on no folder of theirs: on Linux the agent's half is reached through the installed command
+      const context = () => contextOf(folder(), uid);
+      await connectHere(command, { uid, dirGiven: asked.dir !== undefined, terminal: processTerminal, context });
+    } else if (command.kind === 'bridge') {
+      const dir = folder();
+      const bridging = bridgeKeychain(command.token, keychainHere(dir));
       if ('problem' in bridging) throw new Error(bridging.problem);
       const target = () => bridgeTarget(dir, command.token, bridging); // read again after a failure ([AGENT-44])
       const note = (line: string) => void process.stderr.write(`${line}\n`);
@@ -46,8 +73,8 @@ else {
       await bridge.closed; // the app closed its side
       process.exit(0);
     } else if (command.kind === 'serve') {
-      const agent = await startAgent(dir, { clock: systemClock, uid });
-      processTerminal.out(`Serving at http://127.0.0.1:${agent.port}/mcp`);
+      const agent = await startAgent(folder(), { clock: systemClock, uid });
+      processTerminal.out(`Serving at ${mcpAddress(agent.port)}`);
       let stopping = false;
       const stop = () => {
         if (stopping) process.exit(1); // a second signal: at once (its lock is taken over at the next start)
@@ -59,21 +86,7 @@ else {
       };
       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stop);
     } else {
-      const logger = createAgentLog(installationFiles(dir).log);
-      await runCommand(command, {
-        dir,
-        uid,
-        clock: systemClock,
-        terminal: processTerminal,
-        logger,
-        joinWaitMs: JOIN_WAIT_MS,
-        links: AGENT_LINKS,
-        keychain,
-        restart:
-          process.platform === 'darwin'
-            ? `launchctl kickstart -k gui/${uid}/${macPaths(homedir()).label}`
-            : `sudo systemctl restart ${AGENT_SYSTEM_USER}`,
-      });
+      await runCommand(command, contextOf(folder(), uid));
     }
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error), 1);

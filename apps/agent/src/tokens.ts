@@ -42,8 +42,8 @@ const liveNames = (settings: AgentSettings): string[] =>
 export const liveToken = (settings: AgentSettings, name: string): TokenEntry | undefined =>
   settings.tokens.find((t) => t.removed === null && agentNameKey(t.name) === agentNameKey(name));
 
-/** A preset as typed: its name in any case, or why not, naming the presets. */
-function presetOf(typed: string): { preset: string } | { problem: string } {
+/** [AGENT-31] [AGENT-47] A preset as typed: its name in any case, or why not, naming the presets. */
+export function presetOf(typed: string): { preset: string } | { problem: string } {
   const preset = readPreset(typed.trim().toLowerCase());
   if (preset) return { preset };
   return { problem: `A preset is one of ${Object.values(PRESET_NAMES).join(', ')}.` };

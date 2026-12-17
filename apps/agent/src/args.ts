@@ -1,5 +1,9 @@
-// [AGENT-31] [AGENT-33] [AGENT-28] [AGENT-44] The command line's arguments, read without effect: each command, its words and its flags, or why
+// [AGENT-31] [AGENT-33] [AGENT-28] [AGENT-44] [AGENT-47] The command line's arguments, read without effect: each command, its words and its flags, or why
 // they can't be read. `cli.ts` runs what this reads.
+
+/** [AGENT-47] The clients `connect` sets up, each its own command: `connect claude-code`. */
+const CONNECT_CLIENTS = ['claude-code', 'claude-desktop'] as const;
+export type ConnectClient = (typeof CONNECT_CLIENTS)[number];
 
 /** A command as read. */
 export type Command =
@@ -14,6 +18,7 @@ export type Command =
       remote: boolean;
       out: string | undefined;
       keychain: boolean;
+      replace: boolean;
     }
   | { kind: 'token-list' }
   | {
@@ -26,10 +31,19 @@ export type Command =
   | { kind: 'token-remove'; name: string }
   | { kind: 'undo'; token: string; added: string | undefined; n: string | undefined; dryRun: boolean }
   | { kind: 'listed'; list: 'hosts' | 'origins'; value: string; listed: boolean }
-  | { kind: 'status' }
+  | { kind: 'status'; json: boolean }
   | { kind: 'updates'; on: boolean }
   | { kind: 'port'; value: string }
   | { kind: 'bridge'; token: string }
+  | {
+      kind: 'connect';
+      client: ConnectClient;
+      preset: string | undefined;
+      name: string | undefined;
+      ceiling: string | undefined;
+      replace: boolean;
+      dryRun: boolean;
+    }
   | { kind: 'help' };
 
 /** What the command line asked: the installation's folder, if given, and the command. */
@@ -80,7 +94,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'token add': {
     words: ['name'],
     values: ['preset', 'ceiling', 'out'],
-    switches: ['remote', 'keychain'],
+    switches: ['remote', 'keychain', 'replace'],
     either: ['out', 'keychain'],
     read: ([name], f) => ({
       kind: 'token-add',
@@ -90,6 +104,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
       remote: f['remote'] === true,
       out: value(f, 'out'),
       keychain: f['keychain'] === true,
+      replace: f['replace'] === true,
     }),
   },
   'token list': { words: [], values: [], switches: [], read: () => ({ kind: 'token-list' }) },
@@ -129,7 +144,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'host remove': listedShape('hosts', false),
   'origin add': listedShape('origins', true),
   'origin remove': listedShape('origins', false),
-  status: { words: [], values: [], switches: [], read: () => ({ kind: 'status' }) },
+  status: { words: [], values: [], switches: ['json'], read: (_, f) => ({ kind: 'status', json: f['json'] === true }) },
   'updates on': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: true }) },
   'updates off': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: false }) },
   'port set': { words: ['port'], values: [], switches: [], read: ([v]) => ({ kind: 'port', value: v ?? '' }) },
@@ -140,7 +155,26 @@ const SHAPES: Readonly<Record<string, Shape>> = {
     read: (_, f) => ({ kind: 'bridge', token: value(f, 'token') ?? '' }),
   },
   help: { words: [], values: [], switches: [], read: () => ({ kind: 'help' }) },
+  ...Object.fromEntries(CONNECT_CLIENTS.map((client) => [`connect ${client}`, connectShape(client)])),
 };
+
+/** [AGENT-47] `connect <client>`: the token's preset, name and ceiling, and whether to replace or only list. */
+function connectShape(client: ConnectClient): Shape {
+  return {
+    words: [],
+    values: ['preset', 'name', 'ceiling'],
+    switches: ['replace', 'dry-run'],
+    read: (_, f) => ({
+      kind: 'connect',
+      client,
+      preset: value(f, 'preset'),
+      name: value(f, 'name'),
+      ceiling: value(f, 'ceiling'),
+      replace: f['replace'] === true,
+      dryRun: f['dry-run'] === true,
+    }),
+  };
+}
 
 function listedShape(list: 'hosts' | 'origins', listed: boolean): Shape {
   return {

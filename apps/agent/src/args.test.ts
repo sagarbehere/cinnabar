@@ -15,6 +15,7 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
         remote: true,
         out: undefined,
         keychain: false,
+        replace: false,
       },
     });
     expect(parseArgs(['--dir=/y', 'token', 'set', 'claude', '--local'])).toEqual({
@@ -85,7 +86,7 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
 
   it('[AGENT-31] the help lists each command with its words and flags', () => {
     expect(COMMAND_USAGE).toContain(
-      'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote] [--keychain]',
+      'token add <name> [--preset <preset>] [--ceiling <ceiling>] [--out <out>] [--remote] [--keychain] [--replace]',
     );
     expect(COMMAND_USAGE).toContain('host add <host>');
     expect(COMMAND_USAGE).toContain('bridge [--token <token>]');
@@ -102,5 +103,50 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     expect(parseArgs(['token', 'add', 'c', '--preset', 'look', '--keychain', '--out', '-'])).toEqual({
       problem: 'Give --out or --keychain, not both.',
     });
+  });
+
+  it('[AGENT-31] token add --replace, and status --json for a program', () => {
+    expect(parseArgs(['token', 'add', 'c', '--preset', 'look', '--replace', '--out', '-'])).toMatchObject({
+      command: { kind: 'token-add', replace: true, out: '-' },
+    });
+    expect(parseArgs(['status', '--json'])).toEqual({ dir: undefined, command: { kind: 'status', json: true } });
+    expect(parseArgs(['status'])).toEqual({ dir: undefined, command: { kind: 'status', json: false } });
+  });
+
+  it('[AGENT-47] connect claude-code and connect claude-desktop, each with its token’s flags; no other client', () => {
+    expect(
+      parseArgs(['connect', 'claude-code', '--preset', 'assistant', '--name', 'cc', '--ceiling', '40', '--replace']),
+    ).toEqual({
+      dir: undefined,
+      command: {
+        kind: 'connect',
+        client: 'claude-code',
+        preset: 'assistant',
+        name: 'cc',
+        ceiling: '40',
+        replace: true,
+        dryRun: false,
+      },
+    });
+    // flags before the command's words too, as every command takes them
+    expect(parseArgs(['--dry-run', 'connect', 'claude-desktop'])).toEqual({
+      dir: undefined,
+      command: {
+        kind: 'connect',
+        client: 'claude-desktop',
+        preset: undefined,
+        name: undefined,
+        ceiling: undefined,
+        replace: false,
+        dryRun: true,
+      },
+    });
+    expect(parseArgs(['connect', 'hermes'])).toEqual({ problem: 'There’s no command “connect hermes”: try help.' });
+    expect(parseArgs(['connect', 'claude-code', '--out', '-'])).toEqual({
+      problem: 'connect claude-code takes no --out.',
+    });
+    expect(COMMAND_USAGE).toContain(
+      'connect claude-code [--preset <preset>] [--name <name>] [--ceiling <ceiling>] [--replace] [--dry-run]',
+    );
   });
 });

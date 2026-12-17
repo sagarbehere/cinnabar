@@ -57,6 +57,7 @@ describe('[AGENT-09] the agent served as its own process', () => {
       note: (l: string) => void said.push(l),
       secret: async () => '',
       confirm: async () => false,
+      ask: async () => null,
     };
     const token = join(dir, 'claude.token');
     await runCommand(
@@ -68,6 +69,7 @@ describe('[AGENT-09] the agent served as its own process', () => {
         remote: false,
         out: token,
         keychain: false,
+        replace: false,
       },
       { dir, ...options, terminal, joinWaitMs: 0, keychain: null, links: null, restart: '' },
     );

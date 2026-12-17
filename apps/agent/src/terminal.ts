@@ -1,5 +1,5 @@
 // The person's terminal, as the command line's commands talk to it (`commands.ts`' `Terminal`): lines out, a phrase typed
-// with the echo off (or read from standard input), a yes-or-no question.
+// with the echo off (or read from standard input), a yes-or-no question, a line asked for.
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import type { Terminal } from './commands';
@@ -36,6 +36,15 @@ export const processTerminal: Terminal = {
     if (process.stdin.isTTY)
       throw new Error('--phrase-stdin reads a file or a pipe: leave it out to type the phrase unseen.');
     return standardInput();
+  },
+  ask: async (question) => {
+    if (!process.stdin.isTTY) return null; // [AGENT-47] a pipe or a file: nobody to ask
+    const line = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return await line.question(question);
+    } finally {
+      line.close();
+    }
   },
   confirm: async (question) => {
     const line = createInterface({ input: process.stdin, output: process.stdout });

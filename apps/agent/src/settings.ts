@@ -43,6 +43,9 @@ export interface SettingsFile {
 /** The port the service listens on unless the installation sets another. */
 export const DEFAULT_PORT = 4791;
 
+/** [AGENT-31] The address a client is given for the service on `port`. */
+export const mcpAddress = (port: number): string => `http://127.0.0.1:${port}/mcp`;
+
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 /** A port a service can listen on: a whole number from 1 to 65535. */

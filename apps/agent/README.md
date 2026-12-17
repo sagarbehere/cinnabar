@@ -26,8 +26,7 @@ your devices ⇄ your relay ⇄ the agent (joined once with your phrase)
            Claude Code · Claude Desktop (through the bridge) · Hermes · any MCP client
 ```
 
-So on each machine: install it, join your account, add a token for each assistant, and connect each assistant with
-its token. In the app, a task an assistant made or changed says so by its token's name ("updated by agent
+So on each machine: install it, join your account, and connect each assistant (`connect` makes its token). In the app, a task an assistant made or changed says so by its token's name ("updated by agent
 claude-code"); the name you give the installation when it joins is for you alone, shown by `status`.
 
 ## Download and check
@@ -75,8 +74,8 @@ sudo sh cinnabar-agent-<version>-linux-x64/install.sh
 
 The agent runs as its own system user, `cinnabar-agent`, as a sandboxed systemd service (`cinnabar-agent.service`). The
 program is in `/opt/cinnabar-agent`, read-only to the service; the installation's files are in
-`/var/lib/cinnabar-agent`, readable only by that user. The command `/usr/local/bin/cinnabar-agent` runs every command as
-that user on that folder (through `sudo`, so it asks for your password; `sudo`'s logging, if your system turns it on,
+`/var/lib/cinnabar-agent`, readable only by that user. The command `/usr/local/bin/cinnabar-agent` runs every command but
+`connect` (which is yours: below) as that user on that folder (through `sudo`, so it asks for your password; `sudo`'s logging, if your system turns it on,
 records what you type through it; as root, through `runuser`, so a system without `sudo` works too). No sudoers entry
 is added. A system not running systemd, or whose C library the download's Node can't run on (Alpine and other musl
 systems, a glibc older than 2.28), is refused before anything is changed. Its output goes to the journal
@@ -161,30 +160,38 @@ to raise the ceiling: `cinnabar-agent token set <name> --ceiling <n>`.
 
 ## Connect a client
 
-The agent answers at `http://127.0.0.1:4791/mcp` (`status` shows the address; `cinnabar-agent port set <n>` chooses
-another port, for example when another program has 4791, and says how to restart the service to take it),
-each request carrying its token as `Authorization: Bearer <secret>`.
-
-**Claude Code.** Keep the token in a file only you can read, and let Claude Code read it each time it connects:
+**Claude Code and Claude Desktop: one command each**, run as yourself (never with `sudo`), once the agent is installed:
 
 ```sh
-mkdir -p ~/.config/cinnabar-agent && chmod 700 ~/.config/cinnabar-agent
-(umask 077; cinnabar-agent token add claude-code --preset assistant --out - > ~/.config/cinnabar-agent/claude-code.token)
-cat > ~/.config/cinnabar-agent/claude-code-headers.sh <<EOF
-#!/bin/sh
-printf '{"Authorization": "Bearer %s"}' "\$(cat $HOME/.config/cinnabar-agent/claude-code.token)"
-EOF
-chmod 700 ~/.config/cinnabar-agent/claude-code-headers.sh
+cinnabar-agent connect claude-code                 # the Mac and Linux
+cinnabar-agent connect claude-desktop              # the Mac
 ```
 
-Then add the server to Claude Code, with your home folder's full path, for all your projects:
+Each asks for the token's preset (or give `--preset <preset>`; it assumes none), makes the client's token (named
+`claude-code` and `Claude Desktop` unless you give `--name <name>`; `--ceiling <n>` as `token add`), puts its secret
+where that client reads it, and adds the `cinnabar` server to the client's own configuration, changing nothing else
+there. It checks everything first and writes nothing if a check fails; `--dry-run` lists what it would do and does
+nothing. A client that has a `cinnabar` server already, or a token of that name, is refused unless you give `--replace`,
+which replaces both (the new token has the default ceiling and is local unless you say otherwise). It ends by saying
+what it wrote and the commands that undo it. If the agent hasn't joined your account yet, or its service isn't running,
+it says so: the client works once it runs.
 
-```sh
-claude mcp add-json cinnabar --scope user \
-  '{"type": "http", "url": "http://127.0.0.1:4791/mcp", "headersHelper": "/Users/you/.config/cinnabar-agent/claude-code-headers.sh"}'
-```
+- **Claude Code** gets the server for all your projects (`claude mcp add-json --scope user`), its token's secret in
+  `~/.config/cinnabar-agent/claude-code.token`, readable only by you, and a script beside it that Claude Code runs for
+  the header each time it connects. A project with its own `cinnabar` server (its `.mcp.json`, or one added in that
+  project) uses that one instead, in that project.
+- **Claude Desktop** gets the bridge (below) in `~/Library/Application Support/Claude/claude_desktop_config.json`, its
+  token's secret in your Keychain. Quit and reopen Claude Desktop to use it.
 
-or for one project, in its `.mcp.json`:
+On Linux, `connect` runs as you and reaches the agent through `/usr/local/bin/cinnabar-agent` (`token add … --out -`
+and `status --json`), so `sudo` asks for your password; the secret comes back over a pipe. Where an administrator has
+turned on `sudo`'s logging of what commands print (`log_output`), that log keeps the secret too.
+
+**By hand**, for another client or one project: the agent answers at `http://127.0.0.1:4791/mcp` (`status` shows the
+address; `cinnabar-agent port set <n>` chooses another port, for example when another program has 4791, and says how to
+restart the service to take it), each request carrying its token as `Authorization: Bearer <secret>`. A token's secret
+for a file of your own comes from `token add <name> --preset <preset> --out -` (above). For Claude Code in one project,
+in its `.mcp.json`, with a headers script like the one `connect` writes:
 
 ```json
 {
@@ -209,16 +216,9 @@ mcp_servers:
       Authorization: "Bearer <the token's secret>"
 ```
 
-**Claude Desktop (the Mac).** Claude Desktop starts its own servers as programs speaking over their standard input and
-output, so the agent ships a bridge that passes each message to the service and back, reading the token's secret from
-your Keychain:
-
-```sh
-cinnabar-agent token add "Claude Desktop" --preset capture --keychain
-```
-
-Then add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (the install prints it with your
-path) and restart Claude Desktop:
+**Claude Desktop's bridge (the Mac).** Claude Desktop starts its own servers as programs speaking over their standard
+input and output, so the agent ships a bridge that passes each message to the service and back, reading the token's
+secret from your Keychain (`token add <name> --preset <preset> --keychain`). The entry `connect claude-desktop` writes:
 
 ```json
 {
@@ -312,8 +312,9 @@ that client needs, and remove it when you stop using it.
 |---|---|
 | `install`, `uninstall` (`install.sh`, `--dry-run`) | Install, update or remove the service |
 | `join` (`--name`, `--relay`, `--phrase-stdin`) | Join your account |
-| `status`, `help` | How it stands; every command and the version |
-| `token add <name>` (`--preset`, `--ceiling`, `--out`, `--remote`, `--keychain`) | A new token |
+| `status` (`--json`), `help` | How it stands (for a program: joined, running, address); every command and the version |
+| `connect claude-code`, `connect claude-desktop` (`--preset`, `--name`, `--ceiling`, `--replace`, `--dry-run`) | Connect an assistant |
+| `token add <name>` (`--preset`, `--ceiling`, `--out`, `--remote`, `--keychain`, `--replace`) | A new token, or one replacing that name's |
 | `token list`, `token set <name>` (`--preset`, `--ceiling`, `--remote`, `--local`), `token remove <name>` | The tokens |
 | `undo [<n>]` (`--token`, `--added`, `--dry-run`) | Take back a token's steps |
 | `host add`, `host remove`, `origin add`, `origin remove` | Who may reach it from elsewhere |

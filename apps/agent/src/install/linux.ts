@@ -86,7 +86,9 @@ WantedBy=multi-user.target
 
 /**
  * The command: every command run as the agent's user on the installation's folder (only that user can read it and
- * reach the service's socket), `uninstall` as root. A folder of the person's own isn't this installation's: refused.
+ * reach the service's socket), `uninstall` as root, and `connect` as the person who runs it, on no folder: it sets up
+ * their own assistant, reaching the agent's half through this command again ([AGENT-47]). A folder of the person's own
+ * isn't this installation's: refused.
  */
 export const linuxWrapper = (): string => `#!/bin/sh
 # The ${APP_DISPLAY_NAME} agent's command ([AGENT-43]), installed by its download's install.sh.
@@ -100,6 +102,7 @@ case "\${1:-}" in
   install)
     echo "${AGENT_COMMAND}: install or update from a download: sudo sh <its folder>/install.sh" >&2
     exit 2 ;;
+  connect) exec "$NODE" ${agent} "$@" ;;
 esac
 # a file the agent's user writes is one the person's client can't read: the secret goes to standard output instead
 out() { echo "${AGENT_COMMAND}: through this command, give --out - and put the secret in a file of your own: > <file>" >&2; exit 2; }
@@ -143,6 +146,9 @@ export function linuxRefusal(command: InstallCommand, f: LinuxFacts): string | n
     return 'this system isn’t running systemd, which the agent’s service needs (in WSL, turn it on with [boot] systemd=true in /etc/wsl.conf, then restart WSL). Nothing was changed.';
   return null;
 }
+
+/** [AGENT-43] [AGENT-47] An install's last step for the person: their assistants connected (Claude Desktop is the Mac's). */
+const CONNECT_NEXT = `connect your assistants (${agentCommand`connect claude-code`})`;
 
 const systemctl = (...args: string[]): InstallStep => ({ kind: 'run', argv: ['systemctl', ...args] });
 
@@ -197,13 +203,14 @@ function installPlan(f: LinuxFacts): InstallStep[] {
     systemctl('daemon-reload'),
     systemctl('enable', `${USER}.service`),
     systemctl('restart', `${USER}.service`), // until a join has finished, its condition keeps it stopped
+    // [AGENT-43] what comes next, in order: the service starts only once joined, and the assistants work once it runs
     {
       kind: 'say',
       text: f.joined
-        ? `Installed and started. ${agentCommand`status`} says how it is.`
+        ? `Installed and started. ${agentCommand`status`} says how it is. Next: ${CONNECT_NEXT}.`
         : f.phrase
-          ? `Installed. A join didn't finish here: ${agentCommand`join`} again with the same phrase, then sudo systemctl start ${USER}.`
-          : `Installed. Next: ${agentCommand`join`}, then sudo systemctl start ${USER}.`,
+          ? `Installed. A join didn't finish here. Next: join again with the same phrase (${agentCommand`join`}), then sudo systemctl start ${USER}, then ${CONNECT_NEXT}.`
+          : `Installed. Next: join your account (${agentCommand`join`}), then sudo systemctl start ${USER}, then ${CONNECT_NEXT}.`,
     },
   ];
 }

@@ -15,7 +15,7 @@ _Last updated: 2026-12-17, the hundred-and-fifty-first session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-47, DATA-69, B-271, R-719, Q164, OQ-40, ADR 258, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-48, DATA-69, B-271, R-719, Q164, OQ-40, ADR 258, UI-121.
 
 **In order:**
 0. **The agent on the VPS after ADR 256:** at the next update there (`install.sh install`), check the service starts and `status` says it runs under the systemd sandbox (the lock's file and journal in `/var/lib/cinnabar-agent`); then B-270 (`ProcSubset=pid`). The Mac's agent likewise at its next update.

@@ -49,9 +49,15 @@ function cli(
         asked.push(question);
         return Promise.resolve(answers.shift() ?? false);
       },
+      ask: () => Promise.resolve(null),
     },
   };
-  return { said, noted, asked, run: (c: Exclude<Command, { kind: 'serve' | 'bridge' }>) => runCommand(c, x) };
+  return {
+    said,
+    noted,
+    asked,
+    run: (c: Exclude<Command, { kind: 'serve' | 'bridge' | 'connect' }>) => runCommand(c, x),
+  };
 }
 
 const settings = (dir: string): SettingsFile =>
@@ -65,6 +71,7 @@ const add = (name: string, more: Partial<Extract<Command, { kind: 'token-add' }>
     remote: false,
     out: undefined,
     keychain: false,
+    replace: false,
     ...more,
   }) as const;
 
@@ -179,20 +186,20 @@ describe('[AGENT-33] status and forget', () => {
     const { said, asked, run } = cli(dir, { answers: [false, true] });
     await run(add('claude'));
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(said).toContain('Account: not joined: cinnabar-agent join');
     expect(said).toContain('Service: not running');
     expect(said).toContain('Tokens: 1 (cinnabar-agent token list names them)');
     // [AGENT-33] a join that didn't finish says so, and how to finish it; one that did, joined
     writeFileSync(installationFiles(dir).phrase, 'a phrase\n');
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(said).toContain(
       'Account: a join didn’t finish: cinnabar-agent join again with the same phrase (no service starts until then)',
     );
     writeFileSync(installationFiles(dir).joined, '');
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(said).toContain('Account: joined');
     await run({ kind: 'forget', yes: false });
     expect(asked).toEqual([
@@ -203,6 +210,24 @@ describe('[AGENT-33] status and forget', () => {
     await run({ kind: 'forget', yes: false });
     expect(said.at(-1)).toMatch(/^Forgot the installation: removed .*settings\.json/);
     expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+});
+
+describe('[AGENT-31] status for a program', () => {
+  it('[AGENT-31] status --json: one line of JSON, whether it has joined and its service runs, and the settings’ address', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    await run({ kind: 'port', value: '4800' });
+    said.length = 0;
+    await run({ kind: 'status', json: true });
+    expect(said).toEqual(['{"joined":false,"running":false,"address":"http://127.0.0.1:4800/mcp"}']);
+    writeFileSync(installationFiles(dir).phrase, 'a phrase\n'); // a join that finished
+    writeFileSync(installationFiles(dir).joined, '');
+    const release = takeLock(installationFiles(dir).lock); // a live service holds the lock
+    onTestFinished(release);
+    said.length = 0;
+    await run({ kind: 'status', json: true });
+    expect(JSON.parse(said[0]!)).toEqual({ joined: true, running: true, address: 'http://127.0.0.1:4800/mcp' });
   });
 });
 
@@ -261,13 +286,13 @@ describe('[AGENT-31] the port on the command line', () => {
     );
     // status tells the two apart until the restart, and gives the one address once they agree
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(said).toContain(
       'Address: http://127.0.0.1:4800/mcp once the service restarts; it answers on http://127.0.0.1:4791/mcp until then',
     );
     writeFileSync(installationFiles(dir).listening, '4800\n');
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(said).toContain('Address: http://127.0.0.1:4800/mcp');
   });
 
@@ -288,13 +313,13 @@ describe('[AGENT-46] the check for a newer agent, as the command line sees it', 
   it('[AGENT-46] updates off and on keep the switch in the settings, and status says it', async () => {
     const dir = folder();
     const { said, run } = cli(dir, { links });
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe('Updates: not checked yet: the service asks once a day');
     await run({ kind: 'updates', on: false });
     expect(said.at(-1)).toBe('The check for a newer agent is off: the service asks nothing.');
     expect(settings(dir).read.updates).toBe(false);
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe('Updates: off (cinnabar-agent updates on turns it on)');
     await run({ kind: 'updates', on: true });
     expect(said.at(-1)).toBe('The check for a newer agent is on: the service asks the project’s website once a day.');
@@ -310,13 +335,13 @@ describe('[AGENT-46] the check for a newer agent, as the command line sees it', 
       writeFileSync(installationFiles(dir).updates, JSON.stringify({ checked, latest: { version, read: checked } }));
     keep('99.0.0');
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe(
       'A newer agent is out: 99.0.0. Get it from https://github.com/someone/cinnabar/releases/tag/agent-v99.0.0, and update with its install.sh install.',
     );
     keep('0.0.1');
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe(`Updates: none newer, as of ${checked}`);
     // a check that failed since dates nothing it never got
     const later = '2026-12-12T10:00:00.000Z';
@@ -325,17 +350,17 @@ describe('[AGENT-46] the check for a newer agent, as the command line sees it', 
       JSON.stringify({ checked: later, latest: { version: '0.0.1', read: checked } }),
     );
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe(`Updates: none newer, as of ${checked}; the last check, ${later}, got no answer`);
     writeFileSync(installationFiles(dir).updates, JSON.stringify({ checked: later, latest: null }));
     said.length = 0;
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe(`Updates: no answer yet: the last check, ${later}, got none`);
   });
 
   it('[AGENT-46] a build that names no website checks for none, and says so', async () => {
     const { said, run } = cli(folder());
-    await run({ kind: 'status' });
+    await run({ kind: 'status', json: false });
     expect(updatesLine(said)).toBe('Updates: none: this build names no project website to ask');
   });
 });
@@ -392,6 +417,50 @@ describe('[AGENT-31] [AGENT-44] a token’s secret in the Keychain', () => {
       'There’s no Keychain here: the Keychain and the bridge are the Mac’s.',
     );
     expect(existsSync(installationFiles(dir).settings)).toBe(false);
+  });
+
+  it('[AGENT-31] token add --replace: the old token removed in the same change of the settings, its Keychain secret with it', async () => {
+    const dir = folder();
+    const { items, keychain } = memoryKeychain();
+    const { said, run } = cli(dir, { keychain });
+    await run(add('Claude desktop', { keychain: true, preset: 'Assistant', ceiling: '40', remote: true }));
+    const [oldId, oldSecret] = [...items][0]!;
+    said.length = 0;
+    await run(add('claude DESKTOP', { keychain: true, replace: true }));
+    const live = settings(dir).read.tokens.filter((t) => t.removed === null);
+    expect(live).toEqual([
+      expect.objectContaining({ name: 'claude DESKTOP', preset: 'look', ceiling: 100, remote: false }),
+    ]);
+    expect(settings(dir).read.tokens.find((t) => t.id === oldId)).toMatchObject({
+      hash: null,
+      removed: expect.any(String),
+    });
+    expect(tokenOf(settings(dir).read, oldSecret)).toBeNull();
+    expect([...items.keys()]).toEqual([live[0]!.id]); // the old secret gone from the Keychain
+    expect(said.slice(0, 2)).toEqual([
+      'Added the token “claude DESKTOP” (Look).',
+      "It replaces the token of that name (Assistant, ceiling 40, remote), refused from now on: the new one has only what this command gave it (cinnabar-agent token set 'Claude desktop' changes it).",
+    ]);
+    // with no token of the name, it adds one as without --replace
+    await run(add('other', { replace: true }));
+    expect(
+      settings(dir)
+        .read.tokens.filter((t) => t.removed === null)
+        .map((t) => t.name),
+    ).toEqual(['claude DESKTOP', 'other']);
+  });
+
+  it('[AGENT-31] token add --replace whose settings can’t be saved leaves the old token live, its secret kept', async () => {
+    const dir = folder();
+    const { items, keychain } = memoryKeychain();
+    const { run } = cli(dir, { keychain });
+    await run(add('desk', { keychain: true }));
+    const [oldId, oldSecret] = [...items][0]!;
+    chmodSync(dir, 0o500); // the settings can be read, not written
+    onTestFinished(() => chmodSync(dir, 0o700));
+    await expect(run(add('desk', { keychain: true, replace: true }))).rejects.toThrow();
+    expect(tokenOf(settings(dir).read, oldSecret)).toMatchObject({ id: oldId });
+    expect([...items]).toEqual([[oldId, oldSecret]]);
   });
 
   it('[AGENT-33] forget deletes the installation’s secrets with it; a forget declined keeps them', async () => {

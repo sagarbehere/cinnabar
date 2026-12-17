@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../../scripts/lib/temp-dir';
-import { applyPlan } from './apply';
+import { applyPlan, StepFailed } from './apply';
 import { installArgs, type InstallStep } from './steps';
 
 /** A folder removed when the test ends. */
@@ -114,6 +114,33 @@ describe('[AGENT-43] doing an install’s steps', () => {
     expect(existsSync(dir)).toBe(true);
     expect(dry.ran).toEqual([]);
     expect(dry.said).toEqual(['It would do this, and has done nothing:', `  remove: ${dir}`, '  run: userdel x']);
+  });
+
+  it('[AGENT-47] a file expected as read or as written: a change since, or a file there or gone, fails without its text', () => {
+    const dir = testDir('install-expect');
+    const file = join(dir, 'config.json');
+    const r = run();
+    const expecting = (text: string | null): InstallStep[] => [
+      { kind: 'expect', path: file, text, as: 'read' },
+      { kind: 'write', path: file, text: 'new', mode: 0o600 },
+      { kind: 'expect', path: file, text: 'new', as: 'written' },
+    ];
+    applyPlan(expecting(null), { dryRun: false, ...r.o }); // none there, as read
+    expect(readFileSync(file, 'utf8')).toBe('new');
+    writeFileSync(file, 'changed by another program: secret');
+    let failed: unknown;
+    try {
+      applyPlan(expecting('new'), { dryRun: false, ...r.o });
+    } catch (error) {
+      failed = error;
+    }
+    expect(failed).toBeInstanceOf(StepFailed);
+    expect((failed as StepFailed).done).toBe(0);
+    expect((failed as StepFailed).message).toBe(
+      `check: ${file} is as read failed after 0 of 3 steps: another program changed it since it was read: nothing of it was written.`,
+    );
+    expect(readFileSync(file, 'utf8')).toBe('changed by another program: secret'); // not written over
+    expect(() => applyPlan(expecting(null), { dryRun: false, ...r.o })).toThrow('is as read failed'); // one there now
   });
 
   it('[AGENT-43] reads its arguments: install unless told, --dry-run, nothing else', () => {

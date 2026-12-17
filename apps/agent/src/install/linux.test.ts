@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import { parseArgs } from '../args';
 import { LINUX_PATHS, linuxPlan, linuxRefusal, linuxWrapper, systemdUnit, type LinuxFacts } from './linux';
 import { stepText, type InstallStep } from './steps';
 
@@ -36,11 +37,17 @@ describe('[AGENT-43] the agent on Linux', () => {
     expect(plan).toMatch(
       /run: systemctl daemon-reload\nrun: systemctl enable cinnabar-agent.service\nrun: systemctl restart cinnabar-agent.service/,
     );
-    expect(plan).toContain('say: Installed. Next: cinnabar-agent join, then sudo systemctl start cinnabar-agent.');
+    // [AGENT-47] what comes next in order: the service starts only once joined, and the assistant works once it runs
+    expect(plan).toContain(
+      'say: Installed. Next: join your account (cinnabar-agent join), then sudo systemctl start cinnabar-agent, then connect your assistants (cinnabar-agent connect claude-code).',
+    );
     // a join that didn't finish (its phrase, no mark): finished by joining again
     expect(listed(linuxPlan('install', facts({ phrase: true })))).toContain(
-      "say: Installed. A join didn't finish here: cinnabar-agent join again with the same phrase, then sudo systemctl start cinnabar-agent.",
+      "say: Installed. A join didn't finish here. Next: join again with the same phrase (cinnabar-agent join), then sudo systemctl start cinnabar-agent, then connect",
     );
+    for (const typed of plan.matchAll(/cinnabar-agent (connect [\w-]+)/g))
+      expect(parseArgs(typed[1]!.split(' '))).toMatchObject({ command: { kind: 'connect' } });
+    expect(plan).not.toContain('claude-desktop'); // the Mac's alone
   });
 
   it('[AGENT-43] an update keeps the user, stops the service, moves the old program aside and removes it once the new one is in', () => {
@@ -56,7 +63,9 @@ describe('[AGENT-43] the agent on Linux', () => {
     const at = order.map((line) => plan.lastIndexOf(line));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(plan).toContain('say: Installed and started.');
+    expect(plan).toContain(
+      'say: Installed and started. cinnabar-agent status says how it is. Next: connect your assistants (cinnabar-agent connect claude-code).',
+    );
   });
 
   it('[AGENT-43] uninstall stops the service, offers forget as the agent’s user, and removes everything only once forgotten', () => {
@@ -134,6 +143,20 @@ describe('[AGENT-43] the agent on Linux', () => {
         status: 2,
         stderr: expect.stringContaining('give --out -'),
       });
+  });
+
+  it('[AGENT-47] the command runs connect, given first, as the person on no folder; given later, as the agent’s user', () => {
+    const wrapper = linuxWrapper();
+    // a stand-in Node that says who runs it and with what, in place of the installed one
+    const shown = wrapper.replace(/^NODE=.*$/m, 'NODE=echo');
+    const ran = (...args: string[]) => spawnSync('sh', ['-c', shown, 'cinnabar-agent', ...args], { encoding: 'utf8' });
+    expect(ran('connect', 'claude-code', '--preset', 'look')).toMatchObject({
+      status: 0,
+      stdout: '/opt/cinnabar-agent/app/cinnabar-agent.mjs connect claude-code --preset look\n',
+    });
+    // not first: it goes where every other command does, as the agent's user, which connect itself refuses
+    expect(wrapper).toContain('  connect) exec "$NODE" /opt/cinnabar-agent/app/cinnabar-agent.mjs "$@" ;;');
+    expect(wrapper.indexOf('connect)')).toBeLessThan(wrapper.indexOf('exec sudo -u cinnabar-agent'));
   });
 
   it('[AGENT-43] install refuses, in words and before any step, a system that isn’t running systemd; uninstall refuses nothing new', () => {

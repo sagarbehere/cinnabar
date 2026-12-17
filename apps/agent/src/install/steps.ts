@@ -21,6 +21,11 @@ export type InstallStep =
   | { kind: 'link'; path: string; to: string }
   /** A file written whole with its mode, replacing what was there. */
   | { kind: 'write'; path: string; text: string; mode: number }
+  /**
+   * [AGENT-47] A failure unless the file holds `text` exactly (null: there is no file): one another program changed since
+   * it was read (`as: 'read'`), or a write that wasn't kept (`as: 'written'`).
+   */
+  | { kind: 'expect'; path: string; text: string | null; as: 'read' | 'written' }
   /** Steps done only if `path` doesn't exist when this step is reached (a `forget` before it may have removed it). */
   | { kind: 'ifMissing'; path: string; then: readonly InstallStep[]; otherwise: readonly InstallStep[] };
 
@@ -53,6 +58,8 @@ export function stepText(step: InstallStep, indent = ''): string {
       return `${indent}write: ${step.path} (${octal(step.mode)})`;
     case 'link':
       return `${indent}link: ${step.path} → ${step.to}`;
+    case 'expect':
+      return `${indent}check: ${step.path} is as ${step.as}`;
     case 'ifMissing':
       return [
         `${indent}if ${step.path} is gone:`,

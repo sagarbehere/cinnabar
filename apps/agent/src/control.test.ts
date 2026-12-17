@@ -71,6 +71,7 @@ async function setUp(tokens: TokenEntry[] = [hermes], o: { path?: string } = {})
       note: (l) => void said.push(l),
       secret: async () => '',
       confirm: async () => false,
+      ask: async () => null,
     },
   };
   const undo = (more: { token?: string; n?: string; added?: string; dryRun?: boolean } = {}) =>

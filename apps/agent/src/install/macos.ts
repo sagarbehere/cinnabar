@@ -2,7 +2,7 @@
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
 // launcher linked from ~/.local/bin.
-import { AGENT_COMMAND, AGENT_VERSION, APP_DISPLAY_NAME, BUNDLE_ID, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_VERSION, APP_DISPLAY_NAME, BUNDLE_ID } from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { agentCommand } from '../command-text';
@@ -99,14 +99,8 @@ exec ${quoted(p.node)} ${quoted(p.agent)} "$@" --dir ${quoted(p.folder)}
 `;
 }
 
-/**
- * [AGENT-44] Claude Desktop's configuration for the bridge (`claude_desktop_config.json`), the command by its
- * full path (the app's programs don't see the person's PATH).
- */
-export function desktopConfig(home: string): string {
-  const server = { command: macPaths(home).command, args: ['bridge', '--token', '<name>'] };
-  return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: server } }, null, 2);
-}
+/** [AGENT-43] [AGENT-47] An install's last step for the person: their assistants connected. */
+const CONNECT_NEXT = `connect your assistants (${agentCommand`connect claude-code`}, or claude-desktop)`;
 
 /** How long an update or uninstall waits for the service's process to end once launchd unloads it. */
 const STOP_WAIT_S = 30;
@@ -171,17 +165,14 @@ function installPlan(f: MacFacts): InstallStep[] {
     { kind: 'folder', path: join(f.home, 'Library', 'LaunchAgents'), mode: 0o755, keepMode: true },
     { kind: 'write', path: p.plist, text: launchdPlist(f.home), mode: 0o644 },
     { kind: 'run', argv: ['launchctl', 'bootstrap', `gui/${f.uid}`, p.plist] },
+    // [AGENT-43] what comes next, in order; the assistants connected by `connect` ([AGENT-47]), each client alike
     {
       kind: 'say',
       text: f.joined
-        ? `Installed and started. ${agentCommand`status`} says how it is.`
+        ? `Installed and started. ${agentCommand`status`} says how it is. Next: ${CONNECT_NEXT}.`
         : f.phrase
-          ? `Installed. A join didn't finish here: ${agentCommand`join`} again with the same phrase; the service starts then.`
-          : `Installed. Next: ${agentCommand`join`}; the service starts once it has joined.`,
-    },
-    {
-      kind: 'say',
-      text: `For Claude Desktop: add a token with ${agentCommand`token add <name> --preset <preset> --keychain`}, then this to its claude_desktop_config.json:\n${desktopConfig(f.home)}`,
+          ? `Installed. A join didn't finish here. Next: join again with the same phrase (${agentCommand`join`}), then ${CONNECT_NEXT}.`
+          : `Installed. Next: join your account (${agentCommand`join`}), then ${CONNECT_NEXT}.`,
     },
     ...(onPath
       ? []
