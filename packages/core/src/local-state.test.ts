@@ -2,6 +2,7 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
 import { changedFold, foldKey, foldOf, isFolded, isGroupFolded, keepFold, readFolds, VIEW_FOLDS } from './folds';
 import { readLocal } from './local-value';
+import { KEPT_HERE_NOT_SETTINGS, LOCAL_STATE, SETTINGS_KEPT_HERE } from './local-state';
 
 describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', () => {
   it('[CMD-55] ADR 212’s decision 15 as built: a dimmed copy folds by its id and group, a task’s own row by its id', () => {
@@ -81,5 +82,16 @@ describe('what is collapsed, per view, kept on this device (ADR 167, ADR 188)', 
       );
       expect([isFolded(read, 'b'), isFolded(read, 'a'), isGroupFolded(read, 'g')]).toEqual([true, false, false]);
     }
+  });
+});
+
+describe('[UI-120] which values kept on this device are settings marked "This device" (ADR 255 decision 6)', () => {
+  it('[UI-120] every value kept here is either a setting in Settings, with its row’s label, or named as something else with why', () => {
+    const classified = [...SETTINGS_KEPT_HERE.keys(), ...KEPT_HERE_NOT_SETTINGS.keys()];
+    expect(new Set(classified).size).toBe(classified.length); // none in both
+    expect(new Set(classified)).toEqual(new Set(LOCAL_STATE));
+    const labels = [...SETTINGS_KEPT_HERE.values()];
+    expect(new Set(labels).size).toBe(labels.length);
+    for (const why of KEPT_HERE_NOT_SETTINGS.values()) expect(why.trim()).not.toBe('');
   });
 });

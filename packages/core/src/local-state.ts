@@ -39,6 +39,36 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   AGENT_CAUGHT_UP,
 ];
 
+/**
+ * [UI-120] ADR 255 decision 6: the values kept here that a person sets in Settings, each with the label of its row, which
+ * carries the "This device" pill. Every other value in `LOCAL_STATE` is in `KEPT_HERE_NOT_SETTINGS`, with why, so a new
+ * one can't be added without deciding whether Settings marks it.
+ */
+export const SETTINGS_KEPT_HERE: ReadonlyMap<LocalValue<unknown>, string> = new Map<LocalValue<unknown>, string>([
+  [THEME, 'Theme'],
+  [TEXT_SIZE, 'Text size'],
+  [DEVICE_LABEL, 'This device’s name'],
+  [MAC_UPDATES, 'Check for updates'],
+  [NOTIFY, 'Show notifications'],
+  [MORNING_SUMMARY, 'Morning summary'],
+  [SYNC, 'Sync'],
+]);
+
+/** [UI-120] The values kept here that aren't settings in Settings, each with why it carries no pill. */
+export const KEPT_HERE_NOT_SETTINGS: ReadonlyMap<LocalValue<unknown>, string> = new Map<LocalValue<unknown>, string>([
+  [OLD_RELAY, 'an older version’s relay, read once into Sync'],
+  [OLD_PAUSED, 'an older version’s pause, read once into Sync'],
+  [ASK_TO_KEEP, 'a note a join leaves for the joined account, not a choice'],
+  [COLLAPSED, 'which tasks are collapsed, set in the list'],
+  [VIEW_FOLDS, 'what each view folds, set in the list'],
+  [LAST_VIEW, 'the view last open'],
+  [TYPING, 'what was typed and not yet saved'],
+  [REMINDER_KEYS, 'which reminders this device planned'],
+  [REMINDER_NEXT, 'when this device plans its reminders next'],
+  [DETAILED_TIMING, 'in Help → Diagnostics, not Settings'],
+  [AGENT_CAUGHT_UP, 'the agent’s own mark of having caught up'],
+]);
+
 /** [UI-23] [CMD-53] What is this device's rather than its account's (every value scoped `device`), which a join and an erase carry (ADR 140). */
 const DEVICE_STATE = LOCAL_STATE.filter((value) => value.scope === 'device');
 

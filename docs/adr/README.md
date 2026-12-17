@@ -256,6 +256,7 @@
 | [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted |
 | [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted; amended 2026-12-09 (the check's switch); decision 3 by 254 |
 | [254](254-releases-in-order-one-mark-of-what-every-app-reads.md) | Releases go out in order, and one mark says what every app can read | accepted |
+| [255](255-a-device-only-setting-says-so-in-its-label.md) | A device-only setting says so in its label: a "This device" pill, and one sentence for the rest | accepted |
 
 ## Rules
 

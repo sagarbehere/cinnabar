@@ -38,7 +38,7 @@ import { statusIs } from './status';
 import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
-/** [UI-106] *Notify on this device*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
+/** [UI-106] *Show notifications*: kept on this device only, off until turned on there; a device's own, which a join carries (ADR 140). */
 export const NOTIFY = localValue<boolean>('notify', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
 
 /**
@@ -109,7 +109,7 @@ export function notifyState(on: boolean, permission: NotifyPermission | null): N
 }
 
 /**
- * [UI-106] Whether Settings draws *Notify on this device* on: the choice kept on this device, while the OS refuses too
+ * [UI-106] Whether Settings draws *Show notifications* on: the choice kept on this device, while the OS refuses too
  * and before its answer is read (`null`) (the owner, 2026-11-18); when the OS says it has no answer (it forgot one:
  * `prompt`) it reads off, so a tap asks again (D148).
  */

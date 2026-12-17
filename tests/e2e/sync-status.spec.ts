@@ -90,7 +90,7 @@ test.describe('the sync status', () => {
     browserName,
   }) => {
     await syncThroughRelay(page);
-    const syncOn = settings(page).getByRole('switch', { name: 'Sync on this device' });
+    const syncOn = settings(page).getByRole('switch', { name: 'Sync', exact: true });
     await expect(syncOn).toBeChecked();
 
     await palette(page, 'Pause sync');
@@ -191,7 +191,7 @@ test.describe('the sync status', () => {
     await expect(code.getByRole('img', { name: /QR code/ })).toBeVisible();
     await page.keyboard.press('Enter'); // Done
     await expect(code).toBeHidden();
-    await expect(settings(page).getByRole('switch', { name: 'Sync on this device' })).toBeVisible();
+    await expect(settings(page).getByRole('switch', { name: 'Sync', exact: true })).toBeVisible();
   });
 
   test('[UI-80] Copy puts the code’s text on the clipboard (ADR 149)', async ({ app: page, browserName }) => {

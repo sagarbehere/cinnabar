@@ -6,6 +6,7 @@ import { computed } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
+import ThisDevice from './ThisDevice.vue';
 import SettingsBox from './SettingsBox.vue';
 import SyncDot from './SyncDot.vue';
 
@@ -31,9 +32,10 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
 <template>
   <div class="panel">
     <template v-if="relay">
+      <ThisDevice sentence />
       <div class="row">
-        <span>Sync on this device</span>
-        <CommandSwitch :checked="!paused" label="Sync on this device" on="sync.resume" off="sync.pause" />
+        <span class="device-label">Sync <ThisDevice /></span>
+        <CommandSwitch :checked="!paused" label="Sync" on="sync.resume" off="sync.pause" />
       </div>
       <div class="row">
         <span>Status</span>
@@ -41,9 +43,9 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
       </div>
       <p v-if="sync?.upToDate || sync?.hint" class="note">{{ [sync.upToDate, sync.hint].filter(Boolean).join(' ') }}</p>
       <div class="row">
-        <span>Relay</span><code class="relay">{{ relay }}</code>
+        <span class="device-label">Relay <ThisDevice /></span><code class="relay">{{ relay }}</code>
       </div>
-      <p class="note">This device syncs through it. Each device keeps its own relay.</p>
+      <p class="note">This device syncs through it.</p>
       <div class="row">
         <span>Owner id</span>
         <span class="value"

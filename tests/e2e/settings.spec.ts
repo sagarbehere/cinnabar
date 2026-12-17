@@ -96,6 +96,22 @@ test.describe('settings', () => {
     await expect(settings(page).getByRole('combobox', { name: 'Time format' })).toHaveValue('12h');
   });
 
+  test('[UI-120] a setting kept on this device says so in its label, and General says once that the rest apply to every device', async ({
+    app: page,
+  }) => {
+    await openSettings(page, 'key');
+    const screen = settings(page);
+    await expect(
+      screen.getByText('Settings apply to all your devices, except those marked This device.'),
+    ).toBeVisible();
+    const label = (words: string) => screen.locator('.row', { hasText: words }).first();
+    for (const own of ['Theme', 'Text size', 'This device’s name'])
+      await expect(label(own).getByText('This device', { exact: true })).toBeVisible();
+    for (const synced of ['Week starts on', 'Workdays', 'Time format', 'Home time zone'])
+      await expect(label(synced).getByText('This device', { exact: true })).toHaveCount(0);
+    await expect(screen.getByText(/Only on this device|on every device/)).toHaveCount(0); // no note says where a setting applies
+  });
+
   test('[UI-107] [UI-106] in a browser, Notifications says the web version shows no reminders, and the morning summary’s time is kept in the time format', async ({
     app: page,
   }) => {
@@ -107,9 +123,9 @@ test.describe('settings', () => {
       .getByRole('button', { name: 'Notifications' })
       .click();
     await expect(screen.getByText(NOTIFY_WORDS.browser)).toBeVisible();
-    await expect(screen.getByRole('switch', { name: 'Notify on this device' })).toHaveCount(0);
-    // [UI-106] the time is shared; the web app names no switches, having none
-    await expect(screen.getByText('Same time on every device.', { exact: true })).toBeVisible();
+    await expect(screen.getByRole('switch', { name: 'Show notifications' })).toHaveCount(0);
+    // [UI-120] no setting here is this device's alone in a browser, so no sentence about them
+    await expect(screen.getByText(/except those marked/)).toHaveCount(0);
     const morning = screen.getByRole('combobox', { name: 'Morning summary at' });
     await expect(morning).toHaveValue('09:00');
     await morning.selectOption({ label: '9:15 am' }); // every quarter of an hour, in the time format (D146)

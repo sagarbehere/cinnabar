@@ -29,6 +29,7 @@ import PhoneScreenTop from './PhoneScreenTop.vue';
 import TabbedScreenTop from './TabbedScreenTop.vue';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
+import ThisDevice from './ThisDevice.vue';
 import DataSettings from './DataSettings.vue';
 import NotificationSettings from './NotificationSettings.vue';
 import SyncSettings from './SyncSettings.vue';
@@ -233,6 +234,7 @@ function onTheme(e: Event) {
       <slot v-if="section === 'properties'" name="properties" />
 
       <div v-else-if="section === 'general'" class="panel">
+        <ThisDevice sentence />
         <label class="row">
           <span>Week starts on</span>
           <select
@@ -246,7 +248,7 @@ function onTheme(e: Event) {
             <option v-for="(d, i) in WEEKDAY_NAMES" :key="d" :value="i + 1">{{ d }}</option>
           </select>
         </label>
-        <p class="note">Used by “this week”, “next week” and friends, on every device.</p>
+        <p class="note">Used by “this week”, “next week” and friends.</p>
         <!-- [UI-22] [DATA-62] ADR 210: each day its own row, so a click changes that day alone -->
         <div class="row">
           <span id="workdays-label">Workdays</span>
@@ -265,7 +267,7 @@ function onTheme(e: Event) {
             </button>
           </span>
         </div>
-        <p class="note">Used by repeats on a workday, on every device.</p>
+        <p class="note">Used by repeats on a workday.</p>
         <label class="row">
           <span>Time format</span>
           <select
@@ -293,23 +295,21 @@ function onTheme(e: Event) {
         </div>
         <p class="note">The zone an AI agent uses for “today”; each device keeps its own.</p>
         <label class="row">
-          <span>Theme</span>
+          <span class="device-label">Theme <ThisDevice /></span>
           <select class="form-control" :value="theme" aria-label="Theme" @change="onTheme">
             <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>
-        <p class="note">Only on this device.</p>
         <div class="row">
-          <span>Text size</span>
+          <span class="device-label">Text size <ThisDevice /></span>
           <span class="value">
             <span class="text-size">{{ textSizeText(textSize) }}</span>
             <!-- [UI-94] [CMD-54] the panel, with its slider -->
             <CommandButton command="settings.textSize" icon class="button">aA</CommandButton>
           </span>
         </div>
-        <p class="note">Only on this device.</p>
         <label class="row">
-          <span>This device’s name</span>
+          <span class="device-label">This device’s name <ThisDevice /></span>
           <input
             ref="nameField"
             v-model="nameDraft.text.value"
@@ -322,10 +322,10 @@ function onTheme(e: Event) {
           />
         </label>
         <p v-if="deviceError" class="note error" role="alert">{{ deviceError }}</p>
-        <p class="note">Shown with the changes made here, as “updated by …”. Only on this device.</p>
+        <p class="note">Shown with the changes made here, as “updated by …”.</p>
         <template v-if="macUpdates != null">
           <div class="row">
-            <span>Check for updates</span>
+            <span class="device-label">Check for updates <ThisDevice /></span>
             <CommandSwitch
               :checked="macUpdates"
               label="Check for updates"
@@ -333,9 +333,7 @@ function onTheme(e: Event) {
               off="settings.macUpdatesOff"
             />
           </div>
-          <p class="note">
-            Asks the website whether a newer version is out, at launch and every 6 hours. Only on this device.
-          </p>
+          <p class="note">Asks the website whether a newer version is out, at launch and every 6 hours.</p>
         </template>
       </div>
 

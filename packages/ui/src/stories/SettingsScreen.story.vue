@@ -171,7 +171,7 @@ const tags: SettingsTag[] = [
 <template>
   <Story title="SettingsScreen" group="settings">
     <Variant title="general">
-      <ThemePair width="900px" height="720px">
+      <ThemePair width="900px" height="760px">
         <SettingsScreen
           section="general"
           :week-start="1"
@@ -606,7 +606,7 @@ const tags: SettingsTag[] = [
       /></ThemePair>
     </Variant>
     <Variant title="notifications: the Mac app, on">
-      <ThemePair width="900px" height="470px">
+      <ThemePair width="900px" height="520px">
         <SettingsScreen
           section="notifications"
           :week-start="1"
@@ -738,6 +738,39 @@ const tags: SettingsTag[] = [
           :mac-updates="true"
         />
       </ThemePair>
+    </Variant>
+    <Variant title="the phone: General, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="1000px"
+        ><SettingsScreen
+          section="general"
+          phone-screen="section"
+          :mac-updates="null"
+          :week-start="1"
+          :workdays="DEFAULT_WORKDAYS"
+          time-format="24h"
+          morning-time="09:00"
+          home-time-zone="Asia/Kolkata"
+          :notify="null"
+          theme="system"
+          :text-size="17"
+          device-name="iPhone"
+      /></ThemePair>
+    </Variant>
+    <Variant title="the phone: Notifications, 390px wide" :setup-app="phone">
+      <ThemePair width="390px" height="600px"
+        ><SettingsScreen
+          section="notifications"
+          phone-screen="section"
+          :week-start="1"
+          :workdays="DEFAULT_WORKDAYS"
+          time-format="24h"
+          morning-time="09:00"
+          :home-time-zone="null"
+          :notify="{ state: 'on', switchOn: true, full: false, morning: true, words: notifyWords('iOS') }"
+          theme="system"
+          :text-size="17"
+          device-name="iPhone"
+      /></ThemePair>
     </Variant>
   </Story>
 </template>

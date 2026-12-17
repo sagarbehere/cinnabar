@@ -6,6 +6,7 @@ import { quarterHourChoices } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
+import ThisDevice from './ThisDevice.vue';
 
 defineProps<{
   /** This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser. */
@@ -17,7 +18,7 @@ defineProps<{
     morning: boolean;
     words: ReturnType<typeof notifyWords>;
   } | null;
-  /** The morning summary's time, `HH:MM`, on every device. */
+  /** The morning summary's time, `HH:MM`, the same on every device ([DATA-27]). */
   morningTime: string;
   timeFormat: TimeFormat;
   /** [UI-106] ADR 208: iOS's background wakes, on this device. */
@@ -30,11 +31,12 @@ const { run } = useCommand();
 <template>
   <div class="panel">
     <template v-if="notify">
+      <ThisDevice sentence />
       <div class="row">
-        <span>Notify on this device</span>
+        <span class="device-label">Show notifications <ThisDevice /></span>
         <CommandSwitch
           :checked="notify.switchOn"
-          label="Notify on this device"
+          label="Show notifications"
           on="settings.notifyOn"
           off="settings.notifyOff"
         />
@@ -47,7 +49,7 @@ const { run } = useCommand();
     </template>
     <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
     <div v-if="notify" class="row">
-      <span>Morning summary</span>
+      <span class="device-label">Morning summary <ThisDevice /></span>
       <CommandSwitch
         :checked="notify.morning"
         label="Morning summary"
@@ -68,10 +70,6 @@ const { run } = useCommand();
         </option>
       </select>
     </label>
-    <!-- [UI-106] The time is shared, the switches are not; the web app has no switches ([UI-107]). -->
-    <p class="note">
-      Same time on every device.<template v-if="notify"> The two switches above are this device’s own.</template>
-    </p>
     <p v-if="notify?.state === 'on' && notify.full" class="note">{{ NOTIFY_WORDS.full }}</p>
     <p v-if="backgroundWakes" class="note">{{ WAKE_WORDS.line }}</p>
   </div>

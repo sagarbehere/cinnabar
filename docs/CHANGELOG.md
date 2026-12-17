@@ -7,8 +7,10 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ### Added
 - On the Mac, Settings → General has *Check for updates*: turned off, Cinnabar no longer asks the website whether a newer version is out, and an update notice already shown goes away. It is on unless you turn it off, and only on that Mac.
 
+### Changed
+- Settings now marks the few settings that apply only to the device you're using with a small "This device" label: theme, text size, the device's name, *Check for updates* on the Mac, *Show notifications* (until now *Notify on this device*), *Morning summary*, and Sync's switch (until now *Sync on this device*) and relay. Everything else applies to all your devices, as a line at the top of each of those sections says. Before, notes under each setting said where it applied, and the one under the morning summary read as if turning it off on one device turned it off on all.
+
 ### Fixed
-- Settings → Notifications now says clearly that the morning summary's time is the same on every device, while *Notify on this device* and *Morning summary* are each device's own: turning the summary off on one device leaves it on the others. Before, a note saying only "On every device." read as if it covered the switches too.
 - A task's title, and the name of a view, sidebar group, property, option or device, is now always one line. Before, a line break pasted or dictated into a task's title in its details (the only way to rename a task on the iPhone) was kept, and showed up in toasts and the names of views pinned from it. A line break or tab now becomes a space, and a title that already holds one is shown on one line.
 
 ## [0.11.0] - 2026-12-09
