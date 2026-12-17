@@ -2,12 +2,13 @@
 // worked out once over its own dates, for the pane, the commands' `when`, the toast's preview and the write alike. A
 // subject is read from a `tasks_v` row (what the app holds; its inherited dates too) or from a stored row (what a step
 // writes from); `series-state.test.ts` holds the two readings equal.
+import { storedName } from './one-line';
 import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf } from './date-group';
 import type { CoreContext } from './context';
-import { decodedTasksOf, storedTitle, textOrNull, type Schema } from './query';
+import { decodedTasksOf, textOrNull, type Schema } from './query';
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type SeriesMove, type StoredRepeat } from './recurrence';
 import { nextOccurrence } from './repeat-engine';
 import { statusOf } from './status';
@@ -34,7 +35,7 @@ export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSub
     effective[c] = textOrNull(row[c]);
   }
   return {
-    title: storedTitle(row.title),
+    title: storedName(row.title),
     done: statusOf(row.status) === 'done',
     own,
     effective,
@@ -62,7 +63,7 @@ export async function repeatSubjectsOf(
 /** [DATA-51] A task's subject from its stored row: a stored row knows no inheritance, so its effective dates are its own. */
 export function subjectOfStored(row: Row): RepeatSubject {
   return {
-    title: storedTitle(row.title),
+    title: storedName(row.title),
     done: statusOf(row.status) === 'done',
     own: row,
     effective: row,

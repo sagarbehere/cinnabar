@@ -73,7 +73,7 @@ export function iosReleaseConfig(o: { commitCount: number; env?: NodeJS.ProcessE
 /**
  * ADR 219 decision 9: what the Mac app's release build merges over the generated configs (`tauri build --config`): a
  * fork's own bundle id, if it names one. The version is the generated config's already; signing and notarizing come
- * from the environment (`scripts/lib/release-mac.ts`).
+ * from the environment (`scripts/lib/release.ts`).
  */
 export const macReleaseConfig = (env: NodeJS.ProcessEnv = process.env) => forkIdentifier(env);
 

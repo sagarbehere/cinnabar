@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
 import { REPO_ROOT } from './paths';
-import type { ReleaseKind } from './release-mac';
+import type { ReleaseKind } from './release';
 
 /** Where the records are kept. */
 export const RUNBOOKS_PATH = 'docs/runbooks.md';

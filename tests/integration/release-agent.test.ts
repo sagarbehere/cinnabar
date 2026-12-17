@@ -1,7 +1,7 @@
 // [AGENT-42] ADR 253 decisions 2 and 3: what an agent release holds, and the gate it passes before it goes out.
 import { describe, expect, it } from 'vitest';
 import { agentReleaseFiles, agentReleaseNotes, checkedAgainst, formsReason } from '../../scripts/lib/release-agent';
-import { AGENT_RELEASE, publishProblem, publishRelease, type ReleaseGh } from '../../scripts/lib/release-mac';
+import { AGENT_RELEASE, publishProblem, publishRelease, type ReleaseGh } from '../../scripts/lib/release';
 import { dataCheckProblem } from '../../scripts/lib/runbook-records';
 import { storedFormsProblem } from '../../scripts/lib/stored-forms';
 

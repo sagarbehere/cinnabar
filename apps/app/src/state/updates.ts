@@ -1,7 +1,7 @@
 // [UI-81] A new version that waits (ADR 147 decision 6): the web app's, to reload onto, or the Mac app's release, to
 // download (ADR 219 amendment 2). The banner shows until its button or ×, and × hides it until the app next launches.
 // The worker's side is `service-worker.ts`, the Mac's `mac-updates.ts`; none in the iOS app.
-import { MAC_UPDATES, macUpdatesOn, readLocal, writeLocal } from '@cinnabar/core';
+import { MAC_UPDATES, readLocal, switchOn, writeLocal } from '@cinnabar/core';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import type { AppUpdates } from '../service-worker';
 import type { SectionDeps } from '../runner';
@@ -36,7 +36,7 @@ export function createUpdates(d: UpdatesDeps) {
       // any value of this device changing calls it (a view opened writes one): only a change of the switch is passed on
       const follow = () =>
         d.post(async () => {
-          const on = macUpdatesOn(await readLocal(d.localState, MAC_UPDATES));
+          const on = switchOn(await readLocal(d.localState, MAC_UPDATES));
           if (on === state.macUpdates) return;
           state.macUpdates = on;
           switchTo(on);

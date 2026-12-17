@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_RELEASE, APP_RELEASE } from './release-mac';
+import { AGENT_RELEASE, APP_RELEASE } from './release';
 import {
   checkedLine,
   dataCheckProblem,

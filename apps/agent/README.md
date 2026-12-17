@@ -326,6 +326,7 @@ that client needs, and remove it when you stop using it.
 | `serve` | The service in the foreground |
 | `forget` (`--yes`) | Forget the installation |
 
-Run from the unpacked download, each command also takes `--dir <folder>` (above); the installed command doesn't. The
+Run from the unpacked download, each command also takes `--dir <folder>` (above), but `connect` on Linux, which reaches
+the installed service; the installed command doesn't. The
 source is at https://github.com/sagarbehere/cinnabar, under the AGPL-3.0
 with the App Store exception its `LICENSE-APP-STORE-EXCEPTION.md` states.

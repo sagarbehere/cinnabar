@@ -1,12 +1,13 @@
 // Deleting a task to the Trash, and what the Trash lists (ADR 033); restoring and deleting forever are operations
 // (`operations/trash.ts`).
+import { storedName } from './one-line';
 import type { Row } from '@cinnabar/storage/adapter';
 import { CoreError, type CoreContext } from './context';
 import { readAheadTx } from './chunks';
 import { instantOrNull } from './clock';
 import { taskIs, trashed } from './lifecycle';
 import { liveTask } from './live-tasks';
-import { descendantIds, storedTitle } from './query';
+import { descendantIds } from './query';
 import { walkDown } from './tree';
 import type { Tx } from './tx';
 
@@ -77,7 +78,7 @@ export async function listTrash(ctx: CoreContext): Promise<TrashItem[]> {
   });
   return rows.map((r) => ({
     id: r.id,
-    title: storedTitle(r.title),
+    title: storedName(r.title),
     deletedAt: instantOrNull(r.deleted_at),
     subtasks: Number(r.subtasks),
   }));

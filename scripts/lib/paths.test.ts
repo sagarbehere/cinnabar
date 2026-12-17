@@ -102,7 +102,7 @@ describe('path kinds (ADR 046)', () => {
       ['apps/agent/CHANGELOG.md', false],
       ['apps/agent/package.json', false], // its bundle is built from src, which is product code
       ['scripts/lib/agent-package.test.ts', false],
-      ['scripts/lib/release-mac.ts', false],
+      ['scripts/lib/release.ts', false],
     ];
     expect(cases.filter(([p, code]) => isCode(p) !== code)).toEqual([]);
   });

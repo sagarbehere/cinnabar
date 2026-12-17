@@ -1,5 +1,6 @@
 // [UI-105] [UI-108] ADR 225: what each morning's summary lists: Today as it will stand that morning, read from the Today
 // view's own stored filter, so the summary and the view have one definition; or why Today can't be read.
+import { storedName } from './one-line';
 import type { Row } from '@cinnabar/storage/adapter';
 import {
   compileFilter,
@@ -15,18 +16,13 @@ import {
 import { instantMs } from './clock';
 import type { CoreContext } from './context';
 import { builtinViewId } from './ids';
-import { localValue } from './local-value';
-import { storedTitle, withTasksView, type Schema } from './query';
+import { deviceSwitch } from './local-value';
+import { withTasksView, type Schema } from './query';
 import { shownDate, type DayTime } from './shown-date';
 import { findView, listNeedsRepair } from './views';
 
 /** [UI-106] ADR 225 decision 4: *Morning summary*, kept on this device only, on until turned off there; a device's own, which a join carries. */
-export const MORNING_SUMMARY = localValue<boolean>('morningSummary', 'device', (v) =>
-  typeof v === 'boolean' ? v : undefined,
-);
-
-/** [UI-106] The switch as read: on unless turned off on this device. */
-export const morningSummaryOn = (kept: boolean | undefined): boolean => kept ?? true;
+export const MORNING_SUMMARY = deviceSwitch('morningSummary'); // read by `switchOn`
 
 /** [UI-105] A task on a morning's Today: its dates as Today reads them (inherited ones too), each on the viewer's day ([DATA-48]). */
 export interface TodayTask {
@@ -69,7 +65,7 @@ const COLUMNS = [
 
 const todayTask = (row: Row, timeZone: string): TodayTask => ({
   id: row.id as string,
-  title: storedTitle(row.title),
+  title: storedName(row.title),
   dates: Object.fromEntries(
     DATE_WORDS.flatMap((k) => {
       const d = shownDate(row, DATE_FIELD_OF_WORD[k], timeZone);

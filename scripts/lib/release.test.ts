@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { changedPaths, fileAt, git } from './git';
 import { REPO_ROOT } from './paths';
@@ -37,7 +37,7 @@ import {
   RELEASE_NOTES_LIMIT,
   versionChanges,
   versionProblem,
-} from './release-mac';
+} from './release';
 
 describe('ADR 219 decision 9: npm run release:mac', () => {
   const env = {
@@ -53,7 +53,12 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
   };
 
   it('takes a Developer ID identity and the API key from the environment, and names each that is missing', () => {
-    expect(releaseKeys(env, '/home/a')).toEqual(keys);
+    expect(releaseKeys(env, '/home/a')).toEqual({ problem: `The API key's file isn't at ${keys.keyPath}.` }); // every release tool asks for its file
+    using home = tempDir('release-keys');
+    const keyPath = join(home.path, '.appstoreconnect/private_keys/AuthKey_KEY456.p8');
+    mkdirSync(dirname(keyPath), { recursive: true });
+    writeFileSync(keyPath, 'key');
+    expect(releaseKeys(env, home.path)).toEqual({ ...keys, keyPath });
     expect(releaseKeys({}, '/home/a')).toEqual({
       problem: expect.stringContaining(
         'APPLE_SIGNING_IDENTITY (your "Developer ID Application: …" identity), APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID',
@@ -392,9 +397,7 @@ describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
 
   it('goes when every change is the Mac’s: its shell, its release files, a test, docs, beside a version bump', () => {
     expect(problem([...bump, LIB])).toBeNull();
-    expect(
-      problem([LIB, 'scripts/lib/release-mac.ts', 'scripts/lib/release-mac.test.ts', 'docs/runbooks.md']),
-    ).toBeNull();
+    expect(problem([LIB, 'scripts/lib/release.ts', 'scripts/lib/release.test.ts', 'docs/runbooks.md'])).toBeNull();
   });
 
   it('judges each version file on its own: a Mac fix that changes Cargo.lock beside its bump goes', () => {
@@ -441,8 +444,8 @@ describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
 
   it('is refused with nothing of the Mac’s own code: a bump alone, its release files alone, docs and tests', () => {
     expect(problem(bump)).toContain('no Mac-only fix to release');
-    expect(problem([...bump, 'scripts/lib/release-mac.ts'])).toContain('no Mac-only fix to release');
-    expect(problem(['docs/runbooks.md', 'scripts/lib/release-mac.test.ts'])).toContain('no Mac-only fix to release');
+    expect(problem([...bump, 'scripts/lib/release.ts'])).toContain('no Mac-only fix to release');
+    expect(problem(['docs/runbooks.md', 'scripts/lib/release.test.ts'])).toContain('no Mac-only fix to release');
     expect(problem([LIB], { why: '  ' })).toContain('--mac-only takes why');
   });
 

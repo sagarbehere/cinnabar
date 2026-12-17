@@ -34,6 +34,7 @@ import {
   type Settled,
 } from './connect';
 import { shellWord, stepText, type InstallStep } from './install/steps';
+import { helpLines } from './commands';
 import { LINUX_SERVICE } from './install/linux';
 import { macService } from './install/macos';
 
@@ -99,6 +100,10 @@ describe('[AGENT-47] who may connect, and with what', () => {
     );
     // the Mac's token is made in this process: a copy run from its download needs no link for Claude Code
     expect(runnerRefusal('claude-code', runner({ installed: false, dirGiven: true }))).toBeNull();
+    // [AGENT-31] the help says which command doesn't take --dir: connect on Linux, as refused above, and no other
+    expect(helpLines()[1]).toMatch(
+      /each takes --dir <folder>.*, but connect on Linux, which reaches the installed service;/,
+    );
   });
 
   it('[AGENT-47] the preset given or typed, none assumed; the README’s names unless --name; the ceiling as token add’s', () => {

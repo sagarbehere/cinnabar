@@ -19,6 +19,13 @@ export const localValue = <T>(
   read: (stored: unknown) => T | undefined,
 ): LocalValue<T> => ({ key, scope, read });
 
+/** A switch kept on this device only, a device's own (which a join carries): what isn't a yes or no reads as unset. */
+export const deviceSwitch = (key: string): LocalValue<boolean> =>
+  localValue<boolean>(key, 'device', (v) => (typeof v === 'boolean' ? v : undefined));
+
+/** A device switch as read: on unless turned off on this device. */
+export const switchOn = (kept: boolean | undefined): boolean => kept ?? true;
+
 /** The value kept on this device, or undefined when none is, or what is kept doesn't read. */
 export async function readLocal<T>(local: Pick<LocalState, 'get'>, value: LocalValue<T>): Promise<T | undefined> {
   const stored = await local.get(value.key);

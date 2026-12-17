@@ -9,9 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { AGENT_VERSION } from '../packages/core/src/app-info';
-import { AGENT_TARGETS, buildDownloads, macSigningSteps, type AgentTarget } from './lib/agent-package';
+import { AGENT_TARGETS, buildDownloads, isMacTarget, macSigningSteps, type AgentTarget } from './lib/agent-package';
 import { arg } from './lib/argv';
-import { releaseKeys } from './lib/release-mac';
+import { releaseKeys } from './lib/release';
 import { REPO_ROOT } from './lib/paths';
 
 const named = arg('--target', process.argv, { needs: `--target takes one of ${AGENT_TARGETS.join(', ')}.` });
@@ -20,7 +20,7 @@ if (named !== undefined && !AGENT_TARGETS.includes(named as AgentTarget))
 const targets: readonly AgentTarget[] = named === undefined ? AGENT_TARGETS : [named as AgentTarget];
 
 // [AGENT-42] a Mac download's SQLite and service app are signed with the release's Developer ID and notarized, as the Mac app is
-const keys = targets.some((t) => t.startsWith('darwin-')) ? releaseKeys(process.env, homedir()) : null;
+const keys = targets.some(isMacTarget) ? releaseKeys(process.env, homedir()) : null;
 if (keys && 'problem' in keys)
   throw new Error(`a Mac download is signed and notarized: ${keys.problem} (or --target linux-x64)`);
 

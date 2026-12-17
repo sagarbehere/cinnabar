@@ -31,7 +31,9 @@ const TAKE_WAIT_MS = 1000;
 /** How often a waiter asks again while a full run holds the lock. */
 const POLL_MS = 5_000;
 
-const fullRunLock = (): LockFile => new LockFile(impactDir(), 'full-run.lock.sqlite');
+/** The full run's lock in the impact folder `dir`: its name written once, for the tools and the tests that hold it. */
+export const fullRunLockIn = (dir: string): LockFile => new LockFile(dir, 'full-run.lock.sqlite');
+const fullRunLock = (): LockFile => fullRunLockIn(impactDir());
 const recordFile = (): string => join(impactDir(), 'full-run.json');
 
 /** A record read whole, or null: none yet, half-written, or not a record. */

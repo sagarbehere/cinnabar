@@ -26,7 +26,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
 import { AGENT_DIR, AGENT_SHIPPED, PROJECT_LICENCES, REPO_ROOT } from './paths';
-import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release-mac';
+import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release';
 import { buildServiceApp } from './agent-service-app';
 import { askPage } from './ask-page';
 
@@ -57,6 +57,9 @@ const systemOf = (target: AgentTarget) => {
   const [platform, arch] = target.split('-') as ['darwin' | 'linux', 'arm64' | 'x64'];
   return { platform, arch };
 };
+
+/** [AGENT-42] [AGENT-43] Whether `target` is a Mac's: its download carries the service's app, signed and notarized. */
+export const isMacTarget = (target: AgentTarget): boolean => systemOf(target).platform === 'darwin';
 
 /** The folder of Evolu's SQLite for `target`, as Evolu's own loader names it (glibc on Linux). */
 export function evoluTargetOf(target: AgentTarget): string {
@@ -224,8 +227,8 @@ export function stageTarget(o: StageInput): void {
   const sqlite = evoluTargetOf(o.target);
   place(join(EVOLU_NODEJS, 'dist/native', sqlite, 'evolu.node'), LAYOUT.sqlite(sqlite));
   // [AGENT-43] the Mac's app launchd starts the service from, so Login Items names it (ADR 259)
-  const { platform, arch } = systemOf(o.target);
-  if (platform === 'darwin' && arch === 'arm64') buildServiceApp(o.dir, arch);
+  const { arch } = systemOf(o.target);
+  if (isMacTarget(o.target) && arch === 'arm64') buildServiceApp(o.dir, arch);
   chmodSync(o.dir, 0o755); // the folder itself too: made under the umask, which may let its group write
   shippedModes(o.dir);
 }
@@ -359,7 +362,7 @@ export async function buildDownloads(o: {
   macSigning: ((signed: MacSigned) => Step[]) | null;
   say: (line: string) => void;
 }): Promise<string[]> {
-  if (!o.macSigning && o.targets.some((t) => t.startsWith('darwin-')))
+  if (!o.macSigning && o.targets.some(isMacTarget))
     throw new Error('A Mac download is signed and notarized: its signing is needed.');
   const stage = freshStage(o.out);
   const bundles = join(stage, 'bundles');
@@ -375,7 +378,7 @@ export async function buildDownloads(o: {
       node,
       thirdParty: thirdPartyText(bundled.packages, node.licence),
     });
-    if (target.startsWith('darwin-') && o.macSigning) {
+    if (isMacTarget(target) && o.macSigning) {
       const signed: MacSigned = {
         sqlite: join(stage, folder, LAYOUT.sqlite(evoluTargetOf(target))),
         app: join(stage, folder, LAYOUT.serviceApp),

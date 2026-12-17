@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { agentCommand } from '../command-text';
 import { DOWNLOAD_LAYOUT } from './layout';
+import { plistText, plistXml } from './plist';
 import { shellWord, type InstallCommand, type InstallStep, type ServiceCommands } from './steps';
 
 /** The command's name, as the person types it. */
@@ -49,8 +50,6 @@ export const macService = (uid: number, home: string): ServiceCommands => {
   return { start: `launchctl kickstart ${target}`, restart: `launchctl kickstart -k ${target}`, startsOnJoin: true };
 };
 
-const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 /**
  * The launchd agent: `serve` on the default folder, kept alive while the installation has joined (the file `join`
  * leaves once done), so it starts when a join ends and is not started again after `forget`; restarted 10 s after it ends.
@@ -59,13 +58,9 @@ const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').
  */
 export function launchdPlist(home: string): string {
   const p = macPaths(home);
-  const string = (s: string) => `<string>${xml(s)}</string>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The ${xml(APP_DISPLAY_NAME)} agent ([AGENT-43]). Installed by its download's install.sh; removed by: ${agentCommand`uninstall`} -->
-<plist version="1.0">
-<dict>
-  <key>Label</key>
+  const string = (s: string) => `<string>${plistXml(s)}</string>`;
+  return plistText(
+    `  <key>Label</key>
   ${string(p.label)}
   <key>ProgramArguments</key>
   <array>
@@ -82,7 +77,7 @@ export function launchdPlist(home: string): string {
   <dict>
     <key>PathState</key>
     <dict>
-      <key>${xml(p.joined)}</key>
+      <key>${plistXml(p.joined)}</key>
       <true/>
     </dict>
   </dict>
@@ -91,10 +86,9 @@ export function launchdPlist(home: string): string {
   <key>StandardOutPath</key>
   ${string(join(p.logs, 'service.log'))}
   <key>StandardErrorPath</key>
-  ${string(join(p.logs, 'service.log'))}
-</dict>
-</plist>
-`;
+  ${string(join(p.logs, 'service.log'))}`,
+    `The ${APP_DISPLAY_NAME} agent ([AGENT-43]). Installed by its download's install.sh; removed by: ${agentCommand`uninstall`}`,
+  );
 }
 
 /**

@@ -1,10 +1,11 @@
 // [UI-104] ADR 204 decision 20: what reopening a task says of its series: a series' own done occurrence, reopened, whose
 // series is live and still repeats, names that series' date. Read by `reopenTasks`; reads, writes nothing.
+import { storedName } from './one-line';
 import type { IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { ownGroupOf } from './date-group';
-import { storedTitle } from './query';
+
 import { ANCHOR_FIELD, stillRepeats } from './recurrence';
 import { occurrenceSeries } from './repeat-shown';
 import { inChunks } from './chunks';
@@ -37,6 +38,6 @@ export async function reopenedSeries(ctx: CoreContext, rows: readonly Row[]): Pr
   );
   return rows.map((row) => {
     const id = occurrenceSeries(row);
-    return { id: String(row.id), title: storedTitle(row.title), series: (id !== undefined && nextOf.get(id)) || null };
+    return { id: String(row.id), title: storedName(row.title), series: (id !== undefined && nextOf.get(id)) || null };
   });
 }

@@ -8,6 +8,7 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { AGENT_BUNDLE_ID, AGENT_DISPLAY_NAME, AGENT_VERSION } from '../../packages/core/src/app-info';
 import { DOWNLOAD_LAYOUT } from '../../apps/agent/src/install/layout';
+import { plistText, plistXml } from '../../apps/agent/src/install/plist';
 import { AGENT_LAUNCHER_SOURCE, REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
@@ -28,9 +29,6 @@ export const launcherUp = (): string =>
     .map(() => '..')
     .join('/');
 
-/** A plist string's text, escaped as XML. */
-const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 /**
  * [AGENT-43] The app's `Info.plist`: named *Cinnabar Agent* under its own id, an agent with no Dock icon or menu bar
  * (`LSUIElement`), its executable the launcher.
@@ -49,16 +47,8 @@ export function serviceAppInfoPlist(minimumSystemVersion: string): string {
     ['CFBundleVersion', AGENT_VERSION],
     ['LSMinimumSystemVersion', minimumSystemVersion],
   ];
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-${entries.map(([key, value]) => `  <key>${xml(key)}</key>\n  <string>${xml(value)}</string>`).join('\n')}
-  <key>LSUIElement</key>
-  <true/>
-</dict>
-</plist>
-`;
+  const strings = entries.map(([key, value]) => `  <key>${plistXml(key)}</key>\n  <string>${plistXml(value)}</string>`);
+  return plistText([...strings, '  <key>LSUIElement</key>\n  <true/>'].join('\n'));
 }
 
 /**

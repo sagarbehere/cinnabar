@@ -11,7 +11,7 @@ import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
-import { decodeProperty, readOptions, storedTitle, textOrNull, type PropertyDef } from '../query';
+import { decodeProperty, readOptions, textOrNull, type PropertyDef } from '../query';
 import { storedName } from '../one-line';
 import { CHECKED_TASK_FIELDS, taskFieldProblem } from '../tasks';
 import { storedTagProblem } from '../task-tags';
@@ -68,7 +68,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
       ...repeatProblems(row),
       ...(row.created_at == null ? ['It has no creation time.'] : []),
       ...orderKeyProblems(row),
-    ].map((p) => `Task ${quotedTitle(storedTitle(row.title))}: ${p}`), // [DATA-35] every task records when it was made
+    ].map((p) => `Task ${quotedTitle(storedName(row.title))}: ${p}`), // [DATA-35] every task records when it was made
   task_tag: (row, file) =>
     [storedTagProblem(String(row.tag ?? ''))].flatMap((p) =>
       p ? [`Tag “${String(row.tag)}” on ${quotedTitle(file.title(row.task_id))}: ${p}`] : [],
@@ -130,7 +130,7 @@ export interface TreeTask {
 export const treeTask = (r: Row): TreeTask => ({
   id: String(r.id),
   parent_id: textOrNull(r.parent_id),
-  title: storedTitle(r.title),
+  title: storedName(r.title),
 });
 
 /**
@@ -154,7 +154,7 @@ export function importProblems(
     ((file.tables[table] ?? []) as Row[]).filter((r) => table === 'task' || isLiveRow(table, r));
   const titles = new Map([
     ...(merged?.after ?? []).map((t): [string, string] => [t.id, t.title]),
-    ...((file.tables.task ?? []) as Row[]).map((r): [string, string] => [String(r.id), storedTitle(r.title)]),
+    ...((file.tables.task ?? []) as Row[]).map((r): [string, string] => [String(r.id), storedName(r.title)]),
   ]);
   const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
   // A definition whose type isn't one is reported by its own check; no value is checked against it.
@@ -210,7 +210,7 @@ const NAMED_ROW: Partial<Record<TableName, (r: Row, view: FileView) => string>> 
     return `Task ${quotedTitle(v.title(r.task_id))}: the option “${p?.options.find((o) => o.id === r.option_id)?.label ?? String(r.option_id)}” of “${p?.name ?? 'a property'}”`;
   },
   setting: (r) => `Setting “${String(r.key)}”`,
-  task: (r) => `The done copy ${quotedTitle(storedTitle(r.title))} of ${String(r.repeat_date)}`, // [DATA-57]
+  task: (r) => `The done copy ${quotedTitle(storedName(r.title))} of ${String(r.repeat_date)}`, // [DATA-57]
 };
 
 /**

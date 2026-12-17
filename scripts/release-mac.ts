@@ -56,7 +56,7 @@ import {
   verifyArgs,
   versionChanges,
   versionProblem,
-} from './lib/release-mac';
+} from './lib/release';
 import { dataCheckProblem, everyAppOn, markProblem, runbooksText } from './lib/runbook-records';
 import { macReleaseConfig } from './lib/tauri-config';
 import { readAppVersion, VERSION_SOURCE } from './lib/version-bump';

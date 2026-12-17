@@ -8,7 +8,7 @@ import {
   builtinViewId,
   clickOutcome,
   MORNING_SUMMARY,
-  morningSummaryOn,
+  switchOn,
   NOTIFY,
   notifyState,
   readClick,
@@ -79,7 +79,7 @@ function onceARun(state: AppState): (n: Notifier) => Promise<void> {
 /** This device's *Notifications* and *Morning summary* switches (ADR 225), read together (ADR 230). */
 async function switchesOf(local: RemindersDeps['localState']): Promise<[boolean, boolean]> {
   const [notify, morning] = await Promise.all([readLocal(local, NOTIFY), readLocal(local, MORNING_SUMMARY)]);
-  return [notify ?? false, morningSummaryOn(morning)];
+  return [notify ?? false, switchOn(morning)];
 }
 
 /** [UI-113] ADR 243 decision 10: the one setter of the permission as read, its line written when it changed this page. */

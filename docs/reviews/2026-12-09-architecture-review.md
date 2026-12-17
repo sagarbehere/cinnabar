@@ -80,7 +80,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Steps:** (1) the owner settles the order (Q152); (2) `docs/progress.md`'s *In order* and `docs/runbooks.md:16` changed to match (which app makes the throwaway account); (3) the README's *Join your account* gains one sentence: the app version the account's devices need, and that a home time zone must be set (Settings → General), with a guard line in `tests/integration/deploy-readmes.test.ts`'s `readmeMissing` values for the refusal's own words (core's constant), so the README and the refusal can't drift.
 - **Spec/ADR:** none; the ADR already says it. If the owner keeps the rollout first (on a build from `main`), ADR 250's *As built* says so.
 - **Guard:** the README line held by the existing README test; the order itself is a reviewer item (no check can see a plan's order).
-- **Status:** open
+- **Status:** fixed (0.11.0 out everywhere, the web app at f80842d, 247f64b; the README says the home zone and the version, fa6d505, held by `tests/integration/deploy-readmes.test.ts`)
 
 #### R-650 ★ The guard rails bound how many tasks a token changes, not how much it adds: a step that changes no task is never counted, nothing bounds bytes, and what is added stays in the history and counts against the relay's quota
 - **Reviewers:** S-3, C's Q-C1, G-16's last paragraph; merged
@@ -711,7 +711,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Steps:** if the wait is to last, either the note says the truth (no web deploy at all until 0.10.2), or the gate learns one fact: a commit trailer the reviewer's *Writes* item already decides (ADR 240 decision 4's "marked as such in review"), which `deploy:web` refuses until a release tag contains it. That is a new gate (rule 11): the owner's yes, and this is its first measured case.
 - **Spec/ADR:** ADR 240 amendment if the gate is built. **Guard:** as above.
 - **Also:** Other things 0.10.2 carries that I checked and found in order: the *Unreleased* section names the home time zone, ADR 251's change, the `agent:` label, ADR 248/249, the undo fixes (`docs/CHANGELOG.md:7-21`); the agent's local tables are local, never synced ([SYNC-02], [DATA-13]); an older app tolerates the new setting row (above). B-246 (the zone picker's old names in Chromium) is open and correctly marked "before the agent's rollout".
-- **Status:** open
+- **Status:** fixed (0.11.0 shipped first, out everywhere: the web app at f80842d, 247f64b; nothing waits on a hotfix route)
 
 #### R-676 Backlog entries that are no longer true (B-223 and B-228 built; B-222, B-227 and B-19 to cut; B-90, B-28, B-85 point at lines that moved)
 - **Reviewers:** S-8, C's note on B-19; merged

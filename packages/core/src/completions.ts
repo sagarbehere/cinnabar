@@ -1,6 +1,7 @@
 // [DATA-58] The one writer of completions (ADR 200 decision 26): run by `inTx` at the end of every step that recorded
 // one (`tx.complete`), it sees the whole step and writes each completion once: a plain task is done; a recurring one
 // moves forward ([DATA-17]), its done subtasks reset with it ([DATA-56]), leaving a done copy of the occurrence ([DATA-57]).
+import { storedName } from './one-line';
 import { daysBetween, type IsoDate, type Status } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
@@ -10,7 +11,7 @@ import { doneCopyId } from './ids';
 import { seriesTreesTx, type SeriesTrees } from './series-subtasks';
 import { statusOf } from './status';
 import { CoreError } from './errors';
-import { storedTitle } from './query';
+
 import type { RepeatAnchor, SeriesMove } from './recurrence';
 import { seriesState, subjectOfStored } from './series-state';
 import { quotedTitle } from './title-text';
@@ -144,7 +145,7 @@ function refuseOtherPlan(tx: Tx, id: string, repeating: boolean): void {
   const hint = tx.hintOf(id);
   if (!hint || 'copy' in hint === repeating) return;
   throw new CoreError(
-    `Couldn’t complete ${quotedTitle(storedTitle((tx.storedAhead('task', id) as Row).title))}: this step planned it differently.`,
+    `Couldn’t complete ${quotedTitle(storedName((tx.storedAhead('task', id) as Row).title))}: this step planned it differently.`,
   );
 }
 
@@ -154,6 +155,6 @@ function refuseRewrite(tx: Tx, { id, row, status, values }: EndWrite): void {
   const columns = [...(status ? ['status', 'completed_at'] : []), ...Object.keys(values)];
   if (!written || !columns.some((c) => c in written)) return;
   throw new CoreError(
-    `Couldn’t complete ${quotedTitle(storedTitle(row.title))}: this step already changed ${status ? 'whether it’s done' : 'its dates'}.`,
+    `Couldn’t complete ${quotedTitle(storedName(row.title))}: this step already changed ${status ? 'whether it’s done' : 'its dates'}.`,
   );
 }

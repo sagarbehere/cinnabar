@@ -4,7 +4,7 @@
 // the Mac's check is the shell's (`apps/app/src/mac-updates.ts`).
 import type { FailureKind } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME } from './app-info';
-import { localValue } from './local-value';
+import { deviceSwitch } from './local-value';
 import { isRecord } from '@cinnabar/filter';
 import { parsedJson } from './json';
 
@@ -67,10 +67,7 @@ export function isNewerVersion(latest: string, mine: string): boolean {
  * [UI-81] ADR 254 decision 5: the Mac app's *Check for updates*, kept on this device only, on until turned off there; a
  * device's own, which a join carries.
  */
-export const MAC_UPDATES = localValue<boolean>('macUpdates', 'device', (v) => (typeof v === 'boolean' ? v : undefined));
-
-/** [UI-81] The switch as read: on unless turned off on this device. */
-export const macUpdatesOn = (kept: boolean | undefined): boolean => kept ?? true;
+export const MAC_UPDATES = deviceSwitch('macUpdates'); // read by `switchOn`
 
 /** [UI-81] [UI-113] ADR 243 decision 7: what the Mac's update check came to. */
 export type UpdateOutcome =

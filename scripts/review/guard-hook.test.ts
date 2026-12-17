@@ -2,7 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { LockFile, tryLock } from '@cinnabar/storage/process-lock';
+import { tryLock } from '@cinnabar/storage/process-lock';
+import { fullRunLockIn } from '../test-impact/tier-lock';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
@@ -19,7 +20,7 @@ const hook = (command: string) =>
   });
 /** The full run's lock held as a run holds it (this test's process, through a connection of its own), with its record or none. */
 const holdLock = (record: boolean) => {
-  onTestFinished(tryLock(new LockFile(dir, 'full-run.lock.sqlite'), 0)!);
+  onTestFinished(tryLock(fullRunLockIn(dir), 0)!);
   if (record)
     writeFileSync(
       join(dir, 'full-run.json'),

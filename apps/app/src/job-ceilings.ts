@@ -1,5 +1,7 @@
 // ADR 186 decision 2: the most a queued job may cost, and what each job costs. Dev builds wire it (`jobCeilings`,
 // `dev.ts`); the end-to-end fixture fails a test on a job over either ceiling, as on a storage fault.
+import type { CommandId } from '@cinnabar/core';
+import { JUDGED_AFTER_FRAMES } from './fault-log';
 import { DATABASE_STEP, type JobListener } from './job-measure';
 
 /**
@@ -15,7 +17,7 @@ export const JOB_CEILINGS = { queries: 75, rows: 90 } as const;
  * ADR 186 (its consequences: an import gets a reasoned exception where it is queued): the jobs whose queries grow with what
  * they are given, by name, each with its reason. Their queries go unjudged; the rows drawn after them still are.
  */
-export const QUERIES_GROW_WITH_INPUT: Readonly<Record<string, string>> = {
+export const QUERIES_GROW_WITH_INPUT: Readonly<Partial<Record<CommandId, string>>> = {
   'data.import':
     'reads what is stored of the file’s tasks, tags and values in chunks of 500 ids (B-85): about 57 queries for 10,000 tasks, before its refresh',
 };
@@ -54,16 +56,16 @@ export function jobCosts(o: {
       let end: number | undefined;
       const close = (): number => (end ??= rows);
       closeLast = close;
-      o.frame(() =>
-        o.frame(() => {
-          const cost = { queries, rows: close() - start };
-          if (
-            (cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) ||
-            cost.rows > o.ceilings.rows
-          )
-            o.over(name, cost);
-        }),
-      );
+      const judge = () => {
+        const cost = { queries, rows: close() - start };
+        if (
+          (cost.queries > o.ceilings.queries && !Object.hasOwn(QUERIES_GROW_WITH_INPUT, name)) ||
+          cost.rows > o.ceilings.rows
+        )
+          o.over(name, cost);
+      };
+      const after = (frames: number): void => (frames === 0 ? judge() : o.frame(() => after(frames - 1)));
+      after(JUDGED_AFTER_FRAMES);
     },
   };
   return { drew: (n) => void (rows += n), listener };

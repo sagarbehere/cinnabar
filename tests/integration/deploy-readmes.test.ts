@@ -8,7 +8,7 @@ import { DEPLOY_FLAGS } from '../../scripts/lib/deploy-web';
 import { RELAY_DEPLOY_FLAGS } from '../../scripts/lib/deploy-relay';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 import { AGENT_TARGETS, archiveName } from '../../scripts/lib/agent-package';
-import { AGENT_RELEASE, releaseTag } from '../../scripts/lib/release-mac';
+import { AGENT_RELEASE, releaseTag } from '../../scripts/lib/release';
 import { COMMAND_USAGE, GLOBAL_FLAGS } from '../../apps/agent/src/args';
 import { DEFAULT_PORT } from '../../apps/agent/src/settings';
 import { DEFAULT_CEILING } from '../../packages/core/src/agent/ceiling';

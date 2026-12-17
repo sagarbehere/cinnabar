@@ -87,11 +87,14 @@ export const NAME_TAKEN_EXIT = 3;
 /** [AGENT-31] `token add` refused: a live token has the name. */
 export class NameTaken extends Error {}
 
+/** [AGENT-31] `help`'s lines: the version, the folder each command takes, and every command's usage. */
+export const helpLines = (): string[] => WORDS.help();
+
 /** The command line's words, in one place. */
 const WORDS = {
   help: () => [
     `${AGENT_COMMAND}: ${AGENT_VERSION_TEXT}`,
-    `Commands (each takes ${GLOBAL_FLAGS.map((f) => `${f} <folder>`).join(', ')}, else CINNABAR_AGENT_DIR, else your data folder; the installed command always uses the service's own):`,
+    `Commands (each takes ${GLOBAL_FLAGS.map((f) => `${f} <folder>`).join(', ')}, else CINNABAR_AGENT_DIR, else your data folder, but connect on Linux, which reaches the installed service; the installed command always uses the service's own):`,
     ...COMMAND_USAGE.map((usage) => `  ${usage}`),
   ],
   phrasePrompt: 'Recovery phrase, or the text of an Add a device code (not shown as you type): ',
@@ -297,7 +300,7 @@ type Ran = Exclude<Command['kind'], 'serve' | 'bridge' | 'connect'>;
 
 /** What each command does, saying its lines through `say`. */
 const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly string[]) => void) => Promise<void> } = {
-  help: async (_c, _x, say) => say(WORDS.help()),
+  help: async (_c, _x, say) => say(helpLines()),
   status: async (c, x, say) => say(c.json ? [JSON.stringify(statusJson(x.dir))] : statusLines(x.dir, x.links)),
   join: async (c, x, say) => {
     const phrase = await x.terminal.secret(WORDS.phrasePrompt, c.phraseFromStdin);

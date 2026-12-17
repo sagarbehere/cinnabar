@@ -62,7 +62,7 @@ import {
   releaseTags,
   versionChanges,
   versionProblem,
-} from './lib/release-mac';
+} from './lib/release';
 
 const links = projectLinks();
 

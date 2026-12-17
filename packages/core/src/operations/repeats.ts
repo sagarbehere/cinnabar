@@ -1,11 +1,12 @@
 // [DATA-53] [DATA-61] Operations on a task's repeat (ADR 200 decisions 31 and 37, D134; ADR 204 decisions 2–6): setting one,
 // skipping an occurrence, and removing it. Each runs inside the caller's transaction, so a command stays one undo step.
+import { storedName } from '../one-line';
 import type { IsoDate } from '@cinnabar/filter';
 import { completionPlan } from '../completions';
 import type { CoreContext } from '../context';
 import { repeatDecision } from '../decisions';
 import { CoreError } from '../errors';
-import { storedTitle, type Schema } from '../query';
+import { type Schema } from '../query';
 import { hasRepeat, NO_REPEAT, type RepeatAnchor, type SeriesMove } from '../recurrence';
 import { datesMove, repeatColumns, repeatPlan } from '../repeat-plan';
 import { formatRepeat } from '../repeat-phrase';
@@ -103,10 +104,10 @@ export async function skipOccurrence(tx: Tx, ctx: CoreContext, input: { ids: rea
     plan: completionPlan(row, ctx.clock),
   }));
   const stuck = plans.find(({ row }) => !skippable(subjectOfStored(row))); // B-132: the commands' `when` asks the same
-  if (stuck) throw new CoreError(`${quotedTitle(storedTitle(stuck.row.title))} has no repeat to skip.`);
+  if (stuck) throw new CoreError(`${quotedTitle(storedName(stuck.row.title))} has no repeat to skip.`);
   const out: Skipped[] = [];
   for (const { id, row, plan } of plans) {
-    const title = storedTitle(row.title);
+    const title = storedName(row.title);
     if (plan.outcome === 'advanced') {
       await tx.update('task', id, plan.values);
       out.push({ id, title, outcome: 'skipped', next: plan.next, skipped: plan.skipped });
@@ -131,7 +132,7 @@ export async function removeRepeat(
   const repeating = rows.filter((row) => hasRepeat(row.recurrence));
   const [first] = rows;
   if (!repeating.length && first)
-    throw new CoreError(`${quotedTitle(storedTitle(first.title))} has no repeat to remove.`);
+    throw new CoreError(`${quotedTitle(storedName(first.title))} has no repeat to remove.`);
   for (const row of rows) await tx.update('task', String(row.id), NO_REPEAT); // `Tx` writes only what differs: nothing on a task with none
-  return repeating.map((row) => ({ id: String(row.id), title: storedTitle(row.title) }));
+  return repeating.map((row) => ({ id: String(row.id), title: storedName(row.title) }));
 }

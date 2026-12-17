@@ -1,6 +1,7 @@
 /**
- * ADR 219 decision 9 and amendment 2: what `npm run release:mac` needs and runs (`scripts/release-mac.ts` only wires it).
- * A release build of the Mac app for Apple Silicon (decision 12), signed with a Developer ID and notarized; its disk
+ * ADR 219 decision 9 and amendment 2, ADR 253 decision 2: a release of either kind, the app's (`npm run release:mac`,
+ * `scripts/release-mac.ts` wiring it) and the agent's (`release-agent.ts` with `AGENT_RELEASE`): each kind's tags and
+ * notes, its versions in order, its publishing, and the signing keys both sign with. The app's: a release build of the Mac app for Apple Silicon (decision 12), signed with a Developer ID and notarized; its disk
  * image signed, notarized and stapled; a GitHub release with the disk image under one name in every release
  * (`Cinnabar.dmg`) and `latest.json`, which the app's update check reads. The keys and the identity come from the
  * environment, never a file in the repo, so a fork releases under its own account.
@@ -71,7 +72,7 @@ export const releaseTag = (kind: ReleaseKind, version: string): string => `${kin
 export const DMG_NAME = `${APP_DISPLAY_NAME}.dmg`;
 /** The file the app's check reads: `{"version": "…"}`. */
 export const LATEST_NAME = 'latest.json';
-/** Where the release's two files are put together before they go up. */
+/** Where the Mac app's release's two files are put together before they go up. */
 export const RELEASE_DIR = join(REPO_ROOT, 'apps/app/src-tauri/target/release-mac');
 /** Apple Silicon only (decision 12). */
 const MAC_TARGET = 'aarch64-apple-darwin';
@@ -88,6 +89,13 @@ export interface ReleaseKeys extends AppStoreKey {
  * what is missing. Only a Developer ID Application identity: a development identity's app wouldn't open elsewhere.
  */
 export function releaseKeys(env: NodeJS.ProcessEnv, home: string): ReleaseKeys | { problem: string } {
+  const keys = namedKeys(env, home);
+  if ('problem' in keys || existsSync(keys.keyPath)) return keys;
+  return { problem: `The API key's file isn't at ${keys.keyPath}.` };
+}
+
+/** The identity and API key the environment names, before its key's file is looked for. */
+function namedKeys(env: NodeJS.ProcessEnv, home: string): ReleaseKeys | { problem: string } {
   const key = appStoreConnectKey(env, home, {
     name: 'APPLE_SIGNING_IDENTITY',
     missing: 'APPLE_SIGNING_IDENTITY (your "Developer ID Application: …" identity)',
@@ -225,8 +233,9 @@ export const gatekeeperArgs = (dmg: string): string[] => [
 ];
 
 /**
- * The GitHub release, made as a draft with both files and published only once they are up (decision 9), so "the latest
- * release" never points at missing files. Its notes are the version's changelog section (`releaseNotes`).
+ * The GitHub release of either kind, made as a draft with all its files and published only once they are up (decision
+ * 9), so "the latest release" never points at missing files. Its notes are the version's changelog section, the app's
+ * (`releaseNotes`) or the agent's (`agentReleaseNotes`).
  */
 export const releaseCreateArgs = (o: {
   kind: ReleaseKind;
@@ -356,7 +365,6 @@ export function buildNeeds(
   if ('problem' in gate) throw new Error(gate.problem);
   const keys = releaseKeys(env, home);
   if ('problem' in keys) throw new Error(keys.problem);
-  if (!existsSync(keys.keyPath)) throw new Error(`The API key's file isn't at ${keys.keyPath}.`);
   return { gate, keys };
 }
 
@@ -427,7 +435,7 @@ export const MAC_ONLY_FLAG = '--mac-only';
 /** The Mac's shell: its Rust and its config, but what only the iOS app builds or reads (`isIosOnly`). */
 const MAC_SHELL = 'apps/app/src-tauri/';
 /** The Mac's release files: its release script and the rules beside it. */
-const MAC_RELEASE_FILES = ['scripts/release-mac.ts', 'scripts/lib/release-mac.ts'];
+const MAC_RELEASE_FILES = ['scripts/release-mac.ts', 'scripts/lib/release.ts'];
 /** The shell's Rust root, whose `mod` lines say which modules each system builds. */
 const SHELL_LIB = 'apps/app/src-tauri/src/lib.rs';
 

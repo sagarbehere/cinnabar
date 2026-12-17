@@ -223,7 +223,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     params: [],
   });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
-  const titleOf = new Map(live.map((t) => [t.id, storedTitle(t.title)]));
+  const titleOf = new Map<string, string>(live.map((t) => [t.id, storedName(t.title)]));
   const byTitle = groupBy(
     live,
     (t) => titleOf.get(t.id) ?? '',
@@ -240,7 +240,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
       const lifecycle = lifecycleOf(t);
       return [
         t.id,
-        { title: storedTitle(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState },
+        { title: storedName(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState },
       ];
     }),
   );
@@ -404,14 +404,11 @@ export type DecodedTask = TaskRow &
 /** A stored text, or null when what is stored isn't text. */
 export const textOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
-/** A task's stored title as every reader reads it: on one line ([DATA-68]), or '' for what isn't text (synced and imported rows hold anything, lesson 6). */
-export const storedTitle = (title: unknown): string => storedName(title);
-
 /** R-162: the built-ins stored as text, read as text or none; the title and the stamped times, which every task has, as text. */
 function decodedText(row: Row): Record<string, string | null> {
   const out: Record<string, string | null> = {};
   for (const c of TEXT_STORED_FIELDS) out[c] = textOrNull(row[c]);
-  out.title = storedTitle(row.title);
+  out.title = storedName(row.title);
   for (const c of STAMPED_FIELDS) out[c] = textOrNull(row[c]) ?? '';
   return out;
 }
@@ -485,7 +482,7 @@ export const paletteTasks = async (ctx: CoreContext): Promise<{ id: string; titl
       sql: `SELECT id, title FROM task WHERE ${taskIs('live')} ORDER BY title`,
       params: [],
     })
-  ).map((r) => ({ id: r.id, title: storedTitle(r.title) }));
+  ).map((r) => ({ id: r.id, title: storedName(r.title) }));
 
 /**
  * [CMD-11] Move to…'s tasks: every open task, by id and title, in the outline's order: each followed by its open subtasks,
@@ -506,7 +503,7 @@ export async function openTaskTitles(ctx: CoreContext): Promise<{ id: string; ti
   });
   return inTreeOrder(rows, () => compareOrder)
     .filter(({ row }) => row.open)
-    .map(({ row }) => ({ id: row.id, title: storedTitle(row.title) }));
+    .map(({ row }) => ({ id: row.id, title: storedName(row.title) }));
 }
 
 export async function getTask(ctx: CoreContext, schema: Schema, id: string): Promise<DecodedTask | undefined> {

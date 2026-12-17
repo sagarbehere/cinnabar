@@ -27,7 +27,7 @@ import {
   wranglerArgs,
 } from './lib/deploy-web';
 import { commitExists, git, isAncestor } from './lib/git';
-import { APP_RELEASE, releaseTag } from './lib/release-mac';
+import { APP_RELEASE, releaseTag } from './lib/release';
 import {
   checkedLine,
   everyAppOn,

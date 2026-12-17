@@ -1,11 +1,12 @@
 // [TREE-18] A live task under a deleted parent: added or moved there on another device after the
 // parent was deleted there (Q32, ADR 087 decision 3).
+import { storedName } from '../one-line';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from '../context';
 import { taskIs, trashed } from '../lifecycle';
 import { plural } from '../plural';
 import { readAheadTx } from '../chunks';
-import { descendantIds, storedTitle } from '../query';
+import { descendantIds } from '../query';
 import { inTx } from '../tx';
 import { quotedTitle } from '../title-text';
 
@@ -44,7 +45,7 @@ export async function repairOrphans(ctx: CoreContext): Promise<OrphanRepair[]> {
       const subtasks = (await descendantIds(ctx, o.id)).sort(); // in id order
       await readAheadTx(tx, ctx, 'task', [o.id, ...subtasks]); // B-86
       for (const id of [o.id, ...subtasks]) await tx.update('task', id, trashed(o.deleted_at ?? at));
-      repairs.push({ task: o.id, title: storedTitle(o.title), parentTitle: storedTitle(o.parent_title), subtasks });
+      repairs.push({ task: o.id, title: storedName(o.title), parentTitle: storedName(o.parent_title), subtasks });
       ctx.logger.warn(
         `Moved ${o.id} to the Trash with its deleted parent (${plural(subtasks.length, 'subtask', 'subtasks')} with it).`,
         o,

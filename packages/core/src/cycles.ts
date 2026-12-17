@@ -1,11 +1,12 @@
 // Parent cycles created by concurrent moves on two devices ([TREE-08]–[TREE-10], ADR 086).
+import { storedName } from './one-line';
 import { ordinal } from '@cinnabar/filter';
 import type { SqlValue } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
 import { blockPositionKeys } from './ordering';
 import { plural } from './plural';
-import { storedTitle } from './query';
+
 import { inTx } from './tx';
 import { quotedTitle } from './title-text';
 
@@ -33,7 +34,7 @@ export async function repairCycles(ctx: CoreContext): Promise<CycleRepair[]> {
   });
   const trashed = new Set(rows.filter((r) => r.trashed === 1).map((r) => r.id));
   const parentOf = new Map(rows.map((r) => [r.id, r.parent_id]));
-  const titleOf = new Map(rows.map((r) => [r.id, storedTitle(r.title)]));
+  const titleOf = new Map(rows.map((r) => [r.id, storedName(r.title)]));
   const repairs = findCycles(parentOf)
     .map((cycle) => {
       const task = [...cycle].sort()[0] as string;

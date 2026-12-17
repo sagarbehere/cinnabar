@@ -721,7 +721,7 @@ export const testLine = (step: WakeStep, words?: string): LogLine =>
 
 /**
  * [UI-81] Versions against the one installed (`latest`, `mine`, whether `latest` is newer): the app's check
- * (`updates.test.ts`) and the Mac release's (`scripts/lib/release-mac.test.ts`) read this one table, so they can't
+ * (`updates.test.ts`) and the Mac release's (`scripts/lib/release.test.ts`) read this one table, so they can't
  * disagree about a version.
  */
 export const NEWER_VERSIONS: readonly (readonly [latest: string, mine: string, newer: boolean])[] = [

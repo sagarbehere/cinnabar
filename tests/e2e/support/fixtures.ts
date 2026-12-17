@@ -1,6 +1,12 @@
 // The end-to-end test fixture and how a test opens the app (ADR 058: every spec loads this module).
 import { expect, test as playwright, type Page, type Response } from '@playwright/test';
-import { CEILING_LOG, DEV_HOOK_FAULT, ERROR_LOG, FAULT_LOG } from '../../../apps/app/src/fault-log';
+import {
+  CEILING_LOG,
+  DEV_HOOK_FAULT,
+  ERROR_LOG,
+  FAULT_LOG,
+  JUDGED_AFTER_FRAMES,
+} from '../../../apps/app/src/fault-log';
 import { FIXTURE_TODAY } from '../../../packages/filter/src/testing';
 import { queueIdle } from './queue';
 
@@ -13,8 +19,8 @@ export const CEILINGS_JUDGED_HERE = 'ceilings judged here';
  * ADR 186 decision 2: so does a queued job over its ceilings (`job-ceilings.ts`), as a fault: a scan or a query per task, or rows drawn for a whole list.
  * [SYNC-22] So does anything the Content-Security-Policy refused: the browsers word it differently, but both name it.
  * Watches from now; the function returned fails the test on what it saw, the ceilings unless the test judges them itself (B-101). Every page's fixture runs it; a page a
- * test opens itself (the chaos test's second browser) runs it too. On a page still open it first waits two frames, as a
- * job's cost is judged two frames after it ends (`jobCosts`): else the test's last job would go unjudged.
+ * test opens itself (the chaos test's second browser) runs it too. On a page still open it first waits `JUDGED_AFTER_FRAMES`
+ * frames, as a job's cost is judged that many frames after it ends (`jobCosts`): else the test's last job would go unjudged.
  */
 export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = () => false): () => Promise<void> {
   const faults: string[] = [];
@@ -31,7 +37,7 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
     if (m.text().includes('Content Security Policy')) refused.push(m.text());
   });
   return async () => {
-    if (!page.isClosed()) await twoFrames(page);
+    if (!page.isClosed()) await judgedFrames(page);
     expect(faults, 'the app reported a storage fault (the [UI-73] banner) or a storage or sync error').toEqual([]);
     expect(refused, 'the Content-Security-Policy refused something ([SYNC-22])').toEqual([]);
     if (!ceilingsJudgedHere())
@@ -42,9 +48,16 @@ export function watchForFaults(page: Page, ceilingsJudgedHere: () => boolean = (
   };
 }
 
-/** Resolves once the page has drawn two more frames. */
-const twoFrames = (page: Page) =>
-  page.evaluate(() => new Promise<void>((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn()))));
+/** Resolves once the page has drawn as many more frames as a job's rows are counted for after it (`JUDGED_AFTER_FRAMES`). */
+const judgedFrames = (page: Page) =>
+  page.evaluate(
+    (frames) =>
+      new Promise<void>((drawn) => {
+        const after = (n: number): void => (n === 0 ? drawn() : void requestAnimationFrame(() => after(n - 1)));
+        after(frames);
+      }),
+    JUDGED_AFTER_FRAMES,
+  );
 
 /** Every test's page fails the test on what `watchForFaults` saw. */
 const base = playwright.extend<{ page: Page }>({

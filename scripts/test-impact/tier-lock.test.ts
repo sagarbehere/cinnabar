@@ -1,8 +1,8 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { LockFile, tryLock } from '@cinnabar/storage/process-lock';
-import { acquireFullRunLock, FULL_RUN_ENV, runningFullRun, runOf, waitForFullRun } from './tier-lock';
+import { tryLock } from '@cinnabar/storage/process-lock';
+import { acquireFullRunLock, FULL_RUN_ENV, fullRunLockIn, runningFullRun, runOf, waitForFullRun } from './tier-lock';
 import { hangBoundMs } from '../lib/load-limits';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
@@ -34,7 +34,7 @@ const record = (o: { pid?: number; run?: string } = {}) =>
   });
 /** The lock held as another run holds it, with its record (or none): how to let it go. */
 function heldByARun(text: string | null = record()): () => void {
-  const release = tryLock(new LockFile(dir, 'full-run.lock.sqlite'), 0)!;
+  const release = tryLock(fullRunLockIn(dir), 0)!;
   onTestFinished(release);
   if (text !== null) writeFileSync(join(dir, 'full-run.json'), text);
   return release;

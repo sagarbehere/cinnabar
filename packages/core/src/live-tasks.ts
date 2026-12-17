@@ -1,11 +1,12 @@
 // Reading the live tasks a write is about: each refuses a task in the Trash or gone, in the same words, before
 // anything is written.
+import { storedName } from './one-line';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
 import type { Status } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { inChunks } from './chunks';
 import { isLiveRow, taskIs } from './lifecycle';
-import { storedTitle, textOrNull } from './query';
+import { textOrNull } from './query';
 import { statusOf } from './status';
 import type { Tx } from './tx';
 
@@ -50,7 +51,7 @@ export async function liveTaskStates(
     }),
   );
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK); // R-321, R-345: refused as `liveTasks` refuses
-  const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedTitle(r.title), status: statusOf(r.status) }]));
+  const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedName(r.title), status: statusOf(r.status) }]));
   return asked.map((id) => byId.get(id) as { id: string; title: string; status: Status });
 }
 
@@ -82,6 +83,6 @@ type LiveTask = Row & { title: string; status: Status; parent_id: string | null 
 export async function liveTaskOrNull(ctx: CoreContext, id: string): Promise<LiveTask | null> {
   const [row] = await ctx.storage.query({ sql: `SELECT * FROM task WHERE id = ? AND ${taskIs('live')}`, params: [id] });
   return row
-    ? { ...row, title: storedTitle(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) }
+    ? { ...row, title: storedName(row.title), status: statusOf(row.status), parent_id: textOrNull(row.parent_id) }
     : null;
 }
