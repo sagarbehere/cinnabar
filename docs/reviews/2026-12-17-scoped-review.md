@@ -69,7 +69,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** `startAgent` takes the lock first and reads `joinedInstallation` inside it. More broadly, every check-then-lock in the agent reads its state after the lock.
 - **Guard:** a test in `apps/agent/src/serve.test.ts`. It holds the service lock, starts `startAgent`, forgets the installation, then lets go, and expects the not-joined refusal.
 - **Spec/ADR:** none; [AGENT-33] already implies it.
-- **Status:** open
+- **Status:** fixed (b3e3e17)
 
 #### R-720 R-654 is half fixed: the duplicate-key repair and the import write a property's name around core's one-line rule, and the import's refusals show names raw
 - **Severity:** debt. A repair writes synced data against [DATA-68].
