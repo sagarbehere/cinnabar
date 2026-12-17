@@ -39,15 +39,8 @@ export const LOCAL_STATE: readonly LocalValue<unknown>[] = [
   AGENT_CAUGHT_UP,
 ];
 
-/**
- * [UI-120] ADR 255 decision 6: the values kept here that a person sets in Settings, each with the labels of its rows,
- * which carry the "This device" pill (the end-to-end test checks each row it finds). Every other value in `LOCAL_STATE` is in `KEPT_HERE_NOT_SETTINGS`, with why, so a new
- * one can't be added without deciding whether Settings marks it.
- */
-export const SETTINGS_KEPT_HERE: ReadonlyMap<LocalValue<unknown>, readonly string[]> = new Map<
-  LocalValue<unknown>,
-  readonly string[]
->([
+/** [UI-120] The settings kept here, each with the labels of its rows in Settings. */
+const KEPT_HERE_ROWS = [
   [THEME, ['Theme']],
   [TEXT_SIZE, ['Text size']],
   [DEVICE_LABEL, ['This device’s name']],
@@ -55,7 +48,21 @@ export const SETTINGS_KEPT_HERE: ReadonlyMap<LocalValue<unknown>, readonly strin
   [NOTIFY, ['Show notifications']],
   [MORNING_SUMMARY, ['Morning summary']],
   [SYNC, ['Sync', 'Relay']],
-]);
+] as const satisfies readonly (readonly [LocalValue<unknown>, readonly string[]])[];
+
+/** [UI-120] A row's label in Settings for a setting kept here: the only labels the "This device" pill is drawn with (`KeptHereLabel.vue`). */
+export type KeptHereLabel = (typeof KEPT_HERE_ROWS)[number][1][number];
+
+/**
+ * [UI-120] ADR 255 decision 6: the values kept here that a person sets in Settings, each with the labels of its rows,
+ * which carry the "This device" pill: drawn only by `KeptHereLabel.vue`, given one of these labels, and each label drawn
+ * once (`tests/integration/kept-here-labels.test.ts`). Every other value in `LOCAL_STATE` is in
+ * `KEPT_HERE_NOT_SETTINGS`, with why, so a new one can't be added without deciding whether Settings marks it.
+ */
+export const SETTINGS_KEPT_HERE: ReadonlyMap<LocalValue<unknown>, readonly KeptHereLabel[]> = new Map<
+  LocalValue<unknown>,
+  readonly KeptHereLabel[]
+>(KEPT_HERE_ROWS);
 
 /** [UI-120] The values kept here that aren't settings in Settings, each with why it carries no pill. */
 export const KEPT_HERE_NOT_SETTINGS: ReadonlyMap<LocalValue<unknown>, string> = new Map<LocalValue<unknown>, string>([

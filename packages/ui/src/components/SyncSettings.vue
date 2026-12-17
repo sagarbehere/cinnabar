@@ -7,6 +7,7 @@ import { useKeyText, withKey } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import KeptHereLabel from './KeptHereLabel.vue';
 import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 import SettingsBox from './SettingsBox.vue';
 import SyncDot from './SyncDot.vue';
@@ -35,7 +36,7 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
     <template v-if="relay">
       <ThisDevice sentence />
       <div class="row">
-        <span class="device-label">Sync <ThisDevice /></span>
+        <KeptHereLabel label="Sync" />
         <CommandSwitch
           :checked="!paused"
           label="Sync"
@@ -50,7 +51,7 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
       </div>
       <p v-if="sync?.upToDate || sync?.hint" class="note">{{ [sync.upToDate, sync.hint].filter(Boolean).join(' ') }}</p>
       <div class="row">
-        <span class="device-label">Relay <ThisDevice /></span><code class="relay">{{ relay }}</code>
+        <KeptHereLabel label="Relay" /><code class="relay">{{ relay }}</code>
       </div>
       <p class="note">This device syncs through it.</p>
       <div class="row">

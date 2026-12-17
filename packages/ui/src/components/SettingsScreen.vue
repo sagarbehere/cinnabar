@@ -30,6 +30,7 @@ import TabbedScreenTop from './TabbedScreenTop.vue';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import KeptHereLabel from './KeptHereLabel.vue';
 import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 import DataSettings from './DataSettings.vue';
 import NotificationSettings from './NotificationSettings.vue';
@@ -296,7 +297,7 @@ function onTheme(e: Event) {
         </div>
         <p class="note">The zone an AI agent uses for “today”. Each device’s own Today follows its own clock.</p>
         <label class="row">
-          <span class="device-label">Theme <ThisDevice /></span>
+          <KeptHereLabel label="Theme" />
           <select
             class="form-control"
             :value="theme"
@@ -308,7 +309,7 @@ function onTheme(e: Event) {
           </select>
         </label>
         <div class="row">
-          <span class="device-label">Text size <ThisDevice /></span>
+          <KeptHereLabel label="Text size" />
           <span class="value">
             <span class="text-size">{{ textSizeText(textSize) }}</span>
             <!-- [UI-94] [CMD-54] the panel, with its slider -->
@@ -318,7 +319,7 @@ function onTheme(e: Event) {
           </span>
         </div>
         <label class="row">
-          <span class="device-label">This device’s name <ThisDevice /></span>
+          <KeptHereLabel label="This device’s name" />
           <input
             ref="nameField"
             v-model="nameDraft.text.value"
@@ -335,7 +336,7 @@ function onTheme(e: Event) {
         <p class="note">Shown with the changes made here, as “updated by …”.</p>
         <template v-if="macUpdates != null">
           <div class="row">
-            <span class="device-label">Check for updates <ThisDevice /></span>
+            <KeptHereLabel label="Check for updates" />
             <CommandSwitch
               :checked="macUpdates"
               label="Check for updates"

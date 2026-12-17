@@ -7,6 +7,7 @@ import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import KeptHereLabel from './KeptHereLabel.vue';
 import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 
 defineProps<{
@@ -34,7 +35,7 @@ const { run } = useCommand();
     <template v-if="notify">
       <ThisDevice sentence />
       <div class="row">
-        <span class="device-label">Show notifications <ThisDevice /></span>
+        <KeptHereLabel label="Show notifications" />
         <CommandSwitch
           :checked="notify.switchOn"
           label="Show notifications"
@@ -51,7 +52,7 @@ const { run } = useCommand();
     </template>
     <p v-else class="note">{{ NOTIFY_WORDS.browser }}</p>
     <div v-if="notify" class="row">
-      <span class="device-label">Morning summary <ThisDevice /></span>
+      <KeptHereLabel label="Morning summary" />
       <CommandSwitch
         :checked="notify.morning"
         label="Morning summary"

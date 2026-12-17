@@ -133,7 +133,7 @@ export {
   renameDevice,
 } from './device';
 export { connectionFor, readSync, relayProblem, setRelay, setSyncPaused, type SyncSetup } from './relay';
-export { carryDeviceState, LAST_VIEW } from './local-state';
+export { carryDeviceState, LAST_VIEW, type KeptHereLabel } from './local-state';
 export {
   changedFold,
   foldOf,
