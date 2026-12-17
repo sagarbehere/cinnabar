@@ -1,32 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  feedCheckProblem,
-  feedForwardLine,
-  agentReleaseFiles,
-  agentReleaseNotes,
-  appTagProblem,
-} from './release-agent';
+import { feedCheckProblem, feedForwardLine } from './release-agent';
 import { macSigningSteps } from './agent-package';
 
-describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
-  it('[AGENT-42] a release holds every target’s download and SHA256SUMS, named by the agent’s version', () => {
-    expect(agentReleaseFiles('0.1.0')).toEqual([
-      'cinnabar-agent-0.1.0-darwin-arm64.tar.gz',
-      'cinnabar-agent-0.1.0-linux-x64.tar.gz',
-      'cinnabar-agent-0.1.0-linux-arm64.tar.gz',
-      'SHA256SUMS',
-    ]);
-  });
-
-  it('[AGENT-42] its notes: the changes, the earliest app it works with, and the person’s reason when one was given', () => {
-    expect(agentReleaseNotes({ section: '### Added\n- x', appVersion: '0.11.0', reason: undefined })).toBe(
-      '### Added\n- x\n\nWorks with Cinnabar 0.11.0 and later.',
-    );
-    expect(agentReleaseNotes({ section: 's', appVersion: '0.11.0', reason: 'only the view reader moved' })).toContain(
-      'Stored forms checked against 0.11.0: only the view reader moved',
-    );
-  });
-
+describe('[AGENT-42] ADR 253 decisions 2 and 3: an agent release’s Mac signing', () => {
   it('[AGENT-42] [AGENT-43] a Mac download’s SQLite and service app: signed, checked strictly, zipped together, notarized, the app stapled, then assessed, in that order', () => {
     const keys = { identity: 'Dev ID', keyId: 'K', issuer: 'I', keyPath: '/k.p8' };
     const app = '/s/d/Cinnabar Agent.app';
@@ -58,33 +34,15 @@ describe('[AGENT-46] the website’s forward of the feed, and its check', () => 
   });
 
   it('passes once the address answers the release’s version', () => {
-    expect(feedCheckProblem(address, { status: 200, text: '{"version":"0.2.0"}\n' }, '0.2.0')).toBeNull();
+    expect(feedCheckProblem(address, { status: 200, body: '{"version":"0.2.0"}\n' }, '0.2.0')).toBeNull();
   });
 
   it.each([
-    [{ status: 200, text: '{"version":"0.1.0"}' }, `${address} still answers 0.1.0, not 0.2.0.`],
-    [{ status: 404, text: 'Not Found' }, `${address} answered 404.`],
-    [{ status: 200, text: '<!doctype html>' }, `${address} answered something that isn't the agent's feed.`],
+    [{ status: 200, body: '{"version":"0.1.0"}' }, `${address} still answers 0.1.0, not 0.2.0.`],
+    [{ status: 404, body: 'Not Found' }, `${address} answered 404.`],
+    [{ status: 200, body: '<!doctype html>' }, `${address} answered something that isn't the agent's feed.`],
     [{ error: 'TypeError ← Error (ENOTFOUND)' }, `${address} gave no answer: TypeError ← Error (ENOTFOUND).`],
   ])('refuses %j, saying what it answered', (answer, words) => {
     expect(feedCheckProblem(address, answer, '0.2.0')).toBe(words);
-  });
-});
-
-describe('ADR 254: the app version an agent release is checked against', () => {
-  it('a tag in this clone is diffed against', () => {
-    expect(appTagProblem('v0.12.0', { inClone: true, onGitHub: true })).toBeNull();
-  });
-
-  it('a tag GitHub lists but this clone lacks: fetch the tags', () => {
-    expect(appTagProblem('v0.12.0', { inClone: false, onGitHub: true })).toBe(
-      "v0.12.0 isn't in this clone: git fetch --tags, then run again.",
-    );
-  });
-
-  it('a tag GitHub doesn’t list either: the Mac release isn’t published yet, which comes first', () => {
-    expect(appTagProblem('v0.12.0', { inClone: false, onGitHub: false })).toContain(
-      "v0.12.0 isn't published yet: publish the Mac release first",
-    );
   });
 });

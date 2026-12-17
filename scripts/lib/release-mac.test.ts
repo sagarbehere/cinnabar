@@ -21,7 +21,6 @@ import {
   gatekeeperArgs,
   latestTagArgs,
   latestTagOf,
-  latestJson,
   macBuildArgs,
   notarizeArgs,
   publishProblem,
@@ -156,10 +155,6 @@ describe('ADR 219 decision 9: npm run release:mac', () => {
       '--verbose',
       '/r/Cinnabar.dmg',
     ]);
-  });
-
-  it('amendment 2: latest.json names the version, as the app’s check reads it', () => {
-    expect(JSON.parse(latestJson('0.9.0'))).toEqual({ version: '0.9.0' });
   });
 
   it('decision 9: the release is made a draft with its files, then published as the latest', () => {

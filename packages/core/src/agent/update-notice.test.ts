@@ -7,14 +7,13 @@ import {
   agentReleasePage,
   checkDue,
   FEED_NAME,
-  feedText,
-  feedVersion,
   NEVER_CHECKED,
   readUpdateCheck,
   updateCheckText,
   updateFound,
   agentUpdateText,
 } from './update-notice';
+import { feedText, feedVersion } from '../updates';
 
 describe('[AGENT-46] the feed a release carries', () => {
   it('[AGENT-46] holds the version alone, under one name', () => {

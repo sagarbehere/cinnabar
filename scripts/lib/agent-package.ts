@@ -28,6 +28,10 @@ import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
 import { AGENT_DIR, AGENT_SHIPPED, PROJECT_LICENCES, REPO_ROOT } from './paths';
 import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release-mac';
 import { buildServiceApp } from './agent-service-app';
+import { askPage } from './ask-page';
+
+/** How long Node's download (tens of megabytes) may take before it is given up. */
+const NODE_DOWNLOAD_MS = 5 * 60_000;
 
 /** The systems and processors the agent ships for (the *Amendment*): Linux with glibc only, Node's own builds. */
 export const AGENT_TARGETS = ['darwin-arm64', 'linux-x64', 'linux-arm64'] as const satisfies readonly NodePlatform[];
@@ -163,9 +167,11 @@ export async function pinnedNode(
   cache: string,
   into: string,
   download: (url: string) => Promise<Uint8Array> = async (url) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
+    const read = async (response: Response) => new Uint8Array(await response.arrayBuffer());
+    const answer = await askPage(url, { timeoutMs: NODE_DOWNLOAD_MS, read });
+    if ('error' in answer) throw new Error(`${url}: ${answer.error}`);
+    if (answer.status !== 200) throw new Error(`${url}: ${answer.status}`);
+    return answer.body;
   },
 ): Promise<NodeFiles> {
   const pin = nodeDownload(target);

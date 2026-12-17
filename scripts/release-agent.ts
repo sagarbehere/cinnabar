@@ -17,76 +17,61 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { AGENT_VERSION } from '../packages/core/src/app-info';
-import { agentFeedAddress, FEED_NAME, feedText } from '../packages/core/src/agent/update-notice';
+import { agentFeedAddress, FEED_NAME } from '../packages/core/src/agent/update-notice';
+import { feedText } from '../packages/core/src/updates';
 import { AGENT_TARGETS, buildDownloads, macSigningSteps } from './lib/agent-package';
-import { arg } from './lib/argv';
 import { projectLinks } from './lib/build-info';
-import { failureKind } from '../packages/storage/src/failure-words';
+import { askPage } from './lib/ask-page';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { commitExists, git } from './lib/git';
-import { GIT_READERS, STORED_FORMS_CHECKED_FLAG, storedFormsProblem, storedFormsSince } from './lib/stored-forms';
+import {
+  GIT_READERS,
+  markTagProblem,
+  STORED_FORMS_CHECKED_FLAG,
+  storedFormsProblem,
+  storedFormsSince,
+} from './lib/stored-forms';
 import { REPO_ROOT } from './lib/paths';
-import { dataCheckProblem, everyAppOn, MARK_SECTION, RUNBOOKS_PATH, runbooksText } from './lib/runbook-records';
+import { dataCheckProblem, everyAppOn, runbooksText } from './lib/runbook-records';
 import {
   AGENT_CHANGELOG_PATH,
   AGENT_RELEASE_DIR,
   agentReleaseFiles,
-  appTagProblem,
+  agentReleaseNotes,
   CHECKED_AGAINST_NAME,
+  checkedAgainst,
   FEED_CHECK,
   feedCheckProblem,
   feedForwardLine,
-  type FeedAnswer,
-  agentReleaseNotes,
+  formsReason,
+  keptText,
   STORED_FORMS_CHECKED_NAME,
 } from './lib/release-agent';
 import {
   AGENT_RELEASE,
   APP_RELEASE,
   BUILT_FROM_NAME,
-  githubLatestArgs,
-  latestIsAppProblem,
+  buildNeeds,
+  builtCommit,
+  failOn,
   latestTagArgs,
   latestTagOf,
-  builtCommit,
-  publishStep,
-  releaseCreateArgs,
-  buildNeeds,
-  releasePublishArgs,
-  releaseStateArgs,
+  publishRelease,
   releaseTag,
-  releaseUploadArgs,
+  releaseTags,
   versionChanges,
   versionProblem,
 } from './lib/release-mac';
 
-const fail = (problem: string | null) => {
-  if (problem) throw new Error(problem);
-};
-
 const links = projectLinks();
-
-/** [AGENT-46] What the feed's `address` answers now, following its forwards. */
-async function feedAnswer(address: string): Promise<FeedAnswer> {
-  try {
-    const answer = await fetch(address, {
-      redirect: 'follow',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(FEED_CHECK.timeoutMs),
-    });
-    return { status: answer.status, text: await answer.text() };
-  } catch (e) {
-    return { error: failureKind(e) }; // no answer is the check's to say: by its kind and code (`TypeError ← Error (ENOTFOUND)`)
-  }
-}
 
 if (process.argv.includes('--check-feed')) {
   if (!links.website) throw new Error('project-links.json names no website: there is no feed to check ([AGENT-46]).');
   const address = agentFeedAddress(links.website);
   const until = Date.now() + FEED_CHECK.forMs;
   for (;;) {
-    const problem = feedCheckProblem(address, await feedAnswer(address), AGENT_VERSION);
+    const problem = feedCheckProblem(address, await askPage(address), AGENT_VERSION);
     if (problem === null) break;
     if (Date.now() >= until) throw new Error(`${problem} Is the website's forward written and deployed?`);
     console.log(`release:agent: ${problem} Asking again in ${FEED_CHECK.everyMs / 1000} s.`);
@@ -96,9 +81,9 @@ if (process.argv.includes('--check-feed')) {
   process.exit(0);
 }
 
-fail(deployProblem(deployState(), 'the agent'));
+failOn(deployProblem(deployState(), 'the agent'));
 const releases = ghRead(latestTagArgs());
-fail(versionProblem(AGENT_VERSION, latestTagOf(releases, AGENT_RELEASE), AGENT_RELEASE));
+failOn(versionProblem(AGENT_VERSION, latestTagOf(releases, AGENT_RELEASE), AGENT_RELEASE));
 const changes = versionChanges(
   readFileSync(join(REPO_ROOT, AGENT_CHANGELOG_PATH), 'utf8'),
   AGENT_VERSION,
@@ -109,39 +94,17 @@ if ('problem' in changes) throw new Error(changes.problem);
 // ADR 253 decision 3, ADR 254 decision 2: what this commit may write, against the version every native app is on, as
 // the build found it (kept beside its files, so --publish's notes name what was checked)
 const publishing = process.argv.includes('--publish');
-const checkedAgainstFile = join(AGENT_RELEASE_DIR, CHECKED_AGAINST_NAME);
-const appVersion = publishing
-  ? existsSync(checkedAgainstFile)
-    ? readFileSync(checkedAgainstFile, 'utf8').trim()
-    : null
-  : (everyAppOn(runbooksText())?.version ?? null);
-if (appVersion === null)
-  throw new Error(
-    publishing
-      ? `The build kept no app version it was checked against (${checkedAgainstFile}): build again (npm run release:agent).`
-      : `No native app version is marked yet ("${MARK_SECTION}" in ${RUNBOOKS_PATH}): the agent is checked against the version every native app is on (ADR 254).`,
-  );
+const appVersion = checkedAgainst({
+  publishing,
+  kept: keptText(CHECKED_AGAINST_NAME),
+  marked: everyAppOn(runbooksText())?.version ?? null,
+});
 const appTag = releaseTag(APP_RELEASE, appVersion);
-fail(
-  appTagProblem(appTag, {
-    inClone: commitExists(appTag),
-    onGitHub: (JSON.parse(releases || '[]') as { tagName: string }[]).some((r) => r.tagName === appTag),
-  }),
-);
+failOn(markTagProblem(appTag, { inClone: commitExists(appTag), onGitHub: releaseTags(releases).includes(appTag) }));
 const head = git(['rev-parse', 'HEAD']);
 const { newColumns, owners } = storedFormsSince({ tag: appTag, since: appTag, head }, GIT_READERS);
-// the person's reason, given to the build and kept beside its files, so --publish releases what was checked
-const reasonFile = join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME);
-if (publishing && process.argv.includes(STORED_FORMS_CHECKED_FLAG))
-  throw new Error(
-    `${STORED_FORMS_CHECKED_FLAG} is given to the build (npm run release:agent), which keeps it for --publish: build again with it.`,
-  );
-const reason = publishing
-  ? existsSync(reasonFile)
-    ? readFileSync(reasonFile, 'utf8').trim()
-    : undefined
-  : arg(STORED_FORMS_CHECKED_FLAG, process.argv, { needs: `${STORED_FORMS_CHECKED_FLAG} takes what you checked.` });
-fail(
+const reason = formsReason({ publishing, argv: process.argv, kept: keptText(STORED_FORMS_CHECKED_NAME) });
+failOn(
   storedFormsProblem({
     tag: appTag,
     newColumns,
@@ -151,8 +114,7 @@ fail(
   }),
 );
 
-const files = [...agentReleaseFiles(AGENT_VERSION), FEED_NAME].map((f) => join(AGENT_RELEASE_DIR, f));
-const builtFromFile = join(AGENT_RELEASE_DIR, BUILT_FROM_NAME);
+const files = agentReleaseFiles(AGENT_VERSION).map((f) => join(AGENT_RELEASE_DIR, f));
 
 if (publishing) {
   const builtFrom = builtCommit({
@@ -161,24 +123,19 @@ if (publishing) {
     kind: AGENT_RELEASE,
     head,
   });
-  fail(dataCheckProblem(runbooksText(), AGENT_VERSION, AGENT_RELEASE, null));
+  failOn(dataCheckProblem(runbooksText(), AGENT_VERSION, AGENT_RELEASE, null));
   for (const file of files)
     if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:agent\` again.`);
-  const step = publishStep(releaseState(releaseStateArgs(AGENT_RELEASE, AGENT_VERSION)), AGENT_RELEASE);
-  if (typeof step === 'object') throw new Error(step.problem);
-  if (step === 'create')
-    ghRun(
-      releaseCreateArgs({
-        kind: AGENT_RELEASE,
-        version: AGENT_VERSION,
-        files,
-        notes: agentReleaseNotes({ section: changes.section, appVersion, reason }),
-        commit: builtFrom,
-      }),
-    );
-  else ghRun(releaseUploadArgs(AGENT_RELEASE, AGENT_VERSION, files)); // a draft a stopped run left: its files again
-  ghRun(releasePublishArgs(AGENT_RELEASE, AGENT_VERSION));
-  fail(latestIsAppProblem(ghRead(githubLatestArgs())));
+  publishRelease(
+    {
+      kind: AGENT_RELEASE,
+      version: AGENT_VERSION,
+      files,
+      notes: () => agentReleaseNotes({ section: changes.section, appVersion, reason }),
+      commit: builtFrom,
+    },
+    { read: ghRead, run: ghRun, state: releaseState },
+  );
   console.log(
     `release:agent: ${releaseTag(AGENT_RELEASE, AGENT_VERSION)} published; GitHub's latest is still the app's.`,
   );
@@ -203,10 +160,10 @@ if (publishing) {
     macSigning: (signed) => macSigningSteps(signed, keys),
     say: (line) => console.log(`release:agent: ${line}`),
   });
-  writeFileSync(join(AGENT_RELEASE_DIR, FEED_NAME), feedText(AGENT_VERSION));
-  if (reason?.trim()) writeFileSync(reasonFile, `${reason.trim()}\n`);
-  writeFileSync(checkedAgainstFile, `${appVersion}\n`);
-  writeFileSync(builtFromFile, `${head}\n`);
+  writeFileSync(join(AGENT_RELEASE_DIR, FEED_NAME), feedText(AGENT_VERSION)); // one of agentReleaseFiles, beside the downloads
+  if (reason) writeFileSync(join(AGENT_RELEASE_DIR, STORED_FORMS_CHECKED_NAME), `${reason}\n`);
+  writeFileSync(join(AGENT_RELEASE_DIR, CHECKED_AGAINST_NAME), `${appVersion}\n`);
+  writeFileSync(join(AGENT_RELEASE_DIR, BUILT_FROM_NAME), `${head}\n`);
   console.log(
     `release:agent: built in ${AGENT_RELEASE_DIR}. Next: the data check (docs/runbooks.md, "Agent releases"), its record committed and pushed, then \`npm run release:agent -- --publish\`.`,
   );

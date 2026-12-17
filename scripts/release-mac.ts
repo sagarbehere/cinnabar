@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { feedText } from '../packages/core/src/updates';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
 import { pathWithCargo } from './lib/format-rust';
 import { ghRead, ghRun, releaseState } from './lib/gh';
@@ -39,21 +40,18 @@ import {
   NOTES_NAME,
   RELEASE_DIR,
   gatekeeperArgs,
+  failOn,
   latestTagArgs,
+  publishRelease,
+  releaseTags,
   latestTagOf,
-  latestJson,
   macBuildArgs,
   notarizeArgs,
   builtCommit,
-  publishStep,
   APP_RELEASE,
-  releaseCreateArgs,
   releaseEnv,
   buildNeeds,
   releaseNotes,
-  releasePublishArgs,
-  releaseStateArgs,
-  releaseUploadArgs,
   theDmg,
   verifyArgs,
   versionChanges,
@@ -64,13 +62,10 @@ import { macReleaseConfig } from './lib/tauri-config';
 import { readAppVersion, VERSION_SOURCE } from './lib/version-bump';
 import { GIT_READERS } from './lib/stored-forms';
 
-const fail = (problem: string | null) => {
-  if (problem) throw new Error(problem);
-};
 const run = (command: string, args: string[], env?: NodeJS.ProcessEnv) =>
   execFileSync(command, args, { stdio: 'inherit', cwd: REPO_ROOT, env: env ?? process.env });
 
-fail(deployProblem(deployState(), 'the Mac app'));
+failOn(deployProblem(deployState(), 'the Mac app'));
 
 const dmg = join(RELEASE_DIR, DMG_NAME);
 const latest = join(RELEASE_DIR, LATEST_NAME);
@@ -86,7 +81,8 @@ const builtFrom = publishing
 const from = builtFrom ?? head;
 const version = readAppVersion(fileAt(from, VERSION_SOURCE) ?? '');
 if (version === null) throw new Error(`${from.slice(0, 7)}'s ${VERSION_SOURCE} names no APP_VERSION: release by hand.`);
-fail(versionProblem(version, latestTagOf(ghRead(latestTagArgs()), APP_RELEASE), APP_RELEASE));
+const releases = ghRead(latestTagArgs());
+failOn(versionProblem(version, latestTagOf(releases, APP_RELEASE), APP_RELEASE));
 const changes = versionChanges(fileAt(from, CHANGELOG_PATH) ?? '', version);
 if ('problem' in changes) throw new Error(changes.problem); // before the build too, so a release isn't stopped at its end
 const notesFile = join(RELEASE_DIR, NOTES_NAME);
@@ -95,32 +91,36 @@ if (publishing) {
   const runbooks = runbooksText();
   const build = commitCount({ rev: from });
   const mark = everyAppOn(runbooks);
-  if (macOnly === undefined) fail(markProblem(mark, version, build));
+  if (macOnly === undefined) failOn(markProblem(mark, version, build));
   else {
-    fail(
-      macOnlyRelease({ mark, built: from, why: macOnly, inClone: commitExists, changed: GIT_READERS.changed, fileAt }),
-    );
-  }
-  fail(dataCheckProblem(runbooks, version, APP_RELEASE, build));
-  for (const file of [dmg, latest, notesFile])
-    if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
-  const step = publishStep(releaseState(releaseStateArgs(APP_RELEASE, version)), APP_RELEASE);
-  if (typeof step === 'object') throw new Error(step.problem);
-  if (step === 'create')
-    ghRun(
-      releaseCreateArgs({
-        kind: APP_RELEASE,
-        version,
-        files: [dmg, latest],
-        notes:
-          macOnly === undefined
-            ? readFileSync(notesFile, 'utf8') // written by the build, from its commit (the minimum macOS too)
-            : macOnlyNotes(readFileSync(notesFile, 'utf8'), macOnly),
-        commit: from,
+    failOn(
+      macOnlyRelease({
+        mark,
+        built: from,
+        why: macOnly,
+        inClone: commitExists,
+        onGitHub: (tag) => releaseTags(releases).includes(tag),
+        changed: GIT_READERS.changed,
+        fileAt,
       }),
     );
-  else ghRun(releaseUploadArgs(APP_RELEASE, version, [dmg, latest])); // a draft a stopped run left: its files again
-  ghRun(releasePublishArgs(APP_RELEASE, version));
+  }
+  failOn(dataCheckProblem(runbooks, version, APP_RELEASE, build));
+  for (const file of [dmg, latest, notesFile])
+    if (!existsSync(file)) throw new Error(`${file} is missing: run \`npm run release:mac\` again.`);
+  publishRelease(
+    {
+      kind: APP_RELEASE,
+      version,
+      files: [dmg, latest],
+      notes: () =>
+        macOnly === undefined
+          ? readFileSync(notesFile, 'utf8') // written by the build, from its commit (the minimum macOS too)
+          : macOnlyNotes(readFileSync(notesFile, 'utf8'), macOnly),
+      commit: from,
+    },
+    { read: ghRead, run: ghRun, state: releaseState },
+  );
   console.log(
     `release:mac: v${version} published, with ${DMG_NAME} and ${LATEST_NAME}. ${macOnly === undefined ? "Next: the web app's deploy (ADR 254 decision 1)." : "The web app waits for the next release's mark (a Mac-only fix, ADR 254 decision 4)."}`,
   );
@@ -139,7 +139,7 @@ if (publishing) {
   run('xcrun', notarizeArgs(dmg, keys));
   run('xcrun', ['stapler', 'staple', dmg]);
   run('spctl', gatekeeperArgs(dmg));
-  writeFileSync(latest, latestJson(version));
+  writeFileSync(latest, feedText(version));
   writeFileSync(notesFile, releaseNotes(changes.section));
   writeFileSync(builtFromFile, `${head}\n`);
   console.log(

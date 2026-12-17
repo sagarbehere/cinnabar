@@ -17,6 +17,7 @@ import { isTestCode, REPO_ROOT } from './paths';
 import { BUILD_REWRITES } from './testflight';
 import { VERSION_SOURCE, withoutVersionBump, type FileAt } from './version-bump';
 import { tauriMacosConfig } from './tauri-config';
+import { markTagProblem } from './stored-forms';
 
 /**
  * ADR 253 decision 2: the project's two kinds of release, each with its own tags, title and version, found among the
@@ -113,22 +114,28 @@ export const latestTagArgs = (): string[] => [
 ];
 
 /** `gh`'s arguments for the tag of GitHub's latest release, the one its "latest" address and the app's download follow. */
-export const githubLatestArgs = (): string[] => ['release', 'view', '--json', 'tagName', '--jq', '.tagName'];
+const githubLatestArgs = (): string[] => ['release', 'view', '--json', 'tagName', '--jq', '.tagName'];
+
+/** ADR 253 decision 2: whether `tag` is a release of `kind`: its prefix, then a digit (an `agent-v` tag isn't a `v` one). */
+const isTagOf = (tag: string, kind: ReleaseKind): boolean =>
+  tag.startsWith(kind.prefix) && /^[0-9]/.test(tag.slice(kind.prefix.length));
 
 /** ADR 253 decision 2: why GitHub's latest release, after an agent's was published, isn't the app's, or null. */
 export const latestIsAppProblem = (tag: string): string | null =>
-  tag.trim().startsWith(APP_RELEASE.prefix) && /^[0-9]/.test(tag.trim().slice(APP_RELEASE.prefix.length))
+  isTagOf(tag.trim(), APP_RELEASE)
     ? null
     : `GitHub's latest release is now ${tag.trim()}, not the app's: mark the app's newest release latest again (gh release edit v<version> --latest).`;
 
+/** The published releases' tags in `latestTagArgs`' output, newest first (none: no release yet). */
+export const releaseTags = (output: string): string[] =>
+  output.trim() ? (JSON.parse(output) as { tagName: string }[]).map((r) => r.tagName) : [];
+
 /**
- * ADR 253 decision 2: the newest release's tag of `kind` in `latestTagArgs`' output (an `agent-v` tag isn't a `v` one:
- * the other kind's releases between them are passed over), or null when there is none yet.
+ * ADR 253 decision 2: the newest release's tag of `kind` in `latestTagArgs`' output (the other kind's releases between
+ * them are passed over), or null when there is none yet.
  */
-export function latestTagOf(output: string, kind: ReleaseKind): string | null {
-  const tags = output.trim() ? (JSON.parse(output) as { tagName: string }[]).map((r) => r.tagName) : [];
-  return tags.find((t) => t.startsWith(kind.prefix) && /^[0-9]/.test(t.slice(kind.prefix.length))) ?? null;
-}
+export const latestTagOf = (output: string, kind: ReleaseKind): string | null =>
+  releaseTags(output).find((t) => isTagOf(t, kind)) ?? null;
 /**
  * Why `version` can't be released after the latest release's tag (`v0.9.0`; none: the first release), or null: a
  * version is released once, and never one lower (decision 5's rule, here without the updater: no downgrade offered).
@@ -217,9 +224,6 @@ export const gatekeeperArgs = (dmg: string): string[] => [
   dmg,
 ];
 
-/** The file the app's update check reads. */
-export const latestJson = (version: string): string => `${JSON.stringify({ version })}\n`;
-
 /**
  * The GitHub release, made as a draft with both files and published only once they are up (decision 9), so "the latest
  * release" never points at missing files. Its notes are the version's changelog section (`releaseNotes`).
@@ -280,6 +284,35 @@ export const releasePublishArgs = (kind: ReleaseKind, version: string): string[]
   '--draft=false',
   `--latest=${kind.latest}`,
 ];
+
+/** The calls to `gh` a release's publishing makes (`gh.ts`'s own; a test's record them). */
+export interface ReleaseGh {
+  read: (args: readonly string[]) => string;
+  run: (args: readonly string[]) => void;
+  state: (args: readonly string[]) => string | null;
+}
+
+/**
+ * Decision 9, ADR 253 decision 2: publishes the release of `kind` and `version` with exactly `files`, for both kinds: a
+ * draft made with them at `commit` (its `notes` read only then), or a stopped run's draft given them again; then
+ * published, and GitHub's latest checked to be still the app's.
+ */
+export function publishRelease(
+  o: { kind: ReleaseKind; version: string; files: readonly string[]; notes: () => string; commit: string },
+  gh: ReleaseGh,
+): void {
+  const step = publishStep(gh.state(releaseStateArgs(o.kind, o.version)), o.kind);
+  if (typeof step === 'object') throw new Error(step.problem);
+  if (step === 'create') gh.run(releaseCreateArgs({ ...o, notes: o.notes() }));
+  else gh.run(releaseUploadArgs(o.kind, o.version, o.files)); // a draft a stopped run left: its files again
+  gh.run(releasePublishArgs(o.kind, o.version));
+  failOn(latestIsAppProblem(gh.read(githubLatestArgs())));
+}
+
+/** A release tool's refusal: `problem`, when there is one, stops it. */
+export const failOn = (problem: string | null): void => {
+  if (problem) throw new Error(problem);
+};
 
 /** The release's notes, written beside its files by the build from its commit, so publishing later reads none of HEAD's. */
 export const NOTES_NAME = 'notes.md';
@@ -448,12 +481,14 @@ export function macOnlyRelease(o: {
   built: string;
   why: string;
   inClone: (tag: string) => boolean;
+  onGitHub?: (tag: string) => boolean;
   changed: (from: string, to: string) => string[];
   fileAt: FileAt;
 }): string | null {
   if (o.mark === null) return `No native app version is marked yet: ${MAC_ONLY_FLAG} goes out ahead of a marked one.`;
   const tag = releaseTag(APP_RELEASE, o.mark.version);
-  if (!o.inClone(tag)) return `${tag} isn't in this clone: git fetch --tags, then run again.`;
+  const missing = markTagProblem(tag, { inClone: o.inClone(tag), onGitHub: o.onGitHub?.(tag) });
+  if (missing) return missing;
   return macOnlyProblem({ tag, built: o.built, paths: o.changed(tag, o.built), fileAt: o.fileAt, why: o.why });
 }
 

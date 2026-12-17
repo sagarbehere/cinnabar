@@ -1,4 +1,5 @@
 /** The web app's development server for the recording: started on a port of its own, and stopped with all it started. */
+import { askPage } from '../lib/ask-page';
 import { spawn } from 'node:child_process';
 import { REPO_ROOT } from '../lib/paths';
 
@@ -35,10 +36,8 @@ export async function startDevServer(port: number = VIDEO_PORT): Promise<DevServ
   const deadline = Date.now() + 60_000;
   for (;;) {
     if (closed) throw new Error(`the development server stopped:\n${errors}`);
-    const answered = await fetch(url).then(
-      (r) => r.ok,
-      () => false,
-    );
+    const answer = await askPage(url);
+    const answered = 'status' in answer && answer.status === 200; // not yet up: asked again
     if (answered) break;
     if (Date.now() > deadline) {
       await stop();

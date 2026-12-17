@@ -5,6 +5,8 @@
 import type { FailureKind } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME } from './app-info';
 import { localValue } from './local-value';
+import { isRecord } from '@cinnabar/filter';
+import { parsedJson } from './json';
 
 /** What the new version asks of the person: a browser's reload, or the Mac app's download of a newer release. */
 export type NewVersion = { kind: 'reload' } | { kind: 'download'; version: string };
@@ -28,6 +30,23 @@ const VERSION_FORM = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /** Whether `version` is a version: three numbers, none with a leading zero. */
 export const isVersion = (version: string): boolean => VERSION_FORM.test(version);
+
+/**
+ * [UI-81] [AGENT-46] A release feed's text for `version`: the one form of the Mac's `latest.json` (ADR 219 amendment 2)
+ * and the agent's feed (ADR 253 decision 4), written by the release scripts and read by `feedVersion`.
+ */
+export const feedText = (version: string): string => `${JSON.stringify({ version })}\n`;
+
+/**
+ * [AGENT-46] The version a feed's `text` names: a JSON object whose `version` is a version (three numbers); anything
+ * else, null. Nothing else of the text is kept, so no other words of it can reach a client.
+ */
+export function feedVersion(text: string): string | null {
+  const read = parsedJson(text)?.value;
+  if (!isRecord(read)) return null;
+  const { version } = read;
+  return typeof version === 'string' && isVersion(version) ? version : null;
+}
 
 /**
  * Whether `latest`, as the release's address gave it, is a newer version than `mine`. Anything that isn't three

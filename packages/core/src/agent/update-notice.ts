@@ -1,17 +1,16 @@
-// ADR 253 decision 4: the agent's feed, the one file that says which agent release is newest. `release:agent` writes it
-// and the agent's update check reads it, both through this module, so the two can't disagree on its form. It holds the
+// ADR 253 decision 4: the agent's feed, the one file that says which agent release is newest: where it is and what the
+// check keeps of it. `release:agent` writes it and the agent's update check reads it, both through core's one feed form
+// (`feedText`, `feedVersion` in updates.ts, the Mac's `latest.json`'s too), so the two can't disagree on it. It holds the
 // version alone: whatever else a person reads of a release (its page, its link) the agent builds itself, so nothing the
 // feed says reaches a client's model but a version checked to be one.
 import { isRecord } from '@cinnabar/filter';
 import { DAY_MS, instantMs, isInstant } from '../clock';
 import { parsedJson } from '../json';
 import { isNewerVersion, isVersion, linkPage } from '../updates';
+export { feedVersion } from '../updates';
 
 /** [AGENT-46] The feed's name in a release's files. */
 export const FEED_NAME = 'agent-latest.json';
-
-/** [AGENT-46] The feed's text for `version`. */
-export const feedText = (version: string): string => `${JSON.stringify({ version })}\n`;
 
 /** ADR 253 decision 2: an agent release's tag is this and its version (`agent-v0.1.0`), apart from the app's `v0.11.0`. */
 export const AGENT_TAG_PREFIX = 'agent-v';
@@ -25,17 +24,6 @@ export const agentFeedAddress = (website: string): string => linkPage(website, A
 /** [AGENT-46] The feed of the release of `version`, where the website's forward points: a file of the release on GitHub, the project's `source`. */
 export const agentFeedTarget = (source: string, version: string): string =>
   linkPage(source, `/releases/download/${AGENT_TAG_PREFIX}${version}/${FEED_NAME}`);
-
-/**
- * [AGENT-46] The version a feed's `text` names: a JSON object whose `version` is a version (three numbers); anything
- * else, null. Nothing else of the text is kept, so no other words of it can reach a client.
- */
-export function feedVersion(text: string): string | null {
-  const read = parsedJson(text)?.value;
-  if (!isRecord(read)) return null;
-  const { version } = read;
-  return typeof version === 'string' && isVersion(version) ? version : null;
-}
 
 /** [AGENT-46] A newer agent the check found: its version, and its release's page, which the agent builds itself. */
 export interface AgentUpdate {

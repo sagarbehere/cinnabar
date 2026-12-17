@@ -90,3 +90,17 @@ export function storedFormsProblem(o: {
     return `Since ${o.tag}, owners of stored forms changed (${o.owners.slice(0, 5).join(', ')}${o.owners.length > 5 ? ', …' : ''}): check that nothing is written that ${o.tag} can't read, then ${o.retry}.`;
   return null;
 }
+
+/**
+ * ADR 254 decisions 1 and 2: why the mark's app tag `tag` can't be diffed against, or null: it is in this clone. Every
+ * release tool asks it. A tag GitHub doesn't list (`onGitHub` false) is a Mac release not yet published (the mark is
+ * written when the App Store has the version live, the Mac's publishing next); one it lists is missing only here; not
+ * asked (undefined), either.
+ */
+export function markTagProblem(tag: string, o: { inClone: boolean; onGitHub?: boolean | undefined }): string | null {
+  if (o.inClone) return null;
+  const fetchTags = `${tag} isn't in this clone: git fetch --tags`;
+  const publishFirst = 'publish the Mac release first (npm run release:mac -- --publish; ADR 254 decision 1)';
+  if (o.onGitHub === undefined) return `${fetchTags}; if it isn't published yet, ${publishFirst}.`;
+  return o.onGitHub ? `${fetchTags}, then run again.` : `${tag} isn't published yet: ${publishFirst}.`;
+}

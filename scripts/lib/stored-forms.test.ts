@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { storedFormOwners, storedFormsProblem, storedFormsSince, syncedColumns, type GitReaders } from './stored-forms';
+import {
+  markTagProblem,
+  storedFormOwners,
+  storedFormsProblem,
+  storedFormsSince,
+  syncedColumns,
+  type GitReaders,
+} from './stored-forms';
 
 describe('ADR 253 decision 3, ADR 254 decision 3: what the commits since a release may write', () => {
   it('the synced columns of a snapshot, a local table’s left out (it never syncs)', () => {
@@ -73,5 +80,29 @@ describe('ADR 253 decision 3, ADR 254 decision 3: what the commits since a relea
       owners: ['packages/core/src/settings.ts'],
     });
     expect(() => storedFormsSince({ tag: 'none', since: 'none', head: 'head' }, git)).toThrow('none has no');
+  });
+});
+
+describe('ADR 254: the mark’s app tag, resolved one way by every release tool', () => {
+  it('a tag in this clone is diffed against', () => {
+    expect(markTagProblem('v0.12.0', { inClone: true, onGitHub: false })).toBeNull();
+  });
+
+  it('a tag GitHub lists but this clone lacks: fetch the tags', () => {
+    expect(markTagProblem('v0.12.0', { inClone: false, onGitHub: true })).toBe(
+      "v0.12.0 isn't in this clone: git fetch --tags, then run again.",
+    );
+  });
+
+  it('a tag GitHub doesn’t list either: the Mac release isn’t published yet, which comes first', () => {
+    expect(markTagProblem('v0.12.0', { inClone: false, onGitHub: false })).toBe(
+      "v0.12.0 isn't published yet: publish the Mac release first (npm run release:mac -- --publish; ADR 254 decision 1).",
+    );
+  });
+
+  it('GitHub not asked: both, in one sentence', () => {
+    expect(markTagProblem('v0.12.0', { inClone: false })).toBe(
+      "v0.12.0 isn't in this clone: git fetch --tags; if it isn't published yet, publish the Mac release first (npm run release:mac -- --publish; ADR 254 decision 1).",
+    );
   });
 });

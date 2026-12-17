@@ -4,7 +4,7 @@
  * full run passed, unless the owner overrides that with a reason (ADR 202, ADR 205).
  * [SYNC-23] And whether the build speaks the relay's Evolu protocol (ADR 153).
  */
-import { STORED_FORMS_CHECKED_FLAG, storedFormsProblem } from './stored-forms';
+import { markTagProblem, STORED_FORMS_CHECKED_FLAG, storedFormsProblem } from './stored-forms';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { VERSION_PATH } from '../../infra/relay/refusals';
 import { evoluVersion, type EvoluVersion } from '../../infra/relay/version';
 import { arg } from './argv';
+import { askPage } from './ask-page';
 import { changedPaths, fileAt, git, isAncestor } from './git';
 import { REPO_ROOT } from './paths';
 import { fullRunPlanFor, passedFullRuns } from '../test-impact/analysis';
@@ -246,12 +247,9 @@ export function relayCheck(
 
 /** [SYNC-23] The relay's answer to `/version` at `url`, or why there is none (unreachable, refused, not a version). */
 export async function askRelay(url: URL): Promise<RelayAnswer> {
-  const reached = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then(
-    (response) => ({ response }),
-    (e: unknown) => ({ problem: `${url.href}: ${e instanceof Error ? e.message : String(e)}` }),
-  );
-  if ('problem' in reached) return reached;
-  return relayAnswer(url, reached.response.status, await reached.response.text());
+  const reached = await askPage(url);
+  if ('error' in reached) return { problem: `${url.href}: ${reached.error}` };
+  return relayAnswer(url, reached.status, reached.body);
 }
 
 /**
@@ -296,8 +294,8 @@ export function webFormsProblem(o: {
     return o.checked === null
       ? `No native app version is marked yet (${o.marks}), so what the apps in people's hands read can't be judged: check that this commit writes nothing they can't read, then ${retry}.`
       : null;
-  if (!o.inClone)
-    return `${o.tag} isn't in this clone: git fetch --tags; if it isn't published yet, publish the Mac release first (ADR 254 decision 1).`;
+  const missing = markTagProblem(o.tag, { inClone: o.inClone });
+  if (missing) return missing;
   return storedFormsProblem({
     tag: o.tag,
     newColumns: o.newColumns,
