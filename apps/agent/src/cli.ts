@@ -2,7 +2,7 @@
 // (`folder.ts`), and each command run (`commands.ts`, `serve.ts`, `bridge.ts`, `connect-run.ts`) on the process's
 // terminal and clock.
 import { systemClock } from '@cinnabar/core';
-import { AGENT_COMMAND, AGENT_SYSTEM_USER } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND } from '@cinnabar/core/app-info';
 import { homedir } from 'node:os';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { parseArgs } from './args';
@@ -13,7 +13,8 @@ import { NAME_TAKEN_EXIT, NameTaken, runCommand, type CommandContext } from './c
 import { connectHere } from './connect-run';
 import { agentFolder } from './folder';
 import { installationFiles } from './installation';
-import { macPaths } from './install/macos';
+import { macService } from './install/macos';
+import { LINUX_SERVICE } from './install/linux';
 import { createAgentLog } from './log';
 import { mcpAddress } from './settings';
 import { faultText, startAgent } from './serve';
@@ -44,10 +45,7 @@ function contextOf(dir: string, uid: number): CommandContext {
     joinWaitMs: JOIN_WAIT_MS,
     links: AGENT_LINKS,
     keychain: keychainHere(dir),
-    restart:
-      process.platform === 'darwin'
-        ? `launchctl kickstart -k gui/${uid}/${macPaths(homedir()).label}`
-        : `sudo systemctl restart ${AGENT_SYSTEM_USER}`,
+    restart: (process.platform === 'darwin' ? macService(uid, homedir()) : LINUX_SERVICE).restart,
   };
 }
 
@@ -77,7 +75,7 @@ else {
       processTerminal.out(`Serving at ${mcpAddress(agent.port)}`);
       let stopping = false;
       const stop = () => {
-        if (stopping) process.exit(1); // a second signal: at once (its lock is taken over at the next start)
+        if (stopping) process.exit(1); // a second signal: at once (the system lets go of its lock as the process ends)
         stopping = true;
         agent.stop().then(
           () => process.exit(0),

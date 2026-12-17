@@ -169,7 +169,7 @@ describe('[AGENT-43] the agent on Linux', () => {
 
   it('[AGENT-43] the program is made readable and runnable by everyone, others writing nothing, after its copy and before it moves in', () => {
     const plan = listed(linuxPlan('install', facts())).split('\n');
-    const modes = plan.indexOf('run: chmod -R a+rX,go-w /opt/cinnabar-agent.new');
+    const modes = plan.indexOf("run: chmod -R 'a+rX,go-w' /opt/cinnabar-agent.new");
     expect(modes).toBeGreaterThan(plan.findLastIndex((l) => l.startsWith('copy:')));
     expect(modes).toBeLessThan(plan.indexOf('move: /opt/cinnabar-agent.new → /opt/cinnabar-agent'));
   });

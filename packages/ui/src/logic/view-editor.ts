@@ -188,6 +188,7 @@ export const previewMore = (preview: { count: ViewCount; rows: readonly PreviewR
 export type RuleCheck = Omit<ViewRuleCheck, 'inferred'> & { inferred: readonly RuleRow[] | null };
 
 /** Drafts are plain JSON; copying through JSON also unwraps reactive proxies. */
+// arch-exception(json-read-by-hand): a copy of a draft through its own JSON, which reads back whole: nothing outside is read
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 type Ctx = () => SchemaContext;

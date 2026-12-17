@@ -1,5 +1,6 @@
 // A task created in a view ([CMD-10]): where it lands, the changes the view's add rules make, and its values and
 // typed repeat planned over them, written in its one insert.
+import { parsedJson } from './json';
 import {
   applyChanges,
   DATE_FIELDS,
@@ -251,8 +252,10 @@ async function plannedRow(ctx: CoreContext, schema: Schema, values: NewTask, col
   const props = Object.entries(values.props ?? {}).flatMap(([field, value]): Change[] => {
     const written = propertyWrite(propertyByKey(schema, field, { flagged: false }), value, undefined, ctx.clock);
     if (written.options) return adds(field, written.options);
-    const stored = typeof written.value === 'string' ? (JSON.parse(written.value) as Literal | object) : null;
-    const read = typeof stored === 'object' && stored !== null ? dateValueGroup(stored).date : stored; // a date property: its date
+    const stored = typeof written.value === 'string' ? (parsedJson(written.value)?.value ?? null) : null; // as written just now
+    const read = (
+      typeof stored === 'object' && stored !== null ? dateValueGroup(stored).date : stored
+    ) as Literal | null; // a date property: its date
     return read === null ? [] : [{ field, action: 'set', value: read }];
   });
   return applyChanges(

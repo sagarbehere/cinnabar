@@ -215,17 +215,25 @@ export function ceilingRefusal(o: {
 /** [AGENT-45] Bytes as the words say them: "500,000". */
 const bytesText = (n: number): string => grouped(n);
 
+/** [AGENT-45] The byte limit's rule in words, for a client: "10,000 bytes for each task". */
+export const BYTES_PER_TASK_TEXT = `${bytesText(BYTES_PER_TASK)} bytes for each task`;
+
+/** [AGENT-45] A token's byte limit in words: "its byte limit is 1,000,000". */
+const byteLimitText = (ceiling: number): string => `its byte limit is ${bytesText(byteLimit(ceiling))}`;
+
+/** [AGENT-30] [AGENT-45] A token's two bounds in words: "its ceiling is 100; its byte limit is 1,000,000". */
+export const boundsText = (ceiling: number): string => `its ceiling is ${ceiling}; ${byteLimitText(ceiling)}`;
+
 /** [AGENT-30] [AGENT-45] A refusal in words: what the step would change or add, and what the token has left this hour. */
 export function ceilingText(r: CeilingRefusal, ceiling: number): string {
   const tasks = r.noTask
     ? 'This changes no task but counts as one'
     : `This would change ${plural(r.step.tasks, 'task', 'tasks')}`;
   const bytes = `add ${bytesText(r.step.bytes)} bytes`;
-  const limit = `its byte limit is ${bytesText(byteLimit(ceiling))}`;
   if (r.tasks && r.bytes)
-    return `${tasks}${r.noTask ? ', and would' : ' and'} ${bytes}; this token can change ${r.tasks.remaining} more and add ${bytesText(r.bytes.remaining)} more this hour (its ceiling is ${ceiling}; ${limit}).`;
+    return `${tasks}${r.noTask ? ', and would' : ' and'} ${bytes}; this token can change ${r.tasks.remaining} more and add ${bytesText(r.bytes.remaining)} more this hour (${boundsText(ceiling)}).`;
   if (r.bytes)
-    return `This would ${bytes}; this token can add ${bytesText(r.bytes.remaining)} more this hour (${limit}).`;
+    return `This would ${bytes}; this token can add ${bytesText(r.bytes.remaining)} more this hour (${byteLimitText(ceiling)}).`;
   return `${tasks}; this token can change ${r.tasks?.remaining ?? 0} more this hour (its ceiling is ${ceiling}).`;
 }
 

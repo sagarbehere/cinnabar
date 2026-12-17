@@ -8,6 +8,7 @@ import {
   countLine,
   propertiesAsListed,
   viewsAsListed,
+  BYTES_PER_TASK_TEXT,
 } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf, PAGE_INPUT, PAGE_OUTPUT, pageLines, pageOf, refusalOf } from '../answer';
@@ -30,7 +31,7 @@ const GET_CONTEXT_OUTPUT = z.object({
       .number()
       .int()
       .describe(
-        'The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one. Its byte limit, 10,000 bytes for each task of it, bounds what its writes add in the same hour (a long note, many views).',
+        `The tasks its writes may change in a rolling hour; a write that changes no task (a view, a property) counts as one. Its byte limit, ${BYTES_PER_TASK_TEXT} of it, bounds what its writes add in the same hour (a long note, many views).`,
       ),
     ceilingLeft: z.number().int().describe('How many more it may change this hour.'),
     bytesLeft: z

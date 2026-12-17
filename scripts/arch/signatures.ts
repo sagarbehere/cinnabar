@@ -4,7 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 794, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 795, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -150,8 +150,12 @@ function timerDelay(lines: readonly string[], i: number): boolean {
 }
 const TIMER_START = /\bset(?:Timeout|Interval)\(/;
 
-/** `json-read-by-hand`: a `JSON.parse` with a `try {` on its line or the three before it: a reader of its own. */
-function insideTry(lines: readonly string[], i: number): boolean {
+/**
+ * `json-read-by-hand`: a `JSON.parse` with a `try {` on its line or the three before it, a reader of its own; or one whose
+ * result is cast on its line (`JSON.parse(text) as T`), a reader that checks nothing and throws a raw `SyntaxError`.
+ */
+function readByHand(lines: readonly string[], i: number): boolean {
+  if (/\bJSON\.parse\(.*\)\s+as\s/.test(lines[i] ?? '')) return true;
   return lines.slice(Math.max(0, i - 3), i + 1).some((line) => /\btry\s*\{/.test(line));
 }
 
@@ -675,11 +679,12 @@ export const SIGNATURES: Signature[] = [
     owner: 'failureKind, or failureCode for the person, in packages/storage/src/failure-words.ts',
   },
   {
-    // ADR 124: text that may not be JSON is read by core's `parsedJson` (`{ value }`, or null); storage, which can't
-    // import core, has its own for a kept value. A `JSON.parse` in a `try` elsewhere is a third reader.
+    // ADR 124: text that may not be JSON is read by core's `parsedJson` (`{ value }`, or null), then its shape checked;
+    // storage, which can't import core, has its own for a kept value. A `JSON.parse` in a `try` elsewhere is a third
+    // reader, and one cast as it is read (`JSON.parse(x) as T`) a reader that checks nothing.
     id: 'json-read-by-hand',
     pattern: /\bJSON\.parse\(/,
-    context: insideTry,
+    context: readByHand,
     scope: PRODUCT,
     allowed: ['packages/core/src/json.ts', 'packages/storage/src/evolu/kept-copy.ts'],
     owner: 'parsedJson in packages/core/src/json.ts (storage: keptValue in packages/storage/src/evolu/kept-copy.ts)',

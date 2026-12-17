@@ -21,6 +21,7 @@ import {
   runnerRefusal,
   SECRET_PLACEHOLDER,
   settle,
+  readStatus,
   statusWarnings,
   tokenAdd,
   tokenAddArgs,
@@ -32,7 +33,9 @@ import {
   type Runner,
   type Settled,
 } from './connect';
-import { stepText, type InstallStep } from './install/steps';
+import { shellWord, stepText, type InstallStep } from './install/steps';
+import { LINUX_SERVICE } from './install/linux';
+import { macService } from './install/macos';
 
 const HOME = '/Users/sam';
 const SECRET = 'cin_secret-never-shown';
@@ -121,15 +124,38 @@ describe('[AGENT-47] who may connect, and with what', () => {
     expect(settle(asked({ ceiling: '40' }), null)).toMatchObject({ ceiling: '40' });
   });
 
-  it('[AGENT-47] not joined, or not running, is a warning, never a refusal; on Linux it names the start', () => {
-    expect(statusWarnings('darwin', { joined: true, running: true, address: ADDRESS })).toEqual([]);
-    expect(statusWarnings('linux', { joined: false, running: false, address: ADDRESS })).toEqual([
-      'Warning: the installation hasn’t joined your account yet (cinnabar-agent join, then sudo systemctl start cinnabar-agent): the assistant works once it has.',
+  it('[AGENT-47] the installed agent’s status is read by its shape: anything else is refused in words, never a parse error', () => {
+    const cmd = '/usr/local/bin/cinnabar-agent';
+    expect(readStatus('{"joined":true,"running":false,"address":"http://127.0.0.1:4700/mcp"}\n', cmd)).toEqual({
+      joined: true,
+      running: false,
+      address: 'http://127.0.0.1:4700/mcp',
+    });
+    for (const text of ['', 'Usage: cinnabar-agent …', '{"joined":"yes","running":false,"address":"x"}', '[]'])
+      expect(() => readStatus(text, cmd), text).toThrow(
+        `${cmd} status --json answered something that isn’t its status: update the agent, then run this again.`,
+      );
+  });
+
+  it('[AGENT-47] not joined, or not running, is a warning, never a refusal, naming its system’s start', () => {
+    const mac = { platform: 'darwin', uid: 501, home: '/Users/sam' } as const;
+    const linux = { ...mac, platform: 'linux' } as const;
+    expect(statusWarnings(mac, { joined: true, running: true, address: ADDRESS })).toEqual([]);
+    expect(statusWarnings(linux, { joined: false, running: false, address: ADDRESS })).toEqual([
+      `Warning: the installation hasn’t joined your account yet (cinnabar-agent join, then ${LINUX_SERVICE.start}): the assistant works once it has.`,
     ]);
-    expect(statusWarnings('linux', { joined: true, running: false, address: ADDRESS })).toEqual([
+    expect(statusWarnings(linux, { joined: true, running: false, address: ADDRESS })).toEqual([
       'Warning: the agent’s service isn’t running (sudo systemctl start cinnabar-agent): the assistant works once it runs.',
     ]);
-    expect(statusWarnings('darwin', { joined: true, running: false, address: ADDRESS })[0]).not.toContain('sudo');
+    // launchd starts it once joined: the join alone; not running, its own start
+    expect(statusWarnings(mac, { joined: false, running: false, address: ADDRESS })[0]).toContain(
+      '(cinnabar-agent join):',
+    );
+    expect(statusWarnings(mac, { joined: true, running: false, address: ADDRESS })).toEqual([
+      'Warning: the agent’s service isn’t running (launchctl kickstart gui/501/com.codemastery.cinnabar.agent): the assistant works once it runs.',
+    ]);
+    expect(macService(501, '/Users/sam').restart).toBe('launchctl kickstart -k gui/501/com.codemastery.cinnabar.agent');
+    expect(LINUX_SERVICE.restart).toBe('sudo systemctl restart cinnabar-agent');
   });
 
   it('[AGENT-47] its token add, as the command line reads it back: the Keychain for Claude Desktop, standard output else', () => {
@@ -221,7 +247,7 @@ describe('[AGENT-47] Claude Code', () => {
       `write: ${HOME}/.config/cinnabar-agent/claude-code.token (0600)`,
       `write: ${HOME}/.config/cinnabar-agent/claude-code-headers.sh (0700)`,
       `run: ${HOME}/.local/bin/claude mcp remove cinnabar --scope user`,
-      `run: ${HOME}/.local/bin/claude mcp add-json cinnabar --scope user ${json}`,
+      `run: ${HOME}/.local/bin/claude mcp add-json cinnabar --scope user ${shellWord(json)}`, // one word, as a shell reads it
     ]);
     // --replace on a client never set up: nothing to remove, and removing none would fail
     expect(listed(plan(true, false))).not.toContain('mcp remove');

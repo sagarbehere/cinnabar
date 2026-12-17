@@ -492,6 +492,21 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
   });
 
+  it('json-read-by-hand: a parse in a try, or one cast as it is read; a parse whose result is checked passes', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'json-read-by-hand');
+    const text = [
+      "status: async () => JSON.parse(viaCommand(command, ['status', '--json']).out) as AgentStatus,",
+      'const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;',
+      'try {',
+      '  return canonicalJson(JSON.parse(text));',
+      '} catch {',
+      '  return null;',
+      '}',
+      'const tree = JSON.parse(JSON.stringify(v));',
+    ].join('\n');
+    expect(scanFile('apps/agent/src/connect-run.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4]);
+  });
+
   it("changed-brand: a save's patch made anywhere but its three makers (ADR 138 decision 2, ADR 250 decision 17)", () => {
     const sig = SIGNATURES.filter((s) => s.id === 'changed-brand');
     const text = [

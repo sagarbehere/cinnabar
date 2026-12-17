@@ -2,9 +2,9 @@
 // only (the phrase, or an *Add a device* code's text, and the relay); `forget` removes everything it keeps. Both refuse
 // while the service holds the replica (`lock.ts`).
 import { AGENT_COMMAND } from '@cinnabar/core/app-info';
-import { joinPlan, oneLineName, type Clock } from '@cinnabar/core';
+import { instantMs, joinPlan, oneLineName, type Clock } from '@cinnabar/core';
 import { agentCommand } from './command-text';
-import { HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
+import { DAY_MS, HOME_ZONE_NEEDED_TEXT, labelProblem } from '@cinnabar/core/agent';
 import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evolu/node';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { isTemporaryOf, prepareFolder, writePrivateFile } from './folder';
 import { LockFile } from '@cinnabar/storage/process-lock';
 import { takeLock } from './lock';
 import { openReplica, type AgentLogger } from './replica';
-import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './settings';
+import { NEW_SETTINGS, readSettings, settingsText, withoutOldRemoved, type SettingsFile } from './settings';
 
 /** The files of an installation, by what they hold ([AGENT-32]). */
 export const installationFiles = (dir: string) => ({
@@ -38,21 +38,38 @@ export const installationFiles = (dir: string) => ({
  * [AGENT-31] Runs `job`, which reads, changes and writes the settings, holding the settings' lock: two commands at once
  * would otherwise each write what it read, one change lost. The second is refused, to be run again.
  */
-export function holdingSettings<T>(dir: string, job: () => T): T {
-  const release = takeSettingsLock(dir);
+export function holdingSettings<T>(dir: string, job: (held: HeldSettings) => T): T {
+  const { held, release } = takeSettings(dir);
   try {
-    return job();
+    return job(held);
   } finally {
     release();
   }
 }
 
-/** [AGENT-31] The settings' lock, or the refusal another command holding it gets; returns how to let it go. */
-const takeSettingsLock = (dir: string): (() => void) =>
-  takeLock(
+declare const settingsHeld: unique symbol;
+/** [AGENT-31] Proof that the settings' lock of the installation at `dir` is held: only `takeSettings` makes one. */
+export interface HeldSettings {
+  readonly dir: string;
+  readonly [settingsHeld]: true;
+}
+
+/** [AGENT-31] The settings' lock, or the refusal another command holding it gets: its proof, and how to let it go. */
+function takeSettings(dir: string): { held: HeldSettings; release: () => void } {
+  const release = takeLock(
     installationFiles(dir).settingsLock,
     `Another ${AGENT_COMMAND} command is changing the settings: run this again once it has.`,
   );
+  return { held: { dir } as HeldSettings, release };
+}
+
+/**
+ * [AGENT-31] [AGENT-32] [AGENT-25] Writes `stored` whole, readable only by the person, without the tokens removed over a
+ * day before `nowMs`; only with the settings' lock held, so no other command's change is lost.
+ */
+export function writeSettings(held: HeldSettings, stored: Readonly<Record<string, unknown>>, nowMs: number): void {
+  writePrivateFile(installationFiles(held.dir).settings, settingsText(withoutOldRemoved(stored, nowMs, DAY_MS)));
+}
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */
 export function loadSettings(dir: string): SettingsFile | { problem: string } {
@@ -111,10 +128,11 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
   const release = takeLock(files.lock);
   let result: Joined;
   let releaseSettings = () => {};
+  let held: HeldSettings;
   try {
     // [AGENT-31] the settings held from the join's read to its last write, its rollback included: a command meanwhile
     // is refused rather than undone by the rollback's restore
-    releaseSettings = takeSettingsLock(asked.dir);
+    ({ held, release: releaseSettings } = takeSettings(asked.dir));
     // under the lock: a second join at the same moment finds the first's phrase
     const state = joinState(asked.dir);
     if (state === 'joined') throw new Error(ALREADY_JOINED);
@@ -128,9 +146,10 @@ export async function joinAccount(asked: JoinAsked, o: JoinOptions): Promise<Joi
     if ('problem' in settings) throw new Error(settings.problem);
     const before = existsSync(files.settings) ? readFileSync(files.settings, 'utf8') : null;
     writePrivateFile(files.phrase, `${plan.phrase}\n`);
-    writePrivateFile(
-      files.settings,
-      settingsText({ ...settings.stored, name: oneLineName(asked.name), relay: plan.relay }),
+    writeSettings(
+      held,
+      { ...settings.stored, name: oneLineName(asked.name), relay: plan.relay },
+      instantMs(o.clock.now()),
     );
     try {
       result = await joined(asked, plan, o);
@@ -188,7 +207,7 @@ export function forgetInstallation(dir: string): string[] {
   const release = takeLock(files.lock);
   let releaseSettings = () => {};
   try {
-    releaseSettings = takeSettingsLock(dir); // [AGENT-31] no command saves settings into a forgotten installation
+    releaseSettings = takeSettings(dir).release; // [AGENT-31] no command saves settings into a forgotten installation
     // [AGENT-43] the mark first: a forget stopped partway never leaves a service starting on a replica going away
     const marked = existsSync(files.joined);
     rmSync(files.joined, { force: true });

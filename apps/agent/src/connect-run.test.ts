@@ -246,7 +246,9 @@ describe('[AGENT-47] connect claude-code', () => {
     expect(term.asked).toEqual(['Its token’s preset (Look, Capture, Assistant, Organiser): ']);
     expect(a.calls).toEqual(['status']);
     expect(term.said.slice(0, 3)).toEqual([
-      'Warning: the agent’s service isn’t running: the assistant works once it runs.',
+      expect.stringMatching(
+        /^Warning: the agent’s service isn’t running \(launchctl kickstart gui\/\d+\/.*\): the assistant works once it runs\.$/,
+      ),
       'It would do this, and has done nothing:',
       '  token: add claude-code',
     ]);

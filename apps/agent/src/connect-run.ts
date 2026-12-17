@@ -33,6 +33,7 @@ import {
   runnerRefusal,
   SECRET_PLACEHOLDER,
   settle,
+  readStatus,
   statusWarnings,
   tokenAdd,
   tokenAddArgs,
@@ -49,7 +50,7 @@ import {
 import { applyPlan, processMachine, StepFailed, type Machine } from './install/apply';
 import { LINUX_PATHS } from './install/linux';
 import { macPaths } from './install/macos';
-import { shellWord } from './install/steps';
+import { commandLine } from './install/steps';
 
 /** The agent's half: the installation's state, and its tokens, reached as this system does. */
 export interface AgentHalf {
@@ -88,7 +89,7 @@ export async function connect(asked: ConnectAsked, d: ConnectDeps): Promise<void
   const checked =
     s.client === 'claude-code' ? codeCheck(s, d.facts.code(s.name), home) : desktopCheck(s, d.facts.desktop(), home);
   if ('problem' in checked) throw new Error(checked.problem);
-  const warnings = statusWarnings(d.runner.platform, status);
+  const warnings = statusWarnings(d.runner, status);
   const token = tokenAdd(s);
   const planWith = (secret: string) => clientPlan(s, checked, { home, secret, address: status.address });
   if (asked.dryRun) return dryRunLines(warnings, d.half.tokenStep(token), planWith(SECRET_PLACEHOLDER)).forEach(say);
@@ -131,7 +132,7 @@ export function macHalf(context: () => CommandContext): AgentHalf {
     terminal: { ...x().terminal, out, note: () => {} }, // its words are connect's to say
   });
   return {
-    tokenStep: (c) => `token: ${[AGENT_COMMAND, ...tokenAddArgs(c)].map(shellWord).join(' ')} (in this process)`,
+    tokenStep: (c) => `token: ${commandLine([AGENT_COMMAND, ...tokenAddArgs(c)])} (in this process)`,
     status: async () => statusJson(x().dir),
     addToken: async (c) => {
       const added = addedToken(c, x());
@@ -163,8 +164,8 @@ function viaCommand(command: string, args: readonly string[]): { out: string; no
 export function linuxHalf(command: string = LINUX_PATHS.command): AgentHalf {
   return {
     tokenStep: (c) =>
-      `run: ${[command, ...tokenAddArgs(c)].map(shellWord).join(' ')} (as the agent’s user, through sudo, which may ask your password)`,
-    status: async () => JSON.parse(viaCommand(command, ['status', '--json']).out) as AgentStatus,
+      `run: ${commandLine([command, ...tokenAddArgs(c)])} (as the agent’s user, through sudo, which may ask your password)`,
+    status: async () => readStatus(viaCommand(command, ['status', '--json']).out, command),
     addToken: async (c) => {
       const r = viaCommand(command, tokenAddArgs(c));
       return { secret: r.out.trim(), replaced: r.notes.split('\n').some((line) => line.startsWith(REPLACED_NOTE)) };

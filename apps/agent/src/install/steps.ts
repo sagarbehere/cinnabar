@@ -29,11 +29,34 @@ export type InstallStep =
   /** Steps done only if `path` doesn't exist when this step is reached (a `forget` before it may have removed it). */
   | { kind: 'ifMissing'; path: string; then: readonly InstallStep[]; otherwise: readonly InstallStep[] };
 
+/**
+ * [AGENT-31] [AGENT-47] How the person starts and restarts the installed service, as each system's install module words
+ * it; `startsOnJoin`: the service starts by itself once a join has finished (launchd's), so a join needs no start.
+ */
+export interface ServiceCommands {
+  start: string;
+  restart: string;
+  startsOnJoin: boolean;
+}
+
 /** What `install.mjs` was asked. */
 export type InstallCommand = 'install' | 'uninstall';
 
 /** A word as a POSIX shell reads it back unchanged: as it is when plain, else in single quotes. */
 export const shellWord = (s: string): string => (/^[\w./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+
+/** A command as the person can copy and run it: each word as `shellWord` writes it (a path with a space stays one word). */
+export const commandLine = (argv: readonly string[]): string => argv.map(shellWord).join(' ');
+
+/** What `--dry-run` says before its steps: nothing was done. */
+const DRY_RUN_HEADING = 'It would do this, and has done nothing:';
+
+/** [AGENT-43] [AGENT-47] `--dry-run`'s listing: its heading, then each step (`before` first, already in words), indented. */
+export const planLines = (steps: readonly InstallStep[], before: readonly string[] = []): string[] => [
+  DRY_RUN_HEADING,
+  ...before.map((line) => `  ${line}`),
+  ...steps.map((s) => stepText(s, '  ')),
+];
 
 const octal = (mode: number) => mode.toString(8).padStart(4, '0');
 
@@ -43,9 +66,9 @@ export function stepText(step: InstallStep, indent = ''): string {
     case 'say':
       return `${indent}say: ${step.text}`;
     case 'run':
-      return `${indent}run: ${step.argv.join(' ')}`;
+      return `${indent}run: ${commandLine(step.argv)}`;
     case 'waitUntilFails':
-      return `${indent}wait, at most ${step.seconds} s, until this fails: ${step.argv.join(' ')}`;
+      return `${indent}wait, at most ${step.seconds} s, until this fails: ${commandLine(step.argv)}`;
     case 'folder':
       return `${indent}folder: ${step.path} (${octal(step.mode)}${step.owner ? `, ${step.owner}'s` : ''})`;
     case 'copy':

@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { stepText, type InstallStep } from './steps';
+import { planLines, stepText, type InstallStep } from './steps';
 
 /** How a step reaches the machine: running a command (its argv), the file system being Node's own. */
 export interface Machine {
@@ -122,8 +122,7 @@ export function applyPlan(
   o: { dryRun: boolean; machine: Machine; say: (line: string) => void },
 ): void {
   if (o.dryRun) {
-    o.say('It would do this, and has done nothing:');
-    for (const step of steps) o.say(stepText(step, '  '));
+    planLines(steps).forEach(o.say);
     return;
   }
   steps.forEach((step, done) => {

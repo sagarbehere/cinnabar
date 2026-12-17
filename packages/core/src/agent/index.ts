@@ -14,6 +14,7 @@ export {
 export {
   ALLOW_FIELD_TEXT,
   ANSWER_NOT_THIS_CALL_TEXT,
+  BYTES_PER_TASK_TEXT,
   ceilingQuestion,
   ceilingRaiseText,
   DEFAULT_CEILING,

@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../../scripts/lib/temp-dir';
 import { parseArgs } from '../args';
 import { launchdPlist, LSREGISTER, macLauncher, macPaths, macPlan, type MacFacts } from './macos';
-import { stepText, type InstallStep } from './steps';
+import { shellWord as q, stepText, type InstallStep } from './steps';
 
 const HOME = '/Users/sam';
 const facts = (o: Partial<MacFacts> = {}): MacFacts => ({
@@ -77,7 +77,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
       // forget refuses while the service's process holds the lock, which outlives bootout's return
       'wait, at most 30 s, until this fails: launchctl print gui/501/com.codemastery.cinnabar.agent',
       'remove: /Users/sam/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist',
-      `run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --dir ${FOLDER}`,
+      `run: ${q(`${FOLDER}/program/node/bin/node`)} ${q(`${FOLDER}/program/app/cinnabar-agent.mjs`)} forget --dir ${q(FOLDER)}`, // copied, it runs as shown
     ]);
     const [gone, kept] = plan.split('\nelse:\n');
     for (const removed of ['/Users/sam/.local/bin/cinnabar-agent', '/Users/sam/Library/Logs/Cinnabar Agent', FOLDER])
@@ -88,7 +88,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
     expect(unjoined).not.toContain('bootout');
     // only when an install got as far as the program: one stopped before has nothing to forget it with
     expect(unjoined).toContain(
-      `if ${FOLDER}/program/app/cinnabar-agent.mjs is gone:\nelse:\n  run: ${FOLDER}/program/node/bin/node ${FOLDER}/program/app/cinnabar-agent.mjs forget --yes --dir ${FOLDER}`,
+      `if ${FOLDER}/program/app/cinnabar-agent.mjs is gone:\nelse:\n  run: ${q(`${FOLDER}/program/node/bin/node`)} ${q(`${FOLDER}/program/app/cinnabar-agent.mjs`)} forget --yes --dir ${q(FOLDER)}`,
     );
   });
 
@@ -105,7 +105,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
 
   it('[AGENT-43] the install registers the service’s app with Launch Services once it is in place, before launchd loads it', () => {
     const lines = listed(macPlan('install', facts({ phrase: true, joined: true, loaded: true }))).split('\n');
-    const registered = lines.indexOf(`run: ${LSREGISTER} -f ${APP}`);
+    const registered = lines.indexOf(`run: ${LSREGISTER} -f ${q(APP)}`);
     expect(registered).toBeGreaterThan(lines.indexOf(`move: ${FOLDER}/program.new → ${FOLDER}/program`));
     expect(registered).toBeLessThan(lines.findIndex((l) => l.startsWith('run: launchctl bootstrap')));
     expect(LSREGISTER).toBe(
@@ -117,7 +117,7 @@ describe('[AGENT-43] the agent on the Mac', () => {
     const plan = listed(macPlan('uninstall', facts({ phrase: true, joined: true, loaded: true })));
     const [gone, kept] = plan.split('\nelse:\n');
     // registered first: `-u` fails on an app Launch Services doesn't know, which would leave uninstall stuck
-    const unregister = `if ${APP} is gone:\n  else:\n    run: ${LSREGISTER} -f ${APP}\n    run: ${LSREGISTER} -u ${APP}\n`;
+    const unregister = `if ${APP} is gone:\n  else:\n    run: ${LSREGISTER} -f ${q(APP)}\n    run: ${LSREGISTER} -u ${q(APP)}\n`;
     expect(gone).toContain(unregister);
     expect(gone!.indexOf(unregister)).toBeLessThan(gone!.indexOf(`  remove: ${FOLDER}\n`));
     expect(kept).not.toContain('lsregister'); // the program, and its app, stay while the installation isn't forgotten

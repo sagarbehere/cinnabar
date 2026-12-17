@@ -3,14 +3,15 @@
 // half as a plan of the install's steps (`install/steps.ts`), the files' names, and the words. `connect-run.ts` gathers
 // the facts and does it.
 import { oneLineName, parsedJson } from '@cinnabar/core';
+import { isRecord } from '@cinnabar/filter';
 import { agentNameKey, agentNameProblem, DEFAULT_CEILING, PRESET_NAMES, typedCeiling } from '@cinnabar/core/agent';
 import { AGENT_COMMAND, AGENT_SYSTEM_USER, APP_DISPLAY_NAME, MCP_SERVER_NAME } from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import type { Command, ConnectClient } from './args';
 import { agentCommand } from './command-text';
-import { LINUX_PATHS } from './install/linux';
-import { macPaths } from './install/macos';
-import { shellWord, stepText, type InstallStep } from './install/steps';
+import { LINUX_PATHS, LINUX_SERVICE } from './install/linux';
+import { macPaths, macService } from './install/macos';
+import { commandLine, planLines, shellWord, stepText, type InstallStep, type ServiceCommands } from './install/steps';
 import { presetOf } from './tokens';
 
 export type ConnectAsked = Extract<Command, { kind: 'connect' }>;
@@ -44,10 +45,10 @@ const WORDS = {
   notInstalled: (path: string) => `The agent isn’t installed here (there’s no ${path}): install it first.`,
   presetQuestion: `Its token’s preset (${Object.values(PRESET_NAMES).join(', ')}): `,
   presetNeeded: `Give --preset <preset>: one of ${Object.values(PRESET_NAMES).join(', ')}.`,
-  notJoined: (linux: boolean) =>
-    `Warning: the installation hasn’t joined your account yet (${agentCommand`join`}${linux ? ', then sudo systemctl start ' + AGENT_SYSTEM_USER : ''}): the assistant works once it has.`,
-  notRunning: (linux: boolean) =>
-    `Warning: the agent’s service isn’t running${linux ? ` (sudo systemctl start ${AGENT_SYSTEM_USER})` : ''}: the assistant works once it runs.`,
+  notJoined: (service: ServiceCommands) =>
+    `Warning: the installation hasn’t joined your account yet (${agentCommand`join`}${service.startsOnJoin ? '' : `, then ${service.start}`}): the assistant works once it has.`,
+  notRunning: (service: ServiceCommands) =>
+    `Warning: the agent’s service isn’t running (${service.start}): the assistant works once it runs.`,
   noClaude: 'Claude Code isn’t here: there’s no claude on your PATH or in ~/.local/bin.',
   filesTaken: (owner: string, token: string) =>
     `${token} and its headers script are the token “${owner}”’s: give another --name.`,
@@ -112,10 +113,29 @@ export interface AgentStatus {
   address: string;
 }
 
+/**
+ * [AGENT-47] The installed agent's answer to `status --json` (Linux's half), read by its shape: one that isn't its status
+ * (another version's, or none) is refused in words, never a raw parse error.
+ */
+export function readStatus(text: string, command: string): AgentStatus {
+  const read = parsedJson(text)?.value;
+  if (
+    isRecord(read) &&
+    typeof read['joined'] === 'boolean' &&
+    typeof read['running'] === 'boolean' &&
+    typeof read['address'] === 'string'
+  )
+    return { joined: read['joined'], running: read['running'], address: read['address'] };
+  throw new Error(
+    `${command} status --json answered something that isn’t its status: update the agent, then run this again.`,
+  );
+}
+
 /** [AGENT-47] The installation's state as warnings, never refusals: the token and the client work once it runs. */
-export function statusWarnings(platform: Runner['platform'], s: AgentStatus): string[] {
-  if (!s.joined) return [WORDS.notJoined(platform === 'linux')];
-  return s.running ? [] : [WORDS.notRunning(platform === 'linux')];
+export function statusWarnings(r: Pick<Runner, 'platform' | 'uid' | 'home'>, s: AgentStatus): string[] {
+  const service = r.platform === 'linux' ? LINUX_SERVICE : macService(r.uid, r.home);
+  if (!s.joined) return [WORDS.notJoined(service)];
+  return s.running ? [] : [WORDS.notRunning(service)];
 }
 
 /** [AGENT-47] `token add` as `connect` runs it: the secret in the Keychain for Claude Desktop, else on standard output. */
@@ -214,8 +234,6 @@ export type Checked =
       other: string | null;
     };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
 /** [AGENT-47] Claude Code's check: its `claude`, the token's files, its entry; or why not. */
 export function codeCheck(s: Settled, f: CodeFacts, home: string): Checked | { problem: string } {
   if (f.claude === null) return { problem: WORDS.noClaude };
@@ -227,15 +245,15 @@ export function codeCheck(s: Settled, f: CodeFacts, home: string): Checked | { p
 
 /** The token a Desktop entry runs the bridge with: `["bridge", "--token", <name>]`; null for another entry. */
 const bridgeToken = (entry: unknown): string | null => {
-  const args = isObject(entry) && Array.isArray(entry['args']) ? (entry['args'] as unknown[]) : [];
+  const args = isRecord(entry) && Array.isArray(entry['args']) ? (entry['args'] as unknown[]) : [];
   return args[0] === 'bridge' && args[1] === '--token' && typeof args[2] === 'string' ? args[2] : null;
 };
 
 /** Claude Desktop's configuration as JSON whose `mcpServers` is an object (a missing file an empty one), or null. */
 function desktopJson(was: string | null): { json: Record<string, unknown>; servers: Record<string, unknown> } | null {
   const json = was === null ? {} : parsedJson(was)?.value;
-  const servers = isObject(json) ? (json['mcpServers'] ?? {}) : null;
-  return isObject(json) && isObject(servers) ? { json, servers } : null;
+  const servers = isRecord(json) ? (json['mcpServers'] ?? {}) : null;
+  return isRecord(json) && isRecord(servers) ? { json, servers } : null;
 }
 
 /** [AGENT-47] Claude Desktop's check: its folder, its configuration a file of JSON, its entry; or why not. */
@@ -282,26 +300,32 @@ export function clientPlan(
     ];
   }
   const p = codePaths(o.home, s.name);
-  const claude = (...args: string[]): InstallStep => ({ kind: 'run', argv: [c.claude, 'mcp', ...args] });
+  const claude = (argv: string[]): InstallStep => ({ kind: 'run', argv });
   return [
     { kind: 'folder', path: p.folder, mode: 0o700 },
     { kind: 'write', path: p.token, text: `${o.secret}\n`, mode: 0o600 },
     { kind: 'write', path: p.script, text: headersScript(s.name, p.token), mode: 0o700 },
     // only when there is one: removing none fails
-    ...(c.entry ? [claude('remove', MCP_SERVER_NAME, '--scope', 'user')] : []),
+    ...(c.entry ? [claude(codeRemove(c.claude))] : []),
     // Claude Code runs the helper as a shell command: its path quoted, so a home with a space still sends the header
-    claude('add-json', MCP_SERVER_NAME, '--scope', 'user', codeServer(o.address, shellWord(p.script))),
+    claude([
+      c.claude,
+      'mcp',
+      'add-json',
+      MCP_SERVER_NAME,
+      '--scope',
+      'user',
+      codeServer(o.address, shellWord(p.script)),
+    ]),
   ];
 }
 
+/** [AGENT-47] Claude Code's command that removes its user-scope server: in the plan, and in the words that undo it. */
+const codeRemove = (claude: string): string[] => [claude, 'mcp', 'remove', MCP_SERVER_NAME, '--scope', 'user'];
+
 /** [AGENT-47] `--dry-run`'s listing: the checks' findings, the token's step, then the plan; never a write's text. */
 export function dryRunLines(findings: readonly string[], tokenStep: string, plan: readonly InstallStep[]): string[] {
-  return [
-    ...findings,
-    'It would do this, and has done nothing:',
-    `  ${tokenStep}`,
-    ...plan.map((s) => stepText(s, '  ')),
-  ];
+  return [...findings, ...planLines(plan, [tokenStep])];
 }
 
 /** [AGENT-47] What a refusal of the token's step says: its own words, `--replace` when the name was taken, nothing written. */
@@ -321,7 +345,7 @@ function writtenAndUndo(s: Settled, c: Checked, home: string): string[] {
   const p = codePaths(home, s.name);
   return [
     `Written: ${p.token} (its secret, yours alone), ${p.script} (the header Claude Code sends), and Claude Code’s ${MCP_SERVER_NAME} server for all your projects.`,
-    `To undo it: ${shellWord(c.claude)} mcp remove ${MCP_SERVER_NAME} --scope user; rm ${shellWord(p.token)} ${shellWord(p.script)}; ${remove}`,
+    `To undo it: ${commandLine(codeRemove(c.claude))}; ${commandLine(['rm', p.token, p.script])}; ${remove}`,
   ];
 }
 
@@ -355,7 +379,9 @@ export function connectedLines(s: Settled, c: Checked, o: { home: string; replac
 
 /** The command that finishes a connect whose client's half failed after its token replaced another: the same again. */
 const finishCommand = (s: Settled): string =>
-  `${agentCommand`connect ${s.client} --name ${s.name} --preset ${s.preset}`}${s.ceiling === undefined ? '' : ` --ceiling ${shellWord(s.ceiling)}`} --replace`;
+  s.ceiling === undefined
+    ? agentCommand`connect ${s.client} --name ${s.name} --preset ${s.preset} --replace`
+    : agentCommand`connect ${s.client} --name ${s.name} --preset ${s.preset} --ceiling ${s.ceiling} --replace`;
 
 /**
  * [AGENT-47] What a failure in the client's half says: the step, the token taken back, or kept when it replaced one

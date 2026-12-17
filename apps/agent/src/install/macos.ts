@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { agentCommand } from '../command-text';
 import { DOWNLOAD_LAYOUT } from './layout';
-import { shellWord, type InstallCommand, type InstallStep } from './steps';
+import { shellWord, type InstallCommand, type InstallStep, type ServiceCommands } from './steps';
 
 /** The command's name, as the person types it. */
 const COMMAND = AGENT_COMMAND;
@@ -42,6 +42,12 @@ export function macPaths(home: string) {
     logs: join(home, 'Library', 'Logs', AGENT_DISPLAY_NAME),
   };
 }
+
+/** [AGENT-31] [AGENT-47] The launchd agent's commands for the person whose `uid` and `home` it runs as; it starts by itself once joined. */
+export const macService = (uid: number, home: string): ServiceCommands => {
+  const target = `gui/${uid}/${macPaths(home).label}`;
+  return { start: `launchctl kickstart ${target}`, restart: `launchctl kickstart -k ${target}`, startsOnJoin: true };
+};
 
 const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

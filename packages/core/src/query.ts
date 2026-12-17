@@ -75,6 +75,7 @@ export interface PropertyDef extends FilterProperty {
 
 /** A JSON column of `tasks_v`, which the projection builds itself (R-10). A stored column goes through `parsedJson`, which tolerates text that isn't JSON (ADR 124). */
 export const decodeJson = <T>(v: unknown, fallback: T): T =>
+  // arch-exception(json-read-by-hand): the projection's own JSON, built by its SQL, not stored text: one that doesn't parse is a fault in the projection, thrown, never read as none
   typeof v === 'string' && v !== '' ? (JSON.parse(v) as T) : fallback;
 
 /** The live properties readers see: for a key several share, the lowest id's ([DATA-39]). */

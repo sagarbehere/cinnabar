@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AGENT_COMMAND } from '@cinnabar/core/app-info';
 import { parseArgs } from './args';
 import { agentCommand } from './command-text';
+import { planLines, stepText } from './install/steps';
 
 /** A line split into words as a POSIX shell splits it: plain words, single-quoted runs and `'\''` (all `shellWord` writes). */
 function shellWords(line: string): string[] {
@@ -42,5 +43,30 @@ describe('[AGENT-31] a command as shown to the person', () => {
       const bridge = shellWords(agentCommand`bridge --token ${name}`);
       expect(parseArgs(bridge.slice(1))).toEqual({ dir: undefined, command: { kind: 'bridge', token: name } });
     }
+  });
+});
+
+describe('[AGENT-43] [AGENT-47] a step as --dry-run and a failure show it', () => {
+  it('[AGENT-43] a command run or waited on runs as shown when copied: a path holding a space stays one word', () => {
+    const folder = '/Users/sam/Library/Application Support/Cinnabar Agent';
+    const argv = [
+      `${folder}/program/node/bin/node`,
+      `${folder}/program/app/cinnabar-agent.mjs`,
+      'forget',
+      '--dir',
+      folder,
+    ];
+    const run = stepText({ kind: 'run', argv });
+    expect(shellWords(run.replace(/^run: /, ''))).toEqual(argv);
+    const wait = stepText({ kind: 'waitUntilFails', argv: ['launchctl', 'print', 'gui/501/a b'], seconds: 30 });
+    expect(shellWords(wait.replace(/^.*until this fails: /, ''))).toEqual(['launchctl', 'print', 'gui/501/a b']);
+  });
+
+  it('[AGENT-43] [AGENT-47] --dry-run lists under one heading, the lines before the steps first', () => {
+    expect(planLines([{ kind: 'remove', path: '/a' }], ['token: x'])).toEqual([
+      'It would do this, and has done nothing:',
+      '  token: x',
+      '  remove: /a',
+    ]);
   });
 });

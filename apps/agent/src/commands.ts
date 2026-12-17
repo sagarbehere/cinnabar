@@ -5,7 +5,6 @@ import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import {
   agentNameProblem,
-  DAY_MS,
   PRESET_NAMES,
   readPreset,
   typedCount,
@@ -21,6 +20,8 @@ import { prepareFolder, writePrivateFile } from './folder';
 import {
   forgetInstallation,
   holdingSettings,
+  writeSettings,
+  type HeldSettings,
   installationFiles,
   joinAccount,
   loadSettings,
@@ -30,12 +31,10 @@ import { LINUX_CLIENT_TEXT, NO_KEYCHAIN_TEXT, type Keychain } from './keychain';
 import { lockProblem } from './lock';
 import type { AgentLogger } from './replica';
 import {
-  settingsText,
   isPort,
   mcpAddress,
   portProblem,
   withListed,
-  withoutOldRemoved,
   withPort,
   withTokenAdded,
   withTokenChanged,
@@ -154,20 +153,16 @@ function settingsOf(dir: string): SettingsFile {
   return file;
 }
 
-/**
- * [AGENT-31] [AGENT-32] [AGENT-25] Writes `stored` whole, readable only by the person, without the removed tokens listed
- * for over a day.
- */
-function saveSettings(x: CommandContext, stored: Readonly<Record<string, unknown>>): void {
+/** [AGENT-31] Writes `stored` whole, the settings' lock `held` (`writeSettings`), in the folder made as the person's. */
+function saveSettings(held: HeldSettings, x: CommandContext, stored: Readonly<Record<string, unknown>>): void {
   prepareFolder(x.dir, x.uid);
-  const kept = withoutOldRemoved(stored, instantMs(x.clock.now()), DAY_MS);
-  writePrivateFile(installationFiles(x.dir).settings, settingsText(kept));
+  writeSettings(held, stored, instantMs(x.clock.now()));
 }
 
 /** [AGENT-31] `change` given the settings as read, the settings' lock held from that read to its write. */
-function changingSettings<T>(x: CommandContext, change: (file: SettingsFile) => T): T {
+function changingSettings<T>(x: CommandContext, change: (file: SettingsFile, held: HeldSettings) => T): T {
   prepareFolder(x.dir, x.uid); // the lock is a file in the folder
-  return holdingSettings(x.dir, () => change(settingsOf(x.dir)));
+  return holdingSettings(x.dir, (held) => change(settingsOf(x.dir), held));
 }
 
 /** [AGENT-31] The live token of the name `token add --replace` replaces, or null; one there without it refused. */
@@ -186,6 +181,7 @@ function tokenAdded(
   c: Extract<Command, { kind: 'token-add' }>,
   x: CommandContext,
   file: SettingsFile,
+  held: HeldSettings,
 ): { entry: TokenEntry; secret: string; replaced: TokenEntry | null } {
   const now = x.clock.now();
   const old = replacedBy(c, file.read);
@@ -197,7 +193,7 @@ function tokenAdded(
   if (c.keychain) keychainHere(x).store(added.entry, added.secret);
   try {
     const kept = removal ? withTokenChanged(file.stored, removal.id, removal.patch) : file.stored;
-    saveSettings(x, withTokenAdded(kept, added.entry));
+    saveSettings(held, x, withTokenAdded(kept, added.entry));
   } catch (error) {
     if (toFile !== null) rmSync(toFile, { force: true });
     if (c.keychain) keychainHere(x).remove(added.entry.id);
@@ -209,7 +205,7 @@ function tokenAdded(
 
 /** [AGENT-31] [AGENT-47] `token add` done: the new token, its secret, and the token it replaced, if any. */
 export const addedToken = (c: Extract<Command, { kind: 'token-add' }>, x: CommandContext) =>
-  changingSettings(x, (file) => tokenAdded(c, x, file));
+  changingSettings(x, (file, held) => tokenAdded(c, x, file, held));
 
 /** [AGENT-44] The Keychain, or the error saying this system has none. */
 function keychainHere(x: CommandContext): Keychain {
@@ -333,16 +329,16 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
   },
   'token-list': async (_c, x, say) => say(tokenLines(settingsOf(x.dir))),
   'token-set': async (c, x, say) => {
-    changingSettings(x, (file) => {
+    changingSettings(x, (file, held) => {
       const edit = orThrow(changeToken(file.read, c.name, c));
-      saveSettings(x, withTokenChanged(file.stored, edit.id, edit.patch));
+      saveSettings(held, x, withTokenChanged(file.stored, edit.id, edit.patch));
     });
     say([WORDS.tokenChanged(oneLineName(c.name))]);
   },
   'token-remove': async (c, x, say) => {
-    const edit = changingSettings(x, (file) => {
+    const edit = changingSettings(x, (file, held) => {
       const removed = orThrow(removeToken(file.read, c.name, x.clock.now()));
-      saveSettings(x, withTokenChanged(file.stored, removed.id, removed.patch));
+      saveSettings(held, x, withTokenChanged(file.stored, removed.id, removed.patch));
       return removed;
     });
     x.keychain?.remove(edit.id); // [AGENT-31] its secret, if kept there
@@ -364,19 +360,19 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     say(answer.lines);
   },
   updates: async (c, x, say) => {
-    changingSettings(x, (file) => saveSettings(x, withUpdates(file.stored, c.on)));
+    changingSettings(x, (file, held) => saveSettings(held, x, withUpdates(file.stored, c.on)));
     say([WORDS.updates(c.on)]);
   },
   port: async (c, x, say) => {
     const problem = portProblem(c.value);
     if (problem) throw new Error(problem);
-    changingSettings(x, (file) => saveSettings(x, withPort(file.stored, Number(c.value))));
+    changingSettings(x, (file, held) => saveSettings(held, x, withPort(file.stored, Number(c.value))));
     say(WORDS.port(Number(c.value), serviceRuns(x.dir), x.restart));
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);
     if (problem && c.listed) throw new Error(problem);
-    changingSettings(x, (file) => saveSettings(x, withListed(file.stored, c.list, c.value, c.listed)));
+    changingSettings(x, (file, held) => saveSettings(held, x, withListed(file.stored, c.list, c.value, c.listed)));
     say([WORDS.listed(c.list, c.value, c.listed)]);
   },
 };

@@ -375,7 +375,7 @@ const CASES = {
   'json-read-by-hand': {
     file: 'packages/core/src/tx.ts',
     caught: 'try {\n  return canonicalJson(JSON.parse(text));\n} catch {\n  return null;\n}',
-    passed: 'const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;',
+    passed: 'const tree = JSON.parse(JSON.stringify(v));',
   },
   'timer-literal': {
     file: 'apps/app/src/state/export.ts',

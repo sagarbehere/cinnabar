@@ -4,10 +4,17 @@
 import { AGENT_COMMAND, AGENT_SYSTEM_USER, AGENT_VERSION, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
 import { agentCommand } from '../command-text';
 import { DOWNLOAD_LAYOUT } from './layout';
-import type { InstallCommand, InstallStep } from './steps';
+import type { InstallCommand, InstallStep, ServiceCommands } from './steps';
 
 /** The service's user; the command, the service and its folders share its name. */
 const USER = AGENT_SYSTEM_USER;
+
+/** [AGENT-31] [AGENT-47] The systemd service's commands, as the person runs them. */
+export const LINUX_SERVICE: ServiceCommands = {
+  start: `sudo systemctl start ${USER}`,
+  restart: `sudo systemctl restart ${USER}`,
+  startsOnJoin: false,
+};
 
 /** Where an installation on Linux keeps each thing. */
 export const LINUX_PATHS = {
@@ -209,8 +216,8 @@ function installPlan(f: LinuxFacts): InstallStep[] {
       text: f.joined
         ? `Installed and started. ${agentCommand`status`} says how it is. Next: ${CONNECT_NEXT}.`
         : f.phrase
-          ? `Installed. A join didn't finish here. Next: join again with the same phrase (${agentCommand`join`}), then sudo systemctl start ${USER}, then ${CONNECT_NEXT}.`
-          : `Installed. Next: join your account (${agentCommand`join`}), then sudo systemctl start ${USER}, then ${CONNECT_NEXT}.`,
+          ? `Installed. A join didn't finish here. Next: join again with the same phrase (${agentCommand`join`}), then ${LINUX_SERVICE.start}, then ${CONNECT_NEXT}.`
+          : `Installed. Next: join your account (${agentCommand`join`}), then ${LINUX_SERVICE.start}, then ${CONNECT_NEXT}.`,
     },
   ];
 }
