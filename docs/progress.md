@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-10, the hundred-and-forty-ninth session._
+_Last updated: 2026-12-17, the hundred-and-fiftieth session._
 
 ## Where we are
 
@@ -15,11 +15,12 @@ _Last updated: 2026-12-10, the hundred-and-forty-ninth session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D218, AGENT-47, DATA-69, B-269, R-719, Q164, OQ-40, ADR 255, UI-120.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D218, AGENT-47, DATA-69, B-270, R-719, Q164, OQ-40, ADR 256, UI-121.
 
 **0.11.0 is out everywhere** (the App Store live 2026-12-10, its mark written; the web app at f80842d the same day).
 
 **In order:**
+0. **B-269 first** (`docs/backlog.md`): the agent's lock test let two processes take a stale lock once, under load, in the full run of 83b72d0; cause before fix. The session's last full run failed on it, so a full run passing comes after.
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
 2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; decision 27 amended (*Amendment 5*, the owner, 2026-12-10: no week on a throwaway account; the real account directly, home zone and export confirmed by him). Gate 1 (the chaos test) passed at 2785f30. Gate 2 confirmed by the owner (*Amendment 5*), logged. Gate 3: the Mac (2026-12-15) and the VPS (2026-12-16) joined; Claude Desktop, Claude Code and Hermes checked (the gates' log). Hermes on the iPhone checked. **Next:** the owner's last check (Hermes past the ceiling), then normal use (`docs/runbooks.md`'s gates). **Before the downloads go public:** B-254 (the website's page); B-262 (`connect` commands); B-264 (the background item's name); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
