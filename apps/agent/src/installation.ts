@@ -9,7 +9,7 @@ import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evol
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { isTemporaryOf, prepareFolder, writePrivateFile } from './folder';
-import { takeLock } from './lock';
+import { LockFile, takeLock } from './lock';
 import { openReplica, type AgentLogger } from './replica';
 import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './settings';
 
@@ -19,13 +19,14 @@ export const installationFiles = (dir: string) => ({
   phrase: join(dir, 'phrase'),
   /** [AGENT-43] Left by `join` once it has finished and let go of the lock: what starts the service. */
   joined: join(dir, 'joined'),
-  lock: join(dir, 'service.lock'),
+  /** [AGENT-33] The service's lock (ADR 256), never removed. */
+  lock: new LockFile(dir, 'service.lock.sqlite'),
   /** [AGENT-28] The running service's control socket (`control.ts`). */
   control: join(dir, 'control.sock'),
   audit: join(dir, 'audit'),
   log: join(dir, 'agent.log'),
   /** [AGENT-31] Held while a command reads, changes and writes the settings, so two at once don't lose one's change. */
-  settingsLock: join(dir, 'settings.lock'),
+  settingsLock: new LockFile(dir, 'settings.lock.sqlite'),
   /** [AGENT-46] The check for a newer agent: when it last asked, and what a good answer named. */
   updates: join(dir, 'update-check.json'),
   /** [AGENT-31] The port the running service listens on, written once it listens: `status` tells it from the setting. */
@@ -49,8 +50,7 @@ export function holdingSettings<T>(dir: string, job: () => T): T {
 const takeSettingsLock = (dir: string): (() => void) =>
   takeLock(
     installationFiles(dir).settingsLock,
-    process.pid,
-    (pid) => `Another ${AGENT_COMMAND} command is changing the settings (process ${pid}): run this again once it has.`,
+    `Another ${AGENT_COMMAND} command is changing the settings: run this again once it has.`,
   );
 
 /** [AGENT-31] The installation's settings: a new installation's when it has none, or why they can't be read. */
@@ -191,18 +191,20 @@ export function forgetInstallation(dir: string): string[] {
     // [AGENT-43] the mark first: a forget stopped partway never leaves a service starting on a replica going away
     const marked = existsSync(files.joined);
     rmSync(files.joined, { force: true });
-    const kept = new Set(Object.values(files).map((f) => f.slice(dir.length + 1)));
-    const locks = new Set([files.lock, files.settingsLock].map((f) => f.slice(dir.length + 1)));
+    // ADR 256 decision 3: the locks' files stay (and the journal beside a held one): one removed while held would let
+    // another lock a new file of its name
+    const kept = new Set(Object.values(files).flatMap((f) => (f instanceof LockFile ? [] : [f.slice(dir.length + 1)])));
     const removed = readdirSync(dir).filter(
       (name) =>
-        (kept.has(name) && !locks.has(name)) || // the locks go as they are let go
+        kept.has(name) ||
         [...kept].some((of) => isTemporaryOf(name, of)) || // a write killed before its rename: the phrase's, say
         isDatabaseFile(name) ||
         /^agent\.log\.\d+$/.test(name) ||
-        /^(?:service|settings)\.lock\.(?:takeover|[0-9a-f]+\.new)$/.test(name), // a taker's files left by a process that ended
+        // an earlier version's locks and its takers' files, left by a process that ended
+        /^(?:service|settings)\.lock(?:\.takeover|\.[0-9a-f]+\.new)?$/.test(name),
     );
     for (const name of removed) rmSync(join(dir, name), { recursive: true, force: true });
-    return [...removed, ...(marked ? ['joined'] : []), ...locks].sort();
+    return [...removed, ...(marked ? ['joined'] : [])].sort();
   } finally {
     releaseSettings();
     release();

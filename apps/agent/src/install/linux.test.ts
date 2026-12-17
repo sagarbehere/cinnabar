@@ -43,10 +43,12 @@ describe('[AGENT-43] the agent on Linux', () => {
     );
   });
 
-  it('[AGENT-43] an update keeps the user, moves the old program aside and removes it once the new one is in', () => {
+  it('[AGENT-43] an update keeps the user, stops the service, moves the old program aside and removes it once the new one is in', () => {
     const plan = listed(linuxPlan('install', facts({ userExists: true, phrase: true, joined: true, installed: true })));
     expect(plan).not.toContain('useradd');
     const order = [
+      // ADR 256: the old service stopped before its program is replaced, so no new command runs beside it
+      'else:\n  run: systemctl stop cinnabar-agent.service',
       'move: /opt/cinnabar-agent → /opt/cinnabar-agent.old',
       'move: /opt/cinnabar-agent.new → /opt/cinnabar-agent',
       'remove: /opt/cinnabar-agent.old',
@@ -89,7 +91,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     );
   });
 
-  it('[AGENT-43] the unit: its user, its folder, started only once joined, sandboxed, without hiding /proc/sys from the lock', () => {
+  it('[AGENT-43] the unit: its user, its folder, started only once joined, sandboxed, without hiding /proc from Node', () => {
     const unit = systemdUnit();
     for (const line of [
       'User=cinnabar-agent',
@@ -105,7 +107,7 @@ describe('[AGENT-43] the agent on Linux', () => {
     expect(unit).toContain(
       `ExecStart=/opt/cinnabar-agent/node/bin/node /opt/cinnabar-agent/app/cinnabar-agent.mjs serve --dir ${LINUX_PATHS.folder}`,
     );
-    expect(unit).not.toMatch(/ProcSubset|IPAddressDeny/); // the lock reads the boot's id in /proc/sys; the relay is on the network
+    expect(unit).not.toMatch(/ProcSubset|IPAddressDeny/); // Node reads more of /proc than its processes; the relay is on the network
   });
 
   it('[AGENT-43] the command: every command as the agent’s user on its folder, uninstall as root, a folder of one’s own refused', () => {

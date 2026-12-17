@@ -8,7 +8,7 @@ import { tempDir } from '../../../scripts/lib/temp-dir';
 import type { Command } from './args';
 import { runCommand, type CommandContext } from './commands';
 import { installationFiles } from './installation';
-import { takeLock } from './lock';
+import { LOCK_WAIT_MS, takeLock } from './lock';
 import { readSettings, type SettingsFile } from './settings';
 import { tokenOf } from './tokens';
 
@@ -207,28 +207,32 @@ describe('[AGENT-33] status and forget', () => {
 });
 
 describe('[AGENT-31] two commands changing the settings at once', () => {
-  it('[AGENT-31] the second is refused while the first holds the settings, to be run again; nothing lost', async () => {
-    const dir = folder();
-    const { run } = cli(dir);
-    await run(add('first'));
-    const release = takeLock(installationFiles(dir).settingsLock); // another command, between its read and its write
-    onTestFinished(release);
-    const others = [
-      add('second'),
-      { kind: 'token-set', name: 'first', preset: 'capture', ceiling: undefined, remote: undefined },
-      { kind: 'token-remove', name: 'first' },
-      { kind: 'listed', list: 'hosts', value: 'agent.example.com', listed: true },
-      { kind: 'updates', on: false },
-      { kind: 'port', value: '4800' },
-    ] as const;
-    for (const c of others)
-      await expect(run(c), c.kind).rejects.toThrow(
-        /^Another cinnabar-agent command is changing the settings \(process \d+\): run this again/,
-      );
-    release();
-    await run(add('second')); // once it has let go
-    expect(settings(dir).read.tokens.map((t) => t.name)).toEqual(['first', 'second']);
-  });
+  it(
+    '[AGENT-31] the second is refused while the first holds the settings, to be run again; nothing lost',
+    async () => {
+      const dir = folder();
+      const { run } = cli(dir);
+      await run(add('first'));
+      const release = takeLock(installationFiles(dir).settingsLock); // another command, between its read and its write
+      onTestFinished(release);
+      const others = [
+        add('second'),
+        { kind: 'token-set', name: 'first', preset: 'capture', ceiling: undefined, remote: undefined },
+        { kind: 'token-remove', name: 'first' },
+        { kind: 'listed', list: 'hosts', value: 'agent.example.com', listed: true },
+        { kind: 'updates', on: false },
+        { kind: 'port', value: '4800' },
+      ] as const;
+      for (const c of others)
+        await expect(run(c), c.kind).rejects.toThrow(
+          /^Another cinnabar-agent command is changing the settings: run this again/,
+        );
+      release();
+      await run(add('second')); // once it has let go
+      expect(settings(dir).read.tokens.map((t) => t.name)).toEqual(['first', 'second']);
+    },
+    10 * LOCK_WAIT_MS + 5_000,
+  ); // each of six refusals waits for the lock first
 });
 
 describe('[AGENT-31] the port on the command line', () => {

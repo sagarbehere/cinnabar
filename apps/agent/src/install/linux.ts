@@ -26,7 +26,8 @@ const joinedMarker = `${LINUX_PATHS.folder}/joined`;
 
 /**
  * The systemd service: started only once a join has finished (the mark it leaves), restarted after a failure,
- * sandboxed to its own folder. Not `ProcSubset=pid`, which hides `/proc/sys`: the lock reads the boot's id there.
+ * sandboxed to its own folder. Not `ProcSubset=pid`, which hides all of `/proc` but its processes: Node reads more of it
+ * (`/proc/cpuinfo`, `/proc/meminfo`), not yet checked under it.
  */
 export const systemdUnit =
   (): string => `# The ${APP_DISPLAY_NAME} agent ([AGENT-43]). Installed by its download's install.sh; removed by: sudo ${agentCommand`uninstall`}
@@ -174,6 +175,14 @@ function installPlan(f: LinuxFacts): InstallStep[] {
     })),
     // a download unpacked under a strict umask (077) would leave the program unreadable to the service's user
     { kind: 'run', argv: ['chmod', '-R', 'a+rX,go-w', fresh] },
+    // [AGENT-43] ADR 256: an update stops the old service before its program is replaced, so no command of the new
+    // version runs beside it (their locks are different files); a first install has no unit to stop
+    {
+      kind: 'ifMissing',
+      path: LINUX_PATHS.unit,
+      then: [],
+      otherwise: [systemctl('stop', `${USER}.service`)],
+    },
     // an install that ended between its two moves left no program: then there is nothing to move aside
     {
       kind: 'ifMissing',

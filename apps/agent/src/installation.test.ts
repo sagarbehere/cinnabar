@@ -1,5 +1,5 @@
 import { fixedClock } from '@cinnabar/core/testing';
-import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
@@ -35,7 +35,12 @@ describe('[AGENT-33] joining', () => {
     const release = takeLock(installationFiles(dir).settingsLock);
     onTestFinished(release);
     await expect(joining(dir)).rejects.toThrow('Another cinnabar-agent command is changing the settings');
-    expect(readdirSync(dir)).toEqual(['settings.lock']);
+    // ADR 256: the locks' files stay; a held one's journal beside it
+    expect(readdirSync(dir).sort()).toEqual([
+      'service.lock.sqlite',
+      'settings.lock.sqlite',
+      'settings.lock.sqlite-journal',
+    ]);
   });
 
   it('[AGENT-33] refuses an installation that has joined already, and one whose service runs', async () => {
@@ -85,13 +90,13 @@ describe('[AGENT-33] a join that fails to open the replica', () => {
     expect(readFileSync(installationFiles(dir).phrase, 'utf8')).toBe(`${PHRASE}\n`);
   });
 
-  it('[AGENT-33] with no settings before, leaves none', async () => {
+  it('[AGENT-33] with no settings before, leaves none, only the locks’ files', async () => {
     const dir = folder();
     const failing = (() => Promise.reject(new Error('no'))) as typeof openReplica;
     await expect(
       joinAccount({ dir, phrase: PHRASE, relay: RELAY, name: 'Studio agent' }, { ...options, open: failing }),
     ).rejects.toThrow('no');
-    expect(readdirSync(dir)).toEqual([]);
+    expect(readdirSync(dir).sort()).toEqual(['service.lock.sqlite', 'settings.lock.sqlite']);
   });
 });
 
@@ -127,7 +132,7 @@ describe('[AGENT-33] a join that didn’t finish', () => {
 });
 
 describe('[AGENT-33] forgetting', () => {
-  it('[AGENT-33] removes the replica, the phrase, the settings, the logs and the lock left behind, and nothing else', () => {
+  it('[AGENT-33] removes the replica, the phrase, the settings, the logs and an earlier version’s locks left behind; nothing else, not the locks’ files', () => {
     const dir = folder();
     mkdirSync(join(dir, 'audit'), { recursive: true });
     // [AGENT-32] the Mac's install keeps its program here: not forget's; nor a file only named like a write's
@@ -139,7 +144,8 @@ describe('[AGENT-33] forgetting', () => {
       'joined', // [AGENT-43] the mark a finished join left: no service starts after a forget
       'agent.log',
       'agent.log.1',
-      'service.lock',
+      'service.lock', // an earlier version's locks and their takers' files, left by a process that ended
+      'settings.lock',
       'service.lock.takeover',
       'service.lock.0a1b2c.new',
       'settings.lock.0a1b2c.new', // a settings command's taker, killed: its file goes too
@@ -150,16 +156,10 @@ describe('[AGENT-33] forgetting', () => {
     ];
     for (const name of [...theirs, 'a1b2.db-shm', 'a1b2.db-journal', ...kept.filter((k) => k !== 'program')])
       writeFileSync(join(dir, name), '');
-    const minuteAgo = new Date(Date.now() - 60_000);
-    utimesSync(join(dir, 'service.lock.takeover'), minuteAgo, minuteAgo); // left by a taker that ended
     writeFileSync(join(dir, 'audit', '2026-12-07.jsonl'), '');
-    // the old takeover file goes as forget takes the lock, so it isn't among the names forget removes itself
-    const byForget = theirs.filter((name) => name !== 'service.lock.takeover');
-    // the settings' lock, taken and let go by forget itself, so no command saves settings into what it removes
-    expect(forgetInstallation(dir)).toEqual(
-      [...byForget, 'a1b2.db-shm', 'a1b2.db-journal', 'audit', 'settings.lock'].sort(),
-    );
-    expect(readdirSync(dir).sort()).toEqual(kept);
+    expect(forgetInstallation(dir)).toEqual([...theirs, 'a1b2.db-shm', 'a1b2.db-journal', 'audit'].sort());
+    // ADR 256 decision 3: the locks' files stay, forget's own included
+    expect(readdirSync(dir).sort()).toEqual([...kept, 'service.lock.sqlite', 'settings.lock.sqlite'].sort());
   });
 
   it('[AGENT-33] [AGENT-31] refuses while a command changes the settings, removing nothing', () => {
@@ -168,7 +168,12 @@ describe('[AGENT-33] forgetting', () => {
     writeFileSync(join(dir, 'phrase'), PHRASE);
     const release = takeLock(installationFiles(dir).settingsLock);
     expect(() => forgetInstallation(dir)).toThrow('Another cinnabar-agent command is changing the settings');
-    expect(readdirSync(dir).sort()).toEqual(['phrase', 'settings.lock']);
+    expect(readdirSync(dir).sort()).toEqual([
+      'phrase',
+      'service.lock.sqlite',
+      'settings.lock.sqlite',
+      'settings.lock.sqlite-journal',
+    ]);
     release();
   });
 
@@ -178,7 +183,7 @@ describe('[AGENT-33] forgetting', () => {
     writeFileSync(join(dir, 'phrase'), PHRASE);
     const release = takeLock(installationFiles(dir).lock);
     expect(() => forgetInstallation(dir)).toThrow('The agent’s service is running');
-    expect(readdirSync(dir).sort()).toEqual(['phrase', 'service.lock']);
+    expect(readdirSync(dir).sort()).toEqual(['phrase', 'service.lock.sqlite', 'service.lock.sqlite-journal']);
     release();
   });
 });
