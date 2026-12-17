@@ -90,7 +90,7 @@ describe('[UI-120] which values kept on this device are settings marked "This de
     const classified = [...SETTINGS_KEPT_HERE.keys(), ...KEPT_HERE_NOT_SETTINGS.keys()];
     expect(new Set(classified).size).toBe(classified.length); // none in both
     expect(new Set(classified)).toEqual(new Set(LOCAL_STATE));
-    const labels = [...SETTINGS_KEPT_HERE.values()];
+    const labels = [...SETTINGS_KEPT_HERE.values()].flat();
     expect(new Set(labels).size).toBe(labels.length);
     for (const why of KEPT_HERE_NOT_SETTINGS.values()) expect(why.trim()).not.toBe('');
   });

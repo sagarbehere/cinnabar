@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // [UI-120] ADR 255: a setting kept on this device only says so in its label, with this pill; a Settings section that
 // has one starts with the sentence (`sentence`) saying that every other setting applies to all the account's devices.
+import { THIS_DEVICE } from '../logic/this-device';
+
 defineProps<{ sentence?: boolean }>();
 </script>
 
 <template>
   <p v-if="sentence" class="sentence">
-    Settings apply to all your devices, except those marked <span class="pill">This device</span>.
+    Settings apply to all your devices, except those marked <span class="pill">{{ THIS_DEVICE }}</span
+    >.
   </p>
-  <span v-else class="pill">This device</span>
+  <span v-else class="pill">{{ THIS_DEVICE }}</span>
 </template>
 
 <style scoped>

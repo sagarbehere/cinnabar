@@ -7,6 +7,7 @@ import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 
 defineProps<{
   /** This device's notifications: the switch, what the OS says, its words naming that OS, whether the plan is full; null in a browser. */
@@ -37,6 +38,7 @@ const { run } = useCommand();
         <CommandSwitch
           :checked="notify.switchOn"
           label="Show notifications"
+          :aria-description="THIS_DEVICE_DESCRIPTION"
           on="settings.notifyOn"
           off="settings.notifyOff"
         />
@@ -53,6 +55,7 @@ const { run } = useCommand();
       <CommandSwitch
         :checked="notify.morning"
         label="Morning summary"
+        :aria-description="THIS_DEVICE_DESCRIPTION"
         on="settings.morningSummaryOn"
         off="settings.morningSummaryOff"
       />

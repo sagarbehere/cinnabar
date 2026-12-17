@@ -6,6 +6,7 @@ import { importFile } from './support/import';
 import { mod } from './support/keys';
 import { newViewByText, palette, pickerOpen } from './support/entry';
 import { FIXTURE_TODAY } from '../../packages/filter/src/testing';
+import { SETTINGS_KEPT_HERE } from '../../packages/core/src/local-state';
 import { row } from './support/rows';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { NOTIFY_WORDS } from '../../packages/core/src/reminders';
@@ -104,11 +105,23 @@ test.describe('settings', () => {
     await expect(
       screen.getByText('Settings apply to all your devices, except those marked This device.'),
     ).toBeVisible();
-    const label = (words: string) => screen.locator('.row', { hasText: words }).first();
-    for (const own of ['Theme', 'Text size', 'This device’s name'])
-      await expect(label(own).getByText('This device', { exact: true })).toBeVisible();
+    const row = (label: string) =>
+      screen.locator('.row').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}`) }) });
+    // every row core's catalogue names that General shows here carries the pill (in a browser: no Mac or sync rows)
+    const shown = [];
+    for (const label of [...SETTINGS_KEPT_HERE.values()].flat())
+      if ((await row(label).count()) > 0) {
+        shown.push(label);
+        await expect(row(label).getByText('This device', { exact: true })).toBeVisible();
+      }
+    expect(shown).toEqual(['Theme', 'Text size', 'This device’s name']);
     for (const synced of ['Week starts on', 'Workdays', 'Time format', 'Home time zone'])
-      await expect(label(synced).getByText('This device', { exact: true })).toHaveCount(0);
+      await expect(row(synced).getByText('This device', { exact: true })).toHaveCount(0);
+    // a screen reader tabbing to the control hears it too
+    await expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveAttribute(
+      'aria-description',
+      'Applies to this device only.',
+    );
     await expect(screen.getByText(/Only on this device|on every device/)).toHaveCount(0); // no note says where a setting applies
   });
 

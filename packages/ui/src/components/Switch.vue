@@ -21,6 +21,7 @@ const emit = defineEmits<{ change: [checked: boolean] }>();
 
 <style scoped>
 .switch {
+  flex-shrink: 0; /* [UI-120] beside a long label, the label wraps, never the switch */
   appearance: none;
   position: relative;
   width: var(--switch-w);

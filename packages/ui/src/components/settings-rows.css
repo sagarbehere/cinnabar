@@ -28,9 +28,10 @@
   }
 }
 
-/* [UI-120] A label with its "This device" pill keeps them on one line, beside the control, on the phone too */
+/* [UI-120] A label with its "This device" pill: the label's words wrap before the pill leaves them (the pill doesn't
+   break), and a switch beside them keeps its size (Switch.vue) */
 .device-label {
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .row select,

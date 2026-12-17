@@ -30,6 +30,7 @@ import TabbedScreenTop from './TabbedScreenTop.vue';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 import DataSettings from './DataSettings.vue';
 import NotificationSettings from './NotificationSettings.vue';
 import SyncSettings from './SyncSettings.vue';
@@ -293,10 +294,16 @@ function onTheme(e: Event) {
             }}</CommandButton>
           </span>
         </div>
-        <p class="note">The zone an AI agent uses for “today”; each device keeps its own.</p>
+        <p class="note">The zone an AI agent uses for “today”. Each device’s own Today follows its own clock.</p>
         <label class="row">
           <span class="device-label">Theme <ThisDevice /></span>
-          <select class="form-control" :value="theme" aria-label="Theme" @change="onTheme">
+          <select
+            class="form-control"
+            :value="theme"
+            aria-label="Theme"
+            :aria-description="THIS_DEVICE_DESCRIPTION"
+            @change="onTheme"
+          >
             <option v-for="c in THEME_CHOICES" :key="c.value" :value="c.value">{{ c.label }}</option>
           </select>
         </label>
@@ -305,7 +312,9 @@ function onTheme(e: Event) {
           <span class="value">
             <span class="text-size">{{ textSizeText(textSize) }}</span>
             <!-- [UI-94] [CMD-54] the panel, with its slider -->
-            <CommandButton command="settings.textSize" icon class="button">aA</CommandButton>
+            <CommandButton command="settings.textSize" icon class="button" :aria-description="THIS_DEVICE_DESCRIPTION"
+              >aA</CommandButton
+            >
           </span>
         </div>
         <label class="row">
@@ -315,6 +324,7 @@ function onTheme(e: Event) {
             v-model="nameDraft.text.value"
             class="name form-control"
             aria-label="This device’s name"
+            :aria-description="THIS_DEVICE_DESCRIPTION"
             spellcheck="false"
             autocomplete="off"
             @focus="nameDraft.start()"
@@ -329,6 +339,7 @@ function onTheme(e: Event) {
             <CommandSwitch
               :checked="macUpdates"
               label="Check for updates"
+              :aria-description="THIS_DEVICE_DESCRIPTION"
               on="settings.macUpdatesOn"
               off="settings.macUpdatesOff"
             />

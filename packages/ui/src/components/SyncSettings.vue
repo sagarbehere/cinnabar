@@ -7,6 +7,7 @@ import { useKeyText, withKey } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
 import CommandSwitch from './CommandSwitch.vue';
 import ThisDevice from './ThisDevice.vue';
+import { THIS_DEVICE_DESCRIPTION } from '../logic/this-device';
 import SettingsBox from './SettingsBox.vue';
 import SyncDot from './SyncDot.vue';
 
@@ -35,7 +36,13 @@ const copyTitle = computed(() => withKey('Copy owner id', keyText(SYNC_SETTINGS_
       <ThisDevice sentence />
       <div class="row">
         <span class="device-label">Sync <ThisDevice /></span>
-        <CommandSwitch :checked="!paused" label="Sync" on="sync.resume" off="sync.pause" />
+        <CommandSwitch
+          :checked="!paused"
+          label="Sync"
+          :aria-description="THIS_DEVICE_DESCRIPTION"
+          on="sync.resume"
+          off="sync.pause"
+        />
       </div>
       <div class="row">
         <span>Status</span>

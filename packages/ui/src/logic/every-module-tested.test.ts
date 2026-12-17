@@ -14,6 +14,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
     'tested through its two users, the theme and the text size (`startTheme`, `startTextSize` in design.test.ts)',
   'near-day': 'its words tested through the date formats that show them (`formatDue` and the chips in format.test.ts)',
   'settings-part': 'a type and its injection key, read with a default: no logic',
+  'this-device': 'two strings, no logic: the [UI-120] end-to-end test checks both on screen',
 };
 
 /** ui's logic modules, by name: every `.ts` of `src/logic` but the barrel and the tests. */
