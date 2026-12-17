@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { oneLineName } from './one-line';
 import { generateKeyBetween } from 'fractional-indexing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -182,7 +183,7 @@ describe('siblingsOf: positions see the step’s own writes (ADR 081)', () => {
     tx.insert(
       'task',
       {
-        title: 'new',
+        title: oneLineName('new'),
         status: 'open',
         parent_id: a,
         order_key: await taskPositionKey(tx, t.ctx, { parent: a, position: 'last', id }),

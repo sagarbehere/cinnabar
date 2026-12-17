@@ -4,7 +4,7 @@
  * code should go. A line can carry a reasoned exception: `// arch-exception(<id>): <why>` on the line
  * itself or the line above.
  */
-/* eslint max-lines: ["error", { "max": 787, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 794, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per signature, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { regexEnd, regexMayStart } from '../lib/comments';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -844,6 +844,14 @@ export const SIGNATURES: Signature[] = [
     ],
     owner:
       "changedFields in packages/ui/src/logic/view-editor.ts (a view's save), rowEditOf in packages/ui/src/logic/quick-entry.ts (a row edit's save), updateViewIfUnchanged in packages/core/src/operations/if-unchanged.ts (the agent's, the fields that passed the expected check, ADR 250 decision 17)",
+  },
+  {
+    // [DATA-68] A name is one line by one rule: a `OneLine`, which `Tx`'s writes require of a name, is made only by it.
+    id: 'one-line-brand',
+    pattern: /\bas\s+OneLine\b/,
+    scope: PRODUCT,
+    allowed: ['packages/core/src/one-line.ts'],
+    owner: 'oneLineName and storedName in packages/core/src/one-line.ts',
   },
   {
     // A class declared with `declare` in a source a test runner transforms: Playwright's Babel transform can't parse one

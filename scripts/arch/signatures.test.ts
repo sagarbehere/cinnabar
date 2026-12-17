@@ -660,6 +660,11 @@ const CASES = {
     caught: "await shell.log({ step: 'failed', detail: failedWords } as LogLine);",
     passed: 'await shell.log(logLines.failed(failureKind(error)));',
   },
+  'one-line-brand': {
+    file: 'packages/core/src/repairs/keys.ts',
+    caught: "await tx.update('property_def', id, { name: typed as OneLine });",
+    passed: "await tx.update('property_def', id, { name: oneLineName(typed) });",
+  },
   'screen-assignment': {
     file: 'apps/app/src/state/settings.ts',
     caught: "state.screen = 'settings';",

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { oneLineName } from './one-line';
 import type { LocalMutation } from '@cinnabar/storage/adapter';
 import { updateTask } from './operations/tasks';
 import { addTagTx } from './task-tags';
@@ -84,7 +85,9 @@ describe('inTx’s commit hook (ADR 250 decision 15)', () => {
       captured = tx;
       await notes(t, id, 'booked')(tx);
     });
-    await expect(captured!.update('task', id, { title: 'after the commit' })).rejects.toThrow(/after the step/);
+    await expect(captured!.update('task', id, { title: oneLineName('after the commit') })).rejects.toThrow(
+      /after the step/,
+    );
     expect((await readTask(t, id)).title).toBe('Plan trip');
   });
 });

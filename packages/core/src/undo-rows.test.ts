@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { oneLineName } from './one-line';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { UndoStack } from './commands/undo';
 import { taskTagId } from './ids';
@@ -9,12 +10,22 @@ import { keptSummary, reapply, revert } from './undo-rows';
 
 // Undo and redo, row by row ([CMD-15], [CMD-17], [CMD-46], ADR 080).
 
+/** A task inserted and committed in a step of its own: the step to undo and redo. */
+async function created() {
+  const t = createTestCore();
+  const tx = new Tx(t.ctx);
+  const id = tx.insert('task', {
+    title: oneLineName('Buy milk'),
+    status: 'open',
+    order_key: 'a0',
+    created_at: t.ctx.clock.now(),
+  });
+  return { t, id, set: await tx.commit([]) };
+}
+
 describe('revert and reapply (ADR 080)', () => {
   it('[CMD-15] undoing a creation writes the whole lifecycle set at the time of the undo, so the task is gone for good', async () => {
-    const t = createTestCore();
-    const tx = new Tx(t.ctx);
-    const id = tx.insert('task', { title: 'Buy milk', status: 'open', order_key: 'a0', created_at: t.ctx.clock.now() });
-    const set = await tx.commit([]);
+    const { t, id, set } = await created();
     const undoneAt = t.ctx.clock.now(); // the test clock moves on every call: the undo's own time comes next
     await revert(t.ctx, set);
     const [row] = await storedRows(t, 'task', { id });
@@ -23,10 +34,7 @@ describe('revert and reapply (ADR 080)', () => {
   });
 
   it('[CMD-17] redoing a creation clears the whole set, so the task is live again and nothing of the undo is left', async () => {
-    const t = createTestCore();
-    const tx = new Tx(t.ctx);
-    const id = tx.insert('task', { title: 'Buy milk', status: 'open', order_key: 'a0', created_at: t.ctx.clock.now() });
-    const set = await tx.commit([]);
+    const { t, id, set } = await created();
     const out = await revert(t.ctx, set);
     await reapply(t.ctx, out.undone);
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({
@@ -67,7 +75,7 @@ describe('revert and reapply (ADR 080)', () => {
   it('[CMD-15] a created row of a table without a Trash is only marked deleted', async () => {
     const t = createTestCore();
     const tx = new Tx(t.ctx);
-    const id = tx.insert('sidebar_group', { name: 'Work', order_key: 'a0' });
+    const id = tx.insert('sidebar_group', { name: oneLineName('Work'), order_key: 'a0' });
     const set = await tx.commit([]);
     const out = await revert(t.ctx, set);
     expect((await storedRows(t, 'sidebar_group', { id }))[0]).toMatchObject({ isDeleted: 1 });
@@ -208,7 +216,7 @@ describe('undo keeps what changed since (ADR 080 unit b)', () => {
     const copy = await doneCopyStored(t, series, FIXTURE_TODAY);
     const set = await inTx(t.ctx, async (tx) => {
       await tx.update('task', series, { recurrence: '{"rule":"FREQ=WEEKLY"}', repeat_done: 0 });
-      await tx.update('task', copy, { title: 'Watered' });
+      await tx.update('task', copy, { title: oneLineName('Watered') });
     });
     await writtenElsewhere(t, 'task', copy, { title: 'Watered, twice' }); // the copy changed since
     expect((await revert(t.ctx, set)).kept.map((r) => r.id)).toEqual([copy]);

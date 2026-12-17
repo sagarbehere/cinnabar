@@ -11,7 +11,8 @@ import { isLiveRow } from '../lifecycle';
 import { orderKeyProblem } from '../ordering';
 import { plural } from '../plural';
 import { parsedJson, unreadableText } from '../json';
-import { readOptions, storedTitle, textOrNull, type PropertyDef } from '../query';
+import { decodeProperty, readOptions, storedTitle, textOrNull, type PropertyDef } from '../query';
+import { storedName } from '../one-line';
 import { CHECKED_TASK_FIELDS, taskFieldProblem } from '../tasks';
 import { storedTagProblem } from '../task-tags';
 import { valueProblem } from '../task-values';
@@ -85,14 +86,15 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
       : [`An option on ${quotedTitle(file.title(row.task_id))}: It names no option.`],
   property_def: (row) => {
     const options = row.options == null ? { value: [] } : readOptions(String(row.options));
-    if ('problem' in options) return [`Property “${String(row.name)}”: ${options.problem}`];
+    const named = `Property “${storedName(row.name)}”`; // [DATA-68] as every reader shows it
+    if ('problem' in options) return [`${named}: ${options.problem}`];
     const problem = propertyDefProblem({
       key: String(row.key ?? ''),
       name: String(row.name ?? ''),
       type: row.type,
       options: (options.value ?? []) as { label: string; color?: unknown }[],
     });
-    return [...(problem ? [problem] : []), ...orderKeyProblems(row)].map((p) => `Property “${String(row.name)}”: ${p}`);
+    return [...(problem ? [problem] : []), ...orderKeyProblems(row)].map((p) => `${named}: ${p}`);
   },
   view: (row) => {
     const unreadable = VIEW_JSON_COLUMNS.flatMap((c) =>
@@ -103,7 +105,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
       layout: (row.layout as string | null) ?? undefined,
     });
     return [...unreadable, ...(shape ? [shape] : []), ...orderKeyProblems(row)].map(
-      (p) => `View “${String(row.name ?? '')}”: ${p}`,
+      (p) => `View “${storedName(row.name)}”: ${p}`,
     );
   },
   setting: (row) => {
@@ -113,7 +115,7 @@ const CHECKS: Partial<Record<TableName, (row: Row, file: FileView) => string[]>>
   },
   sidebar_group: (row) =>
     [groupNameProblem(String(row.name ?? '')), ...orderKeyProblems(row)].flatMap((p) =>
-      p ? [`Sidebar group “${String(row.name ?? '')}”: ${p}`] : [],
+      p ? [`Sidebar group “${storedName(row.name)}”: ${p}`] : [],
     ),
 };
 
@@ -156,16 +158,9 @@ export function importProblems(
   ]);
   const defs = new Map<string, PropertyDef>(properties.map((p) => [p.id, p]));
   // A definition whose type isn't one is reported by its own check; no value is checked against it.
-  for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null)) {
-    const options = r.options == null ? { value: [] } : readOptions(String(r.options)); // unreadable ones: reported by the definition's check
-    defs.set(String(r.id), {
-      id: String(r.id),
-      key: String(r.key),
-      name: String(r.name),
-      type: r.type as PropertyDef['type'],
-      options: 'value' in options ? options.value : [],
-    } as PropertyDef);
-  }
+  // Read as every reader reads a stored one: names on one line ([DATA-68]), unreadable options as none (reported by the definition's check).
+  for (const r of rows('property_def').filter((d) => propertyTypeProblem(d.type) === null))
+    defs.set(String(r.id), decodeProperty(r));
   const view: FileView = {
     rows,
     title: (id) => titles.get(String(id)) ?? 'a task',

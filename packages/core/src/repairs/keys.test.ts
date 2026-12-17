@@ -8,6 +8,7 @@ import { createProperty } from '../operations/properties';
 import { loadSchema, queryTasks } from '../query';
 import { commandContext, createTestCore, storedRows, type TestCore, writtenElsewhere, runOp } from '../testing';
 import { keyRepairText, suffixedKey } from './keys';
+import { oneLineName } from '../one-line';
 
 // [DATA-39] Two properties with one key, as sync or a merge import leaves them (Q29, ADR 087 decision 2).
 
@@ -122,6 +123,30 @@ describe('two properties with one key (Q29)', () => {
     expect((await maintenance(target.ctx)).keys).toEqual([]);
   });
 
+  it('[DATA-39] [DATA-68] a name stored with a line break, or none at all, is renamed on one line, and said so', async () => {
+    const t = createTestCore();
+    const [low, high, none] = [
+      await twin(t, 'phase', 'text', 'Phase'),
+      await twin(t, 'phase', 'text', 'Phase'),
+      await twin(t, 'phase', 'text', 'Phase'),
+    ].sort();
+    await writtenElsewhere(t, [
+      { table: 'property_def', id: low!, values: { name: 'Project\nphase' } },
+      { table: 'property_def', id: high!, values: { name: 'Project\r\n phase' } },
+      { table: 'property_def', id: none!, values: { name: null } },
+    ]);
+    const [repair] = (await maintenance(t.ctx)).keys;
+    expect(repair).toMatchObject({
+      kept: 'Project phase',
+      renamed: [
+        { id: high, name: 'Project phase (2)' },
+        { id: none, name: '(3)' },
+      ],
+    });
+    const rows = await storedRows(t, 'property_def');
+    expect([high, none].map((id) => rows.find((r) => r.id === id)?.name)).toEqual(['Project phase (2)', '(3)']);
+  });
+
   it('[DATA-39] a key ending in _ gets only the number: foo_2, never foo__2', async () => {
     const t = createTestCore();
     const [, high] = [
@@ -160,8 +185,8 @@ describe('two properties with one key (Q29)', () => {
     expect(suffixedKey('foo_', 2)).toBe('foo_2'); // not foo__2, which no key may be ([DATA-26])
     expect(
       keyRepairText([
-        { key: 'a', keptId: '0', kept: 'A', renamed: [{ id: '1', key: 'a_2', name: 'A (2)' }] },
-        { key: 'b', keptId: '0', kept: 'B', renamed: [{ id: '2', key: 'b_2', name: 'B (2)' }] },
+        { key: 'a', keptId: '0', kept: 'A', renamed: [{ id: '1', key: 'a_2', name: oneLineName('A (2)') }] },
+        { key: 'b', keptId: '0', kept: 'B', renamed: [{ id: '2', key: 'b_2', name: oneLineName('B (2)') }] },
       ]),
     ).toBe(
       'Two devices each made a property “a”. One is now “a_2”. Two devices each made a property “b”. One is now “b_2”.',

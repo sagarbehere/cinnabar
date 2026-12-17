@@ -5,6 +5,8 @@ import { notDeleted } from '../lifecycle';
 import { inTx } from '../tx';
 import { groupBy } from '../group-by';
 import { listText } from '../plural';
+import { oneLineName, storedName, type OneLine } from '../one-line';
+import type { Row } from '@cinnabar/storage/adapter';
 
 export interface KeyRepair {
   /** The key the lowest id kept. */
@@ -13,7 +15,7 @@ export interface KeyRepair {
   keptId: string;
   kept: string;
   /** The other properties that had it, in id order, with the key and name each has now. */
-  renamed: { id: string; key: string; name: string }[];
+  renamed: { id: string; key: string; name: OneLine }[];
 }
 
 /** `<key>_<n>`, or `<key><n>` for a key ending in `_`, since `__` is the app's own ([DATA-26], ADR 087 decision 2). */
@@ -36,12 +38,28 @@ function freeKey(key: string, used: Set<string>): { key: string; n: number } {
   throw new Error(`No suffix makes “${key}” a free, valid key.`);
 }
 
-/** A live property as the key rule reads it. */
+/** A live property as the key rule reads it: its name on one line, as every reader reads it ([DATA-68]). */
 export type KeyedProperty = {
   id: string;
   key: string;
-  name: string;
+  name: OneLine;
 };
+
+/** [DATA-39] A property's row, stored or in a file, as the key rule reads it: the repair's and a merge import's one reader. */
+export const keyedProperty = (r: Row): KeyedProperty => ({
+  id: String(r.id),
+  key: String(r.key),
+  name: storedName(r.name),
+});
+
+/** [DATA-39] The live properties, in id order, as the key rule reads them. */
+export async function liveKeyedProperties(ctx: CoreContext): Promise<KeyedProperty[]> {
+  const rows = await ctx.storage.query<Row>({
+    sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
+    params: [],
+  });
+  return rows.map(keyedProperty);
+}
 
 /**
  * [DATA-39] The rule alone: of live properties in id order, each key's lowest id keeps it; each other one, in id
@@ -57,7 +75,7 @@ export function keyRenames(rows: readonly KeyedProperty[]): KeyRepair[] {
     const renamed = twins.slice(1).map((r) => {
       const free = freeKey(key, used);
       used.add(free.key);
-      return { id: r.id, key: free.key, name: `${r.name} (${free.n})` };
+      return { id: r.id, key: free.key, name: oneLineName(`${r.name} (${free.n})`) }; // [DATA-68] a written name
     });
     repairs.push({ key, keptId: twins[0]!.id, kept: twins[0]!.name, renamed });
   }
@@ -70,11 +88,7 @@ export function keyRenames(rows: readonly KeyedProperty[]): KeyRepair[] {
  * are written, only on those rows: values and views are untouched. Not undoable; returns the repairs.
  */
 export async function repairDuplicateKeys(ctx: CoreContext): Promise<KeyRepair[]> {
-  const rows = await ctx.storage.query<KeyedProperty>({
-    sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()} ORDER BY id`,
-    params: [],
-  });
-  const repairs = keyRenames(rows);
+  const repairs = keyRenames(await liveKeyedProperties(ctx));
   if (!repairs.length) return repairs;
   await inTx(ctx, async (tx) => {
     for (const r of repairs) {

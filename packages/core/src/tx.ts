@@ -11,6 +11,7 @@
 // so a second plan for them that differs from the first is a write the check sees.
 // [DATA-58] Completions aren't written by the operation that asks for them: it records them (`complete`), and the
 // context's one writer of completions writes them at the step's end, seeing the whole step (ADR 200 decision 26).
+import type { NamedRow } from './one-line';
 import { DATE_FIELDS, DATE_GROUPS, type Change, type IsoDate } from '@cinnabar/filter';
 import { isSigned } from './tables';
 import type { MutationOp, Row, SqlValue, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
@@ -293,7 +294,7 @@ export class Tx {
   }
 
   /** Inserts a row with a new (or given) id and returns the id. */
-  insert(table: TableName, values: Row, id = this.ctx.ids()): string {
+  insert(table: TableName, values: Row & NamedRow, id = this.ctx.ids()): string {
     refusePartialDateGroup(table, values);
     const key = `${table}:${id}`;
     if (!this.originals.has(key)) this.originals.set(key, { table, id, existed: false, values: {} });
@@ -305,7 +306,7 @@ export class Tx {
    * Updates columns of an existing row: one stored, or written earlier in this transaction. Any other id is
    * refused, since storage would make a partial row of it (Q66, ADR 084); a write that may create uses `upsert`.
    */
-  async update(table: TableName, id: string, values: Row, o: WriteOptions = {}): Promise<void> {
+  async update(table: TableName, id: string, values: Row & NamedRow, o: WriteOptions = {}): Promise<void> {
     refusePartialDateGroup(table, values);
     await this.capture(table, id, Object.keys(values));
     if (!this.originals.get(`${table}:${id}`)?.existed && !this.pending.get(table)?.has(id))
@@ -319,7 +320,7 @@ export class Tx {
   }
 
   /** Inserts or updates a row whose id is deterministic ([DATA-21], [DATA-25]). */
-  async upsert(table: TableName, id: string, values: Row): Promise<void> {
+  async upsert(table: TableName, id: string, values: Row & NamedRow): Promise<void> {
     refusePartialDateGroup(table, values);
     await this.capture(table, id, [...Object.keys(values), 'isDeleted']);
     this.write({ type: 'upsert', table, id, values: this.changed(table, id, this.signed(table, values)) });

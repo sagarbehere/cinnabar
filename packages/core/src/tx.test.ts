@@ -1,4 +1,5 @@
 import { readAheadTx } from './chunks';
+import { oneLineName } from './one-line';
 import { dateGroup } from './date-group';
 import { propertyByKey } from './query';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,12 +56,12 @@ describe('Tx.readAhead (B-86)', () => {
     const gone = t.storage.idFromString('tx read ahead, never stored');
     const queries = vi.spyOn(t.storage, 'query');
     const set = await inTx(t.ctx, async (tx) => {
-      await tx.update('task', a as string, { title: 'A1' });
+      await tx.update('task', a as string, { title: oneLineName('A1') });
       if (readAhead) await readAheadTx(tx, t.ctx, 'task', [a as string, b as string, c as string]);
       if (readAhead) await readAheadTx(tx, t.ctx, 'setting', [gone]); // no row: remembered as absent, as Rename a tag's new tag rows
       const before = queries.mock.calls.length;
       await tx.update('task', a as string, { notes: 'A2' });
-      await tx.update('task', b as string, { title: 'B', notes: 'kept' }); // the title as it is: only the notes change
+      await tx.update('task', b as string, { title: oneLineName('B'), notes: 'kept' }); // the title as it is: only the notes change
       await tx.upsert('setting', gone, { key: 'week_start', value: '7' });
       if (readAhead) expect(queries.mock.calls.length - before, 'the writes after the read-ahead read nothing').toBe(0);
     });
@@ -91,7 +92,7 @@ describe('Tx.readAhead (B-86)', () => {
     await expect(
       inTx(t.ctx, async (tx) => {
         await readAheadTx(tx, t.ctx, 'task', [nowhere]);
-        await tx.update('task', nowhere, { title: 'Ghost' });
+        await tx.update('task', nowhere, { title: oneLineName('Ghost') });
       }),
     ).rejects.toThrow('That doesn’t exist.');
   });
@@ -101,7 +102,7 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
   it('an update of an id nothing wrote is refused and writes nothing, where storage would make a partial row', async () => {
     const t = createTestCore();
     const nowhere = t.storage.idFromString('tx nowhere');
-    await expect(inTx(t.ctx, (tx) => tx.update('task', nowhere, { title: 'Ghost' }))).rejects.toThrow(
+    await expect(inTx(t.ctx, (tx) => tx.update('task', nowhere, { title: oneLineName('Ghost') }))).rejects.toThrow(
       'That doesn’t exist.',
     );
     expect(await storedRows(t, 'task', { id: nowhere })).toEqual([]);
@@ -111,13 +112,13 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
     const t = createTestCore();
     let id = '';
     await inTx(t.ctx, async (tx) => {
-      id = tx.insert('task', { title: 'New', status: 'open', order_key: 'a0' });
+      id = tx.insert('task', { title: oneLineName('New'), status: 'open', order_key: 'a0' });
       await tx.update('task', id, { notes: 'Later' });
     });
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'New', notes: 'Later' });
     const gone = t.storage.idFromString('tx gone');
     await writtenElsewhere(t, 'task', gone, { title: 'Gone', status: 'open', order_key: 'a1', isDeleted: 1 });
-    await inTx(t.ctx, (tx) => tx.update('task', gone, { title: 'Still there' }));
+    await inTx(t.ctx, (tx) => tx.update('task', gone, { title: oneLineName('Still there') }));
     expect((await storedRows(t, 'task', { id: gone }))[0]).toMatchObject({ title: 'Still there' });
   });
 
@@ -125,7 +126,7 @@ describe('an update needs its row (R-120, Q66, ADR 084)', () => {
     const t = createTestCore();
     const upserted = t.storage.idFromString('tx upserted');
     await inTx(t.ctx, async (tx) => {
-      await tx.upsert('task', upserted, { title: 'New', status: 'open', order_key: 'a0' });
+      await tx.upsert('task', upserted, { title: oneLineName('New'), status: 'open', order_key: 'a0' });
       await tx.update('task', upserted, { notes: 'Later' });
     });
     expect((await storedRows(t, 'task', { id: upserted }))[0]).toMatchObject({ title: 'New', notes: 'Later' });
@@ -160,7 +161,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
   it('[DATA-09] an update leaves out the columns that already hold its value', async () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
-    await tx.update('task', id, { title: 'A', notes: 'changed', updated_by: 'mac-studio' });
+    await tx.update('task', id, { title: oneLineName('A'), notes: 'changed', updated_by: 'mac-studio' });
     expect((await tx.commit([])).forward.map((op) => op.values)).toEqual([
       { notes: 'changed', updated_by: 'mac-studio' },
     ]);
@@ -169,7 +170,7 @@ describe('a write writes only what it changes (ADR 084)', () => {
   it('[DATA-09] an update that changes nothing writes nothing, not even who wrote it, and is no part of the step', async () => {
     const { t, id } = await setup();
     const tx = new Tx(t.ctx);
-    await tx.update('task', id, { title: 'A', notes: 'n', updated_by: 'mac-studio' });
+    await tx.update('task', id, { title: oneLineName('A'), notes: 'n', updated_by: 'mac-studio' });
     const set = await tx.commit([]);
     expect([set.forward, set.rows]).toEqual([[], []]);
   });
@@ -186,9 +187,9 @@ describe('a write writes only what it changes (ADR 084)', () => {
   it('[DATA-09] Tx signs every write to a task with the context’s device, only along with a change; a write that names its signer keeps it; other tables aren’t signed (R-85)', async () => {
     const { t, id } = await setup();
     const tx = new Tx({ ...t.ctx, device: 'iPhone' });
-    await tx.update('task', id, { title: 'A' }); // what it holds: nothing to write, so nothing signed
+    await tx.update('task', id, { title: oneLineName('A') }); // what it holds: nothing to write, so nothing signed
     await tx.update('task', id, { notes: 'x' });
-    const other = tx.insert('sidebar_group', { name: 'Work', order_key: 'a0' });
+    const other = tx.insert('sidebar_group', { name: oneLineName('Work'), order_key: 'a0' });
     const { forward } = await tx.commit([]);
     expect(forward.map((op) => op.values)).toEqual([
       { notes: 'x', updated_by: 'iPhone' },
@@ -219,10 +220,10 @@ describe('a write writes only what it changes (ADR 084)', () => {
       purged_at: null,
     });
     const same = new Tx(t.ctx);
-    await same.upsert('task', tag, { title: 'A', isDeleted: 1 });
+    await same.upsert('task', tag, { title: oneLineName('A'), isDeleted: 1 });
     expect((await same.commit([])).forward).toEqual([]);
     const revive = new Tx(t.ctx);
-    await revive.upsert('task', tag, { title: 'A', isDeleted: 0, deleted_at: null, purged_at: null });
+    await revive.upsert('task', tag, { title: oneLineName('A'), isDeleted: 0, deleted_at: null, purged_at: null });
     expect((await revive.commit([])).forward.map((op) => op.values)).toEqual([
       { isDeleted: 0, deleted_at: null, purged_at: null, updated_by: t.ctx.device },
     ]); // signed by Tx (R-85)
@@ -295,7 +296,7 @@ describe('JSON columns compared by value (ADR 126)', () => {
     const tx = new Tx(t.ctx);
     await tx.update('view', id, {
       filter: JSON.stringify({ field: 'title', op: 'contains', value: 'x' }),
-      name: '{"a":2,"b":1}',
+      name: oneLineName('{"a":2,"b":1}'),
     });
     const forward = (await tx.commit([])).forward.map((op) => op.values);
     expect(forward).toEqual([{ name: '{"a":2,"b":1}' }]); // the filter is the same value; a name is text, so it changed
@@ -319,14 +320,14 @@ describe('one write per value in a step (ADR 157)', () => {
   it('a second, different write to one column in a step is refused, and nothing is written', async () => {
     const { t, id } = await setup();
     const twice = inTx(t.ctx, async (tx) => {
-      await tx.update('task', id, { title: 'B', notes: 'n' });
-      await tx.update('task', id, { title: 'A' }); // changed back: still a second decision
+      await tx.update('task', id, { title: oneLineName('B'), notes: 'n' });
+      await tx.update('task', id, { title: oneLineName('A') }); // changed back: still a second decision
     });
     await expect(twice).rejects.toThrow('One step wrote task.title');
     expect((await storedRows(t, 'task', { id }))[0]).toMatchObject({ title: 'A', notes: null });
     const created = inTx(t.ctx, async (tx) => {
-      const n = tx.insert('task', { title: 'New', status: 'open', order_key: 'a1' });
-      await tx.upsert('task', n, { title: 'Other' });
+      const n = tx.insert('task', { title: oneLineName('New'), status: 'open', order_key: 'a1' });
+      await tx.upsert('task', n, { title: oneLineName('Other') });
     });
     await expect(created).rejects.toThrow('One step wrote task.title');
   });
@@ -334,8 +335,8 @@ describe('one write per value in a step (ADR 157)', () => {
   it('the same value again, another column, a signature, and a write over a declared re-plan are let through', async () => {
     const { t, id } = await setup();
     await inTx(t.ctx, async (tx) => {
-      await tx.update('task', id, { title: 'B' });
-      await tx.update('task', id, { title: 'B', notes: 'n' });
+      await tx.update('task', id, { title: oneLineName('B') });
+      await tx.update('task', id, { title: oneLineName('B'), notes: 'n' });
       await tx.update('task', id, { updated_by: OTHER_DEVICE });
       await tx.update('task', id, { order_key: 'a2' }, { replan: true });
       await tx.update('task', id, { order_key: 'a3' }); // replaces the re-plan, and is firm again
@@ -371,11 +372,11 @@ describe('a date’s group is written whole (R-376, ADR 200 decision 2)', () => 
         JSON.stringify(part),
       ).rejects.toThrow(/without the rest of its date group/);
       await expect(
-        inTx(t.ctx, async (tx) => void tx.insert('task', { title: 'x', order_key: 'a0', ...part })),
+        inTx(t.ctx, async (tx) => void tx.insert('task', { title: oneLineName('x'), order_key: 'a0', ...part })),
       ).rejects.toThrow(/date group/);
       await expect(inTx(t.ctx, (tx) => tx.upsert('task', id, part))).rejects.toThrow(/date group/);
     }
-    await inTx(t.ctx, (tx) => tx.update('task', id, { title: 'Send the invoice', ...whole }));
+    await inTx(t.ctx, (tx) => tx.update('task', id, { title: oneLineName('Send the invoice'), ...whole }));
     const [row] = await storedRows(t, 'task', { id });
     expect(row).toMatchObject({ title: 'Send the invoice', ...whole });
   });

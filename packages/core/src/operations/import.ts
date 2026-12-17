@@ -7,13 +7,13 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES, writableValues } from '../tables';
-import { creationUndone, isLiveRow, notDeleted, revivedCreation, taskIs } from '../lifecycle';
+import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
 import type { Tx } from '../tx';
 import { importProblems, refusalText, treeTask, type TreeTask } from './import-checks';
 import { formulaIdOf } from '../ids';
-import { keyRenames, type KeyedProperty } from '../repairs/keys';
+import { keyedProperty, keyRenames, liveKeyedProperties } from '../repairs/keys';
 
 /** When a row last changed, by the storage's own columns (ADR 057). */
 const stamp = (ctx: CoreContext, r: Row) =>
@@ -109,18 +109,11 @@ async function writtenRows(ctx: CoreContext, table: TableName, rows: readonly Ro
  * properties with the file's rows that would be written laid over them (by `written`'s rule, as `treeAfter`'s tasks).
  */
 async function keyRenamesAfter(ctx: CoreContext, rows: readonly Row[], mode: Mode) {
-  const after = new Map(
-    (
-      await ctx.storage.query<KeyedProperty>({
-        sql: `SELECT id, key, name FROM property_def WHERE ${notDeleted()}`,
-        params: [],
-      })
-    ).map((p) => [p.id, p]),
-  );
+  const after = new Map((await liveKeyedProperties(ctx)).map((p) => [p.id, p]));
   const written = await writtenRows(ctx, 'property_def', rows, mode);
   for (const r of written) {
     const id = String(r.id);
-    if (isLiveRow('property_def', r)) after.set(id, { id, key: String(r.key), name: String(r.name) });
+    if (isLiveRow('property_def', r)) after.set(id, keyedProperty(r));
     else after.delete(id);
   }
   const renames = keyRenames([...after.values()].sort((a, b) => ordinal(a.id, b.id)));

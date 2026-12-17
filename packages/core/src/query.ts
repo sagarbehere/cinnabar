@@ -125,7 +125,7 @@ export function readOptions(raw: string): { value: SelectOptionDef[] } | { probl
 }
 
 /** ADR 124 decision 7: options its readers can't take read as none, and the property says why; a default value that isn't JSON reads as none (nothing reads it yet, so nothing to mark). */
-function decodeProperty(r: Row): PropertyDef {
+export function decodeProperty(r: Row): PropertyDef {
   const stored = r.options;
   const options = typeof stored === 'string' && stored !== '' ? readOptions(stored) : { value: [] };
   const fallback =

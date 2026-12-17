@@ -3,12 +3,21 @@ import type { Row, TableName } from '@cinnabar/storage/adapter';
 import { exportData, type ExportFile } from '../export';
 import { formulaIdOf, ROW_FORMULAS, settingId } from '../ids';
 import { inTx } from '../tx';
-import { createTestCore, liveTasks, MANY_WRITES_MS, readTask, storedRows, writtenElsewhere, runOp } from '../testing';
+import {
+  createTestCore,
+  optionId,
+  liveTasks,
+  MANY_WRITES_MS,
+  readTask,
+  storedRows,
+  writtenElsewhere,
+  runOp,
+} from '../testing';
 import { importData } from './import';
 import { changePropertyType, createProperty } from './properties';
 import { setInherited, setWeekStart } from './settings';
 import { createSidebarGroup, createView } from './views';
-import { refusalText, treeTask } from './import-checks';
+import { importProblems, refusalText, treeTask } from './import-checks';
 import { MAX_DEPTH, TOO_DEEP } from '../tree';
 import { recurrenceText } from '../recurrence';
 
@@ -120,7 +129,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     [
       '[DATA-44] a sidebar group with no name',
       (f) => void (first(f, 'sidebar_group').name = ' '),
-      'Sidebar group “ ”: A group needs a name.',
+      'Sidebar group “”: A group needs a name.',
     ],
     [
       '[DATA-10] a do time that isn’t one',
@@ -498,6 +507,32 @@ describe('the writes refuse what the import refuses', () => {
     await expect(inTx(t.ctx, (tx) => setWeekStart(tx, t.ctx, { day: 9 }))).rejects.toThrow(
       'Week start is a day from 1 (Monday) to 7 (Sunday).',
     );
+  });
+});
+
+describe('a refusal shows names as every reader does', () => {
+  it('[DATA-68] [EXP-09] a property’s, a view’s, a group’s and an option’s name stored with a line break is named on one line', async () => {
+    const t = createTestCore();
+    await runOp(t, createProperty, { key: 'kind', name: 'Kind', type: 'multi_select', options: [{ label: 'Home' }] });
+    await t.task({ title: 'Plan trip', props: { kind: [optionId(await t.schema(), 'kind', 'Home')] } });
+    const f = await exportData(t.ctx);
+    const def = first(f, 'property_def');
+    def.name = 'Kind\nof task';
+    def.options = JSON.stringify(JSON.parse(String(def.options)).map((o: Row) => ({ ...o, label: 'Ho\r\nme' })));
+    def.order_key = '!';
+    (f.tables.view as Row[]).push({ id: 'v', name: 'Wo\nrk', layout: 'bogus', isDeleted: 0 });
+    (f.tables.sidebar_group as Row[]).push({ id: 'g', name: 'Pro\tjects', order_key: '!', isDeleted: 0 });
+    const option = first(f, 'task_option');
+    const problems = importProblems(f, [], ['property_def', 'view', 'sidebar_group', 'task_option'], {
+      idOf: (table, row) => (table === 'task_option' && row.id === option.id ? 'elsewhere' : undefined),
+    });
+    expect(problems.map((p) => p.split(':')[0])).toEqual([
+      'Property “Kind of task”',
+      'View “Wo rk”',
+      'Sidebar group “Pro jects”',
+      'Task “Plan trip”',
+    ]);
+    expect(problems.at(-1)).toContain('the option “Ho me” of “Kind of task”');
   });
 });
 
