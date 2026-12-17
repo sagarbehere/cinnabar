@@ -251,12 +251,13 @@
 | [247](247-a-free-public-relay.md) | One relay for everyone: a free public relay on the second VPS, until paid sync | proposed |
 | [248](248-counts-without-someday.md) | Counts without Someday: the heading shows both numbers, each view's badge chooses | accepted |
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
-| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251; decisions 11 and 20 by 253 |
+| [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251; decisions 11 and 20 by 253; decisions 20 and 23 by 256 |
 | [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | accepted |
 | [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted |
 | [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted; amended 2026-12-09 (the check's switch); decision 3 by 254 |
 | [254](254-releases-in-order-one-mark-of-what-every-app-reads.md) | Releases go out in order, and one mark says what every app can read | accepted |
 | [255](255-a-device-only-setting-says-so-in-its-label.md) | A device-only setting says so in its label: a "This device" pill, and one sentence for the rest | accepted |
+| [256](256-the-agents-locks-held-by-the-system.md) | The agent's locks are held by the system, ending with their process | accepted |
 
 ## Rules
 

@@ -16,6 +16,54 @@ function lockIn(): { dir: string; path: string } {
 /** A process id no process has: one that ran and ended. */
 const endedPid = (): number => spawnSync(process.execPath, ['-e', '0']).pid as number;
 
+/**
+ * A Node process running `script` (with tsx), read line by line: `next` is its next line, and fails as soon as it ends
+ * without one, saying how it ended and what it wrote; `send` writes to it (`null` ends its input); `ended` says how it
+ * ended badly, or null. Killed when the test finishes.
+ */
+function lineChild(script: string) {
+  const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
+  onTestFinished(() => void child.kill());
+  const said: string[] = [];
+  const waiting: { resolve: (line: string) => void; reject: (error: Error) => void }[] = [];
+  let rest = '';
+  let errors = '';
+  let failure: Error | null = null;
+  const fail = (error: Error) => {
+    failure ??= error;
+    for (const w of waiting.splice(0)) w.reject(failure);
+  };
+  child.stdout.on('data', (d: Buffer) => {
+    const lines = (rest + d.toString()).split('\n');
+    rest = lines.pop() ?? '';
+    for (const line of lines) {
+      const w = waiting.shift();
+      if (w) w.resolve(line);
+      else said.push(line);
+    }
+  });
+  child.stderr.on('data', (d: Buffer) => (errors += d.toString()));
+  child.stdin.on('error', fail); // writing to a child that has ended: the reason is in how it ended
+  const ended = new Promise<string | null>((resolve) =>
+    child.on('close', (code, signal) => {
+      const how = code === 0 ? null : `a child ended (${code ?? signal}): ${errors}`;
+      fail(new Error(how ?? `a child ended without saying more: ${errors}`));
+      resolve(how);
+    }),
+  );
+  return {
+    next: () =>
+      new Promise<string>((resolve, reject) => {
+        const line = said.shift();
+        if (line !== undefined) resolve(line);
+        else if (failure) reject(failure);
+        else waiting.push({ resolve, reject });
+      }),
+    send: (text: string | null) => (text === null ? child.stdin.end() : child.stdin.write(text)),
+    ended,
+  };
+}
+
 describe('[AGENT-33] one process holds the replica', () => {
   it('[AGENT-33] a second taker is refused while the first holds the lock, and can take it once it is let go', () => {
     const { dir, path } = lockIn();
@@ -53,7 +101,7 @@ describe('[AGENT-33] one process holds the replica', () => {
   });
 
   it(
-    '[AGENT-33] of several processes taking a stale lock at the same instant, exactly one takes it, round after round',
+    '[AGENT-33] of six processes taking a stale lock at one instant, while the one that took it lives, exactly one takes it, round after round',
     async () => {
       const lock = fileURLToPath(new URL('./lock.ts', import.meta.url));
       for (let round = 0; round < 3; round++) {
@@ -62,6 +110,8 @@ describe('[AGENT-33] one process holds the replica', () => {
         // Each child says it has loaded, takes at the instant it is sent, and says how late it began; then every child,
         // above all the one that took, lives until the round ends, so a child slow to start finds a live holder, never
         // a lock its holder left by ending (which is rightly taken over). A second taker is then the lock's fault.
+        // Six arrivals milliseconds apart rarely meet inside a takeover of microseconds: this proves the lock works
+        // between processes, not that no interleaving of takers can both win.
         const script = `const { takeLock } = await import(${JSON.stringify(lock)});
         const lines = (await import('node:readline')).createInterface({ input: process.stdin })[Symbol.asyncIterator]();
         console.log('ready');
@@ -69,35 +119,24 @@ describe('[AGENT-33] one process holds the replica', () => {
         while (Date.now() < at) {}
         const late = Date.now() - at;
         let outcome = 'took';
-        try { takeLock(${JSON.stringify(path)}); } catch { outcome = 'refused'; }
-        console.log(outcome + ' ' + late + 'ms late');
+        try { takeLock(${JSON.stringify(path)}); } catch (error) { outcome = 'refused: ' + error.message; }
+        console.log(late + 'ms late, ' + outcome);
         await lines.next();`;
-        const children = Array.from({ length: 6 }, () => {
-          const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
-          onTestFinished(() => void child.kill());
-          const said: string[] = [];
-          const waiting: ((line: string) => void)[] = [];
-          let rest = '';
-          child.stdout.on('data', (d: Buffer) => {
-            const lines = (rest + d.toString()).split('\n');
-            rest = lines.pop() ?? '';
-            for (const line of lines) (waiting.shift() ?? ((l: string) => said.push(l)))(line);
-          });
-          const next = () =>
-            new Promise<string>((resolve) => (said.length ? resolve(said.shift()!) : waiting.push(resolve)));
-          const closed = new Promise<void>((resolve) => child.on('close', () => resolve()));
-          return { child, next, closed };
-        });
+        const children = Array.from({ length: 6 }, () => lineChild(script));
         expect(await Promise.all(children.map((c) => c.next()))).toEqual(Array(6).fill('ready'));
         const at = Date.now() + 200; // sent to all at once: each waits for it, so all take at the same instant
-        for (const { child } of children) child.stdin.write(`${at}\n`);
+        for (const c of children) c.send(`${at}\n`);
         const outcomes = await Promise.all(children.map((c) => c.next()));
-        for (const { child } of children) child.stdin.end();
-        await Promise.all(children.map((c) => c.closed));
+        for (const c of children) c.send(null);
+        expect(await Promise.all(children.map((c) => c.ended))).toEqual(Array(6).fill(null));
+        const said = `round ${round}: ${outcomes.join('; ')}`;
         expect(
-          outcomes.filter((o) => o.startsWith('took')),
-          `round ${round}: ${outcomes.join(', ')}`,
+          outcomes.filter((o) => o.endsWith(', took')),
+          said,
         ).toHaveLength(1);
+        // a refusal is the lock's own, never a child that failed some other way
+        for (const o of outcomes.filter((o) => !o.endsWith(', took')))
+          expect(o, said).toMatch(/, refused: (The agent’s service is running|Another process took the agent’s lock)/);
       }
     },
     3 * replicaTimeoutMs(),
