@@ -106,7 +106,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** derive the list rather than write it: the import closure of `scripts/lib/agent-package.ts` (esbuild's metafile or dependency-cruiser), plus the files it reads (`LAYOUT`, `LINKS_FILE`).
 - **Guard:** a test that every module `buildDownloads` imports, and every file it reads, is `isCode`.
 - **Spec/ADR:** ADR 047's amendment gains "and what they read".
-- **Status:** open: deriving the list from `agent-package.ts`'s import closure takes in `release.ts` and through it `deploy-web.ts`, the test-impact modules, `git.ts` and `paths.ts` as product code, and ADR 047's amendment gains "and what they read": the owner decides (narrow the closure first, or accept it)
+- **Status:** fixed (270e786: narrowed, then derived, the owner 2026-12-17)
 
 #### R-722 A shown argv is printed unquoted, beside R-657's rule that quotes every value; `connect` rewrites commands by hand
 - **Severity:** debt. A copied dry-run line doesn't run as shown.
@@ -157,7 +157,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** one label component given the setting (`:of="MAC_UPDATES"`). It reads the label from `SETTINGS_KEPT_HERE`, draws the pill and gives the screen reader's description.
 - **Guard:** its prop typed to the list's keys.
 - **Spec/ADR:** none.
-- **Status:** fixed (43b0330)
+- **Status:** fixed (43b0330; each row's control's description checked in 92019d1)
 
 #### R-725 The release feed's form `{"version": …}` is written twice and read twice
 - **Severity:** minor
@@ -296,4 +296,4 @@ Reviewed up to: `0018e79`
   - Close R-649 and R-675 with what fixed them.
   - Remove B-262 with its commit, and drop both from progress.md's list.
 - **Guard:** for the words, the help test checks `--dir` against the commands that take it. The records need a reviewer item.
-- **Status:** fixed (ecf1880, a201648); `docs/progress.md`'s list still names B-262 and B-264 until its next rewrite
+- **Status:** fixed (ecf1880, a201648); `docs/progress.md`'s list by its next rewrite
