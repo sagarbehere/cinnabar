@@ -1,4 +1,8 @@
 import { fixedClock } from '@cinnabar/core/testing';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { replicaTimeoutMs } from '../../../scripts/lib/load-limits';
+import { LOCK_WAIT_MS } from './lock';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
@@ -12,6 +16,22 @@ function folder(): string {
   const dir = tempDir('agent-serve');
   onTestFinished(() => dir[Symbol.dispose]());
   return join(dir.path, 'agent');
+}
+
+/**
+ * An installation that has joined, in a folder whose control socket's path fits, with a phrase the replica can't open:
+ * a start gets past its checks and the lock, and fails opening the replica.
+ */
+function joinedHere(): { dir: string; files: ReturnType<typeof installationFiles> } {
+  const short = tempDirWithin('agent-serve', CONTROL_PATH_MAX_BYTES - '/a/control.sock'.length);
+  onTestFinished(() => short[Symbol.dispose]());
+  const dir = join(short.path, 'a');
+  mkdirSync(dir, { mode: 0o700 });
+  const files = installationFiles(dir);
+  writeFileSync(files.phrase, 'not a phrase the replica opens\n');
+  writeFileSync(files.settings, settingsText({ ...NEW_SETTINGS, relay: 'wss://relay.example' }));
+  writeFileSync(files.joined, '');
+  return { dir, files };
 }
 
 describe('[AGENT-01] [AGENT-32] serve’s refusals', () => {
@@ -44,16 +64,45 @@ describe('[AGENT-01] [AGENT-32] serve’s refusals', () => {
   });
 });
 
+describe('[AGENT-33] a service started while a forget holds the lock', () => {
+  it(
+    '[AGENT-33] reads the installation only once it holds the lock: one forgotten meanwhile is refused, never opened',
+    async () => {
+      const { dir, files } = joinedHere();
+      // another process holds the lock and removes what `forget` removes under it, then ends, letting it go
+      const lock = fileURLToPath(new URL('../../../packages/storage/src/process-lock.ts', import.meta.url));
+      const forgetting = spawn(process.execPath, [
+        '--import',
+        'tsx',
+        '--input-type=module',
+        '-e',
+        `const { LockFile, tryLock } = await import(${JSON.stringify(lock)});
+      const { rmSync } = await import('node:fs');
+      tryLock(new LockFile(${JSON.stringify(dir)}, ${JSON.stringify(files.lock.name)}), 0);
+      console.log('holding');
+      await new Promise((r) => setTimeout(r, FORGET_MS));
+      rmSync(${JSON.stringify(files.joined)}); rmSync(${JSON.stringify(files.phrase)});`.replace(
+          'FORGET_MS',
+          String(LOCK_WAIT_MS / 4),
+        ),
+      ]);
+      onTestFinished(() => void forgetting.kill());
+      await new Promise<void>((resolve, reject) => {
+        forgetting.stdout.on('data', (d: Buffer) => d.toString().includes('holding') && resolve());
+        forgetting.on('close', (code) => reject(new Error(`the forgetting process ended first (${code})`)));
+      });
+      // waits for the lock, which the forget lets go within the wait
+      await expect(startAgent(dir, { clock: fixedClock(), uid: process.getuid!() })).rejects.toThrow(
+        'This installation hasn’t joined an account: cinnabar-agent join first.',
+      );
+    },
+    replicaTimeoutMs(),
+  ); // a Node process loading tsx
+});
+
 describe('[AGENT-31] the port a service listens on', () => {
   it('[AGENT-31] one left by a service that ended without stopping is gone once a new one holds the lock', async () => {
-    const short = tempDirWithin('agent-serve', CONTROL_PATH_MAX_BYTES - '/a/control.sock'.length); // its socket's path fits
-    onTestFinished(() => short[Symbol.dispose]());
-    const dir = join(short.path, 'a');
-    mkdirSync(dir, { mode: 0o700 });
-    const files = installationFiles(dir);
-    writeFileSync(files.phrase, 'not a phrase the replica opens\n');
-    writeFileSync(files.settings, settingsText({ ...NEW_SETTINGS, relay: 'wss://relay.example' }));
-    writeFileSync(files.joined, '');
+    const { dir, files } = joinedHere();
     writeFileSync(files.listening, '4791\n'); // its port, kept after it was killed
     await expect(startAgent(dir, { clock: fixedClock(), uid: process.getuid!() })).rejects.toThrow(
       /^The agent couldn’t start/,

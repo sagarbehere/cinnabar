@@ -119,12 +119,20 @@ export async function startAgent(
   o: { clock: Clock; uid: number },
 ): Promise<{ port: number; stop: () => Promise<void> }> {
   prepareFolder(dir, o.uid);
-  const joined = joinedInstallation(dir);
   const files = installationFiles(dir);
-  const log = createAgentLog(files.log);
-  const pathProblem = controlPathProblem(files.control);
-  if (pathProblem) throw new Error(pathProblem);
+  // [AGENT-33] the lock before anything the installation holds is read: read first, a `forget` while this waited for the
+  // lock would leave it a phrase that was removed, syncing the forgotten account back into the folder
   const release = takeLock(files.lock);
+  let joined: ReturnType<typeof joinedInstallation>;
+  try {
+    joined = joinedInstallation(dir);
+    const pathProblem = controlPathProblem(files.control);
+    if (pathProblem) throw new Error(pathProblem);
+  } catch (error) {
+    release();
+    throw error;
+  }
+  const log = createAgentLog(files.log);
   rmSync(files.listening, { force: true }); // a service that ended without stopping left its port: none listens there
   let replica: Replica | undefined;
   let closes: (() => Promise<void>)[] = [];
