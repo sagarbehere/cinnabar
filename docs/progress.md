@@ -15,7 +15,7 @@ _Last updated: 2026-12-17, the hundred-and-fifty-first session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-48, DATA-69, B-274, R-735, Q164, OQ-40, ADR 260, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-48, DATA-69, B-277, R-735, Q164, OQ-40, ADR 260, UI-121.
 
 **In order:**
 0. **ADR 259's check at the Mac** (`docs/runbooks.md`), by the owner, after the next signed `agent:package`: Login Items names *Cinnabar Agent*, the update from before it leaves no Node.js item, switching it off stops the service. The scoped review of 2026-12-17 is done (R-719–R-734 fixed but R-725 in part: B-271); B-270, B-272, B-273 wait.
