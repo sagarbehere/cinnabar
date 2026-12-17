@@ -1,6 +1,7 @@
 import { brokenLines } from '../arch/broken-lines';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { build } from 'esbuild';
+import { codeOf } from './comments';
 import {
   AGENT_DIR,
   AGENT_LAUNCHER_SOURCE,
@@ -46,6 +47,22 @@ function scopeValues(lines: readonly string[]): string[] {
     /\bscope:/.test(line) ? [pieces.find((b) => b.start === i && b.end > i)?.text ?? line] : [],
   );
 }
+
+/** The repository files a module's code names in a plain string: each written whole, existing, outside a source folder. */
+const namedFiles = (code: string): string[] =>
+  [...code.matchAll(/['"`]([\w@-][\w.@-]*(?:\/[\w.@-]+)*\.[\w]+)['"`]/g)]
+    .map((m) => m[1] as string)
+    .filter((f) => !f.includes('/src/') && existsSync(join(REPO_ROOT, f)) && statSync(join(REPO_ROOT, f)).isFile());
+
+/** Files a download's modules read that ship nothing of themselves into it, each with why. */
+const READS_THAT_SHIP_NOTHING: Record<string, string> = {
+  'package-lock.json':
+    'the app’s list of npm packages (`shippedPackages`); a download’s packages are read from what is installed',
+  'apps/app/src-tauri/Cargo.toml': 'the shell’s crates, for the app’s list (`shippedPackages`); product code already',
+  'package.json': 'each installed package’s own manifest (`installedPackage`), not the repository’s',
+  'packages/storage/package.json':
+    'where npm put Evolu’s SQLite, resolved from storage; the SQLite it finds is what ships',
+};
 
 describe('path kinds (ADR 046)', () => {
   it('product code: packages, apps, tokens, the app page and the Tauri shell', () => {
@@ -135,6 +152,33 @@ describe('path kinds (ADR 046)', () => {
     expect(modules.filter((p) => !isCode(p))).toEqual([]);
     for (const read of DOWNLOAD_READS)
       expect([read, existsSync(join(REPO_ROOT, read)) && isCode(read)]).toEqual([read, true]);
+  });
+
+  it('[AGENT-42] every repository file a module outside a src that makes a download names is one of its reads, or ships nothing', async () => {
+    const built = await build({
+      entryPoints: [join(REPO_ROOT, DOWNLOAD_MAKER)],
+      bundle: true,
+      write: false,
+      metafile: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      logLevel: 'silent',
+    });
+    // download-files.ts is the reads' own list, its names relative to the folders it pairs them with
+    const outsideSrc = Object.keys(built.metafile.inputs).filter(
+      (p) => !p.includes('node_modules') && !p.includes('/src/') && p !== 'scripts/lib/download-files.ts',
+    );
+    const named = outsideSrc.flatMap((m) =>
+      namedFiles(codeOf(m, readFileSync(join(REPO_ROOT, m), 'utf8'))).map((file) => ({ m, file })),
+    );
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter(({ file }) => !DOWNLOAD_READS.includes(file) && !(file in READS_THAT_SHIP_NOTHING))).toEqual(
+      [],
+    );
+    expect(namedFiles("const lock = join(REPO_ROOT, 'package-lock.json'); const at = `${dir}/x.ts`;")).toEqual([
+      'package-lock.json',
+    ]);
   });
 
   it('every file a download copies from the repository, and every file the relay deploy copies but its docs, is product code', () => {

@@ -108,7 +108,8 @@ const RELAY_NOT_CODE = ['README.md', 'package-lock.json'];
  * [AGENT-42] ADR 047's amendment: the modules that make a download and what they read, outside a `src`: every module the
  * download's maker imports (its code, not its types), followed through relative imports, and the files it reads
  * (`DOWNLOAD_READS`: the install script, which root runs on Linux; the README; the licences; the project's links; the
- * launcher and the icon). Derived, never listed by hand; read once.
+ * launcher and the icon). The modules derived; the reads listed beside the names the modules use, every repository file
+ * those modules name held to that list by a test (`paths.test.ts`). Read once.
  */
 let shipped: ReadonlySet<string> | undefined;
 function shippedFromOutsideSrc(): ReadonlySet<string> {

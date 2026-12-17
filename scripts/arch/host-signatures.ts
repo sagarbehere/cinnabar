@@ -96,8 +96,16 @@ export const HOST_SIGNATURES: Signature[] = [
     owner: 'renameDevice and followDeviceLabel in packages/core/src/device.ts',
   },
   // ADR 235 decision 5: the project's links are read through `projectLinks`, which trims them and refuses one that isn't
-  // what it names, a key it doesn't know, or a file that isn't JSON; the file named in code elsewhere is a reading
-  // around those checks. Blind spot: the name built from parts.
+  // what it names, a key it doesn't know, or a file that isn't JSON; the file named in code elsewhere, by its name or by
+  // the constant that holds it (`LINKS_FILE`, which only the reader and its module name), is a reading around those
+  // checks. Blind spot: the name built from parts.
+  {
+    id: 'project-links-read',
+    pattern: /['"`]project-links\.json['"`]|\bLINKS_FILE\b/,
+    scope: ['scripts/**/*.ts', ...PRODUCT],
+    allowed: ['scripts/lib/download-files.ts', 'scripts/lib/build-info.ts', ...CHECKER], // its name, and its one reader
+    owner: 'LINKS_FILE in scripts/lib/download-files.ts, read by projectLinks in scripts/lib/build-info.ts',
+  },
   {
     // [AGENT-31] The settings are written only with their lock held: `writeSettings` takes a `HeldSettings`, which only
     // `takeSettings` makes; a cast elsewhere is a write without the lock.
@@ -106,13 +114,6 @@ export const HOST_SIGNATURES: Signature[] = [
     scope: PRODUCT,
     allowed: ['apps/agent/src/installation.ts'],
     owner: 'holdingSettings and takeSettings in apps/agent/src/installation.ts',
-  },
-  {
-    id: 'project-links-read',
-    pattern: /['"`]project-links\.json['"`]/,
-    scope: ['scripts/**/*.ts', ...PRODUCT],
-    allowed: ['scripts/lib/download-files.ts', ...CHECKER], // its name, read only by `projectLinks`
-    owner: 'LINKS_FILE in scripts/lib/download-files.ts, read by projectLinks in scripts/lib/build-info.ts',
   },
   // A first letter capitalised is core's `sentence` (`plural.ts`), beside the other word helpers, written once.
   {

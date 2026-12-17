@@ -492,6 +492,17 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
   });
 
+  it('project-links-read: the links file named by its name or by its constant outside its module and its reader', () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'project-links-read');
+    const text = [
+      "const links = JSON.parse(readFileSync(join(REPO_ROOT, 'project-links.json'), 'utf8'));",
+      "const text = readFileSync(join(REPO_ROOT, LINKS_FILE), 'utf8');",
+      'const { website } = projectLinks();',
+    ].join('\n');
+    expect(scanFile('scripts/release-agent.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('scripts/lib/build-info.ts', text, sig).hits).toEqual([]);
+  });
+
   it('json-read-by-hand: a parse in a try, or one cast as it is read; a parse whose result is checked passes', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'json-read-by-hand');
     const text = [
