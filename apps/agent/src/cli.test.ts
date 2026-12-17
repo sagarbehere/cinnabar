@@ -1,0 +1,35 @@
+// [AGENT-31] The command line's own entry point, run as a process: what reaches the shell (the exit code) is what a
+// script, and `connect` on Linux through the installed command, reads.
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { tempDir } from '../../../scripts/lib/temp-dir';
+import { REPO_ROOT } from '../../../scripts/lib/paths';
+import { NAME_TAKEN_EXIT } from './commands';
+
+/** `cinnabar-agent <args>` on `dir`, as the person's shell runs it, with nothing of their environment's folder. */
+const agent = (dir: string, ...args: string[]) =>
+  spawnSync(
+    join(REPO_ROOT, 'node_modules/.bin/tsx'),
+    [join(REPO_ROOT, 'apps/agent/src/cli.ts'), ...args, '--dir', dir],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, CINNABAR_AGENT_DIR: '' },
+    },
+  );
+
+describe('[AGENT-31] the command line’s exit codes', () => {
+  it('[AGENT-31] a name a token has already ends token add with its own exit code, past the entry point’s catch', () => {
+    const folder = tempDir('agent-cli-entry');
+    onTestFinished(() => folder[Symbol.dispose]());
+    const dir = join(folder.path, 'agent');
+    const first = agent(dir, 'token', 'add', 'claude', '--preset', 'look', '--out', '-');
+    expect(first.status, first.stderr).toBe(0);
+    const taken = agent(dir, 'token', 'add', 'claude', '--preset', 'look', '--out', '-');
+    expect(taken).toMatchObject({ status: NAME_TAKEN_EXIT, stdout: '' });
+    expect(taken.stderr).toContain('A token is already called “claude”.');
+    expect(NAME_TAKEN_EXIT).not.toBe(1); // told apart from any other failure
+    const other = agent(dir, 'token', 'add', 'other', '--preset', 'nonsense', '--out', '-');
+    expect(other.status).toBe(1);
+  });
+});

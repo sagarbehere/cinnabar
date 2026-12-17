@@ -116,7 +116,8 @@ describe('[AGENT-43] the agent on the Mac', () => {
   it('[AGENT-43] uninstall has Launch Services forget the app before the program goes, and only once forgotten', () => {
     const plan = listed(macPlan('uninstall', facts({ phrase: true, joined: true, loaded: true })));
     const [gone, kept] = plan.split('\nelse:\n');
-    const unregister = `if ${APP} is gone:\n  else:\n    run: ${LSREGISTER} -u ${APP}\n`;
+    // registered first: `-u` fails on an app Launch Services doesn't know, which would leave uninstall stuck
+    const unregister = `if ${APP} is gone:\n  else:\n    run: ${LSREGISTER} -f ${APP}\n    run: ${LSREGISTER} -u ${APP}\n`;
     expect(gone).toContain(unregister);
     expect(gone!.indexOf(unregister)).toBeLessThan(gone!.indexOf(`  remove: ${FOLDER}\n`));
     expect(kept).not.toContain('lsregister'); // the program, and its app, stay while the installation isn't forgotten

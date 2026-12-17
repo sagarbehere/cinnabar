@@ -18,6 +18,7 @@ import {
   PACKAGE_TESTS,
   specTestPaths,
   AGENT_DIR,
+  AGENT_LAUNCHER_SOURCE,
   AGENT_SHIPPED,
   isCode,
   isTestCode,
@@ -108,7 +109,8 @@ describe('path kinds (ADR 046)', () => {
 
   it('every file a download copies from the repository, and every file the relay deploy copies but its docs, is product code', () => {
     expect([...AGENT_SHIPPED]).toEqual([DOWNLOAD_LAYOUT.installScript, DOWNLOAD_LAYOUT.readme]);
-    const shipped = [...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`), ...PROJECT_LICENCES];
+    // the Mac service app's launcher too, compiled into every Mac download
+    const shipped = [...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`), AGENT_LAUNCHER_SOURCE, ...PROJECT_LICENCES];
     const relay = fg.sync(`${RELAY_DIR}/**`, {
       cwd: REPO_ROOT,
       dot: true,

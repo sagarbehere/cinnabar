@@ -8,11 +8,11 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { AGENT_BUNDLE_ID, AGENT_DISPLAY_NAME, AGENT_VERSION } from '../../packages/core/src/app-info';
 import { DOWNLOAD_LAYOUT } from '../../apps/agent/src/install/layout';
-import { AGENT_DIR, REPO_ROOT } from './paths';
+import { AGENT_LAUNCHER_SOURCE, REPO_ROOT } from './paths';
 import { tauriMacosConfig } from './tauri-config';
 
 /** The launcher's source, in the agent's folder. */
-const LAUNCHER_SOURCE = join(REPO_ROOT, AGENT_DIR, 'mac-service/launcher.c');
+const LAUNCHER_SOURCE = join(REPO_ROOT, AGENT_LAUNCHER_SOURCE);
 /** The Mac app's icon, the one `npm run icons` makes: the service's app shows it. */
 const SERVICE_ICON = join(REPO_ROOT, 'apps/app/src-tauri/icons/icon.icns');
 /** The icon's name inside the app (`Contents/Resources/<it>.icns`), as `Info.plist` names it. */

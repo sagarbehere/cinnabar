@@ -101,6 +101,8 @@ export const AGENT_DIR = 'apps/agent';
  * them equal): written here, as ESLint's config loads this module in Node, which can't resolve the agent's module.
  */
 export const AGENT_SHIPPED = ['install.sh', 'README.md'] as const;
+/** [AGENT-43] The Mac service app's launcher, compiled into every Mac download (`agent-service-app.ts`), relative to the repository. */
+export const AGENT_LAUNCHER_SOURCE = `${AGENT_DIR}/mac-service/launcher.c`;
 /** The project's own licence and its exception, as the repository has them: every agent download carries them. */
 export const PROJECT_LICENCES = ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'] as const;
 /** Infra's code (the relay a server runs): held to the size limits and the signatures that apply everywhere (`EVERYTHING`) and to catching errors. */
@@ -118,6 +120,7 @@ const RELAY_NOT_CODE = ['README.md', 'package-lock.json'];
  */
 const SHIPPED = [
   ...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`),
+  AGENT_LAUNCHER_SOURCE,
   ...PROJECT_LICENCES,
   'scripts/lib/agent-package.ts',
   'scripts/lib/agent-service-app.ts',

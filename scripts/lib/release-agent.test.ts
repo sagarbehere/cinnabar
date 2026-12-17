@@ -27,7 +27,7 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
     );
   });
 
-  it('[AGENT-42] [AGENT-43] a Mac download’s SQLite and service app: signed, checked strictly, zipped together, notarized, then assessed, in that order', () => {
+  it('[AGENT-42] [AGENT-43] a Mac download’s SQLite and service app: signed, checked strictly, zipped together, notarized, the app stapled, then assessed, in that order', () => {
     const keys = { identity: 'Dev ID', keyId: 'K', issuer: 'I', keyPath: '/k.p8' };
     const app = '/s/d/Cinnabar Agent.app';
     const steps = macSigningSteps({ sqlite: '/s/d/evolu.node', app, notarizing: '/s/n', zip: '/s/n.zip' }, keys);
@@ -41,6 +41,7 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
       `ditto ${app} /s/n/Cinnabar Agent.app`,
       'ditto -c -k --keepParent /s/n /s/n.zip', // one submission for both
       'xcrun notarytool submit /s/n.zip --key /k.p8 --key-id K --issuer I --wait',
+      `xcrun stapler staple ${app}`, // the copy in the zip was notarized: the ticket is the same signature's
       'spctl --assess --type open --context context:primary-signature --verbose /s/d/evolu.node',
       `spctl --assess --type execute --verbose ${app}`,
     ]);

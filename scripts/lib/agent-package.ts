@@ -321,7 +321,8 @@ export interface MacSigned {
  * [AGENT-42] [AGENT-43] The steps that sign and notarize a Mac download's SQLite and its service's app, in their order:
  * the app's extended attributes cleared (`codesign` refuses a bundle with any), each signed with the release's
  * Developer ID and the hardened runtime, each signature checked as strictly as Apple will, copies of both zipped for the
- * notary in one submission, notarized, and each assessed as a Mac that downloaded it would. The arguments are
+ * notary in one submission, notarized, the app's ticket stapled to it (a bundle carries one, so Gatekeeper's first
+ * check of it needs no network; a lone native file can't), and each assessed as a Mac that downloaded it would. The arguments are
  * `release:mac`'s, the Mac app's own.
  */
 export const macSigningSteps = (o: MacSigned, keys: ReleaseKeys): Step[] => [
@@ -334,6 +335,7 @@ export const macSigningSteps = (o: MacSigned, keys: ReleaseKeys): Step[] => [
   ['ditto', [o.app, join(o.notarizing, basename(o.app))]],
   ['ditto', notaryZipArgs(o.notarizing, o.zip)],
   ['xcrun', notarizeArgs(o.zip, keys)],
+  ['xcrun', ['stapler', 'staple', o.app]],
   ['spctl', gatekeeperArgs(o.sqlite)],
   ['spctl', appGatekeeperArgs(o.app)],
 ];
@@ -378,6 +380,7 @@ export async function buildDownloads(o: {
       for (const [command, args] of o.macSigning(signed)) execFileSync(command, args, { stdio: 'inherit' });
       rmSync(signed.zip);
       rmSync(signed.notarizing, { recursive: true });
+      shippedModes(signed.app); // what signing and stapling wrote in the app was made under the umask
     }
     const archive = join(o.out, archiveName(o.version, target));
     writeArchive(archive, stage, folder);

@@ -210,12 +210,17 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
   const p = macPaths(f.home);
   const removed: InstallStep[] = [
     { kind: 'remove', path: p.plist },
-    // [AGENT-43] Launch Services forgets the app before it goes; an install stopped before the program has none
+    // [AGENT-43] Launch Services forgets the app before it goes; an install stopped before the program has none.
+    // `-u` fails on an app Launch Services doesn't know (an install stopped before registering it, a rebuilt database,
+    // a home moved to another Mac), which would leave uninstall stuck there: registered first, it always succeeds.
     {
       kind: 'ifMissing',
       path: p.serviceApp,
       then: [],
-      otherwise: [{ kind: 'run', argv: [LSREGISTER, '-u', p.serviceApp] }],
+      otherwise: [
+        { kind: 'run', argv: [LSREGISTER, '-f', p.serviceApp] },
+        { kind: 'run', argv: [LSREGISTER, '-u', p.serviceApp] },
+      ],
     },
     { kind: 'remove', path: p.command },
     { kind: 'remove', path: p.logs },
