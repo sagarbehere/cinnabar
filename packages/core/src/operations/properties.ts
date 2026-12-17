@@ -34,7 +34,8 @@ import { nextPropertyOrder } from '../tasks';
 import type { Tx } from '../tx';
 import { mapFilterFields } from '../view-fields';
 import { loadStoredViews } from '../views';
-import { oneLineName } from '../one-line';
+import { oneLineName, type NamedRow } from '../one-line';
+import type { Row } from '@cinnabar/storage/adapter';
 
 export interface NewProperty {
   key: string;
@@ -234,7 +235,7 @@ export async function updateProperty(
 ): Promise<void> {
   const p = propertyById(schema, input.id);
   const { edit } = input;
-  const values: Record<string, string | number> = {};
+  const values: Row & NamedRow = {}; // a name in it only as one line ([DATA-68])
   const options: SelectOptionDef[] | undefined = edit.options?.map((o) => ({
     id: o.id ?? ctx.ids(),
     label: oneLineName(o.label), // [DATA-68]

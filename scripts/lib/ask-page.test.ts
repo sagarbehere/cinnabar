@@ -3,6 +3,9 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { askPage } from './ask-page';
 
+/** A short time to ask within, so a test of giving up doesn't wait the real one. */
+const ASK_MS = 100;
+
 let server: Server | undefined;
 afterEach(() => new Promise<void>((r) => (server ? server.close(() => r()) : r())));
 
@@ -36,8 +39,18 @@ describe('a script asks a web address one way', () => {
     expect(answer).toEqual({ error: expect.stringContaining('ECONNREFUSED') });
   });
 
-  it('gives up after its time, a slow body included', async () => {
+  it('gives up after its time when no answer comes', async () => {
     const at = await serving(() => undefined); // never answers
-    expect(await askPage(`${at}/`, { timeoutMs: 50 })).toEqual({ error: expect.stringContaining('TimeoutError') });
+    expect(await askPage(`${at}/`, { timeoutMs: ASK_MS })).toEqual({ error: expect.stringContaining('TimeoutError') });
+  });
+
+  it('gives up after its time when the body stalls after its head', async () => {
+    server = createServer((_, res) => {
+      res.writeHead(200, { 'content-length': '10' });
+      res.write('abc'); // then nothing more: the rest never comes
+    });
+    await new Promise<void>((r) => server!.listen(0, '127.0.0.1', r));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    expect(await askPage(`${at}/`, { timeoutMs: ASK_MS })).toEqual({ error: expect.stringContaining('TimeoutError') });
   });
 });

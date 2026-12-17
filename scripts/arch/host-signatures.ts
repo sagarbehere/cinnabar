@@ -1,5 +1,6 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
-// native shell, the platform and the text size on the page's root, each read or set once by its owner. `signatures.ts` lists these with its own.
+// native shell, the platform and the text size on the page's root, and the agent's proof that its settings' lock is
+// held, each read, set or made once by its owner. `signatures.ts` lists these with its own.
 import { TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, EVERYTHING, PRODUCT, type Signature } from './scopes';
 
@@ -97,6 +98,15 @@ export const HOST_SIGNATURES: Signature[] = [
   // ADR 235 decision 5: the project's links are read through `projectLinks`, which trims them and refuses one that isn't
   // what it names, a key it doesn't know, or a file that isn't JSON; the file named in code elsewhere is a reading
   // around those checks. Blind spot: the name built from parts.
+  {
+    // [AGENT-31] The settings are written only with their lock held: `writeSettings` takes a `HeldSettings`, which only
+    // `takeSettings` makes; a cast elsewhere is a write without the lock.
+    id: 'held-settings-brand',
+    pattern: /\bas\s+HeldSettings\b/,
+    scope: PRODUCT,
+    allowed: ['apps/agent/src/installation.ts'],
+    owner: 'holdingSettings and takeSettings in apps/agent/src/installation.ts',
+  },
   {
     id: 'project-links-read',
     pattern: /['"`]project-links\.json['"`]/,

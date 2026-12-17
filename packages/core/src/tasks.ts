@@ -33,7 +33,7 @@ import type { CompletionHint, Tx } from './tx';
 import type { Clock } from './clock';
 import { statusOf } from './status';
 import { writtenChanges } from './decisions';
-import { oneLineName } from './one-line';
+import { oneLineName, type NamedRow } from './one-line';
 
 /**
  * What `updateTasksTx` writes: the task's own text columns (filter's `PATCHED_FIELDS`), and edits of its dates and times,
@@ -84,8 +84,8 @@ export const CHECKED_TASK_FIELDS: readonly (PatchedField | TimeField)[] = [
 ];
 
 /** A patch checked: its text columns as written, and its date and time edits ([DATA-46]); [DROP-13] a drop's copy's too. */
-export function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits } {
-  const fields: Row = {};
+export function validatePatch(patch: TaskPatch): { fields: Row & NamedRow; edits: DateEdits } {
+  const fields: Row & NamedRow = {};
   const edits: Record<string, string | null> = {};
   for (const field of CHECKED_TASK_FIELDS) {
     const raw = (patch as Record<string, unknown>)[field];
@@ -94,7 +94,9 @@ export function validatePatch(patch: TaskPatch): { fields: Row; edits: DateEdits
     const problem = taskFieldProblem(field as PatchedField | TimeField, v);
     if (problem) throw new CoreError(problem);
     if (isDateField(field) || isTimeField(field)) edits[field] = v;
-    else fields[field] = field === 'title' ? oneLineName(v as string) : v; // [DATA-68]
+    else if (field === 'title')
+      fields.title = oneLineName(v as string); // [DATA-68]
+    else fields[field] = v;
   }
   return { fields, edits };
 }

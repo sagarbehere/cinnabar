@@ -335,6 +335,11 @@ const CASES = {
     caught: '  timeout: scaledTimeout(slowMachine() ? 90_000 : 30_000),',
     passed: '  timeout: hangBoundMs(30_000),',
   },
+  'held-settings-brand': {
+    file: 'apps/agent/src/commands.ts',
+    caught: 'saveSettings({ dir: x.dir } as HeldSettings, x, stored);',
+    passed: 'changingSettings(x, (file, held) => saveSettings(held, x, stored));',
+  },
   'project-links-read': {
     file: 'scripts/release-mac.ts',
     caught: "const links = JSON.parse(readFileSync(join(REPO_ROOT, 'project-links.json'), 'utf8'));",

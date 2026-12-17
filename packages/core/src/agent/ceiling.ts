@@ -253,9 +253,7 @@ export function ceilingQuestion(name: string, r: CeilingRefusal, ceiling: number
       ? [`its ceiling is ${ceiling} an hour, and ${left(r.tasks.remaining, String(r.tasks.remaining))}`]
       : []),
     ...(r.bytes
-      ? [
-          `its byte limit is ${bytesText(byteLimit(ceiling))} an hour, and ${left(r.bytes.remaining, bytesText(r.bytes.remaining))}`,
-        ]
+      ? [`${byteLimitText(ceiling)} an hour, and ${left(r.bytes.remaining, bytesText(r.bytes.remaining))}`]
       : []),
   ].join('; ');
   return `${name} wants to ${wants}${r.label ? ` (${r.label})` : ''}; ${bounds}. Allow this once?`;

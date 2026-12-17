@@ -210,7 +210,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   reason): an ADR amendment, the owner's yes (rule 11: it widens a gate; the measured case is the root-run script).
 - **Guard:** a test that every file `stageTarget` copies from the repository (`LAYOUT`) and every file
   `deploy:relay` sends (`scripts/lib/deploy-relay.ts:59`) is `isCode`: the list derived, never written again.
-- **Status:** fixed in 6298755 and the commit after it (`isCode` names what ships from outside a `src`; `arch:check`'s tools read `infra`, its code under the size limits, `catch-to-fallback` and the general signatures (`INFRA_CODE`; not type-checked: B-257); ADR 047's amendment; guards `scripts/lib/paths.test.ts`, the relay's files derived from the deploy's copy, and `scripts/arch/arch.test.ts`)
+- **Status:** fixed in 6298755 and the commit after it (`isCode` names what ships from outside a `src`; `arch:check`'s tools read `infra`, its code under the size limits, `catch-to-fallback` and the general signatures (`INFRA_CODE`; not type-checked: B-257); ADR 047's amendment; guards `scripts/lib/paths.test.ts`, the relay's files derived from the deploy's copy, and `scripts/arch/arch.test.ts`); the list made derived, the modules that make a download and what they read, in 270e786 (R-721 of `2026-12-17-scoped-review.md`)
 
 #### R-654 ★ What a title may hold is unruled past "not empty": the app's detail pane (the phone's only title editor) and the agent both store a line break, a tab or 200,000 characters; "a title is one line" lives in one component's input handler
 - **Reviewers:** C-3, U's settling of C-3, U-1; merged
@@ -272,7 +272,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
   - **Spec or ADR:** C-3's spec change ([DATA-nn]); [UI-68] and [UI-05] gain a reference to it. No ADR beyond C-3's.
   - **Guard:** core's check, paired by `stored-readers.test.ts` (C-3's). For ui, a test built from the components, not a hand list: every `<textarea>` in `packages/ui/src/components` is either flattened through the one function or listed with a reason (notes, the recovery phrase, the filter's text). Three textareas exist today besides the entry's (`DetailPane.vue:106,116`, `ViewEditor.vue:205`, `SyncDialog.vue:262`), so the list starts short.
   - **Lesson:** 7 (a second path around the rule). Its guards (operations by id, `tx-call-in-command`, the queue's entry points) hold rules that live in an operation; this one lived in a component's handler, below anything they see. Lesson 6 as C says: the "writer" was an HTML element.
-- **Status:** fixed: core's part in 12d7bf2 and 7662e50 ([DATA-68]); ui's (the pane's title flattened as typed through core's rule, the textarea guard) and the agent's schemas in the commit after 49adfc1
+- **Status:** fixed: core's part in 12d7bf2 and 7662e50 ([DATA-68]); ui's (the pane's title flattened as typed through core's rule, the textarea guard) and the agent's schemas in the commit after 49adfc1; the duplicate-key repair's and the import's names in 146912d (R-720 of `2026-12-17-scoped-review.md`)
 
 #### R-655 ★ The installation's folder is decided three ways on the Mac; `cinnabar-agent uninstall` can run `forget` on another installation's folder
 - **Reviewers:** G-1

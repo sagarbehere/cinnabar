@@ -3,7 +3,7 @@
 // its subtasks' copies under it (decision 24, D133). Written by the one writer of completions (`completions.ts`), every row
 // alive, so a copy whose creation was undone comes back (D-03); a copy this device has in the Trash, or deleted forever,
 // is left alone, and so is a subtask's copy under it.
-import { storedName } from './one-line';
+import { storedName, type NamedRow } from './one-line';
 import { ordinal, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import { inChunks, readAheadTx } from './chunks';
@@ -106,12 +106,14 @@ function copyRow(
   ctx: CopyContext,
   { parent, occurrence: { row, series, sub }, edits, stored }: Copy,
   orderKey: string | undefined,
-): Row {
+): Row & NamedRow {
   const placed: Row = { parent_id: parent, order_key: orderKey ?? null };
   const created: Row = { created_at: tx.time(), created_by: ctx.device };
-  const values: Row = {};
+  const values: Row & NamedRow = {};
   for (const [c, v] of Object.entries(writableValues(ctx.storage, row)))
-    if (!(c in placed) && !(c in created) && c !== BOOKKEEPING) values[c] = c === 'title' ? storedName(v) : v; // [DATA-68]
+    if (c === 'title')
+      values.title = storedName(v); // [DATA-68]
+    else if (!(c in placed) && !(c in created) && c !== BOOKKEEPING) values[c] = v;
   return {
     ...values,
     ...edits?.task, // [DROP-13] the dates and yes/no values a drop's rules gave it

@@ -22,6 +22,7 @@ import {
   latestTagOf,
   macBuildArgs,
   publishProblem,
+  publishRelease,
   publishStep,
   releaseCreateArgs,
   releaseEnv,
@@ -460,5 +461,42 @@ describe('ADR 254 decision 4: a Mac-only fix, ahead of the mark', () => {
     expect(macOnlyNotes('### Fixed\n- x', ' the icon ')).toBe(
       '### Fixed\n- x\n\nA fix for the Mac alone, ahead of the other apps: the icon',
     );
+  });
+});
+
+describe('decision 9, ADR 253 decision 2: the Mac app’s release published through the one publishing', () => {
+  it('its disk image and latest file go up as a draft at the commit built, then published as GitHub’s latest, which the check finds the app’s', () => {
+    const calls: string[][] = [];
+    const gh = {
+      read: (args: readonly string[]) => (calls.push([...args]), 'v0.12.0\n'),
+      run: (args: readonly string[]) => void calls.push([...args]),
+      state: (args: readonly string[]) => (calls.push([...args]), null),
+    };
+    const files = ['/r/Cinnabar.dmg', '/r/latest.json'];
+    let notesRead = 0;
+    const notes = () => (notesRead++, '### Fixed\n- x');
+    publishRelease({ kind: APP_RELEASE, version: '0.12.0', files, notes, commit: 'abc1234' }, gh);
+    expect(calls.map((c) => c.slice(0, 3).join(' '))).toEqual([
+      'release view v0.12.0',
+      'release create v0.12.0',
+      'release edit v0.12.0',
+      'release view --json',
+    ]);
+    expect(calls[1]!.slice(3, 6)).toEqual([...files, '--target']);
+    expect(calls[2]).toEqual(['release', 'edit', 'v0.12.0', '--draft=false', '--latest=true']);
+    expect(notesRead).toBe(1);
+  });
+
+  it('a stopped run’s draft gets its files again, its notes not read; a published one is refused', () => {
+    const calls: string[][] = [];
+    const gh = (state: string) => ({
+      read: () => 'v0.12.0',
+      run: (args: readonly string[]) => void calls.push([...args]),
+      state: () => state,
+    });
+    const o = { kind: APP_RELEASE, version: '0.12.0', files: ['/r/Cinnabar.dmg'], commit: 'abc' };
+    publishRelease({ ...o, notes: () => expect.unreachable('notes read for a draft') }, gh('true\n'));
+    expect(calls[0]).toEqual(['release', 'upload', 'v0.12.0', '/r/Cinnabar.dmg', '--clobber']);
+    expect(() => publishRelease({ ...o, notes: () => 'n' }, gh('false\n'))).toThrow('published already');
   });
 });
