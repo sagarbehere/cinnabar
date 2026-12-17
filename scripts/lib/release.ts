@@ -11,13 +11,14 @@ import { join } from 'node:path';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
 import { isNewerVersion, isVersion } from '../../packages/core/src/updates';
 import { AGENT_TAG_PREFIX } from '../../packages/core/src/agent/update-notice';
-import { appStoreConnectKey, type AppStoreKey } from './app-store-key';
+import { appStoreConnectKey } from './app-store-key';
 import { headDeployGate, type DeployGate } from './deploy-web';
 import { changedPaths, isAncestor } from './git';
 import { isTestCode, REPO_ROOT } from './paths';
-import { BUILD_REWRITES } from './testflight';
+import { BUILD_REWRITES } from './build-info';
 import { VERSION_SOURCE, withoutVersionBump, type FileAt } from './version-bump';
 import { tauriMacosConfig } from './tauri-config';
+import type { ReleaseKeys } from './mac-signing';
 import { markTagProblem } from './stored-forms';
 
 /**
@@ -78,11 +79,6 @@ export const RELEASE_DIR = join(REPO_ROOT, 'apps/app/src-tauri/target/release-ma
 const MAC_TARGET = 'aarch64-apple-darwin';
 /** Where `tauri build` leaves the disk image for that target. */
 export const DMG_DIR = join(REPO_ROOT, `apps/app/src-tauri/target/${MAC_TARGET}/release/bundle/dmg`);
-
-export interface ReleaseKeys extends AppStoreKey {
-  /** The Developer ID Application identity's name, as the keychain lists it. */
-  identity: string;
-}
 
 /**
  * The identity to sign with and the App Store Connect API key to notarize with (the one TestFlight uploads with), or
@@ -200,37 +196,6 @@ export function theDmg(files: readonly string[]): { dmg: string } | { problem: s
     return { problem: `expected one disk image in ${DMG_DIR}, found ${dmgs.length ? dmgs.join(', ') : 'none'}` };
   return { dmg: join(DMG_DIR, dmgs[0] ?? '') };
 }
-
-/**
- * Tauri signs the disk image itself, with the same identity (`codesign` then refuses a second signature): its
- * signature is checked here, strictly, before it goes to notarization.
- */
-export const verifyArgs = (dmg: string): string[] => ['--verify', '--strict', '--verbose=2', dmg];
-
-/** The disk image notarized with the API key; `notarytool` waits for Apple's answer. */
-export const notarizeArgs = (dmg: string, keys: ReleaseKeys): string[] => [
-  'notarytool',
-  'submit',
-  dmg,
-  '--key',
-  keys.keyPath,
-  '--key-id',
-  keys.keyId,
-  '--issuer',
-  keys.issuer,
-  '--wait',
-];
-
-/** Gatekeeper's own check of the stapled disk image: what a Mac that downloaded it will decide. */
-export const gatekeeperArgs = (dmg: string): string[] => [
-  '--assess',
-  '--type',
-  'open',
-  '--context',
-  'context:primary-signature',
-  '--verbose',
-  dmg,
-];
 
 /**
  * The GitHub release of either kind, made as a draft with all its files and published only once they are up (decision

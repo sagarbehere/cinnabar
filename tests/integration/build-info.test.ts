@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
+import { BUILD_REWRITES, buildFacts, projectLinks } from '../../scripts/lib/build-info';
 import { git } from '../../scripts/lib/git';
-import { BUILD_REWRITES } from '../../scripts/lib/testflight';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { testDir } from '../setup/test-dir';

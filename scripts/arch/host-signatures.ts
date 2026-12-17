@@ -101,8 +101,8 @@ export const HOST_SIGNATURES: Signature[] = [
     id: 'project-links-read',
     pattern: /['"`]project-links\.json['"`]/,
     scope: ['scripts/**/*.ts', ...PRODUCT],
-    allowed: ['scripts/lib/build-info.ts', ...CHECKER],
-    owner: 'projectLinks in scripts/lib/build-info.ts',
+    allowed: ['scripts/lib/download-files.ts', ...CHECKER], // its name, read only by `projectLinks`
+    owner: 'LINKS_FILE in scripts/lib/download-files.ts, read by projectLinks in scripts/lib/build-info.ts',
   },
   // A first letter capitalised is core's `sentence` (`plural.ts`), beside the other word helpers, written once.
   {

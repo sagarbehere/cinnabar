@@ -1,5 +1,14 @@
 import { brokenLines } from '../arch/broken-lines';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import {
+  AGENT_DIR,
+  AGENT_LAUNCHER_SOURCE,
+  AGENT_SHIPPED,
+  DOWNLOAD_MAKER,
+  DOWNLOAD_READS,
+  PROJECT_LICENCES,
+} from './download-files';
 import { matchesGlob, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import fg from 'fast-glob';
@@ -17,12 +26,8 @@ import {
   isSpecTest,
   PACKAGE_TESTS,
   specTestPaths,
-  AGENT_DIR,
-  AGENT_LAUNCHER_SOURCE,
-  AGENT_SHIPPED,
   isCode,
   isTestCode,
-  PROJECT_LICENCES,
   RELAY_COPY_EXCLUDES,
   RELAY_DIR,
   isTestFile,
@@ -102,9 +107,34 @@ describe('path kinds (ADR 046)', () => {
       ['apps/agent/CHANGELOG.md', false],
       ['apps/agent/package.json', false], // its bundle is built from src, which is product code
       ['scripts/lib/agent-package.test.ts', false],
-      ['scripts/lib/release.ts', false],
+      ['scripts/lib/release.ts', false], // publishing, apart from the signing a download needs (mac-signing.ts)
+      ['scripts/lib/deploy-web.ts', false],
+      ['scripts/lib/paths.ts', false],
+      ['scripts/lib/mac-signing.ts', true],
+      ['scripts/lib/licences.ts', true],
+      ['scripts/lib/build-info.ts', true],
+      ['scripts/lib/tauri-config.ts', true],
+      ['project-links.json', true],
     ];
     expect(cases.filter(([p, code]) => isCode(p) !== code)).toEqual([]);
+  });
+
+  it('[AGENT-42] every module the download’s maker bundles, as esbuild finds it, and every file it reads, is product code', async () => {
+    const built = await build({
+      entryPoints: [join(REPO_ROOT, DOWNLOAD_MAKER)],
+      bundle: true,
+      write: false,
+      metafile: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      logLevel: 'silent',
+    });
+    const modules = Object.keys(built.metafile.inputs).filter((p) => !p.includes('node_modules'));
+    expect(modules).toContain('scripts/lib/licences.ts');
+    expect(modules.filter((p) => !isCode(p))).toEqual([]);
+    for (const read of DOWNLOAD_READS)
+      expect([read, existsSync(join(REPO_ROOT, read)) && isCode(read)]).toEqual([read, true]);
   });
 
   it('every file a download copies from the repository, and every file the relay deploy copies but its docs, is product code', () => {

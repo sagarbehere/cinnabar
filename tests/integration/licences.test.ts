@@ -10,7 +10,7 @@ import {
   shippedPackages,
   type ShippedPackage,
 } from '../../scripts/lib/licences';
-import { findCargo } from '../../scripts/lib/format-rust';
+import { findCargo } from '../../scripts/lib/cargo';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../../scripts/lib/paths';

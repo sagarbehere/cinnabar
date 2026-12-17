@@ -1,6 +1,7 @@
 import { delimiter } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findCargo, pathWithCargo, rustFormatStep } from './format-rust';
+import { findCargo, pathWithCargo } from './cargo';
+import { rustFormatStep } from './format-rust';
 
 describe('the Rust’s formatting where Rust is installed (ADR 215)', () => {
   it('finds cargo on the PATH first, else in ~/.cargo/bin, else none', () => {

@@ -13,12 +13,12 @@ import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { deployProblem, deployState, gateWords, headDeployGate } from './lib/deploy-web';
-import { pathWithCargo } from './lib/format-rust';
-import { commitCount } from './lib/build-info';
+import { pathWithCargo } from './lib/cargo';
+import { BUILD_REWRITES, commitCount } from './lib/build-info';
 import { git } from './lib/git';
 import { REPO_ROOT } from './lib/paths';
 import { iosReleaseConfig } from './lib/tauri-config';
-import { BUILD_REWRITES, IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys } from './lib/testflight';
+import { IPA_DIR, altoolArgs, iosBuildArgs, theIpa, uploadKeys } from './lib/testflight';
 
 const problem = deployProblem(deployState(), 'the iOS app');
 if (problem) throw new Error(problem);

@@ -5,7 +5,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { REPO_ROOT } from './lib/paths';
-import { findCargo, rustFormatStep } from './lib/format-rust';
+import { findCargo } from './lib/cargo';
+import { rustFormatStep } from './lib/format-rust';
 
 const step = rustFormatStep({ check: process.argv.includes('--check'), cargo: findCargo(process.env, existsSync) });
 if ('skipped' in step) console.log(step.skipped);

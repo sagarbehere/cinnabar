@@ -1,5 +1,5 @@
 // What a module imports, read from its code with comments blanked (`codeOf`), so a commented-out import imports nothing.
-import { codeOf } from './comments';
+import { codeOf } from './comments.ts';
 
 /** One import of a module: its specifier as written, whether it brings types alone, and whether it is `import(…)`. */
 export interface Import {

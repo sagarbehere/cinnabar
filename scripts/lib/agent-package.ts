@@ -25,8 +25,8 @@ import { installedPackage, licencesText, openSourceList } from './licences';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { NODE_VERSION, nodeDownload, type NodePlatform } from './node-pin';
-import { AGENT_DIR, AGENT_SHIPPED, PROJECT_LICENCES, REPO_ROOT } from './paths';
-import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './release';
+import { AGENT_DIR, AGENT_SHIPPED, PROJECT_LICENCES, REPO_ROOT } from './download-files';
+import { gatekeeperArgs, notarizeArgs, verifyArgs, type ReleaseKeys } from './mac-signing';
 import { buildServiceApp } from './agent-service-app';
 import { askPage } from './ask-page';
 

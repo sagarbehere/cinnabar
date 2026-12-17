@@ -3,8 +3,14 @@ import type { BuildFacts, ProjectLinks } from '../../packages/core/src/app-info'
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from './git';
-import { REPO_ROOT } from './paths';
-import { BUILD_REWRITES } from './testflight';
+import { LINKS_FILE, REPO_ROOT } from './download-files';
+
+/**
+ * The committed Xcode project, which a build rewrites (the team id, the bundle id, the build number, the export method
+ * in ExportOptions.plist): put back whole after each, so no file of it keeps the team (ADR 207 decision 6). The tree was clean
+ * before the build (`deployProblem`), so nothing else is lost; a build's facts don't count it as a change.
+ */
+export const BUILD_REWRITES = 'apps/app/src-tauri/gen/apple';
 
 /**
  * The count of commits to HEAD (or `rev`): the build number, the same in Help → About and on TestFlight (ADR 235
@@ -31,9 +37,6 @@ export function buildFacts(o: { env?: NodeJS.ProcessEnv; cwd?: string } = {}): B
     modified: git(['status', '--porcelain', '--', ':(top)', `:(top,exclude)${BUILD_REWRITES}`], at) !== '',
   };
 }
-
-/** [UI-117] ADR 235 decision 5 (amended 2026-11-26): the file of the project's links, at the repository's root. */
-const LINKS_FILE = 'project-links.json';
 
 /** [UI-117] Each link and what its value must be. */
 const LINK_KINDS = { source: 'https', website: 'https', support: 'email' } as const satisfies Record<

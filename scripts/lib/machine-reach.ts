@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { arch, platform } from 'node:os';
 import { hostTarget } from './agent-package';
-import { findCargo } from './format-rust';
+import { findCargo } from './cargo';
 import { BUDGET_STEPS } from '../test-impact/analysis';
 
 /** What decides what a machine can run. */

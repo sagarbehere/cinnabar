@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { OpenSourceEntry, OpenSourceList } from '../../packages/core/src/app-info';
-import { findCargo } from './format-rust';
-import { REPO_ROOT } from './paths';
+import { findCargo } from './cargo';
+import { REPO_ROOT } from './download-files';
 
 /** A shipped package and the texts of its licence files (none: it ships none). */
 export interface ShippedPackage {

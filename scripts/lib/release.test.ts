@@ -18,11 +18,9 @@ import {
   APP_RELEASE,
   latestIsAppProblem,
   DMG_DIR,
-  gatekeeperArgs,
   latestTagArgs,
   latestTagOf,
   macBuildArgs,
-  notarizeArgs,
   publishProblem,
   publishStep,
   releaseCreateArgs,
@@ -33,11 +31,11 @@ import {
   releaseStateArgs,
   releaseUploadArgs,
   theDmg,
-  verifyArgs,
   RELEASE_NOTES_LIMIT,
   versionChanges,
   versionProblem,
 } from './release';
+import { gatekeeperArgs, notarizeArgs, verifyArgs } from './mac-signing';
 
 describe('ADR 219 decision 9: npm run release:mac', () => {
   const env = {

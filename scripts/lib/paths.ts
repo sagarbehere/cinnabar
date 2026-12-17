@@ -2,13 +2,15 @@
  * What kind of file a repo path is, for every script that decides by path (docs/owners.md:
  * script helpers live in scripts/lib). Paths are relative to the repo root, with forward slashes.
  */
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import fg from 'fast-glob';
 import picomatch from 'picomatch';
 
-/** The repository's root, which every script reads and runs from (R-170). */
-export const REPO_ROOT = resolve(import.meta.dirname, '../..');
+import { DOWNLOAD_MAKER, DOWNLOAD_READS, REPO_ROOT } from './download-files.ts';
+import { importsOf } from './imports.ts';
+
+export { REPO_ROOT };
 
 /** A file's repo path and its text. */
 export interface SourceFile {
@@ -94,17 +96,6 @@ export const TEST_CODE_PATTERN = TEST_CODE.map(flatRegex).join('|');
 export const isTestCode = (path: string): boolean =>
   isTestFile(path) || picomatch.isMatch(path, [...STORIES, ...TEST_SUPPORT]);
 
-/** The agent's app folder: its download's install script and README are copied from here (`agent-package.ts`). */
-export const AGENT_DIR = 'apps/agent';
-/**
- * Those two files, as the download's layout names them (`DOWNLOAD_LAYOUT`'s `installScript` and `readme`; a test holds
- * them equal): written here, as ESLint's config loads this module in Node, which can't resolve the agent's module.
- */
-export const AGENT_SHIPPED = ['install.sh', 'README.md'] as const;
-/** [AGENT-43] The Mac service app's launcher, compiled into every Mac download (`agent-service-app.ts`), relative to the repository. */
-export const AGENT_LAUNCHER_SOURCE = `${AGENT_DIR}/mac-service/launcher.c`;
-/** The project's own licence and its exception, as the repository has them: every agent download carries them. */
-export const PROJECT_LICENCES = ['LICENSE', 'LICENSE-APP-STORE-EXCEPTION.md'] as const;
 /** Infra's code (the relay a server runs): held to the size limits and the signatures that apply everywhere (`EVERYTHING`) and to catching errors. */
 export const INFRA_CODE = 'infra/**/*.{ts,mjs}';
 /** The relay as `deploy:relay` copies it to a server: the folder, less what the server builds there. */
@@ -114,18 +105,28 @@ export const RELAY_COPY_EXCLUDES = ['/node', '/app', '/node_modules'] as const;
 const RELAY_NOT_CODE = ['README.md', 'package-lock.json'];
 
 /**
- * Files outside a `src` that ship and run, product code too: what a download carries from the repository (the
- * install script, which root runs on Linux; the README; the licences), the relay a server runs, and the modules that
- * lay a download out (its files and their modes; the Node it carries).
+ * [AGENT-42] ADR 047's amendment: the modules that make a download and what they read, outside a `src`: every module the
+ * download's maker imports (its code, not its types), followed through relative imports, and the files it reads
+ * (`DOWNLOAD_READS`: the install script, which root runs on Linux; the README; the licences; the project's links; the
+ * launcher and the icon). Derived, never listed by hand; read once.
  */
-const SHIPPED = [
-  ...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`),
-  AGENT_LAUNCHER_SOURCE,
-  ...PROJECT_LICENCES,
-  'scripts/lib/agent-package.ts',
-  'scripts/lib/agent-service-app.ts',
-  'scripts/lib/node-pin.ts',
-];
+let shipped: ReadonlySet<string> | undefined;
+function shippedFromOutsideSrc(): ReadonlySet<string> {
+  if (shipped) return shipped;
+  const found = new Set<string>(DOWNLOAD_READS);
+  const todo = [DOWNLOAD_MAKER];
+  for (let file = todo.pop(); file !== undefined; file = todo.pop()) {
+    if (found.has(file)) continue;
+    found.add(file);
+    for (const i of importsOf(file, readFileSync(join(REPO_ROOT, file), 'utf8'))) {
+      if (i.typesOnly || !i.spec.startsWith('.')) continue;
+      const target = relative(REPO_ROOT, resolve(REPO_ROOT, dirname(file), i.spec));
+      const module = [target, `${target}.ts`].find((t) => /\.ts$/.test(t) && existsSync(join(REPO_ROOT, t)));
+      if (module && !/\/src\//.test(module)) todo.push(module);
+    }
+  }
+  return (shipped = found);
+}
 const inRelay = (path: string): boolean =>
   path.startsWith(`${RELAY_DIR}/`) &&
   !/\/node_modules\//.test(path) &&
@@ -135,14 +136,14 @@ const inRelay = (path: string): boolean =>
  * Product code: what the spec-before-code rule and the review gate watch (ADR 046). Every file of
  * a package's or app's source, whatever its kind (the filter grammar and its generated parser are
  * product code), an app's page, the Tauri shell (it carries security behaviour), and what ships from
- * outside a `src` (`SHIPPED`, the relay). Other scripts are tooling with their own tests, not product code.
+ * outside a `src` (`shippedFromOutsideSrc`, the relay). Other scripts are tooling with their own tests, not product code.
  */
 export function isCode(path: string): boolean {
   if (isTestCode(path)) return false;
   if (/^(packages|apps)\/[^/]+\/src\/./.test(path)) return true;
   if (/^packages\/ui\/tokens\.css$/.test(path)) return true;
   if (/^apps\/[^/]+\/index\.html$/.test(path)) return true;
-  if (SHIPPED.includes(path) || inRelay(path)) return true;
+  if (shippedFromOutsideSrc().has(path) || inRelay(path)) return true;
   // R-443 ADR 207 decision 8: all of the shell (Cargo.toml, build.rs, the Xcode project, Info.plist, entitlements) but its build output and generated schemas
   return /^apps\/[^/]+\/src-tauri\/(?!target\/|gen\/schemas\/)./.test(path);
 }

@@ -576,7 +576,7 @@
     "scripts/lib/jsonl.test.ts": 1,
     "scripts/lib/jsonl.ts": 1,
     "scripts/lib/paths.test.ts": 15,
-    "scripts/lib/paths.ts": 13,
+    "scripts/lib/paths.ts": 12,
     "scripts/lib/png-opaque.test.ts": 2,
     "scripts/lib/png-opaque.ts": 1,
     "scripts/lib/spec-ids.test.ts": 2,

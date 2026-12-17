@@ -22,7 +22,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { feedText } from '../packages/core/src/updates';
 import { deployProblem, deployState, gateWords } from './lib/deploy-web';
-import { pathWithCargo } from './lib/format-rust';
+import { pathWithCargo } from './lib/cargo';
 import { ghRead, ghRun, releaseState } from './lib/gh';
 import { commitCount } from './lib/build-info';
 import { arg } from './lib/argv';
@@ -39,24 +39,22 @@ import {
   macOnlyRelease,
   NOTES_NAME,
   RELEASE_DIR,
-  gatekeeperArgs,
   failOn,
   latestTagArgs,
   publishRelease,
   releaseTags,
   latestTagOf,
   macBuildArgs,
-  notarizeArgs,
   builtCommit,
   APP_RELEASE,
   releaseEnv,
   buildNeeds,
   releaseNotes,
   theDmg,
-  verifyArgs,
   versionChanges,
   versionProblem,
 } from './lib/release';
+import { gatekeeperArgs, notarizeArgs, verifyArgs } from './lib/mac-signing';
 import { dataCheckProblem, everyAppOn, markProblem, runbooksText } from './lib/runbook-records';
 import { macReleaseConfig } from './lib/tauri-config';
 import { readAppVersion, VERSION_SOURCE } from './lib/version-bump';

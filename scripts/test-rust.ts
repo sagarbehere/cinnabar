@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { platform } from 'node:os';
-import { findCargo } from './lib/format-rust';
+import { findCargo } from './lib/cargo';
 import { REPO_ROOT } from './lib/paths';
 import { rustTestStep } from './lib/rust-tests';
 
