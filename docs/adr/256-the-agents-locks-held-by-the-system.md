@@ -1,6 +1,6 @@
 # 256. The agent's locks are held by the system, ending with their process
 
-- Status: **accepted (by owner's delegation, 2026-10-20; the approach chosen by the owner, 2026-12-17, in conversation: "Kernel-held lock")**; its details are D218 in `docs/reviews/2026-10-20-delegated-decisions.md`.
+- Status: **proposed**: the approach chosen by the owner, 2026-12-17, in conversation ("Kernel-held lock", over patching the takeover race or deferring it); its details (decisions 1–7) wait for his acceptance after a design review. D218 in `docs/reviews/2026-10-20-delegated-decisions.md` says why each was picked.
 - Date: 2026-12-17
 - Amends: ADR 250 decision 23 (a stale lock set aside by one taker at a time) and decision 20's Linux note (the lock reads the boot's id); [AGENT-33] (how a holder is told live), [AGENT-31] (the settings' lock).
 
