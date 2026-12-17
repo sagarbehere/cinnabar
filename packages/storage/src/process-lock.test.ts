@@ -142,6 +142,32 @@ describe('[AGENT-33] a lock one process holds at a time (ADR 256, ADR 257)', () 
     replicaTimeoutMs(),
   ); // a Node process loading tsx
 
+  it(
+    '[AGENT-33] processes asking at once whether a lock is held never take each other’s asks for a holder',
+    async () => {
+      const { dir, lock } = lockIn();
+      tryLock(lock, 0)!(); // its file there, held by no one
+      const script = childScript(
+        dir,
+        `console.log('ready');
+        const at = Number((await lines.next()).value);
+        while (Date.now() < at) {}
+        let held = 0;
+        for (let i = 0; i < 2000; i++) if (isHeld(lock)) held++;
+        console.log(String(held));
+        await lines.next();`,
+      );
+      const askers = Array.from({ length: 4 }, () => lineChild(script));
+      expect(await Promise.all(askers.map((c) => c.next()))).toEqual(Array(4).fill('ready'));
+      const at = Date.now() + 200; // all asking at once, over and over
+      for (const c of askers) c.send(`${at}\n`);
+      expect(await Promise.all(askers.map((c) => c.next()))).toEqual(Array(4).fill('0'));
+      for (const c of askers) c.send(null);
+      expect(await Promise.all(askers.map((c) => c.ended))).toEqual(Array(4).fill(null));
+    },
+    replicaTimeoutMs(),
+  ); // four Node processes loading tsx
+
   for (const takers of [2, 6])
     it(
       `[AGENT-33] of ${takers} processes taking a lock at one instant, while the one that took it lives, exactly one takes it, round after round`,

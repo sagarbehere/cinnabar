@@ -2,7 +2,7 @@
 
 - Status: **accepted (by owner, 2026-12-17, in conversation: "Accept, build it")**; decisions 2 and 3 completed by its design check the same day (E1, E4–E6: the words for a run not yet named, the run id, the hang, the first wait)
 - Date: 2026-12-17
-- Amends: ADR 065 (the tiers' lock: how it is held, judged and taken over); ADR 256 (its lock moves to a shared owner, unchanged).
+- Amends: ADR 065 (the tiers' lock: how it is held, judged and taken over); ADR 085 (a run's steps exempt by its run id, not its process id); ADR 114 (the hook's refusal names the run by `runningFullRun`'s words); ADR 256 (its lock moves to a shared owner, unchanged).
 
 ## Context
 
@@ -19,6 +19,5 @@ ADR 256 made the agent's locks the system's: an exclusive SQLite transaction lef
 ## Consequences
 
 - A checkout still on the old code (`full-run.lock`) doesn't see a run of the new, nor the reverse, until it is updated (review E8); on each machine that is the moment of a pull.
-
 - One lock implementation in the repo, tested once (its owner's tests move from the agent's with it); the agent's and the tiers' tests keep what is theirs (the words, the waiting, the exemption).
 - The agent's hook (ADR 114) asks `runningFullRun()` as before; it reads `isHeld` and the run's file.

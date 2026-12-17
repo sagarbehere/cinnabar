@@ -41,9 +41,11 @@ function parseRecord(text: string | null): RunRecord | null {
   try {
     r = JSON.parse(text) as Partial<RunRecord>;
   } catch {
-    return null; // being written as we read: the run is named without its details
+    return null; // not a record (it is written whole, by a rename): the run is named without its details
   }
-  return typeof r.pid === 'number' &&
+  return r !== null &&
+    typeof r === 'object' &&
+    typeof r.pid === 'number' &&
     typeof r.commit === 'string' &&
     typeof r.startedAt === 'string' &&
     typeof r.run === 'string'

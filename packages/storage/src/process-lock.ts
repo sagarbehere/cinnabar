@@ -51,14 +51,22 @@ function begun(lock: LockFile, waitMs: number): DatabaseSync | null {
   }
 }
 
-/** Whether another process (or another connection of this one) holds `lock`. Asking never creates its file. */
+/**
+ * Whether another process (or another connection of this one) holds `lock`. Asking reads the file, a shared lock, which
+ * other askers' shared locks never refuse and a holder's exclusive lock always does; it never creates the file.
+ */
 export function isHeld(lock: LockFile): boolean {
   if (!existsSync(pathOf(lock))) return false;
-  const db = begun(lock, 0);
-  if (db === null) return true;
-  db.exec('ROLLBACK');
-  db.close();
-  return false;
+  const db = new DatabaseSync(pathOf(lock), { timeout: 0 });
+  try {
+    db.exec('BEGIN; SELECT count(*) FROM sqlite_master; ROLLBACK');
+    return false;
+  } catch (error) {
+    if (isBusy(error)) return true;
+    throw error;
+  } finally {
+    db.close();
+  }
 }
 
 /**
