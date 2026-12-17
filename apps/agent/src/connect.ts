@@ -28,8 +28,6 @@ export interface Runner {
   uid: number;
   /** The user's name. */
   user: string;
-  /** `SUDO_USER`: set when it runs under `sudo`. */
-  sudoUser: string | undefined;
   home: string;
   /** Whether `--dir` was given. */
   dirGiven: boolean;
@@ -41,7 +39,6 @@ export interface Runner {
 const WORDS = {
   agentUser: `connect sets up your own assistant, so it runs as you, never as the agent’s user: give connect as the first word (${agentCommand`connect claude-code`}).`,
   root: 'connect sets up your own assistant: run it as yourself, not as root.',
-  sudo: 'connect sets up your own assistant: run it as yourself, without sudo.',
   noDesktop: `There’s no Claude Desktop or Keychain on Linux: ${agentCommand`connect claude-code`}, or give a client the HTTP address (${agentCommand`status`} says it).`,
   noDir: `On Linux connect reaches the installed service through ${LINUX_PATHS.command}: it takes no --dir.`,
   notInstalled: (path: string) => `The agent isn’t installed here (there’s no ${path}): install it first.`,
@@ -67,12 +64,14 @@ const WORDS = {
   nothingWritten: 'Nothing was written.',
 };
 
-/** [AGENT-47] Why this person, here, can't connect `client`; null when they can. */
+/**
+ * [AGENT-47] Why this person, here, can't connect `client`; null when they can. Root and the agent's user are refused;
+ * a person under `sudo -iu` is themselves, in their own home, and runs it.
+ */
 export function runnerRefusal(client: ConnectClient, r: Runner): string | null {
   const linux = r.platform === 'linux';
   if (linux && r.user === AGENT_SYSTEM_USER) return WORDS.agentUser; // `connect` not first: the wrapper switched users
   if (r.uid === 0) return WORDS.root;
-  if (r.sudoUser !== undefined) return WORDS.sudo;
   if (linux && client === 'claude-desktop') return WORDS.noDesktop;
   if (linux && r.dirGiven) return WORDS.noDir;
   if (r.installed || (!linux && client === 'claude-code')) return null; // the Mac's token is made in this process
@@ -290,7 +289,8 @@ export function clientPlan(
     { kind: 'write', path: p.script, text: headersScript(s.name, p.token), mode: 0o700 },
     // only when there is one: removing none fails
     ...(c.entry ? [claude('remove', MCP_SERVER_NAME, '--scope', 'user')] : []),
-    claude('add-json', MCP_SERVER_NAME, '--scope', 'user', codeServer(o.address, p.script)),
+    // Claude Code runs the helper as a shell command: its path quoted, so a home with a space still sends the header
+    claude('add-json', MCP_SERVER_NAME, '--scope', 'user', codeServer(o.address, shellWord(p.script))),
   ];
 }
 
@@ -304,13 +304,9 @@ export function dryRunLines(findings: readonly string[], tokenStep: string, plan
   ];
 }
 
-/** [AGENT-47] What a refusal of the token's step says: its own words, and nothing written. */
-export function tokenRefusal(s: Settled, refusal: string): string {
-  const taken = agentNameProblem(s.name, [s.name]);
-  return [refusal, ...(taken !== null && refusal.includes(taken) ? [WORDS.nameTaken] : []), WORDS.nothingWritten].join(
-    ' ',
-  );
-}
+/** [AGENT-47] What a refusal of the token's step says: its own words, `--replace` when the name was taken, nothing written. */
+export const tokenRefusal = (refusal: string, nameTaken: boolean): string =>
+  [refusal, ...(nameTaken ? [WORDS.nameTaken] : []), WORDS.nothingWritten].join(' ');
 
 /** [AGENT-47] How the person undoes it, and what was written. */
 function writtenAndUndo(s: Settled, c: Checked, home: string): string[] {
@@ -329,13 +325,16 @@ function writtenAndUndo(s: Settled, c: Checked, home: string): string[] {
   ];
 }
 
-/** [AGENT-47] What it says once done: the token, a token another entry used, what was written and how to undo it. */
-export function connectedLines(s: Settled, c: Checked, home: string): string[] {
+/**
+ * [AGENT-47] What it says once done: the token, the one it replaced (only when there was one), a token another entry
+ * used, what was written and how to undo it.
+ */
+export function connectedLines(s: Settled, c: Checked, o: { home: string; replaced: boolean }): string[] {
   const ceiling = s.ceiling ?? String(DEFAULT_CEILING);
   const preset = PRESET_NAMES[s.preset as keyof typeof PRESET_NAMES];
   return [
     `Connected ${CLIENTS[s.client].name} to the ${APP_DISPLAY_NAME} agent with the token “${s.name}” (${preset}, ceiling ${ceiling}).`,
-    ...(s.replace
+    ...(o.replaced
       ? [
           `A token called “${s.name}” before it is removed; this one has ${s.ceiling === undefined ? `the default ceiling, ${ceiling},` : `the ceiling ${ceiling}`} and is local (${agentCommand`token set ${s.name}`} changes them).`,
         ]
@@ -350,18 +349,25 @@ export function connectedLines(s: Settled, c: Checked, home: string): string[] {
           `Its entry before may have used another token, which stays live: ${agentCommand`token list`} names them, ${agentCommand`token remove <name>`} removes one.`,
         ]
       : []),
-    ...writtenAndUndo(s, c, home),
+    ...writtenAndUndo(s, c, o.home),
   ];
 }
 
-/** [AGENT-47] What a failure in the client's half says: the step, the token taken back or kept, what stays written. */
+/** The command that finishes a connect whose client's half failed after its token replaced another: the same again. */
+const finishCommand = (s: Settled): string =>
+  `${agentCommand`connect ${s.client} --name ${s.name} --preset ${s.preset}`}${s.ceiling === undefined ? '' : ` --ceiling ${shellWord(s.ceiling)}`} --replace`;
+
+/**
+ * [AGENT-47] What a failure in the client's half says: the step, the token taken back, or kept when it replaced one
+ * (`tokenBack` null), and what stays written.
+ */
 export function failureLines(
   s: Settled,
   o: { failure: string; written: readonly InstallStep[]; tokenBack: true | { problem: string } | null },
 ): string[] {
   const back =
     o.tokenBack === null
-      ? `The token “${s.name}” is kept, as the one of that name before it is gone already: finish with ${agentCommand`connect ${s.client} --name ${s.name} --preset ${s.preset} --replace`}.`
+      ? `The token “${s.name}” is kept, as the one of that name before it is gone already: finish with ${finishCommand(s)}.`
       : o.tokenBack === true
         ? `The token “${s.name}” was taken back, so none is left without a client.`
         : `Taking the token back failed too (${o.tokenBack.problem}): ${agentCommand`token remove ${s.name}`} removes it.`;

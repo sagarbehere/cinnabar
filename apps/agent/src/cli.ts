@@ -9,7 +9,7 @@ import { parseArgs } from './args';
 import { AGENT_LINKS } from './build';
 import { bridgeKeychain, bridgeTarget, startBridge } from './bridge';
 import { keychainOf, runSecurity } from './keychain';
-import { runCommand, type CommandContext } from './commands';
+import { NAME_TAKEN_EXIT, NameTaken, runCommand, type CommandContext } from './commands';
 import { connectHere } from './connect-run';
 import { agentFolder } from './folder';
 import { installationFiles } from './installation';
@@ -89,6 +89,6 @@ else {
       await runCommand(command, contextOf(folder(), uid));
     }
   } catch (error) {
-    fail(error instanceof Error ? error.message : String(error), 1);
+    fail(error instanceof Error ? error.message : String(error), error instanceof NameTaken ? NAME_TAKEN_EXIT : 1);
   }
 }

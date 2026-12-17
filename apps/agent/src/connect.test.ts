@@ -43,7 +43,6 @@ const runner = (o: Partial<Runner> = {}): Runner => ({
   platform: 'darwin',
   uid: 501,
   user: 'sam',
-  sudoUser: undefined,
   home: HOME,
   dirGiven: false,
   installed: true,
@@ -70,16 +69,13 @@ const desktopFacts = (config: DesktopFacts['config'] = { kind: 'missing' }): Des
 const listed = (steps: readonly InstallStep[]) => steps.map((s) => stepText(s)).join('\n');
 
 describe('[AGENT-47] who may connect, and with what', () => {
-  it('[AGENT-47] runs as the person: refused as root, under sudo, and on Linux as the agent’s user, first of all', () => {
+  it('[AGENT-47] runs as the person: refused as root (sudo on the Mac too), and on Linux as the agent’s user, first of all', () => {
     expect(runnerRefusal('claude-code', runner())).toBeNull();
     expect(runnerRefusal('claude-code', runner({ uid: 0 }))).toBe(
       'connect sets up your own assistant: run it as yourself, not as root.',
     );
-    expect(runnerRefusal('claude-code', runner({ sudoUser: 'sam' }))).toBe(
-      'connect sets up your own assistant: run it as yourself, without sudo.',
-    );
     // given after another word, the wrapper ran it as the agent's user, through sudo, with its folder
-    const asAgent = runner({ platform: 'linux', user: 'cinnabar-agent', uid: 998, sudoUser: 'sam', dirGiven: true });
+    const asAgent = runner({ platform: 'linux', user: 'cinnabar-agent', uid: 998, dirGiven: true });
     expect(runnerRefusal('claude-code', asAgent)).toMatch(/never as the agent’s user: give connect as the first word/);
     // on the Mac the agent's user is no one's: the name alone means nothing there
     expect(runnerRefusal('claude-code', runner({ user: 'cinnabar-agent' }))).toBeNull();
@@ -155,11 +151,10 @@ describe('[AGENT-47] who may connect, and with what', () => {
   });
 
   it('[AGENT-47] a refusal of the token says nothing was written; a name taken says --replace', () => {
-    const s = settled();
-    expect(tokenRefusal(s, 'A token is already called “claude-code”.')).toBe(
+    expect(tokenRefusal('A token is already called “claude-code”.', true)).toBe(
       'A token is already called “claude-code”. Give --replace to replace it, or --name for another name. Nothing was written.',
     );
-    expect(tokenRefusal(s, 'Another command is changing the settings: run this again.')).toBe(
+    expect(tokenRefusal('Another command is changing the settings: run this again.', false)).toBe(
       'Another command is changing the settings: run this again. Nothing was written.',
     );
   });
@@ -220,7 +215,7 @@ describe('[AGENT-47] Claude Code', () => {
       const c = codeCheck(s, codeFacts({ entry }), HOME) as Checked;
       return clientPlan(s, c, { home: HOME, secret: SECRET, address: ADDRESS });
     };
-    const json = codeServer(ADDRESS, `${HOME}/.config/cinnabar-agent/claude-code-headers.sh`);
+    const json = codeServer(ADDRESS, `${HOME}/.config/cinnabar-agent/claude-code-headers.sh`); // plain: no quotes needed
     expect(listed(plan(true, true)).split('\n')).toEqual([
       `folder: ${HOME}/.config/cinnabar-agent (0700)`,
       `write: ${HOME}/.config/cinnabar-agent/claude-code.token (0600)`,
@@ -232,6 +227,18 @@ describe('[AGENT-47] Claude Code', () => {
     expect(listed(plan(true, false))).not.toContain('mcp remove');
     expect(listed(plan(false, false))).not.toContain('mcp remove');
     expect(plan(false, false)[1]).toMatchObject({ kind: 'write', text: `${SECRET}\n`, mode: 0o600 });
+  });
+
+  it('[AGENT-47] the helper is the script’s path quoted for the shell, which Claude Code runs it with: a home with a space', () => {
+    const home = '/Users/Sam Smith';
+    const s = settled();
+    const plan = clientPlan(s, codeCheck(s, codeFacts(), home) as Checked, { home, secret: SECRET, address: ADDRESS });
+    const run = plan.at(-1) as Extract<InstallStep, { kind: 'run' }>;
+    const helper = (JSON.parse(run.argv.at(-1)!) as { headersHelper: string }).headersHelper;
+    expect(helper).toBe("'/Users/Sam Smith/.config/cinnabar-agent/claude-code-headers.sh'");
+    // as a shell reads it back: one word, the script's path
+    const read = spawnSync('sh', ['-c', `printf %s ${helper}`], { encoding: 'utf8' });
+    expect(read.stdout).toBe('/Users/Sam Smith/.config/cinnabar-agent/claude-code-headers.sh');
   });
 
   it('[AGENT-47] the server’s JSON has exactly the keys add-json keeps: an unknown one it drops silently', () => {
@@ -338,23 +345,26 @@ describe('[AGENT-47] what it lists and says', () => {
   });
 
   it('[AGENT-47] once done: the token, its preset and ceiling, what was written and how to undo it', () => {
-    expect(connectedLines(s, c, HOME)).toEqual([
+    expect(connectedLines(s, c, { home: HOME, replaced: false })).toEqual([
       'Connected Claude Code to the Cinnabar agent with the token “claude-code” (Assistant, ceiling 100).',
       `Written: ${HOME}/.config/cinnabar-agent/claude-code.token (its secret, yours alone), ${HOME}/.config/cinnabar-agent/claude-code-headers.sh (the header Claude Code sends), and Claude Code’s cinnabar server for all your projects.`,
       `To undo it: ${HOME}/.local/bin/claude mcp remove cinnabar --scope user; rm ${HOME}/.config/cinnabar-agent/claude-code.token ${HOME}/.config/cinnabar-agent/claude-code-headers.sh; cinnabar-agent token remove claude-code`,
     ]);
     const replaced = settled({ replace: true });
-    const lines = connectedLines(replaced, codeCheck(replaced, codeFacts({ entry: true }), HOME) as Checked, HOME);
+    const checked = codeCheck(replaced, codeFacts({ entry: true }), HOME) as Checked;
+    const lines = connectedLines(replaced, checked, { home: HOME, replaced: true });
     expect(lines[1]).toBe(
       'A token called “claude-code” before it is removed; this one has the default ceiling, 100, and is local (cinnabar-agent token set claude-code changes them).',
     );
+    // --replace that found no token of the name says nothing was removed
+    expect(connectedLines(replaced, checked, { home: HOME, replaced: false }).join('\n')).not.toContain('is removed');
     expect(lines[2]).toMatch(
       /^Its entry before may have used another token, which stays live: cinnabar-agent token list/,
     );
     const desk = settled({ client: 'claude-desktop', replace: true, ceiling: '20' });
     const entry = JSON.stringify({ mcpServers: { cinnabar: { args: ['bridge', '--token', 'Old desk'] } } });
     const d = desktopCheck(desk, desktopFacts({ kind: 'file', text: entry, mode: 0o600 }), HOME) as Checked;
-    expect(connectedLines(desk, d, HOME)).toEqual([
+    expect(connectedLines(desk, d, { home: HOME, replaced: true })).toEqual([
       'Connected Claude Desktop to the Cinnabar agent with the token “Claude Desktop” (Assistant, ceiling 20).',
       "A token called “Claude Desktop” before it is removed; this one has the ceiling 20 and is local (cinnabar-agent token set 'Claude Desktop' changes them).",
       "Its entry before used the token “Old desk”, which stays live: cinnabar-agent token remove 'Old desk' removes it.",
@@ -378,8 +388,9 @@ describe('[AGENT-47] what it lists and says', () => {
       'Taking the token back failed too (locked): cinnabar-agent token remove claude-code removes it.',
       'It had written nothing of the client’s.',
     ]);
-    expect(failureLines(settled({ replace: true }), { failure, written: [], tokenBack: null })[1]).toBe(
-      'The token “claude-code” is kept, as the one of that name before it is gone already: finish with cinnabar-agent connect claude-code --name claude-code --preset assistant --replace.',
+    // the finish keeps every flag given: a ceiling dropped would reset it
+    expect(failureLines(settled({ replace: true, ceiling: '40' }), { failure, written: [], tokenBack: null })[1]).toBe(
+      'The token “claude-code” is kept, as the one of that name before it is gone already: finish with cinnabar-agent connect claude-code --name claude-code --preset assistant --ceiling 40 --replace.',
     );
   });
 });

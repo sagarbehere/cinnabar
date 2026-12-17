@@ -7,7 +7,16 @@ import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
-import { runCommand, statusJson, type CommandContext, type Terminal } from './commands';
+import {
+  addedToken,
+  NAME_TAKEN_EXIT,
+  NameTaken,
+  REPLACED_NOTE,
+  runCommand,
+  statusJson,
+  type CommandContext,
+  type Terminal,
+} from './commands';
 import {
   claudePath,
   clientPlan,
@@ -47,8 +56,11 @@ export interface AgentHalf {
   /** How `--dry-run` lists the token's step. */
   tokenStep: (c: TokenAdd) => string;
   status: () => Promise<AgentStatus>;
-  /** Adds the token: its secret, or null when it went to the Keychain; its refusal thrown. */
-  addToken: (c: TokenAdd) => Promise<string | null>;
+  /**
+   * Adds the token: its secret (null when it went to the Keychain), and whether it replaced a live token of the name;
+   * its refusal thrown, a name a live token has as `NameTaken`.
+   */
+  addToken: (c: TokenAdd) => Promise<{ secret: string | null; replaced: boolean }>;
   removeToken: (name: string) => Promise<void>;
 }
 
@@ -81,19 +93,20 @@ export async function connect(asked: ConnectAsked, d: ConnectDeps): Promise<void
   const planWith = (secret: string) => clientPlan(s, checked, { home, secret, address: status.address });
   if (asked.dryRun) return dryRunLines(warnings, d.half.tokenStep(token), planWith(SECRET_PLACEHOLDER)).forEach(say);
   warnings.forEach(say);
-  const secret = await d.half.addToken(token).catch((error: unknown) => {
-    throw new Error(tokenRefusal(s, messageOf(error)), { cause: error });
+  const added = await d.half.addToken(token).catch((error: unknown) => {
+    throw new Error(tokenRefusal(messageOf(error), error instanceof NameTaken), { cause: error });
   });
-  const plan = planWith(secret ?? '');
+  const plan = planWith(added.secret ?? '');
   try {
     applyPlan(plan, { dryRun: false, machine: d.machine, say });
   } catch (error) {
     if (!(error instanceof StepFailed)) throw error;
-    const tokenBack = s.replace ? null : await takenBack(s, d.half);
+    // kept only when it replaced one: the old one is gone already, so taking it back leaves no token at all
+    const tokenBack = added.replaced ? null : await takenBack(s, d.half);
     const lines = failureLines(s, { failure: error.message, written: plan.slice(0, error.done), tokenBack });
     throw new Error(lines.join('\n'), { cause: error });
   }
-  connectedLines(s, checked, home).forEach(say);
+  connectedLines(s, checked, { home, replaced: added.replaced }).forEach(say);
 }
 
 /** The new token removed again after its client's half failed: true, or why it couldn't be. */
@@ -121,12 +134,8 @@ export function macHalf(context: () => CommandContext): AgentHalf {
     tokenStep: (c) => `token: ${[AGENT_COMMAND, ...tokenAddArgs(c)].map(shellWord).join(' ')} (in this process)`,
     status: async () => statusJson(x().dir),
     addToken: async (c) => {
-      const said: string[] = [];
-      await runCommand(
-        c,
-        quiet((line) => void said.push(line)),
-      );
-      return c.keychain ? null : (said.at(-1) as string); // `--out -`: the secret alone, last
+      const added = addedToken(c, x());
+      return { secret: c.keychain ? null : added.secret, replaced: added.replaced !== null };
     },
     removeToken: (name) =>
       runCommand(
@@ -136,23 +145,33 @@ export function macHalf(context: () => CommandContext): AgentHalf {
   };
 }
 
-/** [AGENT-47] One of the agent's commands through the installed command, as the agent's user: its standard output. */
-function viaCommand(args: readonly string[]): string {
+/**
+ * [AGENT-47] One of the agent's commands through the installed command `command`, as the agent's user: its standard
+ * output and standard error; a failure thrown in its own words, a name taken as `NameTaken`.
+ */
+function viaCommand(command: string, args: readonly string[]): { out: string; notes: string } {
   // sudo asks for the password on the terminal itself; the secret comes back over the pipe
-  const r = spawnSync(LINUX_PATHS.command, args, { stdio: ['inherit', 'pipe', 'pipe'], encoding: 'utf8' });
+  const r = spawnSync(command, args, { stdio: ['inherit', 'pipe', 'pipe'], encoding: 'utf8' });
   if (r.error) throw r.error;
-  if (r.status !== 0) throw new Error(r.stderr.trim().replace(`${AGENT_COMMAND}: `, ''));
-  return r.stdout;
+  const problem = r.stderr.trim().replace(`${AGENT_COMMAND}: `, '');
+  if (r.status === NAME_TAKEN_EXIT) throw new NameTaken(problem);
+  if (r.status !== 0) throw new Error(problem);
+  return { out: r.stdout, notes: r.stderr };
 }
 
-/** [AGENT-47] Linux's agent half: only through the installed command, never its folder. */
-const linuxHalf: AgentHalf = {
-  tokenStep: (c) =>
-    `run: ${[LINUX_PATHS.command, ...tokenAddArgs(c)].map(shellWord).join(' ')} (as the agent’s user, through sudo, which may ask your password)`,
-  status: async () => JSON.parse(viaCommand(['status', '--json'])) as AgentStatus,
-  addToken: async (c) => viaCommand(tokenAddArgs(c)).trim(),
-  removeToken: async (name) => void viaCommand(['token', 'remove', name]),
-};
+/** [AGENT-47] Linux's agent half: only through the installed command (`/usr/local/bin`'s unless given), never its folder. */
+export function linuxHalf(command: string = LINUX_PATHS.command): AgentHalf {
+  return {
+    tokenStep: (c) =>
+      `run: ${[command, ...tokenAddArgs(c)].map(shellWord).join(' ')} (as the agent’s user, through sudo, which may ask your password)`,
+    status: async () => JSON.parse(viaCommand(command, ['status', '--json']).out) as AgentStatus,
+    addToken: async (c) => {
+      const r = viaCommand(command, tokenAddArgs(c));
+      return { secret: r.out.trim(), replaced: r.notes.split('\n').some((line) => line.startsWith(REPLACED_NOTE)) };
+    },
+    removeToken: async (name) => void viaCommand(command, ['token', 'remove', name]),
+  };
+}
 
 /** Whether `file` is a program this user may run. */
 const runs = (file: string): boolean => {
@@ -179,9 +198,9 @@ function codeEntry(claude: string): boolean {
   }
 }
 
-/** [AGENT-47] Claude Code's facts on this machine. */
-function codeFacts(home: string, name: string): CodeFacts {
-  const claude = claudePath(process.env['PATH'] ?? '', home, runs);
+/** [AGENT-47] Claude Code's facts on this machine, its `claude` looked for on `path` (the `PATH`). */
+export function codeFacts(home: string, name: string, path: string): CodeFacts {
+  const claude = claudePath(path, home, runs);
   const p = codePaths(home, name);
   const script = existsSync(p.script) ? readFileSync(p.script, 'utf8') : null;
   return {
@@ -217,12 +236,12 @@ export function connectHere(
     platform,
     uid: o.uid,
     user: userInfo().username,
-    sudoUser: process.env['SUDO_USER'],
     home,
     dirGiven: o.dirGiven,
     installed: existsSync(platform === 'linux' ? LINUX_PATHS.command : macPaths(home).command),
   };
-  const facts = { code: (name: string) => codeFacts(home, name), desktop: () => desktopFacts(home) };
-  const half = platform === 'linux' ? linuxHalf : macHalf(o.context);
+  const path = process.env['PATH'] ?? '';
+  const facts = { code: (name: string) => codeFacts(home, name, path), desktop: () => desktopFacts(home) };
+  const half = platform === 'linux' ? linuxHalf() : macHalf(o.context);
   return connect(asked, { runner, terminal: o.terminal, half, facts, machine: processMachine });
 }

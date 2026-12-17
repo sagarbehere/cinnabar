@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import type { Command } from './args';
-import { runCommand, type CommandContext } from './commands';
+import { NameTaken, runCommand, type CommandContext } from './commands';
 import { installationFiles } from './installation';
 import { LOCK_WAIT_MS, takeLock } from './lock';
 import { readSettings, type SettingsFile } from './settings';
@@ -135,7 +135,10 @@ describe('[AGENT-31] tokens on the command line', () => {
       'A preset is one of Look, Capture, Assistant, Organiser.',
     );
     await run(add('claude'));
-    await expect(run(add(' CLAUDE '))).rejects.toThrow();
+    // refused as a name taken, which the command line ends with its own exit code
+    const taken = run(add(' CLAUDE '));
+    await expect(taken).rejects.toBeInstanceOf(NameTaken);
+    await expect(taken).rejects.toThrow('A token is already called “CLAUDE”.');
     expect(settings(dir).read.tokens).toHaveLength(1);
   });
 

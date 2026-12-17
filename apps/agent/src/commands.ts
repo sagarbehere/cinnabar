@@ -3,7 +3,15 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
-import { DAY_MS, PRESET_NAMES, readPreset, typedCount, undoCountProblem, agentUpdateText } from '@cinnabar/core/agent';
+import {
+  agentNameProblem,
+  DAY_MS,
+  PRESET_NAMES,
+  readPreset,
+  typedCount,
+  undoCountProblem,
+  agentUpdateText,
+} from '@cinnabar/core/agent';
 import { AGENT_COMMAND, type ProjectLinks } from '@cinnabar/core/app-info';
 import { agentCommand } from './command-text';
 import { hostProblem, originProblem } from './access';
@@ -68,6 +76,18 @@ export interface CommandContext {
   restart: string;
 }
 
+/**
+ * [AGENT-31] [AGENT-47] How `token add --replace`'s words start when it replaced a token: on standard error with
+ * `--out -`, where `connect` on Linux reads it.
+ */
+export const REPLACED_NOTE = 'It replaces the token of that name';
+
+/** [AGENT-31] `token add`'s exit code when a live token has the name and `--replace` isn't given: a script tells it apart. */
+export const NAME_TAKEN_EXIT = 3;
+
+/** [AGENT-31] `token add` refused: a live token has the name. */
+export class NameTaken extends Error {}
+
 /** The command line's words, in one place. */
 const WORDS = {
   help: () => [
@@ -82,7 +102,7 @@ const WORDS = {
   forgot: (names: readonly string[]) => `Forgot the installation: removed ${names.join(', ')}.`,
   tokenAdded: (name: string, preset: string) => `Added the token “${name}” (${preset}).`,
   tokenReplaced: (old: TokenEntry) =>
-    `It replaces the token of that name (${presetName(old.preset)}, ceiling ${old.ceiling}${old.remote ? ', remote' : ''}), refused from now on: the new one has only what this command gave it (${agentCommand`token set ${old.name}`} changes it).`,
+    `${REPLACED_NOTE} (${presetName(old.preset)}, ceiling ${old.ceiling}${old.remote ? ', remote' : ''}), refused from now on: the new one has only what this command gave it (${agentCommand`token set ${old.name}`} changes it).`,
   secretOnce: 'Its secret, shown only now: give it to the client as a Bearer token.',
   secretWritten: (path: string) => `Its secret is in ${path}, readable only by you.`,
   secretToOutput: 'Its secret is on standard output, alone: keep it where only you can read it.',
@@ -150,6 +170,13 @@ function changingSettings<T>(x: CommandContext, change: (file: SettingsFile) => 
   return holdingSettings(x.dir, () => change(settingsOf(x.dir)));
 }
 
+/** [AGENT-31] The live token of the name `token add --replace` replaces, or null; one there without it refused. */
+function replacedBy(c: Extract<Command, { kind: 'token-add' }>, settings: SettingsFile['read']): TokenEntry | null {
+  const live = liveToken(settings, c.name);
+  if (live && !c.replace) throw new NameTaken(agentNameProblem(c.name, [live.name]) ?? '');
+  return live ?? null;
+}
+
 /**
  * [AGENT-31] `token add` as read from `file`: its secret kept where asked (a file, the Keychain) before the token
  * exists, then the token saved; a save that fails removes the secret kept, so none is left that no token answers to.
@@ -161,7 +188,7 @@ function tokenAdded(
   file: SettingsFile,
 ): { entry: TokenEntry; secret: string; replaced: TokenEntry | null } {
   const now = x.clock.now();
-  const old = c.replace ? (liveToken(file.read, c.name) ?? null) : null;
+  const old = replacedBy(c, file.read);
   const others = old ? { ...file.read, tokens: file.read.tokens.filter((t) => t.id !== old.id) } : file.read;
   const added = orThrow(addToken(others, c, now));
   const removal = old ? orThrow(removeToken(file.read, old.name, now)) : null;
@@ -179,6 +206,10 @@ function tokenAdded(
   if (old) x.keychain?.remove(old.id); // [AGENT-31] its secret, if kept there, as token remove does
   return { ...added, replaced: old };
 }
+
+/** [AGENT-31] [AGENT-47] `token add` done: the new token, its secret, and the token it replaced, if any. */
+export const addedToken = (c: Extract<Command, { kind: 'token-add' }>, x: CommandContext) =>
+  changingSettings(x, (file) => tokenAdded(c, x, file));
 
 /** [AGENT-44] The Keychain, or the error saying this system has none. */
 function keychainHere(x: CommandContext): Keychain {
@@ -287,7 +318,7 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     say([WORDS.forgot(removed)]);
   },
   'token-add': async (c, x, say) => {
-    const added = changingSettings(x, (file) => tokenAdded(c, x, file));
+    const added = addedToken(c, x);
     const addedWords = [
       WORDS.tokenAdded(added.entry.name, presetName(added.entry.preset)),
       ...(added.replaced ? [WORDS.tokenReplaced(added.replaced)] : []),
