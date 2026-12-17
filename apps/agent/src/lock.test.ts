@@ -59,23 +59,45 @@ describe('[AGENT-33] one process holds the replica', () => {
       for (let round = 0; round < 3; round++) {
         const { path } = lockIn();
         writeFileSync(path, JSON.stringify({ pid: endedPid(), started: 'Mon Dec  7 07:00:00 2026' }));
-        const at = Date.now() + 3000; // every child loaded by then, so all take at once
+        // Each child says it has loaded, takes at the instant it is sent, and says how late it began; then every child,
+        // above all the one that took, lives until the round ends, so a child slow to start finds a live holder, never
+        // a lock its holder left by ending (which is rightly taken over). A second taker is then the lock's fault.
         const script = `const { takeLock } = await import(${JSON.stringify(lock)});
-        while (Date.now() < ${at}) {}
-        try { takeLock(${JSON.stringify(path)}); console.log('took'); await new Promise((r) => setTimeout(r, 1000)); }
-        catch { console.log('refused'); }`;
-        const outcomes = await Promise.all(
-          Array.from({ length: 6 }, () => {
-            const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
-            let out = '';
-            child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-            return new Promise<string>((resolve) => child.on('close', () => resolve(out.trim())));
-          }),
-        );
+        const lines = (await import('node:readline')).createInterface({ input: process.stdin })[Symbol.asyncIterator]();
+        console.log('ready');
+        const at = Number((await lines.next()).value);
+        while (Date.now() < at) {}
+        const late = Date.now() - at;
+        let outcome = 'took';
+        try { takeLock(${JSON.stringify(path)}); } catch { outcome = 'refused'; }
+        console.log(outcome + ' ' + late + 'ms late');
+        await lines.next();`;
+        const children = Array.from({ length: 6 }, () => {
+          const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);
+          onTestFinished(() => void child.kill());
+          const said: string[] = [];
+          const waiting: ((line: string) => void)[] = [];
+          let rest = '';
+          child.stdout.on('data', (d: Buffer) => {
+            const lines = (rest + d.toString()).split('\n');
+            rest = lines.pop() ?? '';
+            for (const line of lines) (waiting.shift() ?? ((l: string) => said.push(l)))(line);
+          });
+          const next = () =>
+            new Promise<string>((resolve) => (said.length ? resolve(said.shift()!) : waiting.push(resolve)));
+          const closed = new Promise<void>((resolve) => child.on('close', () => resolve()));
+          return { child, next, closed };
+        });
+        expect(await Promise.all(children.map((c) => c.next()))).toEqual(Array(6).fill('ready'));
+        const at = Date.now() + 200; // sent to all at once: each waits for it, so all take at the same instant
+        for (const { child } of children) child.stdin.write(`${at}\n`);
+        const outcomes = await Promise.all(children.map((c) => c.next()));
+        for (const { child } of children) child.stdin.end();
+        await Promise.all(children.map((c) => c.closed));
         expect(
-          outcomes.filter((o) => o === 'took'),
+          outcomes.filter((o) => o.startsWith('took')),
           `round ${round}: ${outcomes.join(', ')}`,
-        ).toEqual(['took']);
+        ).toHaveLength(1);
       }
     },
     3 * replicaTimeoutMs(),
