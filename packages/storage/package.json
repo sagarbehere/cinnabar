@@ -14,6 +14,7 @@
     "./local-state": "./src/local-state.ts",
     "./failure-words": "./src/failure-words.ts",
     "./evolu/node": "./src/evolu/node.ts",
+    "./process-lock": "./src/process-lock.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

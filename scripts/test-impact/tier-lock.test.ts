@@ -1,24 +1,44 @@
-import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  acquireFullRunLock,
-  FULL_RUN_PID_ENV,
-  holder,
-  lockState,
-  releaseIfMine,
-  runningFullRun,
-  waitForFullRun,
-} from './tier-lock';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { LockFile, tryLock } from '@cinnabar/storage/process-lock';
+import { acquireFullRunLock, FULL_RUN_ENV, runningFullRun, runOf, waitForFullRun } from './tier-lock';
+import { hangBoundMs } from '../lib/load-limits';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
-// ADR 065: the two test tiers don't run at the same time on one machine.
+// ADR 065, ADR 257: the two test tiers don't run at the same time on one machine. Each test has a folder of its own
+// (TEST_IMPACT_DIR), holding a real lock: another connection of this process holds it as another run would.
+let dir = '';
+const before = { impact: process.env.TEST_IMPACT_DIR, run: process.env[FULL_RUN_ENV] };
+beforeEach(() => {
+  dir = testDir('tier-lock');
+  process.env.TEST_IMPACT_DIR = dir;
+  delete process.env[FULL_RUN_ENV];
+});
+afterEach(() => {
+  for (const [name, value] of [
+    ['TEST_IMPACT_DIR', before.impact],
+    [FULL_RUN_ENV, before.run],
+  ] as const)
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+});
 
-const lock = (pid: number, startedAt = new Date().toISOString()) =>
-  JSON.stringify({ pid, commit: 'abc1234def', startedAt });
-/** A lock file as read, written just now. */
-const read = (text: string, writtenAt = Date.now()) => ({ text, writtenAt });
+const record = (o: { pid?: number; run?: string } = {}) =>
+  JSON.stringify({
+    pid: o.pid ?? process.pid,
+    commit: 'abc1234def',
+    startedAt: '2026-12-17T10:07:00.000Z',
+    run: o.run ?? 'r1',
+  });
+/** The lock held as another run holds it, with its record (or none): how to let it go. */
+function heldByARun(text: string | null = record()): () => void {
+  const release = tryLock(new LockFile(dir, 'full-run.lock.sqlite'), 0)!;
+  onTestFinished(release);
+  if (text !== null) writeFileSync(join(dir, 'full-run.json'), text);
+  return release;
+}
 /**
  * A fake sleep that counts its calls, runs `then` each time, and throws past `limit`. An instant sleep
  * never yields to the event loop, so a wait that never ends would spin its worker for good: Vitest's
@@ -36,44 +56,56 @@ const fakeSleep = (then: () => void = () => undefined, limit = 10) => {
   return s;
 };
 
-describe('the lock between the test tiers (ADR 065)', () => {
-  it('names a running full run; none, a broken file, or a process that is gone (a crashed run) hold nothing', () => {
-    const at = '2026-10-10T19:05:00.000Z';
-    const soon = Date.parse(at) + 60_000;
-    expect(holder(read(lock(42, at)), () => true, soon)).toEqual({ pid: 42, commit: 'abc1234def', startedAt: at });
-    expect(holder(read(lock(42, at)), () => true, soon + 60 * 60_000)).toBeNull(); // over an hour: a crash whose pid was reused
-    expect(holder(read(lock(42)), () => false)).toBeNull();
-    expect(holder(null, () => true)).toBeNull();
-    expect(holder(read('{"pid": 4'), () => true)).toBeNull();
-    expect(holder(read('{"pid": "42"}'), () => true)).toBeNull();
+describe('the lock between the test tiers (ADR 065, ADR 257)', () => {
+  it('names a run by its record; one not yet written, half-written, or an ended run’s is a full run not yet named', () => {
+    const named = runOf(record());
+    expect(named.record?.commit).toBe('abc1234def');
+    expect(named.words).toBe(`the full run of abc1234 (started 10:07, pid ${process.pid})`);
+    for (const text of [null, '{"pid": 4', '{"pid": "42"}', record({ pid: 2 ** 22 + 12345 })])
+      expect(runOf(text), String(text)).toEqual({
+        record: null,
+        words: 'a full run (just started: its commit not yet known)',
+      });
   });
 
-  it('waits while the full run holds the lock, says so once, and goes on when it ends', async () => {
-    const reads = [read(lock(42)), read(lock(42)), null];
-    const s = fakeSleep();
-    await waitForFullRun('verify:fast', { read: () => reads.shift() ?? null, alive: () => true, sleep: s.sleep });
+  it('a run holds the lock while it holds it, record or none; let go, a record left behind names nothing', () => {
+    expect(runningFullRun()).toBeNull();
+    const release = heldByARun(null);
+    expect(runningFullRun()?.words).toMatch(/^a full run \(just started/);
+    writeFileSync(join(dir, 'full-run.json'), record());
+    expect(runningFullRun()?.record?.run).toBe('r1');
+    release();
+    expect(runningFullRun()).toBeNull();
+  });
+
+  it('waits while a run holds the lock, says so once, and goes on when it ends', async () => {
+    const release = heldByARun();
+    const said: string[] = [];
+    const log = console.log;
+    console.log = (line: string) => void said.push(line);
+    onTestFinished(() => void (console.log = log));
+    const s = fakeSleep(() => s.calls === 2 && release());
+    await waitForFullRun('verify:fast', { sleep: s.sleep });
     expect(s.calls).toBe(2);
-  });
-
-  it('does not wait for itself, or for a lock left by a run that crashed', async () => {
-    const s = fakeSleep();
-    await waitForFullRun('verify:commit', { read: () => read(lock(process.pid)), alive: () => true, sleep: s.sleep });
-    await waitForFullRun('verify:fast', { read: () => read(lock(42)), alive: () => false, sleep: s.sleep });
-    expect(s.calls).toBe(0);
+    expect(said).toEqual([
+      `verify:fast: waiting for the full run of abc1234 (started 10:07, pid ${process.pid}) to finish (ADR 065, ADR 085); a run that hangs holds it until its process is stopped`,
+    ]);
   });
 });
 
 describe('checks started by hand wait for the full run too (ADR 085)', () => {
-  it('a step the full run started goes on; anything else waits, and a variable naming another run exempts nothing', async () => {
-    const s = fakeSleep();
-    const held = () => {
-      const reads = [read(lock(42)), null]; // held once, then free: code that doesn't know the exemption waits once instead of forever
-      return () => reads.shift() ?? null;
-    };
-    await waitForFullRun('test', { read: held(), alive: () => true, sleep: s.sleep, exempt: '42' });
+  it('a step the run started goes on; another run’s id, or a run not yet named, exempts nothing', async () => {
+    const release = heldByARun();
+    const s = fakeSleep(() => release());
+    await waitForFullRun('test', { sleep: s.sleep, exempt: 'r1' });
     expect(s.calls).toBe(0);
-    await waitForFullRun('test', { read: held(), alive: () => true, sleep: s.sleep, exempt: '41' });
+    await waitForFullRun('test', { sleep: s.sleep, exempt: 'r2' });
     expect(s.calls).toBe(1);
+    rmSync(join(dir, 'full-run.json')); // a run that has taken the lock and not yet written its record
+    const unnamed = heldByARun(null);
+    const t = fakeSleep(() => unnamed());
+    await waitForFullRun('test', { sleep: t.sleep }); // no variable, no record: still waits
+    expect(t.calls).toBe(1);
   });
 
   it('npm test, typecheck and arch:check start by waiting', () => {
@@ -91,78 +123,32 @@ describe('checks started by hand wait for the full run too (ADR 085)', () => {
   });
 });
 
-describe('taking the lock (ADR 065)', () => {
-  let dir: string;
-  const before = process.env.TEST_IMPACT_DIR;
-  const pidBefore = process.env[FULL_RUN_PID_ENV];
-  beforeEach(() => {
-    dir = testDir('tier-lock');
-    process.env.TEST_IMPACT_DIR = dir;
-  });
-  afterEach(() => {
-    if (before === undefined) delete process.env.TEST_IMPACT_DIR;
-    else process.env.TEST_IMPACT_DIR = before;
-    if (pidBefore === undefined) delete process.env[FULL_RUN_PID_ENV];
-    else process.env[FULL_RUN_PID_ENV] = pidBefore;
-  });
-  const file = () => join(dir, 'full-run.lock');
-  const mine = () => JSON.parse(readFileSync(file(), 'utf8')).pid;
-
-  it('takes a free lock, naming this process and its commit', async () => {
-    await acquireFullRunLock('abc1234def');
-    expect(mine()).toBe(process.pid);
-    expect(JSON.parse(readFileSync(file(), 'utf8')).commit).toBe('abc1234def');
-    expect(process.env[FULL_RUN_PID_ENV]).toBe(String(process.pid)); // every step it starts inherits it (ADR 085)
+describe('taking the lock (ADR 065, ADR 257)', () => {
+  it('takes a free lock, writes its record and puts its id where its steps inherit it; let go, it is free', async () => {
+    const release = await acquireFullRunLock('abc1234def');
+    const run = runningFullRun(); // asked through another connection: this process holds it
+    expect(run?.record).toMatchObject({ pid: process.pid, commit: 'abc1234def' });
+    expect(process.env[FULL_RUN_ENV]).toBe(run?.record?.run); // every step it starts inherits it (ADR 085)
+    release();
+    expect(runningFullRun()).toBeNull();
   });
 
-  it('takes over a lock left by a crash', async () => {
-    writeFileSync(file(), lock(999_999));
-    await acquireFullRunLock('abc1234def', { alive: (pid) => pid === process.pid });
-    expect(mine()).toBe(process.pid);
-  });
-
-  it('waits while another full run holds it, then takes it', async () => {
-    writeFileSync(file(), lock(42));
-    const s = fakeSleep(() => rmSync(file())); // the other run ends and drops its lock
-    await acquireFullRunLock('abc1234def', { sleep: s.sleep, alive: () => true });
-    expect(s.calls).toBe(1);
-    expect(existsSync(file()) && mine()).toBe(process.pid);
-  });
-
-  it('waits on a lock still being written, instead of taking it over (review F1)', async () => {
-    writeFileSync(file(), '{"pid": 4');
-    expect(lockState(read('{"pid": 4'), () => true).state).toBe('unreadable');
-    expect(lockState(read('', Date.now() - 11_000), () => true).state).toBe('stale'); // review 3 F1: a run killed while writing it
-    const s = fakeSleep(() => rmSync(file()));
-    await acquireFullRunLock('abc1234def', { sleep: s.sleep, alive: () => true });
-    expect(s.calls).toBe(1);
-    expect(mine()).toBe(process.pid);
-  });
-
-  it("on exit drops its own lock and leaves another run's (review F2)", () => {
-    writeFileSync(file(), lock(42));
-    releaseIfMine(process.pid);
-    expect(existsSync(file())).toBe(true);
-    writeFileSync(file(), lock(process.pid));
-    releaseIfMine(process.pid);
-    expect(existsSync(file())).toBe(false);
-  });
-
-  it('takes over a lock left empty by a run killed while writing it (review 3 F1)', async () => {
-    writeFileSync(file(), '');
-    const old = new Date(Date.now() - 60_000);
-    utimesSync(file(), old, old);
-    await acquireFullRunLock('abc1234def', { alive: () => true, sleep: fakeSleep().sleep });
-    expect(mine()).toBe(process.pid);
-  });
-});
-
-describe('the agent’s hook asks for the running full run (ADR 114)', () => {
-  it('names the run holding the lock while its process lives, and none when it is gone or there is no lock', () => {
-    expect(runningFullRun({ read: () => read(lock(42)), alive: () => true })?.commit).toBe('abc1234def');
-    expect(runningFullRun({ read: () => read(lock(42)), alive: () => false })).toBeNull();
-    expect(runningFullRun({ read: () => null, alive: () => true })).toBeNull();
-  });
+  it(
+    'waits while another run holds it, then takes it; a record left by an ended run is no wait',
+    async () => {
+      const other = heldByARun(record({ run: 'other' }));
+      const s = fakeSleep(() => other());
+      const release = await acquireFullRunLock('abc1234def', { sleep: s.sleep });
+      expect(s.calls).toBe(1);
+      expect(runningFullRun()?.record?.commit).toBe('abc1234def');
+      release();
+      writeFileSync(join(dir, 'full-run.json'), record({ run: 'ended' }));
+      const t = fakeSleep();
+      (await acquireFullRunLock('abc1234def', { sleep: t.sleep }))();
+      expect(t.calls).toBe(0);
+    },
+    hangBoundMs(10_000),
+  ); // each take waits a second first
 });
 
 describe('npm scripts that start a test or check tool wait for a full run (ADR 085, Q61, R-97)', () => {

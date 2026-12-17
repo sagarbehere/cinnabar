@@ -9,7 +9,8 @@ import { DATABASE_FILE_SUFFIXES, isRecoveryPhrase } from '@cinnabar/storage/evol
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { isTemporaryOf, prepareFolder, writePrivateFile } from './folder';
-import { LockFile, takeLock } from './lock';
+import { LockFile } from '@cinnabar/storage/process-lock';
+import { takeLock } from './lock';
 import { openReplica, type AgentLogger } from './replica';
 import { NEW_SETTINGS, readSettings, settingsText, type SettingsFile } from './settings';
 

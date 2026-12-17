@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { LockFile, tryLock } from '@cinnabar/storage/process-lock';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
 
@@ -16,24 +17,38 @@ const hook = (command: string) =>
     env: { ...process.env, TEST_IMPACT_DIR: dir },
     encoding: 'utf8',
   });
-const holdLock = (pid: number) =>
-  writeFileSync(
-    join(dir, 'full-run.lock'),
-    JSON.stringify({ pid, commit: 'abc1234def', startedAt: new Date().toISOString() }),
-  );
+/** The full run's lock held as a run holds it (this test's process, through a connection of its own), with its record or none. */
+const holdLock = (record: boolean) => {
+  onTestFinished(tryLock(new LockFile(dir, 'full-run.lock.sqlite'), 0)!);
+  if (record)
+    writeFileSync(
+      join(dir, 'full-run.json'),
+      JSON.stringify({ pid: process.pid, commit: 'abc1234def', startedAt: new Date().toISOString(), run: 'r1' }),
+    );
+};
 
 describe('the agent’s hook beside a full run (ADR 114)', () => {
-  it('refuses a test tool while a live full run holds the lock, and lets other commands through', () => {
-    holdLock(process.pid); // this test's own process: alive
+  it('refuses a test tool while a full run holds the lock, and lets other commands through', () => {
+    holdLock(true);
     const refused = hook('npx tsc --noEmit');
     expect(refused.status).toBe(2);
     expect(refused.stderr).toMatch(/full run of abc1234/);
     expect(hook('git status').status).toBe(0);
   });
 
-  it('lets a test tool through with no lock, or one whose process is gone', () => {
+  it('refuses one beside a run that hasn’t written its record yet, naming it as a full run, without failing', () => {
+    holdLock(false);
+    const refused = hook('npx tsc --noEmit');
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toMatch(/^Blocked: a full run \(just started: its commit not yet known\) is going/m);
+  });
+
+  it('lets a test tool through with no lock, or a record an ended run left', () => {
     expect(hook('npx tsc --noEmit').status).toBe(0);
-    holdLock(2 ** 22 + 12345); // above any pid macOS or Linux hands out by default
+    writeFileSync(
+      join(dir, 'full-run.json'),
+      JSON.stringify({ pid: 1, commit: 'abc1234def', startedAt: '', run: 'r1' }),
+    );
     expect(hook('npx tsc --noEmit').status).toBe(0);
   });
 

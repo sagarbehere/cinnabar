@@ -66,7 +66,7 @@
 | [062](062-removed-text-looks-like-shown-words.md) | The chooser's removed-text rule takes only words a person could see, matched as words | accepted; superseded by 134; amended by 205 |
 | [063](063-import-is-one-undoable-step.md) | An import is one undoable step (R-28 unit 3) | accepted; amended by 080; amended by 090; amended by 088 |
 | [064](064-commands-say-how-they-behave.md) | Commands say how they behave on screen; the store reads that, not lists of ids (R-28 unit 4) | accepted; amended by 102 |
-| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134; decision 3 by 170; amended by 252; amended by 257 if accepted |
+| [065](065-test-tiers-lock-and-review-pause.md) | The test tiers never run at once on a machine; the periodic review waits for the last one's findings | accepted; amended by 085; superseded by 134; decision 3 by 170; amended by 252; amended by 257 |
 | [066](066-webkit-faults-explain-slower-tests.md) | The full run says when WebKit logged its own faults, so a SLOWER WebKit test explains itself | accepted; amended by 078; superseded by 134 |
 | [067](067-tiers-check-browsers-first.md) | Both test tiers check that Playwright's browsers launch before their end-to-end steps | accepted; superseded by 134 |
 | [068](068-ui-rules-after-the-architecture-review.md) | UI rules settled after the architecture review: field names, panes, ⌘ numbers, the new-task preview, list selection | accepted; amended by 102; amended by 218 |
@@ -257,8 +257,8 @@
 | [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted; amended 2026-12-09 (the check's switch); decision 3 by 254 |
 | [254](254-releases-in-order-one-mark-of-what-every-app-reads.md) | Releases go out in order, and one mark says what every app can read | accepted |
 | [255](255-a-device-only-setting-says-so-in-its-label.md) | A device-only setting says so in its label: a "This device" pill, and one sentence for the rest | accepted |
-| [256](256-the-agents-locks-held-by-the-system.md) | The agent's locks are held by the system, ending with their process | accepted; amended by 257 if accepted |
-| [257](257-the-full-runs-lock-held-by-the-system.md) | The full run's lock is held by the system too, through one lock owner | proposed |
+| [256](256-the-agents-locks-held-by-the-system.md) | The agent's locks are held by the system, ending with their process | accepted; amended by 257 |
+| [257](257-the-full-runs-lock-held-by-the-system.md) | The full run's lock is held by the system too, through one lock owner | accepted |
 
 ## Rules
 

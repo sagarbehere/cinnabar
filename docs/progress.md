@@ -15,12 +15,12 @@ _Last updated: 2026-12-17, the hundred-and-fiftieth session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D219, AGENT-47, DATA-69, B-271, R-719, Q164, OQ-40, ADR 257, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-47, DATA-69, B-271, R-719, Q164, OQ-40, ADR 258, UI-121.
 
 **0.11.0 is out everywhere** (the App Store live 2026-12-10, its mark written; the web app at f80842d the same day).
 
 **In order:**
-0. **B-269's last step, then ADR 257:** ADR 256 (the agent's locks held by the system) is built and pushed (5340577); a full run on it closes B-269. ADR 257 (proposed: the full run's lock moved to the same lock, one owner in storage) waits for the owner's acceptance, then its build.
+0. **ADR 257's review** (the full run's lock moved to the system's lock, one owner in storage): built; review it, push, then a full run on it (it changes what the full run itself takes). B-269 closed: the full run of e2d5f0d passed with ADR 256 built.
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
 2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; decision 27 amended (*Amendment 5*, the owner, 2026-12-10: no week on a throwaway account; the real account directly, home zone and export confirmed by him). Gate 1 (the chaos test) passed at 2785f30. Gate 2 confirmed by the owner (*Amendment 5*), logged. Gate 3: the Mac (2026-12-15) and the VPS (2026-12-16) joined; Claude Desktop, Claude Code and Hermes checked (the gates' log). Hermes on the iPhone checked. **Next:** the owner's last check (Hermes past the ceiling), then normal use (`docs/runbooks.md`'s gates). **Before the downloads go public:** B-254 (the website's page); B-262 (`connect` commands); B-264 (the background item's name); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout. A scoped review is due and waits, with `perf:sweep`, until the review's findings are done (the owner, 2026-11-26).
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).

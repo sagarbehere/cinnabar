@@ -606,7 +606,7 @@
     "scripts/test-impact/runlog.ts": 7,
     "scripts/test-impact/strict-snapshots.test.ts": 10,
     "scripts/test-impact/strict-snapshots.ts": 5,
-    "scripts/test-impact/tier-lock.test.ts": 9,
+    "scripts/test-impact/tier-lock.test.ts": 7,
     "scripts/test-report.ts": 1,
     "scripts/testflight.ts": 1,
     "scripts/verify-commit.ts": 5,

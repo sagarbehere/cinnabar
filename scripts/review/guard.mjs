@@ -379,10 +379,10 @@ export function startsTestTool(command) {
   return walk(command, REPO, (raw) => (TEST_TOOLS.has(programName(program(raw).words[0])) ? true : null)) === true;
 }
 
-/** ADR 114: why a command is refused while `run` (the full run holding the lock, or null) goes. */
+/** ADR 114: why a command is refused while `run` (the full run holding the lock, or null, as `runningFullRun` names it) goes. */
 export function fullRunRefusal(command, run) {
   if (!run || !startsTestTool(command)) return null;
-  return `the full run of ${run.commit.slice(0, 7)} (started ${run.startedAt.slice(11, 16)}) is going, and nothing may run tests or checks beside it (ADR 065, ADR 114); only read and edit until its notification`;
+  return `${run.words} is going, and nothing may run tests or checks beside it (ADR 065, ADR 114); only read and edit until its notification`;
 }
 
 /** Why an edit to this file is refused, or null. */

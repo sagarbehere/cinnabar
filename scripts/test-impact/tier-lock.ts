@@ -1,148 +1,132 @@
-// ADR 065: the full run (`verify:commit`) holds a lock while it runs, and `verify:fast` (or another
-// full run) waits for it, so one tier's load can't slow the other's timing-sensitive tests; so do
-// `npm test`, `npm run typecheck` and `npm run arch:check` started by hand (ADR 085). Per machine, in
-// the test-impact folder every checkout shares.
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+// ADR 065, ADR 257: the full run (`verify:commit`) holds a lock while it runs, and `verify:fast` (or another full run)
+// waits for it, so one tier's load can't slow the other's timing-sensitive tests; so do `npm test`, `npm run typecheck`
+// and `npm run arch:check` started by hand (ADR 085). Per machine, in the test-impact folder every checkout shares. The
+// lock is the system's (`@cinnabar/storage/process-lock`): held for the run's life, ended with it however it ends.
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { isHeld, LockFile, tryLock } from '@cinnabar/storage/process-lock';
 import { isRunning } from '../lib/temp-dir';
 import { impactDir } from './paths';
 
-export interface FullRunLock {
+/** The running full run's id, given to every step it starts, so they don't wait for it (ADR 085, ADR 257). */
+export const FULL_RUN_ENV = 'CINNABAR_FULL_RUN';
+
+/** What a full run's record says of it, written once it holds the lock: for the words and the exemption only. */
+interface RunRecord {
   pid: number;
   commit: string;
   startedAt: string;
+  run: string;
 }
 
-const lockFile = (): string => join(impactDir(), 'full-run.lock');
-
-/** The pid of the full run holding the lock, passed to every step it starts, so they don't wait for it (ADR 085). */
-export const FULL_RUN_PID_ENV = 'CINNABAR_FULL_RUN_PID';
-
-/** A full run takes under 15 minutes: a lock older than this was left by a crash, whatever process has its pid now. */
-const STALE_MS = 60 * 60_000;
-/** Writing a lock takes milliseconds: one still unreadable after this was left by a run killed while writing it. */
-const UNREADABLE_MS = 10_000;
-
-/** The lock as read: its text and when the file was last written, or null when there is none. */
-export interface LockFile {
-  text: string;
-  writtenAt: number;
+/** The full run holding the lock: its record, when written and naming a running process, and how to name it. */
+export interface FullRun {
+  record: RunRecord | null;
+  words: string;
 }
 
-/** A lock file read whole, or not. */
-function parse(text: string): FullRunLock | null {
-  let lock: Partial<FullRunLock>;
+/** How long taking the lock waits first, so another's brief check never sends it to sleep (ADR 257 decision 2). */
+const TAKE_WAIT_MS = 1000;
+/** How often a waiter asks again while a full run holds the lock. */
+const POLL_MS = 5_000;
+
+const fullRunLock = (): LockFile => new LockFile(impactDir(), 'full-run.lock.sqlite');
+const recordFile = (): string => join(impactDir(), 'full-run.json');
+
+/** A record read whole, or null: none yet, half-written, or not a record. */
+function parseRecord(text: string | null): RunRecord | null {
+  if (text === null) return null;
+  let r: Partial<RunRecord>;
   try {
-    lock = JSON.parse(text) as Partial<FullRunLock>;
+    r = JSON.parse(text) as Partial<RunRecord>;
   } catch {
-    return null; // half-written while we read: the caller polls again
+    return null; // being written as we read: the run is named without its details
   }
-  return typeof lock.pid === 'number' && typeof lock.commit === 'string' && typeof lock.startedAt === 'string'
-    ? (lock as FullRunLock)
+  return typeof r.pid === 'number' &&
+    typeof r.commit === 'string' &&
+    typeof r.startedAt === 'string' &&
+    typeof r.run === 'string'
+    ? (r as RunRecord)
     : null;
 }
 
-/**
- * What the lock file says: `free` (none), `held` by a running full run, `stale` (its process gone, or
- * over an hour old: a crash, even one whose pid was reused), or `unreadable` (being written: wait).
- */
-export function lockState(
-  file: LockFile | null,
-  alive: (pid: number) => boolean,
-  now = Date.now(),
-): { state: 'free' | 'unreadable' | 'stale' } | { state: 'held'; lock: FullRunLock } {
-  if (file === null) return { state: 'free' };
-  const lock = parse(file.text);
-  if (!lock) return { state: now - file.writtenAt < UNREADABLE_MS ? 'unreadable' : 'stale' };
-  return alive(lock.pid) && now - Date.parse(lock.startedAt) < STALE_MS ? { state: 'held', lock } : { state: 'stale' };
-}
-
-/** The running full run the lock names, or null. */
-export function holder(file: LockFile | null, alive: (pid: number) => boolean, now = Date.now()): FullRunLock | null {
-  const s = lockState(file, alive, now);
-  return s.state === 'held' ? s.lock : null;
-}
-
-/** The lock file now, or null; one removed while we read it counts as none. */
-function readLock(): LockFile | null {
+/** The record's text, or null when there is none. */
+function readRecord(): string | null {
   try {
-    const writtenAt = statSync(lockFile()).mtimeMs;
-    return { text: readFileSync(lockFile(), 'utf8'), writtenAt };
+    return readFileSync(recordFile(), 'utf8');
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw e;
   }
 }
 
-/** The running full run that holds the lock now, or null (the agent's hook asks it, ADR 114). */
-export const runningFullRun = (
-  o: { read?: () => LockFile | null; alive?: (pid: number) => boolean } = {},
-): FullRunLock | null => holder((o.read ?? readLock)(), o.alive ?? isRunning);
+/**
+ * How a run holding the lock is named: by its record when that names a running process (an earlier run's, left until
+ * this one writes its own, names one that ended), else as a full run not yet named.
+ */
+export function runOf(text: string | null, running: (pid: number) => boolean = isRunning): FullRun {
+  const found = parseRecord(text);
+  const record = found && running(found.pid) ? found : null;
+  return {
+    record,
+    words: record
+      ? `the full run of ${record.commit.slice(0, 7)} (started ${record.startedAt.slice(11, 16)}, pid ${record.pid})`
+      : 'a full run (just started: its commit not yet known)',
+  };
+}
+
+/** The full run holding the lock now, or null (the agent's hook asks it, ADR 114). */
+export const runningFullRun = (): FullRun | null => (isHeld(fullRunLock()) ? runOf(readRecord()) : null);
 
 /**
- * Waits while a full run holds the lock, saying once what it waits for. A full run doesn't wait for
- * itself, nor do the steps it starts (`exempt`: the pid in their environment, ADR 085).
+ * Waits while a full run holds the lock, saying once what it waits for. A step the full run started doesn't wait
+ * (`exempt`: the run id in its environment, matched against the record, ADR 085).
  */
 export async function waitForFullRun(
   who: string,
-  o: {
-    sleep?: (ms: number) => Promise<void>;
-    read?: () => LockFile | null;
-    alive?: (pid: number) => boolean;
-    exempt?: string;
-  } = {},
+  o: { sleep?: (ms: number) => Promise<void>; exempt?: string } = {},
 ): Promise<void> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const read = o.read ?? readLock;
-  const alive = o.alive ?? isRunning;
-  const exempt = o.exempt ?? process.env[FULL_RUN_PID_ENV];
-  const ours = (pid: number) => pid === process.pid || String(pid) === exempt;
+  const exempt = o.exempt ?? process.env[FULL_RUN_ENV];
   let said = false;
-  for (
-    let s = lockState(read(), alive);
-    s.state === 'unreadable' || (s.state === 'held' && !ours(s.lock.pid));
-    s = lockState(read(), alive)
-  ) {
-    if (!said && s.state === 'held') {
+  // a run not yet named exempts nothing: only a step given the id its record holds goes on
+  const ours = (run: FullRun) => run.record !== null && run.record.run === exempt;
+  for (let run = runningFullRun(); run !== null && !ours(run); run = runningFullRun()) {
+    if (!said) {
       console.log(
-        `${who}: waiting for the full run of ${s.lock.commit.slice(0, 7)} (started ${s.lock.startedAt.slice(11, 16)}, pid ${s.lock.pid}) to finish (ADR 065, ADR 085)`,
+        `${who}: waiting for ${run.words} to finish (ADR 065, ADR 085); a run that hangs holds it until its process is stopped`,
       );
       said = true;
     }
-    await sleep(s.state === 'unreadable' ? 100 : 5_000);
+    await sleep(POLL_MS);
   }
 }
 
 /**
- * Takes the lock for this process, waiting while another full run holds it, and drops it when the
- * process exits. Taking it is atomic (the file is created only if absent), so two full runs started
- * together run one after the other.
+ * Takes the lock for this process, waiting while another full run holds it, then writes the run's record and puts its
+ * id in the environment every step inherits. The lock is let go when the process ends, however it ends; the returned
+ * release lets go sooner (tests).
  */
 export async function acquireFullRunLock(
   commit: string,
-  o: { sleep?: (ms: number) => Promise<void>; alive?: (pid: number) => boolean } = {},
-): Promise<void> {
-  const alive = o.alive ?? isRunning;
-  const mine = JSON.stringify({ pid: process.pid, commit, startedAt: new Date().toISOString() } satisfies FullRunLock);
-  for (;;) {
-    try {
-      writeFileSync(lockFile(), mine, { flag: 'wx' });
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-    }
-    const seen = readLock();
-    if (lockState(seen, alive).state !== 'stale') await waitForFullRun('verify:commit', { ...o, alive });
-    else if (sameLock(readLock(), seen)) rmSync(lockFile(), { force: true }); // left by a crash, and unchanged since we judged it: take it over
+  o: { sleep?: (ms: number) => Promise<void> } = {},
+): Promise<() => void> {
+  mkdirSync(impactDir(), { recursive: true });
+  let release = tryLock(fullRunLock(), TAKE_WAIT_MS);
+  while (release === null) {
+    await waitForFullRun('verify:commit', o); // its own variable isn't set until it holds the lock
+    release = tryLock(fullRunLock(), TAKE_WAIT_MS);
   }
-  process.env[FULL_RUN_PID_ENV] = String(process.pid); // inherited by every step this run starts (ADR 085)
-  process.on('exit', () => releaseIfMine(process.pid));
-}
-
-const sameLock = (a: LockFile | null, b: LockFile | null) => a?.text === b?.text && a?.writtenAt === b?.writtenAt;
-
-/** Drops the lock if this process holds it; another run's lock stays (ADR 065). */
-export function releaseIfMine(pid: number): void {
-  const file = readLock();
-  if (file && parse(file.text)?.pid === pid) rmSync(lockFile(), { force: true });
+  const record: RunRecord = {
+    pid: process.pid,
+    commit,
+    startedAt: new Date().toISOString(),
+    run: randomBytes(8).toString('hex'),
+  };
+  const fresh = `${recordFile()}.${record.run}.tmp`;
+  writeFileSync(fresh, JSON.stringify(record));
+  renameSync(fresh, recordFile()); // whole, so a reader never sees half of it
+  process.env[FULL_RUN_ENV] = record.run; // inherited by every step this run starts (ADR 085)
+  return release;
 }

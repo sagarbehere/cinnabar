@@ -195,7 +195,7 @@ describe('the agent guard (ADR 046)', () => {
 });
 
 describe('test tools beside a full run (ADR 114)', () => {
-  const run = { commit: '8d2313bc98f5a639', startedAt: '2026-10-15T10:07:00.000Z' };
+  const run = { record: null, words: 'the full run of 8d2313b (started 10:07, pid 42)' }; // as `runningFullRun` names it
 
   it('refuses npx, tsc, vitest and playwright started directly while a full run goes', () => {
     for (const c of [
@@ -225,7 +225,7 @@ describe('test tools beside a full run (ADR 114)', () => {
     ]) {
       // R-222: quoted $(, a path to the tool; after a substitution
       expect(startsTestTool(c), c).toBe(true);
-      expect(fullRunRefusal(c, run), c).toMatch(/full run of 8d2313b \(started 10:07\)/);
+      expect(fullRunRefusal(c, run), c).toMatch(/^the full run of 8d2313b \(started 10:07, pid 42\) is going/);
     }
   });
 
