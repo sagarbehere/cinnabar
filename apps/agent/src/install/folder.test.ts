@@ -38,7 +38,10 @@ function agentCommands(steps: readonly InstallStep[]): string[] {
     if (args) return [[...args[1]!.matchAll(/<string>([^<]*)<\/string>/g)].map((m) => m[1]).join(' ')];
     return s.text.split('\n').filter((line) => !line.trimStart().startsWith('#') && !PERSONS.test(line));
   });
-  return [...runs, ...written].filter((c) => c.includes(DOWNLOAD_LAYOUT.agent));
+  // the agent, or the Mac service's launcher, which runs it with the arguments it was given (ADR 259)
+  return [...runs, ...written].filter(
+    (c) => c.includes(DOWNLOAD_LAYOUT.agent) || c.includes(DOWNLOAD_LAYOUT.serviceLauncher),
+  );
 }
 
 /** Whether a command names `folder` as its `--dir`, quoted or not. */
@@ -48,6 +51,7 @@ const namesFolder = (command: string, folder: string) =>
 describe('[AGENT-43] the folder every install command names', () => {
   it('sees a command without it, in a step and in a written file, and one that names it', () => {
     expect(agentCommands([{ kind: 'run', argv: ['node', `/p/${DOWNLOAD_LAYOUT.agent}`, 'forget'] }])).toHaveLength(1);
+    expect(agentCommands([{ kind: 'run', argv: [`/p/${DOWNLOAD_LAYOUT.serviceLauncher}`, 'serve'] }])).toHaveLength(1);
     expect(namesFolder(`node /p/${DOWNLOAD_LAYOUT.agent} forget`, '/f')).toBe(false);
     expect(namesFolder(`exec node /p/${DOWNLOAD_LAYOUT.agent} "$@" --dir '/f g'`, '/f g')).toBe(true);
     // the person's connect alone is left out, not another case that runs the agent

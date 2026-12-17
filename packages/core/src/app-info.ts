@@ -27,6 +27,13 @@ export const AGENT_SYSTEM_USER = 'cinnabar-agent';
  * different thing. Every sentence that shows a command builds it from this (`agentCommand`, `apps/agent`).
  */
 export const AGENT_COMMAND = 'cinnabar-agent';
+/**
+ * [AGENT-43] The agent's name where the person sees it on the Mac: its folder and logs, its Keychain items, and the app
+ * launchd starts the service from, which Login Items names (ADR 259).
+ */
+export const AGENT_DISPLAY_NAME = `${APP_DISPLAY_NAME} Agent`;
+/** [AGENT-43] The Mac's launchd agent's label and its app's bundle id, which the plist names as its app (ADR 259). */
+export const AGENT_BUNDLE_ID = `${BUNDLE_ID}.agent`;
 
 /**
  * [DATA-09] [AGENT-06] ADR 250 decision 1: what an agent's label starts with, `agent:<its token's name>`; no device's name

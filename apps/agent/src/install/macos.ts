@@ -1,8 +1,15 @@
 // [AGENT-43] [SYNC-13] ADR 250 decision 20: the agent on the Mac, run by launchd as the person's own agent (no sudo).
 // The program inside the installation's folder (`program/`, which `forget` leaves, removing only what it names), the
 // launchd agent kept alive while the installation has joined, its output under ~/Library/Logs, and the command a
-// launcher linked from ~/.local/bin.
-import { AGENT_COMMAND, AGENT_VERSION, APP_DISPLAY_NAME, BUNDLE_ID } from '@cinnabar/core/app-info';
+// launcher linked from ~/.local/bin. launchd starts the service from the program's app, registered with Launch
+// Services, so that macOS's notice and Login Items name it after the app, not after Node (ADR 259).
+import {
+  AGENT_BUNDLE_ID,
+  AGENT_COMMAND,
+  AGENT_DISPLAY_NAME,
+  AGENT_VERSION,
+  APP_DISPLAY_NAME,
+} from '@cinnabar/core/app-info';
 import { join } from 'node:path';
 import { agentFolder } from '../folder';
 import { agentCommand } from '../command-text';
@@ -16,7 +23,7 @@ const COMMAND = AGENT_COMMAND;
 export function macPaths(home: string) {
   const folder = agentFolder(undefined, { platform: 'darwin', home, env: {} });
   const program = join(folder, 'program');
-  const label = `${BUNDLE_ID}.agent`;
+  const label = AGENT_BUNDLE_ID;
   return {
     folder,
     program,
@@ -25,11 +32,14 @@ export function macPaths(home: string) {
     joined: join(folder, 'joined'),
     node: join(program, DOWNLOAD_LAYOUT.node),
     agent: join(program, DOWNLOAD_LAYOUT.agent),
+    /** [AGENT-43] The app launchd starts the service from, and its launcher (ADR 259). */
+    serviceApp: join(program, DOWNLOAD_LAYOUT.serviceApp),
+    service: join(program, DOWNLOAD_LAYOUT.serviceLauncher),
     launcher: join(program, 'bin', COMMAND),
     command: join(home, '.local', 'bin', COMMAND),
     label,
     plist: join(home, 'Library', 'LaunchAgents', `${label}.plist`),
-    logs: join(home, 'Library', 'Logs', `${APP_DISPLAY_NAME} Agent`),
+    logs: join(home, 'Library', 'Logs', AGENT_DISPLAY_NAME),
   };
 }
 
@@ -38,6 +48,8 @@ const xml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').
 /**
  * The launchd agent: `serve` on the default folder, kept alive while the installation has joined (the file `join`
  * leaves once done), so it starts when a join ends and is not started again after `forget`; restarted 10 s after it ends.
+ * It starts the app's launcher, which runs the program's Node on the agent at once, and names the app as its own, so
+ * Login Items shows the app's name (ADR 259).
  */
 export function launchdPlist(home: string): string {
   const p = macPaths(home);
@@ -51,11 +63,14 @@ export function launchdPlist(home: string): string {
   ${string(p.label)}
   <key>ProgramArguments</key>
   <array>
-    ${string(p.node)}
-    ${string(p.agent)}
+    ${string(p.service)}
     ${string('serve')}
     ${string('--dir')}
     ${string(p.folder)}
+  </array>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    ${string(AGENT_BUNDLE_ID)}
   </array>
   <key>KeepAlive</key>
   <dict>
@@ -101,6 +116,10 @@ exec ${quoted(p.node)} ${quoted(p.agent)} "$@" --dir ${quoted(p.folder)}
 
 /** [AGENT-43] [AGENT-47] An install's last step for the person: their assistants connected. */
 const CONNECT_NEXT = `connect your assistants (${agentCommand`connect claude-code`}, or claude-desktop)`;
+
+/** Launch Services' own tool: `-f` registers an app, so macOS knows its name; `-u` forgets it. */
+export const LSREGISTER =
+  '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 
 /** How long an update or uninstall waits for the service's process to end once launchd unloads it. */
 const STOP_WAIT_S = 30;
@@ -150,7 +169,7 @@ function installPlan(f: MacFacts): InstallStep[] {
     { kind: 'remove', path: fresh },
     { kind: 'remove', path: old },
     { kind: 'folder', path: fresh, mode: 0o755 },
-    ...DOWNLOAD_LAYOUT.program.map((part): InstallStep => ({
+    ...DOWNLOAD_LAYOUT.macProgram.map((part): InstallStep => ({
       kind: 'copy',
       from: join(f.download, part),
       to: join(fresh, part),
@@ -160,6 +179,8 @@ function installPlan(f: MacFacts): InstallStep[] {
     { kind: 'ifMissing', path: p.program, then: [], otherwise: [{ kind: 'move', from: p.program, to: old }] },
     { kind: 'move', from: fresh, to: p.program },
     { kind: 'remove', path: old },
+    // [AGENT-43] the app known to Launch Services before launchd starts it: unknown, macOS names its signer instead
+    { kind: 'run', argv: [LSREGISTER, '-f', p.serviceApp] },
     { kind: 'folder', path: join(f.home, '.local', 'bin'), mode: 0o755, keepMode: true },
     { kind: 'link', path: p.command, to: p.launcher },
     { kind: 'folder', path: join(f.home, 'Library', 'LaunchAgents'), mode: 0o755, keepMode: true },
@@ -189,6 +210,13 @@ function uninstallPlan(f: MacFacts): InstallStep[] {
   const p = macPaths(f.home);
   const removed: InstallStep[] = [
     { kind: 'remove', path: p.plist },
+    // [AGENT-43] Launch Services forgets the app before it goes; an install stopped before the program has none
+    {
+      kind: 'ifMissing',
+      path: p.serviceApp,
+      then: [],
+      otherwise: [{ kind: 'run', argv: [LSREGISTER, '-u', p.serviceApp] }],
+    },
     { kind: 'remove', path: p.command },
     { kind: 'remove', path: p.logs },
     { kind: 'remove', path: p.folder },

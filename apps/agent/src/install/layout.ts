@@ -1,6 +1,11 @@
 // [AGENT-42] [AGENT-43] Where each part of the agent sits in a download, and so in an installed copy: the packaging lays
 // a download out by it (`scripts/lib/agent-package.ts`) and the installer copies and runs what it names.
-import { AGENT_COMMAND } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_DISPLAY_NAME } from '@cinnabar/core/app-info';
+
+/** The parts every download's program holds: Node, the bundles, the SQLite. */
+const PROGRAM = ['node', 'app', 'native'] as const;
+/** [AGENT-43] The Mac's app the service starts from, so that Login Items names it (ADR 259). */
+const SERVICE_APP = `${AGENT_DISPLAY_NAME}.app`;
 
 /** The download's parts, relative to its folder. */
 export const DOWNLOAD_LAYOUT = {
@@ -16,6 +21,12 @@ export const DOWNLOAD_LAYOUT = {
   target: 'target',
   /** Evolu's loader looks at `../native/<target>/evolu.node` from its own module, which is the agent's bundle. */
   sqlite: (evoluTarget: string) => `native/${evoluTarget}/evolu.node`,
-  /** The folders an install copies, each whole: Node, the bundles, the SQLite. */
-  program: ['node', 'app', 'native'],
+  /** [AGENT-43] The Mac's only: the app launchd starts the service from (ADR 259). */
+  serviceApp: SERVICE_APP,
+  /** [AGENT-43] Its executable, the launcher that runs `node` on `agent` with the arguments it was given. */
+  serviceLauncher: `${SERVICE_APP}/Contents/MacOS/${AGENT_COMMAND}-service`,
+  /** The folders an install copies, each whole, on Linux. */
+  program: PROGRAM,
+  /** [AGENT-43] The folders an install copies on the Mac: those and the service's app. */
+  macProgram: [...PROGRAM, SERVICE_APP],
 } as const;

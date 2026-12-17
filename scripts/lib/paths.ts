@@ -120,6 +120,7 @@ const SHIPPED = [
   ...AGENT_SHIPPED.map((f) => `${AGENT_DIR}/${f}`),
   ...PROJECT_LICENCES,
   'scripts/lib/agent-package.ts',
+  'scripts/lib/agent-service-app.ts',
   'scripts/lib/node-pin.ts',
 ];
 const inRelay = (path: string): boolean =>

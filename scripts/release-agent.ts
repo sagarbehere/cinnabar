@@ -200,7 +200,7 @@ if (publishing) {
     targets: AGENT_TARGETS,
     out: AGENT_RELEASE_DIR,
     version: AGENT_VERSION,
-    macSigning: (sqlite, zip) => macSigningSteps(sqlite, zip, keys),
+    macSigning: (signed) => macSigningSteps(signed, keys),
     say: (line) => console.log(`release:agent: ${line}`),
   });
   writeFileSync(join(AGENT_RELEASE_DIR, FEED_NAME), feedText(AGENT_VERSION));

@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { chmodSync, closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, statSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
-import { AGENT_SYSTEM_USER, APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
+import { AGENT_DISPLAY_NAME, AGENT_SYSTEM_USER } from '@cinnabar/core/app-info';
 
 /** What decides the default folder: the platform, the person's home and the environment. */
 export interface FolderHost {
@@ -16,7 +16,7 @@ export interface FolderHost {
 export function agentFolder(given: string | undefined, host: FolderHost): string {
   const chosen = given ?? host.env['CINNABAR_AGENT_DIR'];
   if (chosen) return chosen;
-  if (host.platform === 'darwin') return join(host.home, 'Library', 'Application Support', `${APP_DISPLAY_NAME} Agent`);
+  if (host.platform === 'darwin') return join(host.home, 'Library', 'Application Support', AGENT_DISPLAY_NAME);
   return join(host.env['XDG_DATA_HOME'] || join(host.home, '.local', 'share'), AGENT_SYSTEM_USER);
 }
 

@@ -27,17 +27,23 @@ describe('[AGENT-42] ADR 253 decisions 2 and 3: npm run release:agent', () => {
     );
   });
 
-  it('[AGENT-42] a Mac download’s SQLite: signed, its signature checked strictly, zipped, notarized, then assessed, in that order', () => {
-    const keys = { identity: 'Dev ID', keyId: 'K', issuerId: 'I', keyPath: '/k.p8' } as never;
-    const steps = macSigningSteps('/s/sqlite.node', '/s/n.zip', keys);
-    expect(steps.map(([c, a]) => `${c} ${a[0]}`)).toEqual([
-      'codesign --force',
-      'codesign --verify',
-      'ditto -c',
-      'xcrun notarytool',
-      'spctl --assess',
+  it('[AGENT-42] [AGENT-43] a Mac download’s SQLite and service app: signed, checked strictly, zipped together, notarized, then assessed, in that order', () => {
+    const keys = { identity: 'Dev ID', keyId: 'K', issuer: 'I', keyPath: '/k.p8' };
+    const app = '/s/d/Cinnabar Agent.app';
+    const steps = macSigningSteps({ sqlite: '/s/d/evolu.node', app, notarizing: '/s/n', zip: '/s/n.zip' }, keys);
+    expect(steps.map(([c, a]) => `${c} ${a.join(' ')}`)).toEqual([
+      `xattr -cr ${app}`, // codesign refuses a bundle carrying extended attributes
+      'codesign --force --options runtime --timestamp --sign Dev ID /s/d/evolu.node',
+      `codesign --force --options runtime --timestamp --sign Dev ID ${app}`,
+      'codesign --verify --strict --verbose=2 /s/d/evolu.node',
+      `codesign --verify --strict --verbose=2 ${app}`,
+      'ditto /s/d/evolu.node /s/n/evolu.node',
+      `ditto ${app} /s/n/Cinnabar Agent.app`,
+      'ditto -c -k --keepParent /s/n /s/n.zip', // one submission for both
+      'xcrun notarytool submit /s/n.zip --key /k.p8 --key-id K --issuer I --wait',
+      'spctl --assess --type open --context context:primary-signature --verbose /s/d/evolu.node',
+      `spctl --assess --type execute --verbose ${app}`,
     ]);
-    expect(steps[1]![1]).toEqual(['--verify', '--strict', '--verbose=2', '/s/sqlite.node']);
   });
 });
 
