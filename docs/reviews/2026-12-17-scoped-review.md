@@ -91,7 +91,7 @@ Reviewed up to: `0018e79`
   - A branded one-line string, made only by `oneLineName` and `storedName`, that `Tx`'s value types require for `task.title`, `view.name`, `sidebar_group.name`, `property_def.name` and option labels.
   - Failing that, a signature flagging a `name:` or `title:` in a `tx.insert` or `tx.update` that isn't made by them.
 - **Spec/ADR:** none ([DATA-68] says it). R-654's status line is reopened in part.
-- **Status:** open
+- **Status:** fixed (146912d)
 
 #### R-721 R-653 is half fixed: "what ships from outside a `src`" is a hand-written list, and it leaves out modules that make a download
 - **Severity:** debt
@@ -106,7 +106,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** derive the list rather than write it: the import closure of `scripts/lib/agent-package.ts` (esbuild's metafile or dependency-cruiser), plus the files it reads (`LAYOUT`, `LINKS_FILE`).
 - **Guard:** a test that every module `buildDownloads` imports, and every file it reads, is `isCode`.
 - **Spec/ADR:** ADR 047's amendment gains "and what they read".
-- **Status:** open
+- **Status:** open: deriving the list from `agent-package.ts`'s import closure takes in `release.ts` and through it `deploy-web.ts`, the test-impact modules, `git.ts` and `paths.ts` as product code, and ADR 047's amendment gains "and what they read": the owner decides (narrow the closure first, or accept it)
 
 #### R-722 A shown argv is printed unquoted, beside R-657's rule that quotes every value; `connect` rewrites commands by hand
 - **Severity:** debt. A copied dry-run line doesn't run as shown.
@@ -126,7 +126,7 @@ Reviewed up to: `0018e79`
   - `connect`'s dry run uses `applyPlan`'s listing.
 - **Guard:** a `stepText` test with a path that holds a space. The `literal-agent-command` reviewer item also covers "a shown argv".
 - **Spec/ADR:** none.
-- **Status:** open
+- **Status:** fixed (ecf1880)
 
 #### R-723 `release:agent`'s entry point holds rules: the feed is added to the published files outside the lib, untested, and the publish sequence is a copy of `release:mac`'s
 - **Severity:** debt (R-695's class come back: architecture.md §2, "an entry point only wires")
@@ -142,7 +142,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** `agentReleaseFiles` includes `FEED_NAME`, and one `publishRelease({ kind, version, files, notes, commit })` in the lib serves both releases.
 - **Guard:** a lib test that the files published are exactly `agentReleaseFiles`, the feed among them.
 - **Spec/ADR:** none.
-- **Status:** open
+- **Status:** fixed (f571c0b)
 
 #### R-724 The "This device" pill is placed by hand on each row; core's list of device-kept settings is checked against the screen for three of its rows
 - **Severity:** debt
@@ -157,7 +157,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** one label component given the setting (`:of="MAC_UPDATES"`). It reads the label from `SETTINGS_KEPT_HERE`, draws the pill and gives the screen reader's description.
 - **Guard:** its prop typed to the list's keys.
 - **Spec/ADR:** none.
-- **Status:** open
+- **Status:** fixed (43b0330)
 
 #### R-725 The release feed's form `{"version": …}` is written twice and read twice
 - **Severity:** minor
@@ -170,7 +170,7 @@ Reviewed up to: `0018e79`
   - `release-mac` uses `feedText`.
   - The shell hands back the body, and core reads it.
 - **Guard:** `latestJson` deleted.
-- **Status:** open
+- **Status:** fixed in part (f571c0b: one feed form in core, `latestJson` deleted); the shell's own reader deferred, B-271
 
 #### R-726 [AGENT-42]'s release gate is tested only under `scripts/`
 - **Severity:** minor
@@ -182,7 +182,7 @@ Reviewed up to: `0018e79`
   - [AGENT-42]'s other clauses are tested in `tests/integration/` (`node-version.test.ts:24`, `deploy-readmes.test.ts:142`, `licences.test.ts:151`), so `spec:check` passes without the gate. [SYNC-14]'s twin rule is placed right (`tests/integration/deploy-web.test.ts:125-164`).
 - **Canonical:** a `tests/integration/release-agent.test.ts` naming [AGENT-42] for the gate.
 - **Guard:** spec:check, once the test is there.
-- **Status:** open
+- **Status:** fixed (f571c0b)
 
 #### R-727 The mark's app tag is resolved three ways; the stored-forms reason is read two ways
 - **Severity:** minor
@@ -197,7 +197,7 @@ Reviewed up to: `0018e79`
     - `scripts/release-agent.ts:143` takes a bare `arg(…)`, so an empty reason passes when no owner changed.
 - **Canonical:** one `markedTag(runbooks, { inClone, onGitHub })` used by all three tools, and `release:agent` reading the flag through `formsCheckedArg`.
 - **Guard:** lib tests.
-- **Status:** open
+- **Status:** fixed (f571c0b)
 
 #### R-728 A script's fetch fails in two wordings with two timeouts; the old form is left beside 9fd00b9's fix
 - **Severity:** minor (lesson 1: fixed only where named)
@@ -207,7 +207,7 @@ Reviewed up to: `0018e79`
   - `pinnedNode`'s download has no timeout (`scripts/lib/agent-package.ts:165-169`).
 - **Canonical:** one tested `askPage(url, timeoutMs)` in `scripts/lib/`, used by all three.
 - **Guard:** the reviewer reruns `git grep -n "fetch(" scripts`.
-- **Status:** open
+- **Status:** fixed (f571c0b)
 
 #### R-729 The service manager's commands are written by hand in three files; the Mac's "not running" names no way to start it
 - **Severity:** minor
@@ -217,7 +217,7 @@ Reviewed up to: `0018e79`
   - `connect`'s `notRunning` on the Mac says nothing of how to start the service.
 - **Canonical:** `install/linux.ts` and `install/macos.ts` each export `serviceCommands = { start, restart }`, which `cli.ts` and `connect.ts` read.
 - **Guard:** a test that each sentence holds its platform's commands.
-- **Status:** open
+- **Status:** fixed (ecf1880)
 
 #### R-730 `connect`'s Linux half reads the agent's answers in three forms, one an unchecked `JSON.parse` that the signature misses
 - **Severity:** minor (a guard with a hole, lesson 8)
@@ -230,7 +230,7 @@ Reviewed up to: `0018e79`
 - **Canonical:** read through `parsedJson` with a shape check. Better, `token add … --json`, one machine-readable form.
 - **Guard:** `json-read-by-hand` widened to a bare `JSON.parse(…) as`, with a test of both forms.
 - **Spec/ADR:** a `--json` on `token add` changes [AGENT-31].
-- **Status:** open
+- **Status:** fixed (ecf1880: the status read by its shape, the signature widened); `token add --json` not built, as it changes [AGENT-31]
 
 #### R-731 Settings can be saved without their lock being held, and `join` writes them past `saveSettings`
 - **Severity:** minor
@@ -239,7 +239,7 @@ Reviewed up to: `0018e79`
   - `joinAccount` writes the settings itself (`installation.ts:131-134,141`), skipping `withoutOldRemoved`.
 - **Canonical:** `holdingSettings` hands a `HeldSettings` value that `saveSettings` requires, and `join` writes through it.
 - **Guard:** the type.
-- **Status:** open
+- **Status:** fixed (ecf1880)
 
 #### R-732 The byte limit's number and words are written outside `ceiling.ts`
 - **Severity:** minor
@@ -248,7 +248,7 @@ Reviewed up to: `0018e79`
   - "(its ceiling is X; its byte limit is Y)" is built at `ceiling.ts:224,229` and again at `packages/core/src/agent/words.ts:31`.
 - **Canonical:** `ceiling.ts` exports the constant and one function for the bounds' words.
 - **Guard:** the schema's text built from the constant.
-- **Status:** open
+- **Status:** fixed (ecf1880)
 
 #### R-733 Small copies and stale literals the range added (one batch)
 - **Severity:** minor
@@ -280,7 +280,7 @@ Reviewed up to: `0018e79`
   - Drop the `storedTitle` alias.
   - Rename the library `release.ts`, with one `signingKeys()` and one `isMacTarget`.
 - **Guard:** types where named; else a reviewer item (jscpd doesn't see these).
-- **Status:** open
+- **Status:** fixed (ecf1880, a201648); left with reasons in a201648: the home zone's two writers, `readAgentVersion`, the `latestTagArgs` suspicion
 
 #### R-734 Stale words and records: the lock's "taken over", `--dir` for every command, two fixed findings still open, B-262 still listed
 - **Severity:** minor
@@ -296,4 +296,4 @@ Reviewed up to: `0018e79`
   - Close R-649 and R-675 with what fixed them.
   - Remove B-262 with its commit, and drop both from progress.md's list.
 - **Guard:** for the words, the help test checks `--dir` against the commands that take it. The records need a reviewer item.
-- **Status:** open
+- **Status:** fixed (ecf1880, a201648); `docs/progress.md`'s list still names B-262 and B-264 until its next rewrite
