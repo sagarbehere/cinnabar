@@ -7,7 +7,6 @@ import {
   DetailPane,
   FilterSyntaxHelp,
   HelpPane,
-  TrashScreen,
   helpKeysFor,
   KEY_GLYPHS,
   KEY_NOTATION,
@@ -94,6 +93,7 @@ import AppDialogs from './AppDialogs.vue';
 import AppListScreen from './AppListScreen.vue';
 import AppSettings from './AppSettings.vue';
 import AppHelp from './AppHelp.vue';
+import AppTrash from './AppTrash.vue';
 import type { PageLife } from './page-life';
 import { download, saveFile, shellSaveDialog } from './download';
 import { typeAhead, typesAhead, waitBehindTyped, waitForField } from './type-ahead';
@@ -125,7 +125,7 @@ const volatile = ref(false); // the browser gave no persistent storage (a privat
 const listScreen = ref<InstanceType<typeof AppListScreen>>();
 /** The view's task list, while its screen is shown. */
 const list = () => listScreen.value?.list();
-const trash = ref<InstanceType<typeof TrashScreen>>();
+const trash = ref<InstanceType<typeof AppTrash>>();
 // R-138, R-214: the browser read once; the device's name, its keys and the Safari tab ([UI-40]) all come from it.
 const userAgent = navigator.userAgent;
 const thisPlatform = platformName(userAgent, navigator.maxTouchPoints);
@@ -459,17 +459,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
       />
       <AppSettings v-else-if="store.state.screen === 'settings'" :store="store" />
       <AppHelp v-else-if="store.state.screen === 'help'" :store="store" />
-      <TrashScreen
-        v-else-if="store.state.screen === 'trash'"
-        ref="trash"
-        :rows="store.trashRows.value"
-        :selected="store.state.trash.selected"
-        :commands="store.trashCommands.value"
-        :menu-open="store.state.menu === 'trash'"
-        @menu="(open) => store!.menuShown('trash', open)"
-        @select="(id) => store!.trashActions.select(id)"
-        :before-menu="(id) => store!.trashActions.menuReady(id)"
-      />
+      <AppTrash v-else-if="store.state.screen === 'trash'" ref="trash" :store="store" />
       <AppListScreen v-else ref="listScreen" :store="store" @drag-start="startDrag" />
 
       <template #detail>

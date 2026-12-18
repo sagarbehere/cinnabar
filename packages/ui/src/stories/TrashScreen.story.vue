@@ -25,5 +25,10 @@ const rows: TrashRow[] = [
         ><TrashScreen :rows="[]" :selected="null" :commands="commands"
       /></ThemePair>
     </Variant>
+    <Variant title="on the phone: a view's bar, “‹” going back ([UI-24])">
+      <ThemePair width="390px" height="360px"
+        ><TrashScreen :rows="rows.slice(0, 2)" :selected="null" :commands="commands" phone
+      /></ThemePair>
+    </Variant>
   </Story>
 </template>
