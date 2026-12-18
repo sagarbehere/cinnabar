@@ -334,6 +334,18 @@ describe('what a full run runs (ADR 042, ADR 048, R-90)', () => {
     paths.v = [VERSION_SOURCE, 'docs/CHANGELOG.md'];
     expect(fullRunPlanFor('s', ['v'], git(['v']))).toEqual({ plan: 'skip', since: 'v' });
   });
+  it('ADR 253: an agent release’s bump with its changelog’s section since a passed run is no change either', () => {
+    const agentGit = (changelog: string[]) => ({
+      isAncestor: (a: string) => a === 'a',
+      pathsSince: () => [VERSION_SOURCE, ...changelog],
+      fileAt: (rev: string, path: string) =>
+        path === VERSION_SOURCE
+          ? `export const APP_VERSION = '0.11.0';\n\nexport const AGENT_VERSION = '${rev === 's' ? '0.1.1' : '0.1.0'}';\n`
+          : null,
+    });
+    expect(fullRunPlanFor('s', ['a'], agentGit(['apps/agent/CHANGELOG.md']))).toEqual({ plan: 'skip', since: 'a' });
+    expect(fullRunPlanFor('s', ['a'], agentGit(['apps/agent/README.md']))).toEqual({ plan: 'full', since: 'a' }); // in every download: code
+  });
   it('looks back over the newest 20 passed runs only', () => {
     const passed = [...Array.from({ length: 20 }, (_, i) => `n${i}`), 'p1'];
     expect(fullRunPlanFor('s', passed, git(['p1']))).toEqual({ plan: 'full', since: null });
