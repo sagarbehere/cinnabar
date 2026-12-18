@@ -16,15 +16,22 @@
   font-size: var(--text-body);
 }
 
-/* [UI-118] In a narrow panel (the phone's), a row of controls that can't sit beside its label (the Workdays toggles)
-   goes under it */
+/* [UI-118] [UI-22] In a narrow panel (the phone's), a row of controls that can't sit beside its label (the Workdays
+   toggles), or a value with a button (the home time zone, the storage, the owner id), goes under it */
 @container settings-panel (width < 480px) {
   .row:has(> .wrap-row),
+  .row:has(> .value .button),
   .row:has(> .device-label):not(:has([role='switch'])) /* [UI-120] a label with its pill, beside a menu or a field */ {
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-2);
     padding-block: var(--space-3);
+  }
+
+  /* under its label, a value and its button share the line while they fit, the button under the value when not */
+  .row > .value:has(.button) {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
   }
 }
 

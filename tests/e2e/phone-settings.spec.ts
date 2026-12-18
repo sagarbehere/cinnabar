@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
 import { screenTitle, settings, sidebar, viewEditor, viewsBack } from './support/landmarks';
-import { smallTargets } from './support/phone';
+import { pastTheSides, smallTargets } from './support/phone';
 import { row } from './support/rows';
 import { openSettings } from './support/screens';
 import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
@@ -100,7 +100,7 @@ test('@phone [UI-87] Esc closes Settings from any of its screens, as on the desk
 
 // [UI-32] [UI-94] B-70: every Settings screen's controls a finger's size, at the smallest text size and the largest.
 for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
-  test(`@phone [UI-87] [UI-32] [UI-94] every Settings screen’s controls are a finger’s size, at ${size}px`, async ({
+  test(`@phone [UI-87] [UI-32] [UI-94] [UI-22] every Settings screen’s controls are a finger’s size and on the screen, at ${size}px`, async ({
     app: page,
   }) => {
     await palette(page, 'Text size');
@@ -109,11 +109,14 @@ for (const size of [TEXT_SIZES.min, TEXT_SIZES.max])
     await expect(row(page, 'Send invoice').locator('.title')).toHaveCSS('font-size', `${size}px`);
     await page.keyboard.press('Meta+,');
     await expect(settings(page)).toBeVisible(); // judged before it came, it judged nothing (the full run's FLAKY of f675489)
-    const judged = async (where: string) =>
+    const judged = async (where: string) => {
       expect(await smallTargets(page, { within: '[role=region][aria-label=Settings]', scroll: true }), where).toEqual({
         small: [],
         unjudged: [],
       });
+      // [UI-22] nothing runs past the screen's sides: a row's value and its button go under its label
+      expect(await pastTheSides(page, '[role=region][aria-label=Settings]'), where).toEqual([]);
+    };
     await judged('Settings');
     const names = (await sections(page).getByRole('button').allInnerTexts()).map((t) => t.replace('›', '').trim());
     for (const name of names) {
