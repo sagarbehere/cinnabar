@@ -182,13 +182,24 @@ export const CHAOS_TEST_GLOBS = [`${CHAOS_DIR}/**/*.test.ts`];
 
 /**
  * What a path is, for the plans that tell documentation apart (ADR 048, Q23; ADR 205): `spec` under `docs/spec/` (the
- * rules, which unit tests and `spec:check` read), `docs` elsewhere under `docs/`, `other` for everything else. (The
- * end-to-end chooser's finer kinds went with it, ADR 205.)
+ * rules, which unit tests and `spec:check` read), `docs` elsewhere under `docs/` and in `DOCS_OUTSIDE_DOCS`, `other`
+ * for everything else. (The end-to-end chooser's finer kinds went with it, ADR 205.)
  */
 export type PathKind = 'docs' | 'spec' | 'other';
 
+/**
+ * Documentation that lives beside what it documents: the agent's changelog (ADR 253), prose no test or build reads, which
+ * each agent release commits beside its version bump, as the app's `docs/CHANGELOG.md` is beside the app's. (The agent's
+ * README is no such file: every download carries it.)
+ */
+const DOCS_OUTSIDE_DOCS: readonly string[] = ['apps/agent/CHANGELOG.md'];
+
 export const pathKind = (path: string): PathKind =>
-  path.startsWith('docs/spec/') ? 'spec' : path.startsWith('docs/') ? 'docs' : 'other';
+  path.startsWith('docs/spec/')
+    ? 'spec'
+    : path.startsWith('docs/') || DOCS_OUTSIDE_DOCS.includes(path)
+      ? 'docs'
+      : 'other';
 
 /**
  * [ADR 048, Q23] Whether a change is only documentation, and whether `docs/spec` is in it (a unit

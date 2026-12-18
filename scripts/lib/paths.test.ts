@@ -295,7 +295,7 @@ describe('path kinds (ADR 046)', () => {
 });
 
 describe('what a path is (ADR 048, Q23; ADR 205)', () => {
-  it('docs/spec is the spec, the rest of docs/ documentation, everything else other', () => {
+  it('docs/spec is the spec, the rest of docs/ and the agent’s changelog documentation, everything else other', () => {
     const cases: [string, PathKind][] = [
       ['docs/progress.md', 'docs'],
       ['docs/spec/ui.md', 'spec'],
@@ -306,6 +306,8 @@ describe('what a path is (ADR 048, Q23; ADR 205)', () => {
       ['CLAUDE.md', 'other'],
       ['packages/ui/tokens.css', 'other'],
       ['somewhere/docs/x.md', 'other'],
+      ['apps/agent/CHANGELOG.md', 'docs'], // ADR 253: its release's notes, beside its version bump
+      ['apps/agent/README.md', 'other'], // every download carries it
     ];
     for (const [p, kind] of cases) expect(pathKind(p), p).toBe(kind);
   });

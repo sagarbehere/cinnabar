@@ -4,6 +4,14 @@ What changes for a person running the agent, release by release. The agent is re
 version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`). Format:
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- A command piped into one that stops reading early, such as `cinnabar-agent status | head -1`, now ends quietly instead of printing Node's error and stack trace.
+
+### Changed
+- The install guide says that on the Mac a download saved by a browser asks once whether to open "node"; one fetched with `curl` asks nothing.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

@@ -18,7 +18,7 @@ import { LINUX_SERVICE } from './install/linux';
 import { createAgentLog } from './log';
 import { mcpAddress } from './settings';
 import { faultText, startAgent } from './serve';
-import { processTerminal } from './terminal';
+import { endWhenReaderCloses, processTerminal } from './terminal';
 
 /** How long `join` waits to catch up before it leaves the rest to the service. */
 const JOIN_WAIT_MS = 60_000;
@@ -54,6 +54,11 @@ if ('problem' in asked) fail(asked.problem, 2);
 else {
   const folder = () => agentFolder(asked.dir, { platform: process.platform, home: homedir(), env: process.env });
   const { command } = asked;
+  // [AGENT-31] A reader that closes early (`| head -1`) ends a command quietly, not with Node's stack trace. Not the
+  // service: its output is the journal or launchd's log, and a write that fails there must still fail it, so the
+  // system starts it again (systemd's `Restart=on-failure`)
+  if (command.kind !== 'serve')
+    for (const stream of [process.stdout, process.stderr]) endWhenReaderCloses(stream, (code) => process.exit(code));
   try {
     const uid = process.getuid?.();
     if (uid === undefined) throw new Error(`${AGENT_COMMAND} runs on Linux and macOS.`); // ADR 250 decision 20

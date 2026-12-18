@@ -12,6 +12,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - Settings now marks the few settings that apply only to the device you're using with a small "This device" label: theme, text size, the device's name, *Check for updates* on the Mac, *Show notifications* (until now *Notify on this device*), *Morning summary*, and Sync's switch (until now *Sync on this device*) and relay. Everything else applies to all your devices, as a line at the top of each of those sections says. Before, notes under each setting said where it applied, and the one under the morning summary read as if turning it off on one device turned it off on all.
 
 ### Fixed
+- On the iPhone, Settings → General's *Home time zone* row fits the screen: its zone and *Set home time zone…* sit under the label instead of squeezing it onto three lines and running past the edge. Sync's owner id and *Copy* follow the same rule.
 - On the iPhone, the Trash has a back button (‹) at its top left, as every other screen does. Before, a swipe from the edge was the only way back.
 - A task's title, and the name of a view, sidebar group, property, option or device, is now always one line. Before, a line break pasted or dictated into a task's title in its details (the only way to rename a task on the iPhone) was kept, and showed up in toasts and the names of views pinned from it. A line break or tab now becomes a space, and a title that already holds one is shown on one line.
 
