@@ -73,15 +73,16 @@ export const countOf = (n: number, kind: TaskKind): string =>
   kind === 'reminder' ? plural(n, 'reminder', 'reminders') : plural(n, 'task', 'tasks');
 
 /**
- * [UI-122] [DATA-58] The kind a step's words name for the tasks `ids` it completed or reopened, as the step read them (its
- * rows: what it wrote, else what was stored), by `namedKind`.
+ * [UI-122] [DATA-58] The kind a step's words name for those of the tasks `ids` it wrote, by `namedKind`: each read from its
+ * row in the step (its kind as written, else as stored). A task the step didn't write (one already done, left alone) is
+ * not named, so a reminder left alone beside one dismissed never turns the words into a task's.
  */
 export function stepKind(set: DeepReadonly<ChangeSet>, ids: Iterable<string>): TaskKind {
   const rows = new Map(set.rows.flatMap((r) => (r.table === 'task' ? [[r.id, r] as const] : [])));
   return namedKind(
-    [...ids].map((id) => {
+    [...ids].flatMap((id) => {
       const r = rows.get(id);
-      return kindOf(r && 'kind' in r.after ? r.after.kind : r?.original.kind);
+      return r ? [kindOf('kind' in r.after ? r.after.kind : r.original.kind)] : [];
     }),
   );
 }
