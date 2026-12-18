@@ -4,7 +4,7 @@ What changes for a person running the agent, release by release. The agent is re
 version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`). Format:
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-18
 
 ### Added
 - The Cinnabar agent: a service on your Mac or a Linux server that lets an AI assistant (Claude Code, Claude Desktop, Hermes, or another client that speaks MCP) read and change your tasks as a device of your account, end to end encrypted like the app.
