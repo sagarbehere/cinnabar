@@ -1,25 +1,10 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { pastCompleteLinger } from './support/timing';
 import { enterTasks, entryOpen, entryRow, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
-import { queueIdle } from './support/queue';
-import { activeTitle, row, taskPane } from './support/rows';
+import { activeTitle, arrowTo, row, taskPane } from './support/rows';
 import { screenTitle, toast } from './support/landmarks';
 import { openViewByKey } from './support/screens';
-
-/**
- * Moves the keyboard cursor down until it's on a task. Keys run at their turn on the app's queue
- * (ADR 055), so each press is waited for before the cursor is read; reading sooner sees it short of
- * the task while the presses already sent carry it past.
- */
-async function arrowTo(page: Page, title: string) {
-  for (let i = 0; i < 60 && (await activeTitle(page)) !== title; i++) {
-    await page.keyboard.press('ArrowDown');
-    await queueIdle(page);
-  }
-  await expect.poll(() => activeTitle(page)).toBe(title);
-}
 
 test.describe('keyboard only', () => {
   test('[CMD-06] [CMD-27] create, nest, complete, edit properties, switch views and undo without a mouse', async ({

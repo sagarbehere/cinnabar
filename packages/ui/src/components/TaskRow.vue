@@ -142,6 +142,7 @@ usePressOutside(
       selected,
       active,
       dimmed,
+      dismissed: kind === 'reminder' && status === 'done',
       leaving: linger !== undefined,
       'join-above': joinAbove,
       'join-below': joinBelow,
@@ -259,6 +260,11 @@ usePressOutside(
 
 .row.dimmed :deep(.checkbox) {
   opacity: 0.75;
+}
+
+/* [UI-123] A dismissed reminder: its title muted, its weight a match's; told from a context row by its bell. */
+.row.dismissed .title {
+  color: var(--mute);
 }
 
 .row.dimmed :deep(.chip) {

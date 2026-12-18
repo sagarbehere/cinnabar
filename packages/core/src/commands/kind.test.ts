@@ -102,11 +102,14 @@ describe('[UI-122] a reminder is dismissed where a task is completed (ADR 260 de
     );
   });
 
-  it('[UI-122] decision 11: all reminders, a reminder’s words; a task among them, a task’s', async () => {
+  it('[UI-122] [UI-123] decision 11: all reminders, a reminder’s words; a task among them, a task’s, and the Kind row Mixed', async () => {
     const r = [await t.task({ title: 'A', kind: 'reminder' }), await t.task({ title: 'B', kind: 'reminder' })];
     const task = await t.task({ title: 'C' });
     expect((await selectionSummary(t.ctx, await t.schema(), r)).kind).toBe('reminder');
     expect((await selectionSummary(t.ctx, await t.schema(), [...r, task])).kind).toBe('task');
+    // [UI-123] the pane for several: Mixed while they differ
+    expect((await selectionSummary(t.ctx, await t.schema(), [...r, task])).kindMixed).toBe(true);
+    expect((await selectionSummary(t.ctx, await t.schema(), r)).kindMixed).toBe(false);
     expect(await toast(await run('task.toggleComplete', undefined, { selection: r }))).toBe('Dismissed 2 reminders');
     expect(await toast(await run('task.toggleComplete', undefined, { selection: r }))).toBe('Undismissed 2 reminders');
     expect(await toast(await run('task.toggleComplete', undefined, { selection: [...r, task] }))).toBe(

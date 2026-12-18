@@ -23,6 +23,8 @@ export interface SelectionSummary {
   allDone: boolean;
   /** [UI-122] What its words name (`namedKind`): reminders when every one is one, else tasks. */
   kind: TaskKind;
+  /** [UI-123] Some are reminders and some tasks: the pane's Kind row says Mixed. */
+  kindMixed: boolean;
   /** [UI-51] [UI-98] Each date as the viewer sees it (inherited included): its day and time (`shownDate`). */
   dates: Record<DateField, Shared<ShownDate>>;
   /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
@@ -79,6 +81,7 @@ export async function selectionSummary(
     ids: tasks.map((t) => t.id),
     allDone: tasks.length > 0 && reopensAll(tasks),
     kind: namedKind(tasks.map((t) => t.kind)),
+    kindMixed: new Set(tasks.map((t) => t.kind)).size > 1,
     dates: Object.fromEntries(
       DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))]),
     ) as Record<DateField, Shared<ShownDate>>,

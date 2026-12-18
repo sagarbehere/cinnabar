@@ -69,6 +69,7 @@ function bulkPane(d: PaneDeps) {
       live,
       allDone: d.allSelectedDone.value,
       kind: d.selectedKind.value,
+      kindMixed: sum.kindMixed,
       dates: DATE_FIELDS.map((field) => ({
         field,
         mixed: sum.dates[field].mixed,

@@ -2,6 +2,7 @@
 // list by its type, so a name here has a drawing and a drawing has a name.
 export type IconName =
   | 'inbox'
+  | 'bell'
   | 'star'
   | 'calendar'
   | 'week'

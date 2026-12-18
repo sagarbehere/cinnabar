@@ -144,6 +144,16 @@ const base = {
         </div>
       </ThemePair>
     </Variant>
+    <Variant title="reminders: open, dismissed, beside a task and a context row [UI-123]">
+      <ThemePair width="720px">
+        <div style="container: list / inline-size">
+          <TaskRow v-bind="base" id="n" row-key="n" title="Family" :dimmed="true" :has-children="true" />
+          <TaskRow v-bind="base" id="o" row-key="o" title="Call electrician about the inverter" :depth="1" />
+          <TaskRow v-bind="base" id="p" row-key="p" title="Dentist appointment" kind="reminder" :depth="1" />
+          <TaskRow v-bind="base" id="q" row-key="q" title="Mum’s birthday" kind="reminder" status="done" :depth="1" />
+        </div>
+      </ThemePair>
+    </Variant>
     <Variant title="repeating, can't be read, a done occurrence [UI-103]">
       <ThemePair width="720px">
         <div style="container: list / inline-size">

@@ -33,6 +33,18 @@ const task = {
   },
   repeat: repeatRows.next,
 };
+/** [UI-123] A dismissed reminder: its bell dimmed, its title muted, its Kind row saying Reminder. */
+const reminder = {
+  ...task,
+  id: 'birthday',
+  title: 'Mum’s birthday',
+  status: 'done' as const,
+  kind: 'reminder' as const,
+  notes: null,
+  tags: [],
+  inherited: undefined,
+  repeat: undefined,
+};
 const properties = [
   { id: asPropId('p-priority'), name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },
   { id: asPropId('p-energy'), name: 'Energy', type: 'select', value: 'high', display: 'High' },
@@ -67,6 +79,17 @@ const properties = [
             'Measure every wall and the window openings',
           ]"
           :properties="properties"
+          :today="FIXTURE_TODAY"
+          style="height: 100%"
+      /></ThemePair>
+    </Variant>
+    <Variant title="a dismissed reminder [UI-123]">
+      <ThemePair height="560px"
+        ><DetailPane
+          :task="reminder"
+          :live="() => true"
+          :breadcrumb="['Family']"
+          :properties="[]"
           :today="FIXTURE_TODAY"
           style="height: 100%"
       /></ThemePair>

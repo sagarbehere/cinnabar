@@ -18,6 +18,7 @@ import FieldRow from './FieldRow.vue';
 import FlagSelect from './FlagSelect.vue';
 import Icon from './Icon.vue';
 import InheritedFrom from './InheritedFrom.vue';
+import KindSelect from './KindSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -110,6 +111,7 @@ useEnterKey(
         ref="titleBox"
         :value="title.text.value"
         class="title pane-title"
+        :class="{ dismissed: task.kind === 'reminder' && task.status === 'done' }"
         rows="1"
         aria-label="Title"
         @focus="title.start()"
@@ -146,6 +148,9 @@ useEnterKey(
           @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })"
         />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
+      </FieldRow>
+      <FieldRow :label="paneText('kind').row">
+        <KindSelect :kind="task.kind" @set="(k) => run('task.setKind', { args: { kind: k }, tasks: [task.id] })" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
@@ -234,6 +239,11 @@ useEnterKey(
   color: var(--ink);
   line-height: var(--leading-display);
   field-sizing: content;
+}
+
+/* [UI-123] A dismissed reminder's title is muted, as its row's is. */
+.title.dismissed {
+  color: var(--mute);
 }
 
 .notes {

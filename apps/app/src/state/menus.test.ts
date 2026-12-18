@@ -21,6 +21,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       ['Move to…', 'M', false],
       ['Repeat…', 'R', false],
       ['Mark processed', 'E', false],
+      ['Make reminder', 'B', false], // [UI-123] [CMD-63]
       ['Pin as view', null, false],
       ['Delete task', '⌫', true],
     ]);
@@ -45,6 +46,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       ['Move to…', 'M', false],
       ['Repeat…', 'R', false],
       ['Mark processed', 'E', false],
+      ['Make reminder', 'B', false],
       ['Delete 2 tasks', '⌫', true],
     ]);
   });
@@ -60,7 +62,14 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       await store.idle();
       return store.contextMenu.value.map((i) => i.label);
     };
-    expect(await labels(filed)).toEqual(['New subtask', 'Move to…', 'Repeat…', 'Pin as view', 'Delete task']);
+    expect(await labels(filed)).toEqual([
+      'New subtask',
+      'Move to…',
+      'Repeat…',
+      'Make reminder',
+      'Pin as view',
+      'Delete task',
+    ]);
     expect(await labels(captured)).toContain('Mark processed');
     expect(await labels(await core.task({ title: 'Not drawn yet' }))).toContain('Mark processed'); // not loaded: unknown, offered
     expect(faults).toEqual([]);
@@ -226,6 +235,17 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     expect(store.state.views.find((v) => v.name === 'Inbox')?.pinned).toBe(true); // not the open one instead
   });
 
+  it('[UI-123] [CMD-63] the row’s menu says what B would make of the selection: on a reminder, Make task', async () => {
+    const { store, ids } = await inboxWith(['Dentist']);
+    await store.rowsInView(ids);
+    store.onRowContext(ids[0]!);
+    await store.idle();
+    await store.run('task.toggleKind');
+    await store.idle();
+    expect(store.contextMenu.value.map((i) => i.label)).toContain('Make task');
+    expect(store.contextMenu.value.map((i) => i.label)).not.toContain('Make reminder');
+  });
+
   it('[UI-26] on the phone a row’s menu has a drag’s results after Move to…: Indent and Outdent, and Move up and Move down in a manual sort', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel'], phone);
     await store.rowsInView(ids);
@@ -238,6 +258,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       'Indent',
       'Outdent',
       'Mark processed',
+      'Make reminder',
       'Pin as view',
       'Delete task',
     ]);
@@ -307,11 +328,12 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
       undefined,
       undefined,
       undefined,
+      undefined,
     ]);
     expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
     expect(store.keyOf('keys:Mod+Enter')).toBeUndefined();
     glyphs.value = true; // a key pressed: the computed menu follows, with no new command
-    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'R', 'E', undefined, '⌫']);
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'R', 'E', 'B', undefined, '⌫']);
     expect(store.sidebar.value.builtin[0]?.keys).toBe('⌘1');
     expect(store.keyOf('keys:Mod+Enter')).toBe('⌘⏎'); // a key written out, through the same formatter (R-281)
     glyphs.value = false;

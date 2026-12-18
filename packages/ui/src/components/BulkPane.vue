@@ -10,6 +10,7 @@ import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
 import FlagSelect from './FlagSelect.vue';
+import KindSelect from './KindSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -40,8 +41,10 @@ defineProps<{
   /** [UI-51] ADR 151: Inbox and Someday: their shared own setting, or Mixed; `follow` names the choice to inherit. */
   flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
-  /** [UI-122] What the selection's words name: reminders are dismissed. */
+  /** [UI-122] What the selection's words name: reminders are dismissed; [UI-123] the kind they share, unless `kindMixed`. */
   kind: TaskKind;
+  /** [UI-123] Some are reminders and some tasks: the Kind row says Mixed. */
+  kindMixed: boolean;
   /** [UI-51] [UI-103] The repeat they share (`bulkRepeatRow`). */
   repeat?: RepeatRow | undefined;
   /** [UI-84] On the phone, a screen with "‹". */
@@ -85,6 +88,13 @@ const { run } = useCommand();
           :mixed="f.mixed"
           :follow="f.follow"
           @set="(v) => run('task.setFlag', { args: { field: f.field, value: v }, tasks: ids })"
+        />
+      </FieldRow>
+      <FieldRow :label="paneText('kind').row">
+        <KindSelect
+          :kind="kind"
+          :mixed="kindMixed"
+          @set="(k) => run('task.setKind', { args: { kind: k }, tasks: ids })"
         />
       </FieldRow>
     </div>

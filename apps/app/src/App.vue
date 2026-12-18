@@ -473,6 +473,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :properties="store.pane.value.bulk.properties"
           :all-done="store.pane.value.bulk.allDone"
           :kind="store.pane.value.bulk.kind"
+          :kind-mixed="store.pane.value.bulk.kindMixed"
           :ids="store.pane.value.bulk.ids"
           :live="store.pane.value.bulk.live"
           :flags="store.pane.value.bulk.flags"

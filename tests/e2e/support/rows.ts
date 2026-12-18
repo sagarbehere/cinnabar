@@ -1,6 +1,19 @@
 // The list's rows and the task pane, as a test finds them.
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { withHooks } from './hooks';
+import { queueIdle } from './queue';
+
+/**
+ * Moves the keyboard cursor down until it's on a task. Keys run at their turn on the app's queue (ADR 055), so each press
+ * is waited for before the cursor is read; reading sooner sees it short of the task while the presses already sent carry it past.
+ */
+export async function arrowTo(page: Page, title: string): Promise<void> {
+  for (let i = 0; i < 60 && (await activeTitle(page)) !== title; i++) {
+    await page.keyboard.press('ArrowDown');
+    await queueIdle(page);
+  }
+  await expect.poll(() => activeTitle(page)).toBe(title);
+}
 
 export const row = (page: Page, title: string) => page.getByRole('treeitem').filter({ hasText: title }).first();
 

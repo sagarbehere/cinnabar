@@ -6,6 +6,8 @@ import {
   touchFirst,
   completeVerb,
   deleteTasksTitle,
+  kindTitle,
+  toggledKind,
   offeredOf,
   shownOf,
 } from '@cinnabar/core';
@@ -52,6 +54,12 @@ type SelectionBarId = keyof typeof SELECTION_BAR;
 /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
 type ItemOf = (id: BareCommandId, label?: string, separator?: boolean) => MenuItem;
 
+/** [UI-123] [CMD-63] ADR 260 decision 12: *Make reminder* or *Make task*, by what `B` would make of the selection. */
+const kindItems = (d: MenuDeps, menuItem: ItemOf): MenuItem[] =>
+  offeredOf(d.commandsOn(d.now()), ['task.toggleKind']).map((id) =>
+    menuItem(id, kindTitle(toggledKind([d.selectedKind()]))),
+  );
+
 /** The task list's menus: the right-click menu, the task screen's "⋯", the selection bar and a Trash row's commands. */
 function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /**
@@ -69,6 +77,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-50] [CMD-18] ADR 151, ADR 195: Mark processed, beside Move to…, where the registry offers it (a task in the Inbox). */
   const processed = (): MenuItem[] =>
     offeredOf(d.commandsOn(d.now()), ['task.markProcessed']).map((id) => menuItem(id));
+  const kindItem = () => kindItems(d, menuItem);
 
   /** [UI-50] [CMD-58] A repeat's commands after Move to…, each where the registry offers it. */
   const repeats = (): MenuItem[] =>
@@ -88,6 +97,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
         ...repeats(),
         ...phoneMoves(),
         ...processed(),
+        ...kindItem(),
         menuItem('task.delete', deleteTasksTitle(n), true),
       ];
     if (n === 1)
@@ -97,6 +107,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
         ...repeats(),
         ...phoneMoves(),
         ...processed(),
+        ...kindItem(),
         menuItem('task.pinAsView'),
         menuItem('task.delete', undefined, true),
       ];
@@ -119,6 +130,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
     menuItem('task.newSubtask'),
     menuItem('task.moveTo'),
     ...screenRepeats(),
+    ...kindItem(),
     menuItem('task.delete', undefined, true),
   ]);
 

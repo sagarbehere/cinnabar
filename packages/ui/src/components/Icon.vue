@@ -2,6 +2,7 @@
 import {
   Archive,
   Ban,
+  Bell,
   BookOpen,
   Bookmark,
   Bot,
@@ -68,6 +69,7 @@ import type { IconName, IconStep } from '../logic/icons';
 
 const ICONS = {
   inbox: Inbox,
+  bell: Bell,
   star: Star,
   calendar: Calendar,
   week: CalendarDays,
