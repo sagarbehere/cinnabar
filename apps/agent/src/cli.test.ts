@@ -38,3 +38,27 @@ describe('[AGENT-31] the command line’s exit codes', () => {
     3 * replicaTimeoutMs(),
   ); // three Node processes, each loading tsx
 });
+
+describe('[AGENT-31] a reader that closes early', () => {
+  it(
+    '[AGENT-31] help piped into a command that reads nothing ends quietly, exit code 0, no stack trace',
+    () => {
+      const folder = tempDir('agent-cli-pipe');
+      onTestFinished(() => folder[Symbol.dispose]());
+      const tsx = join(REPO_ROOT, 'node_modules/.bin/tsx');
+      const cli = join(REPO_ROOT, 'apps/agent/src/cli.ts');
+      // `true` exits at once, long before tsx has started the agent, so its first line meets a closed pipe
+      const piped = spawnSync(
+        'bash',
+        ['-c', 'set -o pipefail; "$0" "$1" help --dir "$2" | true', tsx, cli, join(folder.path, 'agent')],
+        {
+          encoding: 'utf8',
+          env: { ...process.env, CINNABAR_AGENT_DIR: '' },
+        },
+      );
+      expect(piped.stderr).toBe('');
+      expect(piped.status).toBe(0);
+    },
+    replicaTimeoutMs(),
+  ); // one Node process, loading tsx
+});

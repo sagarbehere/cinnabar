@@ -26,6 +26,17 @@ async function typedUnseen(prompt: string): Promise<string> {
   }
 }
 
+/**
+ * [AGENT-31] A command's output that stops being read (`| head -1`, `| true`) ends the process quietly, exit code 0: the
+ * reader has what it wanted. Any other failure to write is thrown, as an unhandled one would be.
+ */
+export function endWhenReaderCloses(stream: Pick<NodeJS.WriteStream, 'on'>, exit: (code: number) => void): void {
+  stream.on('error', (e: NodeJS.ErrnoException) => {
+    if (e.code !== 'EPIPE') throw e;
+    exit(0);
+  });
+}
+
 /** The process's own terminal. */
 export const processTerminal: Terminal = {
   out: (line) => void process.stdout.write(`${line}\n`),
