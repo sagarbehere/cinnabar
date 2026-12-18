@@ -134,3 +134,14 @@ describe('[TREE-13] delete_task and restore_task', () => {
     for (const id of [parent, sub]) expect(await stored(t, id)).toMatchObject({ isDeleted: 0 });
   });
 });
+
+describe('[AGENT-24] [UI-122] move_to_view completing a reminder (ADR 260 decision 10)', () => {
+  it('[AGENT-24] [UI-122] onto the Logbook, answered "Dismissed", as the app says it', async () => {
+    const { t, run } = await setUp();
+    const id = await t.task({ title: 'Dentist', kind: 'reminder', inbox: false });
+    expect(await run('move_to_view', { ids: [id], view_id: builtinViewId(t.ctx, 'logbook') })).toMatchObject({
+      kind: 'done',
+      label: 'Dismissed “Dentist”',
+    });
+  });
+});

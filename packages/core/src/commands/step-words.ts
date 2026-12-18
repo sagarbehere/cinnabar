@@ -15,6 +15,8 @@ import { kindOf } from '../task-kind';
 import { queryTasks } from '../query';
 import { dropChangesText } from './change-words';
 import { toastWordsFor, type ToastWords } from './toast-words';
+import { completedLabel, reopenedLabel } from './step-events';
+import { stepKind } from './task-words';
 import type { RunContext } from './registry';
 import { undoable } from './undoable';
 
@@ -165,8 +167,34 @@ export function stepChangesText(
   const seen = new Map<string, Change>();
   for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
   const changes = [...seen.values()];
+  const dismissal = dismissalText(set, ids, changes, words);
+  if (dismissal) return dismissal;
   const text = changes.length ? dropChangesText(changes, words) : 'moved'; // in the one order every list of changes has
   return sentence(byTask.length > 1 ? `${plural(byTask.length, 'task', 'tasks')}: ${text}` : text);
+}
+
+/**
+ * [UI-122] ADR 260 decision 10: a step that completed or reopened reminders by writing their status (a drop or a move onto a
+ * view whose rules do it, the agent's moves) says it as their completion does, "Dismissed “Dentist”", "Undismissed 2
+ * reminders", its other changes after it; a task's, or a selection with a task among it, keeps "Status → done". Null: not so.
+ */
+function dismissalText(
+  set: DeepReadonly<ChangeSet>,
+  ids: readonly string[],
+  changes: readonly Change[],
+  words: ToastWords,
+): string | null {
+  const status = changes.find((c) => c.field === 'status' && c.action === 'set');
+  if (!status || stepKind(set, ids) !== 'reminder') return null;
+  const rest = changes.filter((c) => c !== status);
+  const done =
+    status.action === 'set' && status.value === 'done'
+      ? completedLabel(set, ids, words.titleOf)
+      : reopenedLabel(
+          ids.map((id) => words.titleOf(id) ?? ''),
+          'reminder',
+        );
+  return rest.length ? `${done} · ${dropChangesText(rest, words)}` : done;
 }
 
 /**

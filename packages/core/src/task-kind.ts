@@ -31,13 +31,14 @@ export const kindColumn = (kind: string | null): string | null => (kind === 'tas
 
 /**
  * [DATA-69] Decision 14: a whole row as a copy or an import writes it: a `task` kind as none, and none left out where the
- * row (`stored`: as it is, absent for a new one) holds none, so nothing writes the column for a task; a reminder's kind,
- * or none over a stored kind, stays.
+ * row (`stored`: as it is, absent for a new one) holds none, so nothing writes the column for a task. A reminder's kind
+ * stays; none is written over a stored kind only when the row names the column: a row without it (an older version's
+ * export) says nothing of the kind, and an import writes the columns its file's row holds (`upsertKnown`).
  */
 export function withKindAsStored<R extends Row>(values: R, stored?: Row): R {
   const kind = kindColumn(typeof values.kind === 'string' ? values.kind : null);
   if (kind !== null) return { ...values, kind };
-  if (stored?.kind !== null && stored?.kind !== undefined) return { ...values, kind: null };
+  if ('kind' in values && stored?.kind !== null && stored?.kind !== undefined) return { ...values, kind: null };
   const { kind: _absent, ...rest } = values;
   return rest as R;
 }

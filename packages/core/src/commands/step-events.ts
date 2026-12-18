@@ -19,7 +19,7 @@ import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { named } from './kit';
 import type { CommandEvent, SeriesStep } from './registry';
-import { completedBy, completedText, stepKind } from './task-words';
+import { completedBy, completedText, countOf, stepKind } from './task-words';
 import { dropChangedText } from './toasts';
 import type { ToastWords } from './toast-words';
 import type { ViewApplyResult } from '../into-view';
@@ -85,7 +85,7 @@ export const reopenedLabel = (titles: readonly string[], kind: TaskKind): string
   const [only] = titles;
   const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';
   if (titles.length === 1 && only !== undefined) return named(verb, only);
-  return `${verb} ${kind === 'reminder' ? plural(titles.length, 'reminder', 'reminders') : plural(titles.length, 'task', 'tasks')}`;
+  return `${verb} ${countOf(titles.length, kind)}`;
 };
 
 /** [CMD-23] Deleting's step: the task's title, or how many, and the subtasks that went with them. */

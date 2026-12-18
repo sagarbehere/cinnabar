@@ -53,8 +53,8 @@ async function occurrenceProblem(
     const [id, subject] = [String(row.id), subjectOfStored(row)];
     const [then, now] = [read.get(id) ?? null, seriesOccurrence(subject)];
     if (then === now) continue;
-    if (then === null) return refused('input', occurrenceNeededText(subject.title));
-    moved.push({ id, now, text: occurrenceMovedText(subject.title, then, now) });
+    if (then === null) return refused('input', occurrenceNeededText(subject.title, subject.kind));
+    moved.push({ id, now, text: occurrenceMovedText(subject.title, subject.kind, then, now) });
   }
   if (!moved.length) return null;
   const stale = moved.map(({ id, now }) => ({ id, field: 'occurrence', current: now }));
