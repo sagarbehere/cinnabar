@@ -1,0 +1,45 @@
+# 261. The phone's date picker opens without the keyboard; while typing, the calendar steps aside
+
+- Status: proposed
+- Date: 2026-12-18
+- Amends: D87 as [UI-88] states it (a picker's field takes the focus within the tap), for a date picker on the phone only; [UI-47] (the calendar always under the shortcuts)
+
+## Context
+
+The owner, on the iPhone (2026-12-18, two screenshots): tapping a task's Do date opens the date picker with the keyboard up; the shortcuts (Today, Tomorrow, Next week, Clear) can't be seen, the time box is hidden until a little scroll, and only after the keyboard's ✓ does the whole picker show. A person who never presses ✓ never learns the shortcuts exist.
+
+The cause, read in the code: every picker's field is focused as it opens ([UI-88], D87: within the tap, so iOS raises the keyboard). Above the keyboard the sheet has about a third of the screen, and [UI-88]'s rule there is that the list shrinks and scrolls so the field stays (`Combobox.vue`'s `.pk-content`, `min-height: 0`). In the date picker the calendar and the time box sit under the list and don't shrink; together they need more than that room, so the list shrinks to nothing and the time box falls under the keyboard. Other pickers (tags, *Move to…*, the palette) have nothing under their list, so the rule serves them. The Mac and the iPad have the room.
+
+Options weighed (rendered on the iPhone in WebKit, the keyboard's room simulated by the app's own `--keyboard-inset`, light and dark: `~/cinnabar-renders/2026-12-18-date-picker-phone/`):
+
+| Option | Verdict |
+|---|---|
+| 1. Open with no keyboard | cheapest; fixes the first sight, but tapping the field brings the same squeeze back |
+| **2. Option 1, and while the keyboard is up the calendar steps aside** | recommended: each state shows what it is for, tapping with the calendar, typing with the list |
+| 3. The whole sheet scrolls, the list never below a few rows | rejected: still cramped, the time box below the fold |
+
+## Decision
+
+1. **On the phone, a date picker opens with nothing focused:** the shortcuts, the calendar and the time box all show (render 2), and the keyboard stays down. A tap in its field, or in the time box, focuses it and raises the keyboard. Every other picker keeps opening with its field focused ([UI-88]). A date picker is one with a calendar (`PickerDialog`'s `calendar`: the built-in dates and date properties, [UI-47], [CMD-57]).
+2. **While the keyboard is up, a phone's date picker hides its calendar:** the field, the list (with nothing typed, the shortcuts; with text, what it reads as first, [CMD-14]) and the time box show above the keyboard (renders 3 and 4). When the keyboard goes down, the calendar is back, and what was typed stays.
+3. **"The keyboard is up" is what the app already measures** (`keyboard.ts`'s inset, [UI-88]), read through one owner, not a second measure.
+4. **The desktop and the iPad are unchanged:** the field focused on opening, the calendar always shown.
+5. **With nothing focused, the sheet itself has the focus,** so a screen reader starts in the picker and Esc and Back still close it.
+
+## Where this lives
+
+- `PickerDialog.vue` (the date picker's arrangement) and `Combobox.vue` (its field's focus on opening becomes a choice, on by default); the keyboard's state from `apps/app/src/keyboard.ts`, passed in as the `phone` arrangement is, so ui reads no DOM measure of its own.
+- Spec: [UI-88] (the exception to the focus on opening), [UI-47] (the calendar while the keyboard is up), edited before the code.
+- Tests: an end-to-end test in the phone's project that a date picker opens with nothing focused and its shortcuts and time box in view, and that with the keyboard's inset set the calendar hides and the list shows; the visual snapshots of the phone's date picker. The sweep at the build: every sheet on the phone with parts under a shrinking list (today the date picker alone has any).
+
+## Sync impact
+
+None: it writes nothing.
+
+## Consequences
+
+The shortcuts and the time box are in sight when the picker opens on the phone, and stay in sight while typing. Typing a date takes one more tap (the field). D87's "return pressed while the list loads" no longer applies to a phone's date picker on opening, as nothing is focused then.
+
+## Revisit if
+
+iOS gives web views a way to keep the keyboard from covering a sheet (a resizing viewport), or the date picker grows something else under its list.
