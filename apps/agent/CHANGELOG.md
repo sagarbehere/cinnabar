@@ -7,7 +7,7 @@ version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`).
 ## [Unreleased]
 
 ### Fixed
-- A command piped into one that stops reading early, such as `cinnabar-agent status | head -1`, now ends quietly instead of printing Node's error and stack trace.
+- A command piped into one that stops reading early, such as `cinnabar-agent status | head -1`, now ends quietly instead of printing Node's error and stack trace (with the exit code a broken pipe gives, as other command-line tools do).
 
 ### Changed
 - The install guide says that on the Mac a download saved by a browser asks once whether to open "node"; one fetched with `curl` asks nothing.

@@ -7,6 +7,7 @@ import { replicaTimeoutMs } from '../../../scripts/lib/load-limits';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import { REPO_ROOT } from '../../../scripts/lib/paths';
 import { NAME_TAKEN_EXIT } from './commands';
+import { READER_CLOSED_EXIT } from './terminal';
 
 /** `cinnabar-agent <args>` on `dir`, as the person's shell runs it, with nothing of their environment's folder. */
 const agent = (dir: string, ...args: string[]) =>
@@ -41,7 +42,7 @@ describe('[AGENT-31] the command line’s exit codes', () => {
 
 describe('[AGENT-31] a reader that closes early', () => {
   it(
-    '[AGENT-31] help piped into a command that reads nothing ends quietly, exit code 0, no stack trace',
+    '[AGENT-31] help piped into a command that reads nothing ends quietly, a broken pipe’s exit code, no stack trace',
     () => {
       const folder = tempDir('agent-cli-pipe');
       onTestFinished(() => folder[Symbol.dispose]());
@@ -57,7 +58,7 @@ describe('[AGENT-31] a reader that closes early', () => {
         },
       );
       expect(piped.stderr).toBe('');
-      expect(piped.status).toBe(0);
+      expect(piped.status).toBe(READER_CLOSED_EXIT); // under pipefail: the agent's own code, never a success
     },
     replicaTimeoutMs(),
   ); // one Node process, loading tsx

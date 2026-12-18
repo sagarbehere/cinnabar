@@ -26,14 +26,18 @@ async function typedUnseen(prompt: string): Promise<string> {
   }
 }
 
+/** [AGENT-31] The exit code of a command whose reader closed: a broken pipe's, as Unix tools end on SIGPIPE (128 + 13). */
+export const READER_CLOSED_EXIT = 141;
+
 /**
- * [AGENT-31] A command's output that stops being read (`| head -1`, `| true`) ends the process quietly, exit code 0: the
- * reader has what it wanted. Any other failure to write is thrown, as an unhandled one would be.
+ * [AGENT-31] A command's output that stops being read (`| head -1`, `| true`) ends the process quietly, with the broken
+ * pipe's exit code: no stack trace, and never a success, since a command that changed something (`token add`, its secret
+ * not delivered) may not have said all it had to. Any other failure to write is thrown, as an unhandled one would be.
  */
 export function endWhenReaderCloses(stream: Pick<NodeJS.WriteStream, 'on'>, exit: (code: number) => void): void {
   stream.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code !== 'EPIPE') throw e;
-    exit(0);
+    exit(READER_CLOSED_EXIT);
   });
 }
 
