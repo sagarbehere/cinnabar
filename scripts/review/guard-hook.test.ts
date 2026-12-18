@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { replicaTimeoutMs } from '../lib/load-limits';
 import { tryLock } from '@cinnabar/storage/process-lock';
 import { fullRunLockIn } from '../test-impact/tier-lock';
 import { REPO_ROOT } from '../lib/paths';
@@ -28,7 +29,8 @@ const holdLock = (record: boolean) => {
     );
 };
 
-describe('the agent’s hook beside a full run (ADR 114)', () => {
+// each test starts a Node process loading tsx, which takes seconds on a loaded machine
+describe('the agent’s hook beside a full run (ADR 114)', { timeout: replicaTimeoutMs() }, () => {
   it('refuses a test tool while a full run holds the lock, and lets other commands through', () => {
     holdLock(true);
     const refused = hook('npx tsc --noEmit');

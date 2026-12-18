@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { replicaTimeoutMs } from '../lib/load-limits';
 import { git } from '../lib/git';
 import { fileDir } from '../../tests/setup/test-dir';
 
@@ -16,7 +17,8 @@ function hook(message: string): number | null {
   return spawnSync(tsx, [script, '--message-file', join(repo, 'MSG')], { cwd: repo, encoding: 'utf8' }).status;
 }
 
-describe('spec:check --message-file (the commit-msg hook)', () => {
+// each test starts a Node process loading tsx, which takes seconds on a loaded machine
+describe('spec:check --message-file (the commit-msg hook)', { timeout: replicaTimeoutMs() }, () => {
   it('fails code without a spec change, and passes it with a waiver in the message', () => {
     mkdirSync(join(repo, 'docs/spec'), { recursive: true });
     mkdirSync(join(repo, 'docs/reviews'), { recursive: true });

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import { replicaTimeoutMs } from '../lib/load-limits';
 import { browserNote, browsersFor, parseLaunches } from './browsers';
 import { REPO_ROOT } from '../lib/paths';
 import { testDir } from '../../tests/setup/test-dir';
@@ -56,15 +57,19 @@ describe('the browser check before end-to-end steps (ADR 067)', () => {
     );
   });
 
-  it('the check itself fails a browser that isn’t installed, naming the missing executable', () => {
-    const empty = testDir('no-browsers');
-    const r = spawnSync('npx', ['tsx', 'scripts/check-browsers.ts', REPO_ROOT, 'chromium'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty },
-    });
-    expect(r.status).toBe(1);
-    const [launch] = parseLaunches(['chromium'], r);
-    expect(launch?.error).toMatch(/Executable doesn't exist at .*no-browsers-/);
-  });
+  it(
+    'the check itself fails a browser that isn’t installed, naming the missing executable',
+    () => {
+      const empty = testDir('no-browsers');
+      const r = spawnSync('npx', ['tsx', 'scripts/check-browsers.ts', REPO_ROOT, 'chromium'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: empty },
+      });
+      expect(r.status).toBe(1);
+      const [launch] = parseLaunches(['chromium'], r);
+      expect(launch?.error).toMatch(/Executable doesn't exist at .*no-browsers-/);
+    },
+    replicaTimeoutMs(),
+  ); // a Node process loading tsx
 });
