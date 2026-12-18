@@ -263,6 +263,7 @@
 | [259](259-the-macs-background-item-named-cinnabar-agent.md) | The Mac's background item is named Cinnabar Agent: the service starts from a small signed app | accepted |
 | [260](260-a-reminder-is-a-task-with-a-bell.md) | A reminder is a task with a bell: dismissed, not completed | accepted (build parked) |
 | [261](261-the-phones-date-picker-opens-without-the-keyboard.md) | The phone's date picker opens without the keyboard; while typing, the calendar steps aside | accepted |
+| [262](262-progress-on-a-parent-task.md) | Progress on a parent task: how much of the work below it is done | proposed |
 
 ## Rules
 
