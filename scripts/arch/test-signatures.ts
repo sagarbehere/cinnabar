@@ -4,12 +4,17 @@ import {
   CHAOS_DIR,
   E2E_CODE_GLOBS,
   PACKAGE_TESTS,
+  REPO_ROOT,
   TEST_CODE,
   TEST_FILES,
   TESTS_TS,
   UNIT_TEST_GLOBS,
 } from '../lib/paths';
+import { globSync } from 'node:fs';
+import picomatch from 'picomatch';
 import { BUILTIN_VIEWS } from '../../packages/core/src/views';
+import vitestConfig from '../../vitest.config';
+import { replicaTimeoutMs } from '../lib/load-limits';
 import { CHECKER, E2E_HELPERS, E2E_SPECS, EVERYTHING, type Signature } from './scopes';
 
 /** `e2e-wait-literal`: a number given to `waitForTimeout` (on its line or the next) or to a `setTimeout` sleep in a spec (R-14, review F1 of `b7dec10`). */
@@ -39,6 +44,33 @@ function unstretchedBound(lines: readonly string[], i: number): boolean {
   const at = lines.findIndex((l) => new RegExp(`\\b(?:const|let)\\s+${name}\\s*=`).test(l));
   return at >= 0 && !STRETCHES.test(`${lines[at]}\n${lines[at + 1] ?? ''}`);
 }
+
+/**
+ * `tsx-child-unbounded`'s forms of a child running tsx: its binary by path (`node_modules/.bin/tsx`, `join(…, '.bin',
+ * 'tsx')`), Node's loader (`'--import', 'tsx'`, `--import=tsx` or `--import tsx` in a command), npx's (`'npx', ['tsx'`,
+ * `npx tsx`), and tsx as the program a spawn or an MCP transport names (`spawn('tsx'`, `command: 'tsx'`). A string
+ * naming tsx otherwise (`'npm run lint && tsx scripts/x.ts'`, a cache's `'tsx-501'`) is no child.
+ */
+const TSX_CHILD =
+  /\.bin(?:\/|['"],\s*['"])tsx\b|['"]--import['"],\s*['"]tsx['"]|--import[= ]tsx\b|\bnpx['"],\s*\[\s*['"]tsx['"]|\bnpx tsx\b|\b(?:spawn|spawnSync|execFile|execFileSync|fork|execa)\(\s*['"]tsx['"]|\bcommand:\s*['"]tsx['"]/;
+/** A load-scaled bound (`scripts/lib/load-limits.ts`), anywhere in the file's code. */
+const LOAD_SCALED = /\b(?:replicaTimeoutMs|hangBoundMs|scaledTimeout)\(/;
+
+interface VitestProject {
+  test?: { include?: string[]; exclude?: string[]; testTimeout?: number };
+}
+const PROJECTS = (vitestConfig.test?.projects ?? []) as VitestProject[];
+const replicaBound = (p: VitestProject): boolean => p.test?.testTimeout === replicaTimeoutMs();
+const runs = (p: VitestProject, file: string): boolean =>
+  picomatch.isMatch(file, p.test?.include ?? []) && !picomatch.isMatch(file, p.test?.exclude ?? []);
+/**
+ * The test files every Vitest project that runs them bounds by `replicaTimeoutMs()` (`vitest.config.ts`: the sync
+ * project's), read from the config, so a project given that bound later is let through from its first file. The
+ * Evolu project's files run in the unit project too, at its default, so they aren't among them.
+ */
+const REPLICA_BOUND_FILES = PROJECTS.filter(replicaBound)
+  .flatMap((p) => globSync(p.test?.include ?? [], { cwd: REPO_ROOT, exclude: ['**/node_modules/**'] }))
+  .filter((f) => PROJECTS.every((p) => replicaBound(p) || !runs(p, f)));
 
 /** The sidebar's built-in buttons a spec opens a screen by: the built-in views, from their catalogue, and the Trash. */
 const SIDEBAR_NAMES = [...BUILTIN_VIEWS.map((v) => v.name), 'Trash'].join('|');
@@ -88,6 +120,20 @@ export const TEST_SIGNATURES: Signature[] = [
     includeTests: true,
     owner:
       'within, hangMs in tests/e2e/support/timing.ts; hangBoundMs, scaledTimeout, replicaTimeoutMs in scripts/lib/load-limits.ts',
+  },
+  {
+    // A child running tsx transpiles its imports first, seconds on a busy machine, past Vitest's 5 s: the class was fixed
+    // four times after a full run's timeout. The file needs a load-scaled bound, or a
+    // project that gives one (REPLICA_BOUND_FILES). Blind spots: a bound in the file that isn't on the spawning test; a child
+    // that loads tsx itself (`node guard-hook.mjs`), or started through a helper in another module.
+    id: 'tsx-child-unbounded',
+    pattern: TSX_CHILD,
+    context: (lines) => !lines.some((l) => LOAD_SCALED.test(l)),
+    scope: UNIT_TEST_GLOBS,
+    allowed: ['scripts/arch/**/*.test.ts', ...REPLICA_BOUND_FILES], // the checker's tests spell the forms out
+    includeTests: true,
+    owner:
+      'a load-scaled bound on the test or its describe: replicaTimeoutMs, hangBoundMs or scaledTimeout in scripts/lib/load-limits.ts',
   },
   {
     // ADR 217: a slow machine's stretch is one factor's, `SLOW_MACHINE_FACTOR` (`slowMachineMs`, `hangBoundMs`): a config,

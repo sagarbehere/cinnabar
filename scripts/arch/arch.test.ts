@@ -200,7 +200,7 @@ describe('ownership signatures (ADR 046)', () => {
     expect(r.exceptions.map((h) => h.line)).toEqual([3]);
   });
 
-  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat, a done copy or a whole diagnostic log by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened, another device’s signer, a comment stripped, the text size set by hand or a class declared in a source', () => {
+  it('look in core test files only for the suppression rules, storage, the command context, the fixture date, a stored repeat, a done copy or a whole diagnostic log by hand, stacked and detached doc comments, test names, temporary folders, copying group-bys, capitalising by hand and a timeout written as a number, Evolu opened, another device’s signer, a comment stripped, the text size set by hand, a class declared in a source or a tsx child unbounded', () => {
     const ids = signaturesFor('packages/core/src/x.test.ts', SIGNATURES).map((s) => s.id);
     expect(ids.sort()).toEqual([
       'capitalised-by-hand',
@@ -223,6 +223,7 @@ describe('ownership signatures (ADR 046)', () => {
       'test-storage',
       'test-timeout-literal',
       'title-size-by-hand',
+      'tsx-child-unbounded',
     ]);
   });
 

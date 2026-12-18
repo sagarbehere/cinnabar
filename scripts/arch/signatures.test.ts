@@ -330,6 +330,11 @@ const CASES = {
     caught: "await expect(toast(page)).toContainText('Imported', { timeout: 30_000 });",
     passed: "await expect(toast(page)).toContainText('Imported', within(30_000));",
   },
+  'tsx-child-unbounded': {
+    file: 'apps/agent/src/cli.test.ts',
+    caught: "const r = spawnSync(join(REPO_ROOT, 'node_modules/.bin/tsx'), [CLI, 'status'], { encoding: 'utf8' });",
+    passed: "const r = spawnSync(process.execPath, ['-e', 'process.exit(3)'], { encoding: 'utf8' });",
+  },
   'slow-machine-stretch': {
     file: 'playwright.config.ts',
     caught: '  timeout: scaledTimeout(slowMachine() ? 90_000 : 30_000),',
@@ -785,6 +790,53 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     ])
       expect(scanFile('tests/e2e/x.spec.ts', line, sig).hits, line).toEqual([]);
     expect(signaturesFor('tests/e2e/support/timing.ts', sig)).toEqual([]);
+  });
+});
+
+describe('tsx-child-unbounded: a test starting a child that runs tsx, with no load-scaled bound', () => {
+  const sig = signature('tsx-child-unbounded');
+  const file = 'scripts/x/cli.test.ts';
+  it.each([
+    "const r = spawnSync(join(REPO_ROOT, 'node_modules/.bin/tsx'), [CLI, 'status']);",
+    "const tsx = join(import.meta.dirname, '../../node_modules/.bin/tsx');",
+    "const served = await serveProcess(join('node_modules', '.bin', 'tsx'), [entry]);",
+    "const child = spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script]);",
+    "const child = spawn(process.execPath, [\n  '--import',\n  'tsx',\n  '-e',\n  script,\n]);",
+    "args: ['--import', 'tsx', '--input-type=module', '-e', script],",
+    'execSync(`node --import tsx -e ${JSON.stringify(script)}`);',
+    "spawnSync(process.execPath, ['--import=tsx', 'x.ts']);",
+    "const r = spawnSync('npx', ['tsx', 'scripts/check-browsers.ts', REPO_ROOT, 'chromium']);",
+    "execSync('npx tsx scripts/x.ts');",
+    "const r = spawnSync('tsx', ['scripts/x.ts']);",
+    "const transport = new StdioClientTransport({ command: 'tsx', args: [entry] });",
+  ])('catches %s', (text) => {
+    expect(scanFile(file, text, sig).hits).not.toEqual([]);
+    expect(scanFile('packages/storage/src/x.test.ts', text, sig).hits).not.toEqual([]);
+  });
+  it('lets through a plain Node child, a file with a load-scaled bound, and tsx named only in a comment or a string', () => {
+    for (const text of [
+      "const r = spawnSync(process.execPath, ['-e', 'process.exit(3)']);",
+      "const child = spawn('node', ['-e', 'setInterval(() => {}, 1000)']);",
+      "spawnSync('node', [join(REPO_ROOT, 'scripts/review/guard-hook.mjs')]);",
+      "const r = spawnSync('npx', ['tsx', 'scripts/x.ts']);\n  }, replicaTimeoutMs());",
+      "describe('x', { timeout: replicaTimeoutMs() }, () => {\n  spawnSync(join(REPO_ROOT, 'node_modules/.bin/tsx'), [s]);",
+      "const SPAWNS = { timeout: scaledTimeout(30_000) };\nargs: ['--import', 'tsx', '-e', script],",
+      "it('x', async () => void spawn(process.execPath, ['--import', 'tsx', s]), hangBoundMs(10_000));",
+      "spawn(process.execPath, ['-e', s]); // not node_modules/.bin/tsx, nor '--import', 'tsx'",
+      "expect(() => scriptSteps('npm run lint && tsx scripts/x.ts')).toThrow(/tsx scripts\\/x.ts/);",
+      "for (const cache of ['tsx-501', 'node-compile-cache']) mkdirSync(join(dir, cache));",
+      "expect(scripts['arch:check']).toBe('tsx scripts/arch/check.ts');",
+    ])
+      expect(scanFile(file, text, sig).hits, text).toEqual([]);
+    // a bound named only in a comment is none
+    expect(scanFile(file, "spawnSync('npx', ['tsx', s]); // replicaTimeoutMs()", sig).hits).not.toEqual([]);
+  });
+  it('lets through a file every project running it bounds by replicaTimeoutMs (the sync project), read from vitest.config.ts', () => {
+    expect(signaturesFor('tests/sync/agent-serve.test.ts', sig)).toEqual([]);
+    expect(signaturesFor('tests/sync/agent-package.test.ts', sig)).toEqual([]);
+    // the Evolu project's files run in the unit project too, at its default
+    expect(signaturesFor('packages/core/src/commands/erase.test.ts', sig)).not.toEqual([]);
+    expect(signaturesFor('scripts/review/guard-hook.test.ts', sig)).not.toEqual([]);
   });
 });
 
