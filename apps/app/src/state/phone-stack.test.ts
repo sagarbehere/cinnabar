@@ -329,4 +329,14 @@ describe('the phone’s stack (ADR 172)', () => {
     turn(true);
     expect(store.phoneTop.value).toBe('main');
   });
+
+  it('[UI-121] the state follows the on-screen keyboard as `keyboard.ts` measures it, for a phone’s date picker', async () => {
+    let follow: (up: boolean) => void = () => undefined;
+    const { store } = await createTestStore({ keyboard: { up: () => false, follow: (l) => void (follow = l) } });
+    expect(store.state.keyboardUp).toBe(false);
+    follow(true);
+    expect(store.state.keyboardUp).toBe(true);
+    follow(false);
+    expect(store.state.keyboardUp).toBe(false);
+  });
 });

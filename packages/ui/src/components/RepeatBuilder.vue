@@ -26,6 +26,7 @@ import { MONTH_NAMES } from '@cinnabar/filter';
 import { computed, ref } from 'vue';
 import { useKeyText, withKey } from '../logic/key-hints';
 import { bindKeys, enterRunsDefault, useKeymap } from '../logic/keymap';
+import { focusSheetInstead } from '../logic/open-focus';
 import DatePicker from './DatePicker.vue';
 
 const props = defineProps<{
@@ -87,9 +88,7 @@ useKeymap({
 });
 /** [UI-102] D150: under a finger the dialog itself takes the focus, so no text field raises the phone's keyboard over the controls until the line is tapped; with keys, reka's first field, the phrase line. */
 function startFocus(e: Event) {
-  if (!props.finger) return;
-  e.preventDefault();
-  content.value?.$el.focus();
+  if (props.finger) focusSheetInstead(e, content.value?.$el);
 }
 const keyText = useKeyText();
 const enter = computed(() => keyText(REPEAT_BUILDER_KEYS.repeat));

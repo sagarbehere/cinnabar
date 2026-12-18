@@ -104,3 +104,32 @@ export function openingItem<V>(shown: readonly PickerItem<V>[], query: string, m
   const ticked = shown.find((i) => 'pick' in i && i.checked === true);
   return ticked ? itemKey(ticked) : undefined;
 }
+
+/** [UI-121] ADR 261: what a picker's sheet shows and focuses, by the arrangement, the pointer and the on-screen keyboard. */
+export interface PickerSheet {
+  /** Its field takes the focus as it opens ([UI-88]); else the sheet itself does. */
+  fieldFocusedOnOpen: boolean;
+  /** Its calendar is drawn under the list (a date picker's, [UI-47]). */
+  calendarShown: boolean;
+  /** The calendar icon at the end of the field's row, which closes the keyboard so the calendar is back. */
+  calendarKey: boolean;
+  /** A pick held for the time box ([CMD-57]) moves the focus into the box, raising a phone's keyboard. */
+  boxFocusedOnHold: boolean;
+}
+
+/**
+ * [UI-121] ADR 261: on the phone under a finger (decision 7), a date picker opens with its sheet focused, so the on-screen
+ * keyboard stays down, and a pick held for its time box shows the box's problem without focusing it (decision 8); in the
+ * phone's arrangement, while the keyboard is up, its calendar steps aside for the list and the icon that brings it back
+ * (decisions 2, 3). Everything else as [UI-88] and [UI-47] say: the field focused, the calendar shown.
+ */
+export function pickerSheet(o: { phone: boolean; finger: boolean; keyboardUp: boolean; date: boolean }): PickerSheet {
+  const touchDate = o.phone && o.finger && o.date;
+  const aside = o.phone && o.date && o.keyboardUp;
+  return {
+    fieldFocusedOnOpen: !touchDate,
+    calendarShown: o.date && !aside,
+    calendarKey: aside,
+    boxFocusedOnHold: !touchDate,
+  };
+}

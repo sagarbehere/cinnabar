@@ -107,6 +107,7 @@ export function menuSection(o: AppOptions, b: Below & { edit: EntrySection }) {
     toList: screens.toList,
     arrangement: o.arrangement,
     pointer: o.pointer,
+    keyboard: o.keyboard,
     paneShown: panes.paneShown,
     back: {
       host: o.history,

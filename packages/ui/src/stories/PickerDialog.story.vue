@@ -25,7 +25,15 @@ const repeatSaid = () => ({
   muted: false,
 });
 const notRepeat = () => ({ lines: ['Not a repeat: try “every mon” or Custom…'], muted: true });
-const setTheme = (theme: string) => document.documentElement.setAttribute('data-theme', theme);
+// Each variant sets the theme, and the keyboard's room only where it draws the keyboard up, so no variant keeps another's.
+const setTheme = (theme: string, keyboard = '0px') => {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.setProperty('--keyboard-inset', keyboard);
+};
+// [UI-121] The phone's date picker while typing, the keyboard up (an iPhone's, 336px): the list and the time box, the
+// calendar set aside, the calendar icon at the field's end (render 4 of ADR 261). The date typed: Fri 2 Oct.
+const typedDate = (q: string): PickerItem[] =>
+  q.trim() ? [{ pick: { kind: 'date', date: '2026-10-02' }, label: 'Fri 2 Oct', hint: q }] : [];
 </script>
 
 <template>
@@ -78,6 +86,32 @@ const setTheme = (theme: string) => document.documentElement.setAttribute('data-
         :search="() => []"
         :preview="notRepeat"
         initial-query="whenever"
+    /></Variant>
+    <Variant title="the phone · date · keyboard up · light" :setup-app="() => setTheme('light', '336px')"
+      ><PickerDialog
+        title="Do date"
+        placeholder="tmrw, next fri, oct 5…"
+        :items="items"
+        :extra="typedDate"
+        :calendar="calendar"
+        :time-box="{ opened: '09:30' }"
+        initial-query="fri"
+        phone
+        finger
+        keyboard-up
+    /></Variant>
+    <Variant title="the phone · date · keyboard up · dark" :setup-app="() => setTheme('dark', '336px')"
+      ><PickerDialog
+        title="Do date"
+        placeholder="tmrw, next fri, oct 5…"
+        :items="items"
+        :extra="typedDate"
+        :calendar="calendar"
+        :time-box="{ opened: '09:30' }"
+        initial-query="fri"
+        phone
+        finger
+        keyboard-up
     /></Variant>
   </Story>
 </template>

@@ -7,6 +7,7 @@ import type { StorageAdapter } from '@cinnabar/storage';
 import type { LocalState, StorageFault } from '@cinnabar/storage/adapter';
 import type { DeviceValue, ThemePreference } from '@cinnabar/ui/logic';
 import type { Arrangement, Pointer } from './arrangement';
+import type { Keyboard } from './keyboard';
 import type { Saved } from './download';
 import type { PageLife } from './page-life';
 import type { DataKeeping } from './keep-data';
@@ -82,6 +83,8 @@ export interface AppOptions {
   arrangement: Arrangement;
   /** R-316, D96: the window's main pointer (`arrangement.ts`'s `windowPointer`); injected, as the arrangement. */
   pointer: Pointer;
+  /** [UI-121] Whether the on-screen keyboard is up (`keyboard.ts`'s `followKeyboard`, the one measure); injected, as the pointer. */
+  keyboard: Keyboard;
   /** [UI-83] [UI-84] P2: resolves once what the page shows now has been painted (`windowPainted`); injected, as the store reads no `window`. */
   painted: () => Promise<void>;
   /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); injected, as the store reads no `window`. */

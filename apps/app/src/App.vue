@@ -270,7 +270,7 @@ onMounted(async () => {
 async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phrases: ReturnType<typeof devicePhrases>) {
   const theme = await startTheme(browserThemeHost(document, window), opened.localState);
   const textSize = await startTextSize(browserTextSizeHost(document), opened.localState); // [UI-94]
-  followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard
+  const keyboard = followKeyboard(window.visualViewport, document.documentElement, measureShown); // [UI-88] a sheet, a popover above the on-screen keyboard; [UI-121] whether it is up
   const device = await deviceLabel(opened.localState, thisPlatform); // [DATA-09] ADR 091
   return createAppStore({
     account: syncAccount(opened, phrases, {
@@ -320,6 +320,7 @@ async function startStore(opened: Awaited<ReturnType<typeof openStorage>>, phras
     keyGlyphs: keyGlyphs.shown,
     ...windowHosts(),
     pointer,
+    keyboard, // [UI-121]
     timings: devTimings(),
     watchMinute: (moved) => void watch(minute.minute, moved),
     windows: { id: props.life.window, open: props.life.openWindows },

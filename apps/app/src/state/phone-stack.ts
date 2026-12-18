@@ -3,6 +3,7 @@
 // over that. The desktop has no stack: `phoneTop` is null there.
 import { computed, watch } from 'vue';
 import type { Arrangement, Pointer } from '../arrangement';
+import type { Keyboard } from '../keyboard';
 import type { Shown } from '../screen-keys';
 import type { AppState } from './app-state';
 import { createBack, type BackDeps } from './phone-history';
@@ -23,6 +24,7 @@ export function createPhoneStack(d: {
   toList: () => void;
   arrangement: Pick<Arrangement, 'follow'>;
   pointer: Pick<Pointer, 'follow'>;
+  keyboard: Pick<Keyboard, 'follow'>;
   /** The side pane's owner (`panes.ts`, R-69): a task's, several, or Help's. */
   paneShown: () => boolean;
   /** [UI-87] What Back needs besides the stack (`phone-history.ts`). */
@@ -58,5 +60,6 @@ export function createPhoneStack(d: {
   );
   d.arrangement.follow((phone) => (state.phone = phone)); // a window resized, a phone turned
   d.pointer.follow((finger) => (state.finger = finger)); // R-316: an iPad's keyboard and trackpad attached or taken off
+  d.keyboard.follow((up) => (state.keyboardUp = up)); // [UI-121] the on-screen keyboard up or down
   return { showViews, phoneTop, ...createBack({ ...d.back, state, showViews }) };
 }

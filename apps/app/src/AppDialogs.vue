@@ -34,6 +34,8 @@ const busy = computed(() => busyShown(props.store.state.busy, props.store.state.
       :key="`${store.state.picker.kind}:${store.state.picker.property ?? ''}`"
       v-bind="store.pickerProps()!"
       :phone="store.state.phone"
+      :finger="store.state.finger"
+      :keyboard-up="store.state.keyboardUp"
       @pick="(v) => store.onPick(v)"
       @close="store.closePicker()"
     />

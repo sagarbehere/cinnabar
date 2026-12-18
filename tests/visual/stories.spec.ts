@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { STRICT_COMPARISON, STRICT_STORIES_ENV } from '../../scripts/test-impact/strict-snapshots';
-import { DESKTOP_ONLY, PHONE_MARKS, PHONE_PROJECT, PHONE_VARIANTS } from './phone';
+import { DESKTOP_ONLY, PHONE_MARKS, PHONE_ONLY_VARIANTS, PHONE_PROJECT, PHONE_VARIANTS } from './phone';
 
 interface StoryIndex {
   stories: { id: string; title: string; variants: { id: string; title: string }[] }[];
@@ -16,13 +16,15 @@ const strict = new Set((process.env[STRICT_STORIES_ENV] ?? '').split(',').filter
 // R-323: a desktop-only entry that names no story is stale, and would hide a new story of that name from the phone.
 const stale = Object.keys(DESKTOP_ONLY).filter((title) => !index.stories.some((s) => s.title === title));
 if (stale.length) throw new Error(`tests/visual/phone.ts' DESKTOP_ONLY names no story: ${stale.join(', ')}`);
-const staleVariants = Object.entries(PHONE_VARIANTS).filter(
-  ([title, v]) => !index.stories.some((s) => s.title === title && s.variants.some((x) => v.only.test(x.title))),
-);
-if (staleVariants.length)
-  throw new Error(
-    `tests/visual/phone.ts' PHONE_VARIANTS names no story or no variant of it: ${staleVariants.map(([t]) => t).join(', ')}`,
+for (const [name, list] of Object.entries({ PHONE_VARIANTS, PHONE_ONLY_VARIANTS })) {
+  const staleVariants = Object.entries(list).filter(
+    ([title, v]) => !index.stories.some((s) => s.title === title && s.variants.some((x) => v.only.test(x.title))),
   );
+  if (staleVariants.length)
+    throw new Error(
+      `tests/visual/phone.ts' ${name} names no story or no variant of it: ${staleVariants.map(([t]) => t).join(', ')}`,
+    );
+}
 
 for (const story of index.stories) {
   for (const variant of story.variants) {
@@ -31,6 +33,8 @@ for (const story of index.stories) {
       test.skip(phone && story.title in DESKTOP_ONLY, DESKTOP_ONLY[story.title] ?? '');
       const own = PHONE_VARIANTS[story.title];
       test.skip(phone && own !== undefined && !own.only.test(variant.title), own?.why ?? '');
+      const phoneOnly = PHONE_ONLY_VARIANTS[story.title];
+      test.skip(!phone && phoneOnly !== undefined && phoneOnly.only.test(variant.title), phoneOnly?.why ?? '');
       // B-97: marked once the page is parsed, before its module scripts mount the story: at the script's start the parser
       // had not made the <html> it keeps, and the mark set there was lost (every phone baseline was the desktop's arrangement).
       if (phone)

@@ -33,4 +33,40 @@ describe('the on-screen keyboard’s inset on the root', () => {
     // [UI-88] the iPad check's K1: the root is marked while the keyboard is up, for the desktop's dialogs
     expect(marked).toEqual([false, true, true]);
   });
+  it('[UI-121] says whether the keyboard is up, from the same measure, telling its followers only when that changes', () => {
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
+    const root = {
+      clientHeight: 844,
+      clientWidth: 390,
+      toggleAttribute: (_name: string, on?: boolean) => on === true,
+      style: { setProperty: () => undefined },
+    };
+    const keyboard = followKeyboard(viewport, root);
+    const heard: boolean[] = [];
+    keyboard.follow((up) => heard.push(up));
+    expect(keyboard.up()).toBe(false);
+    viewport.height = 508; // the keyboard comes up
+    viewport.dispatchEvent(new Event('resize'));
+    viewport.offsetTop = 120; // iOS scrolls to the field: still up, nothing new to tell
+    viewport.dispatchEvent(new Event('scroll'));
+    expect(keyboard.up()).toBe(true);
+    viewport.height = 844; // and goes down
+    viewport.offsetTop = 0;
+    viewport.dispatchEvent(new Event('resize'));
+    expect(keyboard.up()).toBe(false);
+    expect(heard).toEqual([true, false]);
+  });
+
+  it('[UI-121] with no visual viewport, the keyboard is never up', () => {
+    const keyboard = followKeyboard(null, {
+      clientHeight: 844,
+      clientWidth: 390,
+      toggleAttribute: () => false,
+      style: { setProperty: () => undefined },
+    });
+    const heard: boolean[] = [];
+    keyboard.follow((up) => heard.push(up));
+    expect(keyboard.up()).toBe(false);
+    expect(heard).toEqual([]);
+  });
 });

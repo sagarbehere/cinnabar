@@ -23,5 +23,16 @@ export const PHONE_VARIANTS: Readonly<Record<string, { only: RegExp; why: string
   },
 };
 
+/**
+ * [UI-121] Variants drawn on the phone only, by their story's title, each with its reason: a state the desktop never
+ * shows. One that names no story, or whose `only` matches none of its variants, fails the run.
+ */
+export const PHONE_ONLY_VARIANTS: Readonly<Record<string, { only: RegExp; why: string }>> = {
+  PickerDialog: {
+    only: /^the phone/,
+    why: "a date picker with the on-screen keyboard up sets its calendar aside in the phone's arrangement only (ADR 261); the desktop's never does",
+  },
+};
+
 /** What the page is marked with before a story mounts: the phone's arrangement and a finger (`arrangement.ts`'s attributes). */
 export const PHONE_MARKS = { 'data-arrangement': 'phone', 'data-pointer': 'coarse' } as const;

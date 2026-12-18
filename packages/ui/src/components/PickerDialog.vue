@@ -3,6 +3,7 @@
 // tag, move and property pickers and the command palette use it.
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import {
+  PICKER_KEYS,
   TIME_BOX_PROBLEM,
   timeBoxEdit,
   timeBoxPick,
@@ -11,11 +12,14 @@ import {
   withTimeBox,
   type TimeBoxEdit,
 } from '@cinnabar/core';
-import { pickerList, type PickerItem, type PickValue } from '../logic/picker';
+import { bindKeys, useFieldKeys } from '../logic/keymap';
+import { focusSheetInstead } from '../logic/open-focus';
+import { pickerList, pickerSheet, type PickerItem, type PickValue } from '../logic/picker';
 import { useToastHost } from '../logic/toast-host';
 import { computed, ref, watch } from 'vue';
 import Combobox from './Combobox.vue';
 import DatePicker from './DatePicker.vue';
+import Icon from './Icon.vue';
 import TimeBox from './TimeBox.vue';
 
 const props = withDefaults(
@@ -31,6 +35,10 @@ const props = withDefaults(
     multi?: boolean;
     /** [UI-88] The phone's arrangement: a picker kept open hosts the toasts there; on the desktop they draw below it ([UI-72]). */
     phone?: boolean;
+    /** [UI-121] The main pointer is a finger: with `phone`, a date picker opens with its sheet focused, not its field. */
+    finger?: boolean;
+    /** [UI-121] The on-screen keyboard is up (`keyboard.ts`'s measure): a phone's date picker sets its calendar aside. */
+    keyboardUp?: boolean;
     /** Maximum items shown in each group ([CMD-31]: one group can't crowd out another). */
     limit?: number;
     /** Text the input starts with (e.g. the current filter). */
@@ -49,6 +57,8 @@ const props = withDefaults(
     search: undefined,
     multi: false,
     phone: false,
+    finger: false,
+    keyboardUp: false,
     limit: 50,
     initialQuery: '',
     calendar: undefined,
@@ -60,6 +70,27 @@ const props = withDefaults(
 const emit = defineEmits<{ pick: [value: PickValue]; close: [] }>();
 
 const query = ref(props.initialQuery);
+/** [UI-121] ADR 261: what the sheet focuses as it opens and shows, by the arrangement, the pointer and the keyboard. */
+const sheet = computed(() =>
+  pickerSheet({ phone: props.phone, finger: props.finger, keyboardUp: props.keyboardUp, date: !!props.calendar }),
+);
+const content = ref<{ $el: HTMLElement }>();
+/** [UI-121] With its field not focused as it opens, the sheet itself takes the focus (a screen reader starts in it). */
+function openFocus(e: Event) {
+  if (!sheet.value.fieldFocusedOnOpen) focusSheetInstead(e, content.value?.$el);
+}
+/** [UI-121] The calendar icon: the field (or the time box) gives the focus to the sheet, which closes the keyboard. */
+const showCalendar = () => content.value?.$el.focus();
+// [UI-121] decision 6: Esc closes it while the sheet itself has the focus, as it does from the field (Combobox's keys);
+// reka's own Esc is the topmost layer's, the combobox's list, which leaves it to the field.
+useFieldKeys(
+  'picker',
+  () => content.value?.$el,
+  bindKeys(PICKER_KEYS, {
+    close: () => (document.activeElement === content.value?.$el ? () => void (open.value = false) : undefined),
+    pick: () => undefined, // Enter picks from the field only: the sheet has no choice highlighted to take
+  }),
+);
 const open = ref(true);
 watch(open, (o) => {
   if (!o) emit('close');
@@ -95,7 +126,8 @@ const boxProblem = computed(() => (boxTried.value && !boxEdit.value.reads ? TIME
 const boxField = ref<{ focus: () => void }>();
 function holdForBox() {
   boxTried.value = true;
-  boxField.value?.focus();
+  // [UI-121] decision 8: a phone's date picker under a finger shows the problem in place, the keyboard down, the calendar kept
+  if (sheet.value.boxFocusedOnHold) boxField.value?.focus();
 }
 /** Enter in the box, or *No time*: the date typed in the line with the box's time, or the time alone; nothing changed, it closes. */
 function setFromBox(edit: TimeBoxEdit) {
@@ -126,7 +158,13 @@ useToastHost(
   <DialogRoot v-model:open="open">
     <DialogPortal>
       <DialogOverlay class="modal-overlay" />
-      <DialogContent class="pk-dialog modal-dialog" :aria-describedby="undefined">
+      <DialogContent
+        ref="content"
+        class="pk-dialog modal-dialog"
+        tabindex="-1"
+        :aria-describedby="undefined"
+        @open-auto-focus="openFocus"
+      >
         <DialogTitle class="visually-hidden">{{ title }}</DialogTitle
         ><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
         <Combobox
@@ -140,10 +178,21 @@ useToastHost(
           :search="search"
           :multi="multi"
           :limit="limit"
+          :focus-on-open="sheet.fieldFocusedOnOpen"
           @pick="onPick"
           @escape="open = false"
         >
           <template #before><div ref="toasts" class="pk-toasts" /></template>
+          <template v-if="sheet.calendarKey" #field-end>
+            <button
+              type="button"
+              class="pk-calendar-key bare-button press-box"
+              aria-label="Calendar"
+              @click="showCalendar"
+            >
+              <Icon name="calendar" size="m" class="tone-acc" />
+            </button>
+          </template>
           <template #after-field>
             <div
               v-if="shownPreview"
@@ -155,8 +204,10 @@ useToastHost(
               <div v-for="line in shownPreview.lines" :key="line">{{ line }}</div>
             </div>
           </template>
+          <!-- [UI-121] set aside, not unmounted, while a phone's keyboard is up: the month shown is kept -->
           <DatePicker
             v-if="calendar"
+            v-show="sheet.calendarShown"
             :value="calendar.value"
             :today="calendar.today"
             :week-start="calendar.weekStart"

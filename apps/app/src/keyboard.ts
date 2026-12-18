@@ -19,21 +19,38 @@ type Root = Pick<HTMLElement, 'clientHeight' | 'clientWidth' | 'toggleAttribute'
   style: Pick<CSSStyleDeclaration, 'setProperty'>;
 };
 
+/** [UI-121] Whether the on-screen keyboard is up, as the store is told it (`followKeyboard`), so it reads no `window`. */
+export interface Keyboard {
+  /** Whether the on-screen keyboard is up now (its inset above 0). */
+  up: () => boolean;
+  /** Calls `listener` whenever that changes. */
+  follow: (listener: (up: boolean) => void) => void;
+}
+
 /**
  * Keeps `--keyboard-inset` and `--shown-top` on `root` (the document element, whose height is the layout viewport's) as
- * the visual viewport resizes and scrolls. A browser without a visual viewport leaves the token's 0.
+ * the visual viewport resizes and scrolls, and returns whether the keyboard is up ([UI-121] ADR 261 decision 4: the one
+ * measure, for a phone's date picker). A browser without a visual viewport leaves the token's 0: its keyboard is never up.
  */
-export function followKeyboard(viewport: Viewport | null, root: Root, onShown: () => void = () => undefined): void {
-  if (!viewport) return;
+export function followKeyboard(viewport: Viewport | null, root: Root, onShown: () => void = () => undefined): Keyboard {
+  const listeners: ((up: boolean) => void)[] = [];
+  const keyboard: Keyboard = { up: () => false, follow: (listener) => void listeners.push(listener) };
+  if (!viewport) return keyboard;
+  let up = false;
+  keyboard.up = () => up;
   const set = () => {
     const inset = keyboardInset(root.clientHeight, viewport);
     root.style.setProperty('--keyboard-inset', `${inset}px`);
     root.toggleAttribute('data-keyboard', inset > 0); // [UI-88] K1: the desktop's dialogs move up to what is shown
     root.style.setProperty('--shown-top', `${shownTop(viewport)}px`);
     onShown(); // after the tokens it may measure
+    if (up === inset > 0) return;
+    up = inset > 0;
+    for (const listener of listeners) listener(up);
   };
   followShown(viewport, set); // for the page's life
   set();
+  return keyboard;
 }
 
 /**

@@ -33,8 +33,10 @@ const props = withDefaults(
     limit?: number;
     /** [UI-88] D87: the items are still loading: Enter waits for them, then picks the item the list starts on. */
     loading?: boolean;
+    /** [UI-88] Its field takes the focus as it opens; [UI-121] not a phone's date picker under a finger, whose sheet does. */
+    focusOnOpen?: boolean;
   }>(),
-  { extra: () => [], search: undefined, multi: false, limit: 50, loading: false },
+  { extra: () => [], search: undefined, multi: false, limit: 50, loading: false, focusOnOpen: true },
 );
 /** R-161: `pick` hands back what the chosen item picks, as it was made. */
 const emit = defineEmits<{ pick: [value: V]; escape: [] }>();
@@ -150,9 +152,12 @@ defineExpose({ pick: choose });
         v-model="query"
         class="pk-input"
         :placeholder="placeholder"
-        auto-focus
+        :auto-focus="focusOnOpen"
         :aria-label="label"
       />
+      <!-- At the field's end ([UI-121] the date picker's calendar icon): inside the root, as the open combobox hides
+           everything outside it from screen readers. -->
+      <slot name="field-end" />
     </div>
     <!-- Under the field, over the list: what the typed text reads as ([UI-102]'s repeat picker). -->
     <slot name="after-field" :query="query" />

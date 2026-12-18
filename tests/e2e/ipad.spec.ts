@@ -162,7 +162,7 @@ test.describe('sideways', () => {
     await settingsOnScreen(page);
     await expect(sidebar(page)).toBeVisible();
   });
-  test('[UI-88] K1: sideways, a do date’s picker opened with the on-screen keyboard up moves above it, every day in reach', async ({
+  test('[UI-88] [UI-121] K1: sideways, a do date’s picker opened with the on-screen keyboard up moves above it, its calendar kept, every day in reach', async ({
     app: page,
   }) => {
     await row(page, 'Send invoice').click();
@@ -170,11 +170,17 @@ test.describe('sideways', () => {
     await taskPane(page).locator('.field', { hasText: 'Do date' }).getByRole('button').click();
     const picker = page.getByRole('dialog');
     await expect(picker).toBeVisible();
-    // as `keyboard.ts` marks the root for an iPad's keyboard sideways (its height set by hand: no browser here has one)
+    // [UI-121] the desktop's arrangement under a finger: its field focused on opening, as on the desktop (ADR 261 decision 5)
+    await expect(picker.getByRole('combobox', { name: 'Do date' })).toBeFocused();
+    // as iOS raises an iPad's keyboard sideways: the visual viewport shrinks, and says so (no browser here has one)
     await page.evaluate(() => {
-      document.documentElement.style.setProperty('--keyboard-inset', '400px');
-      document.documentElement.toggleAttribute('data-keyboard', true);
+      Object.defineProperty(window.visualViewport, 'height', { value: 744 - 400, configurable: true });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
     });
+    await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
+    // [UI-121] the calendar stays: only the phone's arrangement sets it aside, and there is no icon to bring it back
+    await expect(picker.locator('.dp')).toBeVisible();
+    await expect(picker.getByRole('button', { name: 'Calendar' })).toHaveCount(0);
     await expect
       .poll(async () => Math.round((await picker.boundingBox())!.y + (await picker.boundingBox())!.height))
       .toBeLessThanOrEqual(744 - 400);

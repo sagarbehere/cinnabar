@@ -158,6 +158,111 @@ test.describe('date picker calendar', () => {
     expect((await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-09-30');
   });
 
+  // [UI-121] ADR 261: the phone's date picker opens without the keyboard; while typing, its calendar steps aside. No
+  // browser here has an on-screen keyboard: it is raised and lowered as iOS does it, the visual viewport shrinking and
+  // saying so, which `keyboard.ts` measures (nothing set by hand), as `ipad.spec.ts`'s test of a placed popover does. On the installed
+  // app's whole screen (an iPhone 15's, 393 by 852): a Safari tab's toolbars leave less, and there the list scrolls ([UI-88]).
+  test.describe('the phone’s date picker (ADR 261)', () => {
+    test.use({ viewport: { width: 393, height: 852 } });
+
+    test('@phone [UI-121] [UI-47] a date picker opens with its sheet focused and everything in view; while typing the calendar steps aside, and its icon brings it back', async ({
+      app: page,
+    }) => {
+      const keyboard = (up: boolean) =>
+        page.evaluate(
+          (h) => {
+            if (h === null)
+              Reflect.deleteProperty(window.visualViewport!, 'height'); // its own height again
+            else Object.defineProperty(window.visualViewport, 'height', { value: h, configurable: true });
+            window.visualViewport!.dispatchEvent(new Event('resize'));
+          },
+          up ? (page.viewportSize()?.height ?? 0) - 336 : null,
+        );
+      await page.keyboard.press('Meta+3'); // Upcoming
+      await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
+      await page.keyboard.press('d');
+      const dialog = page.getByRole('dialog');
+      const field = dialog.getByRole('combobox', { name: 'Do date' });
+      const box = dialog.getByRole('textbox', { name: 'Time' });
+      const icon = dialog.getByRole('button', { name: 'Calendar' });
+      await expect(dialog).toBeFocused(); // the sheet, not its field: no keyboard over the shortcuts
+      await expect(field).not.toBeFocused();
+      for (const name of ['Today', 'Tomorrow', 'Next week', 'Clear'])
+        await expect(dialog.getByRole('option', { name })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.locator('.dp-heading')).toBeInViewport({ ratio: 1 });
+      await expect(box).toBeInViewport({ ratio: 1 });
+      await expect(icon).toHaveCount(0);
+      await page.keyboard.press('Tab'); // a hardware keyboard's way into the field
+      await expect(field).toBeFocused();
+
+      await keyboard(true); // the field focused, iOS raises its keyboard
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
+      await expect(dialog.locator('.dp')).toBeHidden();
+      const above = (page.viewportSize()?.height ?? 0) - 336;
+      for (const shown of [
+        ...['Today', 'Tomorrow', 'Next week', 'Clear'].map((name) => dialog.getByRole('option', { name })),
+        box,
+        icon,
+      ]) {
+        await expect(shown).toBeInViewport({ ratio: 1 });
+        expect(Math.round((await shown.boundingBox())!.y + (await shown.boundingBox())!.height)).toBeLessThanOrEqual(
+          above,
+        );
+      }
+      await page.keyboard.type('fri');
+      await expect(dialog.getByRole('option').first()).toHaveText(/Fri 2 Oct/);
+
+      await icon.tap();
+      await expect(field).not.toBeFocused();
+      await expect(dialog).toBeFocused(); // the field gave the focus to the sheet: iOS lowers its keyboard
+      await keyboard(false);
+      await expect(page.locator('html')).not.toHaveAttribute('data-keyboard');
+      await expect(dialog.locator('.dp')).toBeVisible();
+      await expect(dialog.locator('.dp-heading')).toHaveText('October 2026'); // the typed date's month
+      await expect(day(page, '2026-10-02')).toHaveClass(/suggested/);
+      await expect(field).toHaveValue('fri'); // what was typed stays
+      await expect(icon).toHaveCount(0);
+
+      await page.keyboard.press('Escape'); // with the sheet focused, Esc still closes it
+      await expect(dialog).toHaveCount(0);
+      expect((await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-09-30');
+    });
+
+    test('@phone [UI-121] [UI-87] Back closes a date picker opened with its sheet focused', async ({ app: page }) => {
+      await page.keyboard.press('Meta+3'); // Upcoming
+      await row(page, 'Service the water purifier').tap();
+      await page.keyboard.press('d');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeFocused();
+      await page.goBack();
+      await expect(dialog).toHaveCount(0);
+      await expect(taskPane(page)).toBeVisible(); // the task's screen it opened from
+    });
+
+    test('@phone [UI-121] [CMD-57] a day tapped while the time box isn’t a time shows the problem without focusing the box: no keyboard, the calendar kept', async ({
+      app: page,
+    }) => {
+      await page.keyboard.press('Meta+3'); // Upcoming
+      await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
+      await page.keyboard.press('d');
+      const dialog = page.getByRole('dialog');
+      const box = dialog.getByRole('textbox', { name: 'Time' });
+      await box.tap();
+      await page.keyboard.type('later');
+      await day(page, '2026-10-01').tap();
+      await expect(dialog.getByText('Not a time: try 9, 17:30 or 5pm')).toBeVisible(); // the pick waits, saying why
+      await expect(box).not.toBeFocused(); // the focus isn't moved into the box: iOS would raise its keyboard over the calendar
+      await expect(dialog.locator('.dp')).toBeVisible();
+      await box.tap();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('9pm');
+      await day(page, '2026-10-01').tap(); // the time fixed, the day tapped again
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(async () => (await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-10-01');
+      expect((await storedTask(page, 'Service the water purifier'))?.times.do).toBe('21:00');
+    });
+  });
+
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {
     await openViewByKey(page, 3); // Upcoming
     await expect(screenTitle(page)).toHaveText('Upcoming'); // its row, not the last view's: the switch is queued, and ends that one's selection

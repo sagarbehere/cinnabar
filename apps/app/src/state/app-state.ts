@@ -183,11 +183,15 @@ interface AppStateStart {
   phone: boolean;
   /** R-316, D96: whether the main pointer was a finger as the app opened. */
   finger: boolean;
+  /** [UI-121] Whether the on-screen keyboard was up as the app opened. */
+  keyboardUp: boolean;
 }
 
 /** [UI-83] [UI-87] [UI-85] The phone's part of the state: its arrangement, the bottom of its stack, the menu open, the selection mode. */
-function phoneState(phone: boolean, finger: boolean) {
+function phoneState(phone: boolean, finger: boolean, keyboardUp: boolean) {
   return {
+    /** [UI-121] ADR 261: the on-screen keyboard is up (`keyboard.ts`'s measure): a phone's date picker sets its calendar aside. */
+    keyboardUp,
     /** R-316, D96: the main pointer is a finger (`windowPointer`): with `phone`, what a press means (`touchFirst`). */
     finger,
     /** [UI-83] ADR 172: the phone's arrangement (the window's size, `arrangement.ts`), and the bottom of its stack: the views screen, or a view's list over it (the app opens on the list). */
@@ -376,7 +380,7 @@ export function createAppState(o: AppStateStart) {
     detailedTiming: false,
     /** [UI-40] In a browser that can store data: whether it keeps it for good (ADR 148); null in a native app. */
     keep: null as KeepState | null,
-    ...phoneState(o.phone, o.finger),
+    ...phoneState(o.phone, o.finger, o.keyboardUp),
     /** [UI-93] The question before erasing this device's data, while it's open. */
     eraseAsk: false,
     /** [UI-94] The text size panel, while it's open. */

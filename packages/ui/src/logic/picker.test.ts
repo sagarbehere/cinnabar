@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKey, openingItem, pickerGroups, pickerList, type PickerItem } from './picker';
+import { itemKey, openingItem, pickerGroups, pickerList, pickerSheet, type PickerItem } from './picker';
 
 const items: PickerItem<string>[] = [
   { pick: 'a', label: 'Anytime', group: 'Views' },
@@ -66,5 +66,48 @@ describe('[CMD-13] the item a list starts on', () => {
     expect(openingItem(options, 'st', false)).toBeUndefined();
     expect(openingItem(options, '', true)).toBeUndefined();
     expect(openingItem([options[0]!, options[2]!], '', false)).toBeUndefined();
+  });
+});
+
+describe('a picker’s sheet by the arrangement, the pointer and the on-screen keyboard (ADR 261)', () => {
+  const sheet = (phone: boolean, finger: boolean, keyboardUp: boolean, date: boolean) =>
+    pickerSheet({ phone, finger, keyboardUp, date });
+  const today = { fieldFocusedOnOpen: true, calendarShown: true, calendarKey: false, boxFocusedOnHold: true };
+
+  it('[UI-121] [UI-47] the phone’s date picker under a finger opens with the sheet focused and its calendar shown; a held pick leaves the box unfocused', () => {
+    expect(sheet(true, true, false, true)).toEqual({
+      fieldFocusedOnOpen: false,
+      calendarShown: true,
+      calendarKey: false,
+      boxFocusedOnHold: false,
+    });
+  });
+
+  it('[UI-121] [UI-47] while the keyboard is up, the phone’s date picker sets its calendar aside and shows the icon that brings it back', () => {
+    expect(sheet(true, true, true, true)).toEqual({
+      fieldFocusedOnOpen: false,
+      calendarShown: false,
+      calendarKey: true,
+      boxFocusedOnHold: false,
+    });
+  });
+
+  it('[UI-121] [UI-88] the phone’s arrangement with a mouse (a narrow window) keeps the field focused on opening and the box focused on a held pick', () => {
+    expect(sheet(true, false, false, true)).toEqual(today);
+    // the keyboard's measure decides the calendar alone, wherever it reads one (a zoomed page, an iPad's narrow window)
+    expect(sheet(true, false, true, true)).toEqual({ ...today, calendarShown: false, calendarKey: true });
+  });
+
+  it('[UI-121] [UI-88] every other picker on the phone opens with its field focused, with nothing under its list', () => {
+    for (const keyboardUp of [false, true])
+      expect(sheet(true, true, keyboardUp, false)).toEqual({ ...today, calendarShown: false });
+  });
+
+  it('[UI-121] [UI-47] the desktop’s arrangement, the iPad’s included, is unchanged: the field focused, the calendar shown, keyboard or not', () => {
+    for (const finger of [false, true])
+      for (const keyboardUp of [false, true]) {
+        expect(sheet(false, finger, keyboardUp, true)).toEqual(today);
+        expect(sheet(false, finger, keyboardUp, false)).toEqual({ ...today, calendarShown: false });
+      }
   });
 });

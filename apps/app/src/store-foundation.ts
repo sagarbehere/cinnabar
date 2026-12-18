@@ -90,6 +90,7 @@ export async function storeFoundation(o: AppOptions, measure: JobMeasure) {
     paused: o.account.paused,
     phone: o.arrangement.phone(),
     finger: o.pointer.finger(),
+    keyboardUp: o.keyboard.up(),
   });
   const view = computed(() => state.views.find((v) => v.id === state.viewId));
 
