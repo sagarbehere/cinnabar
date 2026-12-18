@@ -25,6 +25,8 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
 
+**Building:** ADR 261 (the phone's date picker, accepted 2026-12-18), in a worktree: its plan reviewed first, then the code.
+
 **Parked:** ADR 260 (reminders as tasks with a bell, accepted 2026-12-18): built after the owner's next issue is weighed, with a design review first, for the next native release.
 
 **Later:** background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; desktop apps for Windows and Linux (B-226), not alongside Phase 8; the rest in `docs/backlog.md`.
@@ -33,7 +35,6 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 - Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
 - ADR 247 (proposed): whether and when.
-- ADR 261 (proposed): the phone's date picker, no keyboard on opening, the calendar aside while typing; renders in `~/cinnabar-renders/2026-12-18-date-picker-phone/`.
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - At the Mac or on a device, when they happen: a page whose process WebKit ends coming back by itself (ADR 243); a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator.

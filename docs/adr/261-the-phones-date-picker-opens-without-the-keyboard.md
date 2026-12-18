@@ -1,6 +1,6 @@
 # 261. The phone's date picker opens without the keyboard; while typing, the calendar steps aside
 
-- Status: proposed
+- Status: **accepted (by owner, 2026-12-18, in conversation: "Yes, I accept it as it stands")**
 - Date: 2026-12-18
 - Amends: D87 as [UI-88] states it (a picker's field takes the focus within the tap), for a date picker on the phone only; [UI-47] (the calendar always under the shortcuts)
 
