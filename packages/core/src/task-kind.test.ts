@@ -43,7 +43,8 @@ describe('[DATA-69] a task’s kind as stored', () => {
     expect(withKindAsStored({ title: 'a' })).toEqual({ title: 'a' });
     expect(withKindAsStored({ title: 'a', kind: 'reminder' })).toEqual({ title: 'a', kind: 'reminder' });
     expect(withKindAsStored({ title: 'a', kind: null }, { kind: null })).toEqual({ title: 'a' });
-    expect(withKindAsStored({ title: 'a' }, { kind: 'reminder' })).toEqual({ title: 'a', kind: null }); // the file's task
+    expect(withKindAsStored({ title: 'a', kind: null }, { kind: 'reminder' })).toEqual({ title: 'a', kind: null }); // the file's task
+    expect(withKindAsStored({ title: 'a' }, { kind: 'reminder' })).toEqual({ title: 'a' }); // a row that doesn't name the column
   });
 
   it('[DATA-69] [FILT-31] every stored form reads through `tasks_v` as the filter sees it', async () => {
@@ -140,5 +141,24 @@ describe('[DATA-69] a task’s kind as stored', () => {
         async (tx) => void (await importData(tx, other.ctx, { text: JSON.stringify(bad), mode: 'empty' })),
       ),
     ).rejects.toThrow('kind is task or reminder');
+  });
+
+  it('[DATA-69] [EXP-03] decision 14: an older version’s export, merged in with a newer row, leaves a reminder a reminder', async () => {
+    const t = createTestCore();
+    const id = await t.task({ title: 'Mum’s birthday', kind: 'reminder' });
+    const file = await exportData(t.ctx);
+    const rows = file.tables.task as Record<string, unknown>[];
+    // as a version before the kind exported it, the task renamed there since: no `kind` column, a newer row
+    const older = rows.map((r) => {
+      if (r.id !== id) return r;
+      const { kind: _none, ...rest } = r;
+      return { ...rest, title: 'Mum’s 70th birthday', updatedAt: '2099-01-01T00:00:00.000Z' };
+    });
+    const merged = { ...file, tables: { ...file.tables, task: older } };
+    await inTx(
+      t.ctx,
+      async (tx) => void (await importData(tx, t.ctx, { text: JSON.stringify(merged), mode: 'merge' })),
+    );
+    expect(await readTask(t, id)).toMatchObject({ title: 'Mum’s 70th birthday', kind: 'reminder' });
   });
 });

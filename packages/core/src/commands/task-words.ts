@@ -69,7 +69,7 @@ export const undoCompletionTitle = (kind: TaskKind): string =>
   kind === 'reminder' ? 'Undo dismissal' : 'Undo completion';
 
 /** [UI-122] How many tasks, or reminders: "3 tasks", "1 reminder". */
-const countOf = (n: number, kind: TaskKind): string =>
+export const countOf = (n: number, kind: TaskKind): string =>
   kind === 'reminder' ? plural(n, 'reminder', 'reminders') : plural(n, 'task', 'tasks');
 
 /**
