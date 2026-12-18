@@ -1,6 +1,6 @@
 # 262. Progress on a parent task: how much of the work below it is done
 
-- Status: **accepted (by owner, 2026-12-18 and 2026-12-19, in conversation: "I agree with principles 1-4"; "The renders showing x/y and progress bar look good. Let's go with that")**
+- Status: **accepted (by owner, 2026-12-18, in conversation: "I agree with principles 1-4"; "The renders showing x/y and progress bar look good. Let's go with that")**
 - Date: 2026-12-18
 - Amends: — (extends [UI-10]'s open-subtasks chip; nothing stored)
 

@@ -1,6 +1,6 @@
 # 260. A reminder is a task with a bell: dismissed, not completed
 
-- Status: **accepted (by owner, 2026-12-18, in conversation: "a: Let's go with the dimmed bell b: stays, shown as overdue as a task is c: agreed d: agreed")**; its build parked by the owner until another issue he raised is weighed, then a design review before the code
+- Status: **accepted (by owner, 2026-12-18, in conversation: "a: Let's go with the dimmed bell b: stays, shown as overdue as a task is c: agreed d: agreed")**; built 2026-12-18 after its plan's independent design review (the plan, as built: `docs/reviews/2026-12-18-adr-260-plan.md`)
 - Date: 2026-12-18
 - Amends: — (adds a kind of task; [UI-105]'s reminders and [DATA-17]'s repeats unchanged)
 
