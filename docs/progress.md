@@ -15,7 +15,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-280, R-735, Q164, OQ-40, ADR 260, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-280, R-735, Q164, OQ-40, ADR 261, UI-121.
 
 **In order:**
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
@@ -31,6 +31,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 - Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
 - ADR 247 (proposed): whether and when.
+- ADR 260 (proposed, parked 2026-12-18): reminders as tasks with a bell; its open points (a)–(d); renders in `~/cinnabar-renders/2026-12-18-reminder-bells/`. Not built before accepted.
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - At the Mac or on a device, when they happen: a page whose process WebKit ends coming back by itself (ADR 243); a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator.

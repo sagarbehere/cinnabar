@@ -261,6 +261,7 @@
 | [257](257-the-full-runs-lock-held-by-the-system.md) | The full run's lock is held by the system too, through one lock owner | accepted |
 | [258](258-connect-an-assistant-in-one-command.md) | Connecting an assistant is one command: `cinnabar-agent connect` | accepted |
 | [259](259-the-macs-background-item-named-cinnabar-agent.md) | The Mac's background item is named Cinnabar Agent: the service starts from a small signed app | accepted |
+| [260](260-a-reminder-is-a-task-with-a-bell.md) | A reminder is a task with a bell: dismissed, not completed | proposed (parked) |
 
 ## Rules
 
