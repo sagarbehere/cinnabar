@@ -43,8 +43,10 @@ shasum -a 256 -c SHA256SUMS --ignore-missing       # on Linux: sha256sum -c SHA2
 tar -xzf "cinnabar-agent-$v-$t.tar.gz"
 ```
 
-A download from a browser works too. On the Mac the agent's native file is signed and notarized by the project, so
-Gatekeeper lets it load without a question.
+A download from a browser works too. On the Mac, a browser's download makes macOS ask once, as the install starts,
+whether to open "node" (the Node.js the download carries, signed by the Node.js Foundation and checked by Apple):
+choose *Open*. The agent's native file is signed and notarized by the project, so it loads without a question, even
+with no network. A download with `curl`, as above, asks nothing.
 
 ## Install, update and uninstall
 
