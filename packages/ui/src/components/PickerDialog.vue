@@ -81,13 +81,14 @@ function openFocus(e: Event) {
 }
 /** [UI-121] The calendar icon: the field (or the time box) gives the focus to the sheet, which closes the keyboard. */
 const showCalendar = () => content.value?.$el.focus();
-// [UI-121] decision 6: Esc closes it while the sheet itself has the focus, as it does from the field (Combobox's keys);
-// reka's own Esc is the topmost layer's, the combobox's list, which leaves it to the field.
+// [UI-47] [UI-121] [CMD-28] Esc closes it wherever the focus is in it (the sheet, a day of the calendar, the time box), as
+// it does from the field (Combobox's keys): reka's own Esc is the topmost layer's, the combobox's list, which leaves it
+// to the field alone.
 useFieldKeys(
   'picker',
   () => content.value?.$el,
   bindKeys(PICKER_KEYS, {
-    close: () => (document.activeElement === content.value?.$el ? () => void (open.value = false) : undefined),
+    close: () => () => void (open.value = false),
     pick: () => undefined, // Enter picks from the field only: the sheet has no choice highlighted to take
   }),
 );
@@ -184,12 +185,7 @@ useToastHost(
         >
           <template #before><div ref="toasts" class="pk-toasts" /></template>
           <template v-if="sheet.calendarKey" #field-end>
-            <button
-              type="button"
-              class="pk-calendar-key bare-button press-box"
-              aria-label="Calendar"
-              @click="showCalendar"
-            >
+            <button type="button" class="bare-button press-box" aria-label="Calendar" @click="showCalendar">
               <Icon name="calendar" size="m" class="tone-acc" />
             </button>
           </template>

@@ -225,6 +225,7 @@ test.describe('date picker calendar', () => {
 
       await page.keyboard.press('Escape'); // with the sheet focused, Esc still closes it
       await expect(dialog).toHaveCount(0);
+      await expect(taskPane(page)).toBeVisible(); // [CMD-28] the picker alone: the task's screen under it stays
       expect((await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-09-30');
     });
 
@@ -261,6 +262,25 @@ test.describe('date picker calendar', () => {
       await expect.poll(async () => (await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-10-01');
       expect((await storedTask(page, 'Service the water purifier'))?.times.do).toBe('21:00');
     });
+  });
+
+  test('[UI-47] [CMD-28] Esc closes the picker from the calendar and from the time box, writing nothing', async ({
+    keyboardOnly: page,
+  }) => {
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => activeTitle(page)).toMatch(/^[^…]+$/);
+    const title = String(await activeTitle(page));
+    const before = await storedTask(page, title);
+    for (const tabs of [1, 2]) {
+      // 1: a day of the calendar; 2: the time box
+      await page.keyboard.press('d');
+      await pickerOpen(page, 'Do date');
+      for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+      if (tabs === 2) await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Time' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+    expect(await storedTask(page, title)).toEqual(before);
   });
 
   test('[UI-47] the calendar starts on the current date, and clicking a day picks it', async ({ app: page }) => {

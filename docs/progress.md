@@ -15,7 +15,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-280, R-735, Q164, OQ-40, ADR 262, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-281, R-735, Q164, OQ-40, ADR 262, UI-122.
 
 **In order:**
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
@@ -25,7 +25,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
 
-**Building:** ADR 261 (the phone's date picker, accepted 2026-12-18), in a worktree: its plan reviewed first, then the code.
+**Built, awaiting the full run:** ADR 261 (the phone's date picker, 4dcf6ec and its review's fixes); then the owner's iPhone check, B-280.
 
 **Parked:** ADR 260 (reminders as tasks with a bell, accepted 2026-12-18): built after the owner's next issue is weighed, with a design review first, for the next native release.
 
