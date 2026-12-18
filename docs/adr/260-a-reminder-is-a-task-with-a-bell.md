@@ -1,6 +1,6 @@
 # 260. A reminder is a task with a bell: dismissed, not completed
 
-- Status: proposed (parked by the owner, 2026-12-18, until another issue is weighed; not to be built before accepted)
+- Status: **accepted (by owner, 2026-12-18, in conversation: "a: Let's go with the dimmed bell b: stays, shown as overdue as a task is c: agreed d: agreed")**; its build parked by the owner until another issue he raised is weighed, then a design review before the code
 - Date: 2026-12-18
 - Amends: — (adds a kind of task; [UI-105]'s reminders and [DATA-17]'s repeats unchanged)
 
@@ -20,17 +20,15 @@ The looks were rendered (2026-12-18, `~/cinnabar-renders/2026-12-18-reminder-bel
 ## Decision
 
 1. **A task has a kind: a task (the default) or a reminder.** It is the task's own value, set and changed like any other field. Everything a task has, a reminder has: dates and times, repeats (a birthday every year), a parent and subtasks, tags and properties, views, sync, undo, the agent.
-2. **Its look:** in every list row and the detail pane, a reminder shows a bell where a task shows its circle, the same size and press area ([UI-32]); dismissed, the look the owner picks from the renders (B, the dimmed bell, unless he chooses otherwise). Only the glyph and its words change: the row's layout, chips and keys are a task's.
+2. **Its look:** in every list row and the detail pane, a reminder shows a bell where a task shows its circle, the same size and press area ([UI-32]); dismissed, the same bell dimmed and its title muted (render B, the owner's choice), kept apart from a context-only row ([UI-43]) by the bell's shape. Only the glyph and its words change: the row's layout, chips and keys are a task's.
 3. **Dismissing is completing.** The bell runs the same command as the circle (`task.toggleComplete`, X, ⌘.), writing what a completion writes ([DATA-58]): a repeating reminder moves to its next occurrence ([DATA-17]), leaving its done copy; it leaves Today as a done task does and is in the Logbook. Only the words differ: *Dismiss* / *Dismissed* / *Undismiss* where a task says *Complete* / *Completed* / *Reopen*, in the control's label, the toast, the palette and the agent's answers, beside `completeVerb` in core's `task-words.ts`.
 4. **Notifications are unchanged:** a reminder reminds at its times exactly as a task does ([UI-105]); one with a date and no time appears in the morning summary.
 5. **Setting it:** a command to make a task a reminder and back (each in the palette with a key, its hint shown as [UI-61] says); a row in the detail pane (the touch path on the phone, ADR 173); a field the agent's `create_task` and `update_task` take, and its reads return; the filter language's field (`kind:reminder`, `kind:task`), so a view can show or hide reminders; export and import carry it.
 6. **Stored as a new synced column on `task`** ([DATA-23], append-only), its absence read as a task. An older app sets the column aside unread and shows a reminder as a task, so the web app goes out only once the mark names a native version that reads it (ADR 240 decision 4, ADR 254); it ships in the next native release.
 
-**Open points, for the owner before acceptance:**
-- (a) The dismissed look: B (recommended by the owner's lean), or another of the renders.
-- (b) A notice whose time has passed and isn't dismissed: it stays, shown as overdue as a task is (recommended: nothing writes by the clock, §4 rule 4), or something else.
-- (c) Quick entry: a word that makes the new task a reminder (which word), or none at first (recommended: none at first; the command and the detail pane cover it).
-- (d) The Logbook: dismissed reminders listed with done tasks (recommended, as a history), or left out.
+7. **A reminder whose time has passed and isn't dismissed stays,** shown as overdue as a task is; nothing writes by the clock (§4 rule 4).
+8. **No quick-entry word** for now: the command, the detail pane and the agent make one.
+9. **The Logbook lists dismissed reminders** with done tasks, as a history.
 
 ## Where this lives
 
