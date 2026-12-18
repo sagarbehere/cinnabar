@@ -25,14 +25,14 @@ test.describe('keys on each screen', () => {
   }) => {
     await page.keyboard.press('ArrowDown'); // a task is selected on the list
     await page.keyboard.press(`${mod}+k`);
-    await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toBeVisible();
+    await expect(palette(page).getByRole('option', { name: /^Complete or dismiss \/ reopen/ })).toBeVisible();
     await page.keyboard.press('Escape');
 
     await openHelp(page, 'key');
     await expect(shownHelpPage(help(page))).toHaveText('Keyboard shortcuts');
     await page.keyboard.press(`${mod}+k`);
     await expect(palette(page).getByRole('option', { name: /^Settings/ })).toBeVisible();
-    await expect(palette(page).getByRole('option', { name: /^Complete \/ reopen/ })).toHaveCount(0); // the list's selection is hidden
+    await expect(palette(page).getByRole('option', { name: /^Complete or dismiss \/ reopen/ })).toHaveCount(0); // the list's selection is hidden
     await page.keyboard.press('Escape');
     await expect(palette(page)).toHaveCount(0);
     await expect(help(page)).toBeVisible(); // Esc closed only the palette

@@ -53,7 +53,7 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
   await expect(details).toBeVisible();
   await details.getByRole('button', { name: 'Task actions' }).tap(); // [UI-84] its "⋯"
   const menu = page.getByRole('menu', { name: 'Task actions' });
-  await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Delete task/]);
+  await expect(menu.getByRole('menuitem')).toHaveText([/New subtask/, /Move to/, /Make reminder/, /Delete task/]); // [CMD-63] ADR 260 decision 12
   await page.goBack(); // the menu first
   await expect(menu).toBeHidden();
   await expect(details).toBeVisible();
