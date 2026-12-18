@@ -1,7 +1,7 @@
 // [AGENT-39] [TREE-13] ADR 250 decision 4: `move_task`, `move_to_view`, `delete_task`, `restore_task`. Each runs core's
 // step for the operation the app's drop, *Move to…*, Delete and Restore run; `move_to_view`'s dry run reads the plan the
 // move makes.
-import { MOVE_PREVIEW_TEXT } from '@cinnabar/core/agent';
+import { isRefusal, MOVE_PREVIEW_TEXT } from '@cinnabar/core/agent';
 import { z } from 'zod';
 import { answerOf } from '../answer';
 import {
@@ -90,7 +90,7 @@ export const MOVE_TO_VIEW = stepTool(
   async ({ request_id: _id, dry_run, ...input }, { step, preview }) => {
     if (dry_run) {
       const plan = await preview(input);
-      if ('kind' in plan) return refusalAnswer(plan);
+      if (isRefusal(plan)) return refusalAnswer(plan);
       const none = changedOutput({ tasks: [], views: [] });
       const planned = { view: plan.viewName, tasks: plan.results };
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, planned, dry_run: true };

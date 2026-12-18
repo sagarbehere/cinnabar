@@ -3,7 +3,7 @@
 // language (`#tag` stops at these characters); core wraps these to throw its own errors.
 import { isIsoDate } from './dates';
 import { DURATION_NEEDS } from './durations';
-import { type FieldType, type SelectOption, STATUS_VALUES } from './fields';
+import { fixedWords, type FieldType, type SelectOption } from './fields';
 
 /** [DATA-38] The characters a tag may not contain; the grammar's `TagChar` is the same set (a test checks). */
 const NOT_IN_TAG = /[\s,()&|!#[\]"]/;
@@ -80,7 +80,6 @@ const NEEDS: Partial<Record<FieldType, string>> = {
   boolean: 'yes or no',
   select: 'one of its options',
   multi_select: 'one of its options',
-  status: 'open or done',
   tags: 'a tag, lowercase, without a leading "#"',
 };
 
@@ -88,6 +87,8 @@ type Check = (v: unknown, options: readonly SelectOption[]) => boolean;
 const isText: Check = (v) => typeof v === 'string';
 const isOption: Check = (v, options) => typeof v === 'string' && options.some((o) => o.id === v);
 const isDate: Check = (v) => isIsoDate(v);
+/** [FILT-17] One of a fixed-words type's words ([DATA-06]: `open`, `done`). */
+const isFixedWord = (type: FieldType, v: unknown): boolean => (fixedWords(type) as readonly unknown[]).includes(v);
 
 /** Whether one stored element of a value of each type is valid ([FILT-17]; [DATA-12] options are stored by id). */
 const VALID: Record<FieldType, Check> = {
@@ -100,7 +101,8 @@ const VALID: Record<FieldType, Check> = {
   timestamp: isDate,
   time: isTimeOfDay,
   boolean: (v) => typeof v === 'boolean',
-  status: (v) => (STATUS_VALUES as readonly unknown[]).includes(v),
+  status: (v) => isFixedWord('status', v),
+  kind: (v) => isFixedWord('kind', v),
   // A stored tag is normalised; older tags with a space ([DATA-38] came later) are still tags.
   tags: (v) => typeof v === 'string' && v !== '' && normalizeTag(v) === v,
   select: isOption,
@@ -116,4 +118,7 @@ export const isTagWord = (v: string): boolean => v !== '' && normalizeTag(v) ===
  * is "a number". Callers name the field: "Estimate needs a number." (core) or "estimate needs …" (filters).
  */
 export const literalProblem = (type: FieldType, v: unknown, options: readonly SelectOption[] = []): string | null =>
-  VALID[type](v, options) ? null : (NEEDS[type] ?? 'a value it can hold');
+  VALID[type](v, options) ? null : (NEEDS[type] ?? wordsNeeded(type) ?? 'a value it can hold');
+
+/** [FILT-17] What a fixed-words type needs: "open or done". */
+const wordsNeeded = (type: FieldType): string | undefined => fixedWords(type)?.join(' or ');

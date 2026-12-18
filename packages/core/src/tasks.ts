@@ -14,6 +14,7 @@ import {
   type PatchedField,
   type PropId,
   type Status,
+  type TaskKind,
 } from '@cinnabar/filter';
 import { dateGroup, editedGroups, isTimeField, TIME_FIELDS, type DateEdits, type TimeField } from './date-group';
 import type { Row } from '@cinnabar/storage/adapter';
@@ -32,6 +33,7 @@ import type { PropertyRows } from './task-options';
 import type { CompletionHint, Tx } from './tx';
 import type { Clock } from './clock';
 import { statusOf } from './status';
+import { kindColumn, kindProblem, withKindAsStored } from './task-kind';
 import { writtenChanges } from './decisions';
 import { oneLineName, type NamedRow } from './one-line';
 
@@ -75,6 +77,8 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
       return !v || !(STATUS_VALUES as readonly string[]).includes(v) ? 'Status must be open or done.' : null;
     case 'notes':
       return null;
+    case 'kind':
+      return kindProblem(v);
   }
 }
 
@@ -96,10 +100,13 @@ export function validatePatch(patch: TaskPatch): { fields: Row & NamedRow; edits
     if (isDateField(field) || isTimeField(field)) edits[field] = v;
     else if (field === 'title')
       fields.title = oneLineName(v as string); // [DATA-68]
-    else fields[field] = v;
+    else fields[field] = writtenAs(field, v);
   }
   return { fields, edits };
 }
+
+/** A checked field's value as written, but the title's: a task's kind as none ([DATA-69], ADR 260 decision 14). */
+const writtenAs = (field: string, v: string | null): string | null => (field === 'kind' ? kindColumn(v) : v);
 
 /** A date's name in running text (`do date`, `due date`, `deadline`), from the catalogue. */
 const dateName = (field: DateField): string => builtinField(field)?.label.toLowerCase() ?? field;
@@ -185,7 +192,7 @@ export function newTaskColumns(
     recurrence: null,
     inbox: flagColumn(input.inbox),
     someday: flagColumn(input.someday),
-    ...fields,
+    ...withKindAsStored(fields), // [DATA-69] a task's insert writes no kind (ADR 260 decision 14)
     ...groups,
     ...input.moreColumns?.(null, groups),
   };
@@ -348,7 +355,8 @@ export type SubtaskChoice = 'all' | 'only-this';
 
 /** The open tasks being completed and the open subtasks below them, which the caller must choose about. */
 export interface CompletionChoice {
-  tasks: { id: string; title: string }[];
+  /** Each with its kind ([DATA-69]): the question dismisses a reminder ([UI-122]). */
+  tasks: { id: string; title: string; kind: TaskKind }[];
   openSubtasks: string[];
 }
 
@@ -359,7 +367,7 @@ export interface CompletionChoice {
  */
 export async function completionQuestion(
   ctx: CoreContext,
-  completing: readonly { id: string; title: string }[],
+  completing: readonly { id: string; title: string; kind: TaskKind }[],
   chosen: readonly string[],
 ): Promise<CompletionChoice | undefined> {
   const among = new Set(chosen);

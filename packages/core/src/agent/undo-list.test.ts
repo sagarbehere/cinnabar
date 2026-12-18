@@ -147,7 +147,7 @@ describe('[AGENT-25] a step kept and read back', () => {
   });
 
   it('[AGENT-25] the synced schema has the step form it was recorded with: a schema change raises STEP_FORM', () => {
-    const FORMS: Record<number, string> = { 1: 'ccf0798911ba95a0' }; // each form's schema hash, recorded when the form was raised
+    const FORMS: Record<number, string> = { 1: 'ccf0798911ba95a0', 2: 'e8426181f29d4df6' }; // each form's schema hash, recorded when the form was raised
     const hash = createHash('sha256').update(JSON.stringify(SCHEMA)).digest('hex').slice(0, 16);
     expect(
       hash,

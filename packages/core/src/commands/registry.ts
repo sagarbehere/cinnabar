@@ -1,7 +1,7 @@
 // The command registry: every user action is a command; shortcuts, the palette, menus and
 // context menus are all built from it ([CMD-01], [CMD-03], [CMD-04], ADR 013).
 import type { DrawnRow } from '../drawn';
-import type { DateField, Filter, PropId } from '@cinnabar/filter';
+import type { DateField, Filter, PropId, TaskKind } from '@cinnabar/filter';
 import type { CoreContext } from '../context';
 import type { LoadedProperties } from '../property-for-p';
 import type { Schema } from '../query';
@@ -185,7 +185,8 @@ export interface DeviceActions {
  * *Undo completion* takes back); skipped; a repeat set from the phrase `typed` ([CMD-58]); removed.
  */
 export type SeriesStep =
-  | { step: 'completed'; asked: readonly Completion[]; others: readonly string[]; handle: UndoEntry }
+  /** `kind`: what its words name the tasks asked for ([UI-122]: reminders are dismissed). */
+  | { step: 'completed'; asked: readonly Completion[]; others: readonly string[]; kind: TaskKind; handle: UndoEntry }
   | { step: 'skipped'; skipped: readonly Skipped[] }
   | { step: 'set'; typed: string; set: readonly RepeatSet[] }
   | { step: 'removed'; removed: readonly RepeatRemoved[] }

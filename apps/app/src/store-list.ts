@@ -114,6 +114,7 @@ export function selectionSection(
     clock: o.clock,
     detailTask: selection.detailTask,
     allSelectedDone: selection.allSelectedDone,
+    selectedKind: selection.selectedKind,
     offers,
   });
   return { lingering, selection, folding, panes };

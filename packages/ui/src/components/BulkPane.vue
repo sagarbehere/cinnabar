@@ -2,7 +2,7 @@
 // [UI-51] The detail pane for several selected tasks: the fields they can share, "Mixed" where
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import { type RepeatRow, completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
-import type { DateField, FlagField } from '@cinnabar/filter';
+import type { DateField, FlagField, TaskKind } from '@cinnabar/filter';
 import { paneText } from '../logic/fields';
 import type { PaneDate } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
@@ -10,6 +10,7 @@ import CommandButton from './CommandButton.vue';
 import DateFieldRow from './DateFieldRow.vue';
 import FieldRow from './FieldRow.vue';
 import FlagSelect from './FlagSelect.vue';
+import KindSelect from './KindSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -40,6 +41,10 @@ defineProps<{
   /** [UI-51] ADR 151: Inbox and Someday: their shared own setting, or Mixed; `follow` names the choice to inherit. */
   flags: readonly { field: FlagField; own: boolean | null; mixed: boolean; follow: string }[];
   allDone: boolean;
+  /** [UI-122] What the selection's words name: reminders are dismissed; [UI-123] the kind they share, unless `kindMixed`. */
+  kind: TaskKind;
+  /** [UI-123] Some are reminders and some tasks: the Kind row says Mixed. */
+  kindMixed: boolean;
   /** [UI-51] [UI-103] The repeat they share (`bulkRepeatRow`). */
   repeat?: RepeatRow | undefined;
   /** [UI-84] On the phone, a screen with "‹". */
@@ -85,6 +90,13 @@ const { run } = useCommand();
           @set="(v) => run('task.setFlag', { args: { field: f.field, value: v }, tasks: ids })"
         />
       </FieldRow>
+      <FieldRow :label="paneText('kind').row">
+        <KindSelect
+          :kind="kind"
+          :mixed="kindMixed"
+          @set="(k) => run('task.setKind', { args: { kind: k }, tasks: ids })"
+        />
+      </FieldRow>
     </div>
 
     <div v-if="properties.length" class="section section-label">Properties</div>
@@ -101,8 +113,8 @@ const { run } = useCommand();
     </div>
 
     <div class="actions">
-      <CommandButton command="task.toggleComplete" :label="completeVerb(allDone)" class="action">{{
-        completeTasksTitle(count, allDone)
+      <CommandButton command="task.toggleComplete" :label="completeVerb(allDone, kind)" class="action">{{
+        completeTasksTitle(count, allDone, kind)
       }}</CommandButton>
       <CommandButton v-slot="{ label }" command="task.moveTo" class="action">{{ label }}</CommandButton>
       <CommandButton command="task.delete" label="Delete tasks" class="action">{{

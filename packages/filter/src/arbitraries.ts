@@ -17,7 +17,7 @@ import {
   isTextType,
   OPS_BY_TYPE,
   propertyField,
-  STATUS_VALUES,
+  fixedWords,
   type FieldInfo,
   type FilterProperty,
 } from './fields';
@@ -81,7 +81,8 @@ function element(field: FieldInfo): fc.Arbitrary<Literal> {
     case 'boolean':
       return fc.boolean();
     case 'status':
-      return fc.constantFrom(...STATUS_VALUES);
+    case 'kind':
+      return fc.constantFrom(...(fixedWords(field.type) ?? []));
     case 'tags':
       return tag;
     case 'select':

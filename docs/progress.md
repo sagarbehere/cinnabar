@@ -15,19 +15,18 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-281, R-735, Q164, OQ-40, ADR 263, UI-122.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-70, B-281, R-735, Q164, OQ-40, ADR 263, UI-124, CMD-64, FILT-32.
 
 **In order:**
-1. **The next native release (0.12.0)**, by *Release order* in `docs/runbooks.md` (ADR 254): holds ADR 260 (reminders; its plan in design review), B-227 (links to a task, ADR 250 decision 18) and B-266 (progress on a parent: ADR 262, principles settled, its look and a per-view choice waiting on the owner's look at the renders), the owner's choice 2026-12-18; then the scoped review; then the release, agent 0.1.1 right after the mark (0.1.0 refuses writes once a kind is written).
+1. **The next native release (0.12.0)**, by *Release order* in `docs/runbooks.md` (ADR 254): holds ADR 260 (reminders: built, on main; the owner stops writing through his agents at his first reminder on a test build, and starts again once the release's agent is installed), B-227 (links to a task, ADR 250 decision 18) and B-266 (progress on a parent: ADR 262, principles settled, its look and a per-view choice waiting on the owner's look at the renders), the owner's choice 2026-12-18; then the scoped review; then the release, agent 0.1.1 right after the mark (0.1.0 refuses writes once a kind is written).
 2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; decision 27 amended (*Amendment 5*, the owner, 2026-12-10: no week on a throwaway account; the real account directly, home zone and export confirmed by him). Gate 1 (the chaos test) passed at 2785f30. Gate 2 confirmed by the owner (*Amendment 5*), logged. Gate 3: the Mac (2026-12-15) and the VPS (2026-12-16) joined; Claude Desktop, Claude Code and Hermes checked (the gates' log). Hermes on the iPhone checked. Hermes past the ceiling checked 2026-12-18: gate 3 passed, the agent in normal use. B-249's logging out and in, when the owner says. Next agent release: B-279.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
 
-**Built, awaiting the full run:** ADR 261 (the phone's date picker, 4dcf6ec and its review's fixes); then the owner's iPhone check, B-280.
+**Built:** ADR 261 (the phone's date picker; its full run passed at 88304a8); the owner's iPhone check, B-280.
 
-**Parked:** ADR 260 (reminders as tasks with a bell, accepted 2026-12-18): built after the owner's next issue is weighed, with a design review first, for the next native release.
 
 **Later:** background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; desktop apps for Windows and Linux (B-226), not alongside Phase 8; the rest in `docs/backlog.md`.
 

@@ -14,6 +14,7 @@ import {
   ownColumn,
   type DateWord,
   type IsoDate,
+  type TaskKind,
 } from '@cinnabar/filter';
 import {
   DAY_MS,
@@ -35,6 +36,7 @@ import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
 import { findView, listNeedsRepair } from './views';
 import { statusIs } from './status';
+import { doneWord } from './commands/task-words';
 import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
@@ -415,7 +417,10 @@ export function reminderChanges(
 }
 
 /** [UI-110] What a click says when its task is gone or done since it was planned. */
-const CLICK_WORDS = { deleted: 'That task is deleted', done: 'That task is done' } as const;
+const CLICK_WORDS = { deleted: 'That task is deleted' } as const;
+
+/** [UI-110] [UI-122] What a click says on a task done since: "That task is done", a reminder's "That reminder is dismissed". */
+const doneSince = (kind: TaskKind): string => `That ${kind} is ${doneWord(kind)}`;
 
 const isKind = isDateWord;
 const isIdOrNull = (v: unknown): v is string | null => v === null || (typeof v === 'string' && v !== '');
@@ -482,7 +487,7 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
   if (opens.kind === 'today') return { today: true, ...none, say: null, kind: 'today' };
   const [task] = await decodedTasksOf(ctx, schema, [opens.taskId]);
   if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted, kind: 'deleted' };
-  if (task.status === 'done') return { today: false, ...none, say: CLICK_WORDS.done, kind: 'done' };
+  if (task.status === 'done') return { today: false, ...none, say: doneSince(task.kind), kind: 'done' };
   const today = await todayLists(ctx, schema, task.id);
   const say = await completedSince(ctx, schema, task, opens.occurrence);
   const kind = say ? 'occurrence-done' : today ? 'task-today' : 'task-list';
@@ -524,5 +529,6 @@ async function completedSince(
   const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, occurrence)]);
   if (copy?.status !== 'done') return null;
   const next = ownDate(task, repeat.anchor, ctx.clock.timeZone)?.date;
-  return next ? `Already completed · next ${formatDayDate(next, ctx.clock.today())}` : 'Already completed';
+  const already = task.kind === 'reminder' ? 'Already dismissed' : 'Already completed'; // [UI-122]
+  return next ? `${already} · next ${formatDayDate(next, ctx.clock.today())}` : already;
 }

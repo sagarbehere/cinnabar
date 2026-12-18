@@ -1,7 +1,7 @@
 // Domain: schema, mutations, hierarchy, ordering, drop rules, commands (no UI, no platform APIs).
 // See docs/spec/. Storage is reached only through the StorageAdapter interface.
 // Named, not `export *`: only what other workspaces import (ADR 117); knip counts an export nothing uses.
-/* eslint max-lines: ["error", { "max": 445, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (445: ADR 254 decision 5's *Check for updates*, `MAC_UPDATES`, which the app reads; [DATA-68]'s one-line rule, which ui's fields and the agent call; [DATA-42]'s zone names, `currentZoneName`, `deviceZones` and `ZONE_RENAMES`, which ui and the app read; ADR 243's line-makers and repeat rule; a leaving task's kept place, `KeptPlace` and `keptPlaces`, its export now written a name a line; ADR 250 decision 16's queue and change tracker; decision 12's view list; decision 13's flags as read, `inheritedFrom` leaving as nothing outside core reads it), not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 448, "skipBlankLines": true, "skipComments": true }] -- the package's list of named exports (ADR 117), one line a name as the formatter writes a long list: splitting the barrel would only move the list. A limit at its formatted count (448: ADR 260's words a reminder's look and menus read, `undoCompletionTitle`, `kindTitle` and `toggledKind`; ADR 254 decision 5's *Check for updates*, `MAC_UPDATES`, which the app reads; [DATA-68]'s one-line rule, which ui's fields and the agent call; [DATA-42]'s zone names, `currentZoneName`, `deviceZones` and `ZONE_RENAMES`, which ui and the app read; ADR 243's line-makers and repeat rule; a leaving task's kept place, `KeptPlace` and `keptPlaces`, its export now written a name a line; ADR 250 decision 16's queue and change tracker; decision 12's view list; decision 13's flags as read, `inheritedFrom` leaving as nothing outside core reads it), not a disable, so a line more fails and is judged again */
 export type { ArgsFor, ArgsOf, ArgsThen, BareCommandId, CommandArgs, CommandId, CompleteAgain } from './commands/args';
 export { asChanged, type Changed } from './changed'; // arch-exception(changed-brand): the package's export, which makes none
 export { createDefaultRegistry } from './commands/defaults';
@@ -81,13 +81,17 @@ export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
 export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
 export {
+  checkboxLabel,
   completeSubtasksQuestion,
   completeTasksTitle,
   completeVerb,
   deleteTasksTitle,
+  kindTitle,
   selectedTasksText,
   type SubtasksQuestion,
+  undoCompletionTitle,
 } from './commands/task-words';
+export { toggledKind } from './commands/kind';
 export { deleteTagTitle, tagUsageText } from './commands/tags';
 export { trashCountText, trashSubtasksText } from './commands/trash';
 export { discardChangesQuestion, needsRepairText } from './commands/view-words';

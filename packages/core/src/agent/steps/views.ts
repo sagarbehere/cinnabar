@@ -11,7 +11,7 @@ import { createView, deleteView, moveViewToGroup } from '../../operations/views'
 import type { Schema } from '../../query';
 import type { Tx } from '../../tx';
 import { getView, loadSidebarGroups, viewAsStored, viewInputOf, type ViewEdit, type ViewInput } from '../../views';
-import { refused, type StepRefusal } from '../checks';
+import { isRefusal, refused, type StepRefusal } from '../checks';
 import { viewSection } from '../reads';
 import { STALE_TEXT } from '../words';
 
@@ -98,7 +98,7 @@ export async function createViewStep(
   input: CreateViewInput,
 ): Promise<AgentStep | StepRefusal> {
   const view = readFields(schema, input);
-  if ('kind' in view) return view;
+  if (isRefusal(view)) return view;
   const id = await createView(tx, ctx, schema, {
     ...(view as ViewInput),
     sidebar_group_id: input.section ?? null,
@@ -121,7 +121,7 @@ export async function updateViewStep(
   const view = await getView(ctx, id);
   if (section !== undefined) return moveSection(tx, ctx, { id, name: view.name, section, input, expected });
   const set = readFields(schema, input);
-  if ('kind' in set) return set;
+  if (isRefusal(set)) return set;
   if (!Object.keys(set).length) return refused('input', 'Give update_view a field to set.');
   const stale = await updateViewIfUnchanged(tx, ctx, schema, { id, set, expected });
   if (stale.length) return refused('stale', STALE_TEXT, { stale });

@@ -85,7 +85,7 @@ function sidebarOf(d: ChromeDeps, builtinKey: (id: string) => string | undefined
         count: countOf(v),
         repairNote: repairNote(v),
         ...(b?.state === 'done' || b?.state === 'trash'
-          ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title }) } }
+          ? { finished: { state: b.state, text: branchStatusText({ state: b.state, title: b.title, kind: b.kind }) } }
           : {}),
         keys: d.jumpKey(v.id),
       };
@@ -136,7 +136,7 @@ export function createChrome(d: ChromeDeps) {
     const b = viewBranch(s, v);
     if (!b || b.state === 'open') return groupingNotice(s, v); // a followed task's notice first: its actions matter more
 
-    const message = branchNoticeText({ state: b.state, title: b.title });
+    const message = branchNoticeText({ state: b.state, title: b.title, kind: b.kind });
     // R-134: which actions the notice offers, in its order ([VIEW-17]: a task gone forever leaves only Delete), as far as the
     // registry offers them now (Restore while the task is in the Trash, Unpin while the view is pinned): no command's rule again.
     const ids = offeredOf(

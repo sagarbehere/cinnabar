@@ -3,7 +3,7 @@
 // Properties with "Edit fields", and a footer naming the last editor.
 import { flattenTyped } from '../logic/one-line';
 import type { BareCommandId, RepeatRow } from '@cinnabar/core';
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status, type TaskKind } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
@@ -18,6 +18,7 @@ import FieldRow from './FieldRow.vue';
 import FlagSelect from './FlagSelect.vue';
 import Icon from './Icon.vue';
 import InheritedFrom from './InheritedFrom.vue';
+import KindSelect from './KindSelect.vue';
 import Pane from './Pane.vue';
 import PaneHeader from './PaneHeader.vue';
 import PropertyEditor, { type PropertyField } from './PropertyEditor.vue';
@@ -28,6 +29,8 @@ interface DetailTask {
   title: string;
   notes: string | null;
   status: Status;
+  /** [DATA-69] A task, or a reminder ([UI-122]). */
+  kind: TaskKind;
   /** [UI-98] Each date as the pane shows it (`paneDate`), or none. */
   dates: Record<DateField, PaneDate | null>;
   tags: string[];
@@ -103,11 +106,12 @@ useEnterKey(
       </div>
     </PaneHeader>
     <div class="head">
-      <Checkbox :status="task.status" :label="`Complete ${task.title}`" class="press-around" />
+      <Checkbox :status="task.status" :kind="task.kind" :title="task.title" class="press-around" />
       <textarea
         ref="titleBox"
         :value="title.text.value"
         class="title pane-title"
+        :class="{ dismissed: task.kind === 'reminder' && task.status === 'done' }"
         rows="1"
         aria-label="Title"
         @focus="title.start()"
@@ -144,6 +148,9 @@ useEnterKey(
           @set="(v) => run('task.setFlag', { args: { field: f, value: v }, tasks: [task.id] })"
         />
         <InheritedFrom v-if="task.flags?.[f].own === null && task.flags[f].from" :name="task.flags[f].from" />
+      </FieldRow>
+      <FieldRow :label="paneText('kind').row">
+        <KindSelect :kind="task.kind" @set="(k) => run('task.setKind', { args: { kind: k }, tasks: [task.id] })" />
       </FieldRow>
       <FieldRow :label="paneText('tags').row">
         <!-- [UI-66] Each tag is a link to its tasks; "+" (or "Add tags") opens the tag picker. -->
@@ -232,6 +239,11 @@ useEnterKey(
   color: var(--ink);
   line-height: var(--leading-display);
   field-sizing: content;
+}
+
+/* [UI-123] A dismissed reminder's title is muted, as its row's is. */
+.title.dismissed {
+  color: var(--mute);
 }
 
 .notes {

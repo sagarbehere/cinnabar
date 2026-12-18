@@ -18,7 +18,7 @@ import { keptAge, pastLimits } from './kept';
  * (`undo-list.test.ts` records each form's schema), so a step from a build with tables or columns this one lacks reads as
  * `newer` and `revert` never meets a column it can't compare.
  */
-export const STEP_FORM = 1;
+export const STEP_FORM = 2; // 2: ADR 260's `task.kind`
 
 /** [AGENT-25] A step of the list as read: where it stands (`seq`, newest highest) and what it is. */
 export type StoredStep = { id: string; seq: number; at: string } & (

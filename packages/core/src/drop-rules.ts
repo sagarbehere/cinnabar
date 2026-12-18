@@ -4,6 +4,7 @@ import {
   applyChanges,
   evaluateFilter,
   findField,
+  fixedWords,
   hasRawSql,
   invertFilter,
   isLiteral,
@@ -70,7 +71,7 @@ export const ruleActionLabel = (a: DropAction) => ACTION_LABELS[a];
 export function ruleActions(type: FieldType): DropAction[] {
   if (type === 'tags' || type === 'multi_select') return ['add', 'remove', 'clear'];
   // A yes/no is never empty, so "set if empty" would never fire (ADR 071).
-  return type === 'status' ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
+  return fixedWords(type) ? ['set'] : type === 'boolean' ? ['set', 'clear'] : ['set', 'set_if_empty', 'clear'];
 }
 
 /** [DROP-06] The fields a rule may change: the settable built-ins but the parent and the time (filter's `RULE_FIELDS`), and every property (ADR 076). */

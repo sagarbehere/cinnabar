@@ -222,7 +222,12 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     history.back();
     await settle();
     expect([store.state.menu, store.phoneTop.value]).toEqual([null, 'detail']);
-    expect(store.taskScreenMenu.value.map((i) => i.id)).toEqual(['task.newSubtask', 'task.moveTo', 'task.delete']); // [UI-84]
+    expect(store.taskScreenMenu.value.map((i) => i.id)).toEqual([
+      'task.newSubtask',
+      'task.moveTo',
+      'task.toggleKind',
+      'task.delete',
+    ]); // [UI-84] [UI-123]
   });
 
   it('[UI-67] [UI-87] Back over the view editor with changes asks first; Back again keeps editing; with none, it closes to where it was opened', async () => {

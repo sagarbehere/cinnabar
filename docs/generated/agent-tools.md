@@ -492,6 +492,14 @@ Output:
                   "done"
                 ]
               },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "reminder"
+                ],
+                "description": "“task”, or “reminder”: a notice, dismissed (complete_task) where a task is completed."
+              },
               "parent": {
                 "anyOf": [
                   {
@@ -690,6 +698,7 @@ Output:
               "id",
               "title",
               "status",
+              "kind",
               "parent",
               "dates",
               "flags",
@@ -873,6 +882,14 @@ Output:
                   "done"
                 ]
               },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "reminder"
+                ],
+                "description": "“task”, or “reminder”: a notice, dismissed (complete_task) where a task is completed."
+              },
               "parent": {
                 "anyOf": [
                   {
@@ -1071,6 +1088,7 @@ Output:
               "id",
               "title",
               "status",
+              "kind",
               "parent",
               "dates",
               "flags",
@@ -1185,6 +1203,14 @@ Output:
             "open",
             "done"
           ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "task",
+            "reminder"
+          ],
+          "description": "“task”, or “reminder”: a notice, dismissed (complete_task) where a task is completed."
         },
         "completed": {
           "description": "When it was completed (an instant); null while open.",
@@ -1567,6 +1593,7 @@ Output:
         "notes",
         "notesDigest",
         "status",
+        "kind",
         "completed",
         "created",
         "updated",
@@ -1944,6 +1971,14 @@ Input:
     "someday": {
       "type": "boolean"
     },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "task",
+        "reminder"
+      ],
+      "description": "“task” (the default) or “reminder”: a notice with nothing to do but be told, dismissed where a task is completed. Allowed beside a line."
+    },
     "tags": {
       "type": "array",
       "items": {
@@ -2121,6 +2156,13 @@ Output:
                 },
                 "someday": {
                   "type": "boolean"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "task",
+                    "reminder"
+                  ]
                 },
                 "tags": {
                   "type": "array",
@@ -2399,6 +2441,14 @@ Input:
       "type": [
         "boolean",
         "null"
+      ]
+    },
+    "kind": {
+      "description": "“task” or “reminder” (ADR 260): its expected value is the kind get_task read.",
+      "type": "string",
+      "enum": [
+        "task",
+        "reminder"
       ]
     },
     "tags": {
@@ -2964,7 +3014,7 @@ Output:
 
 Preset: Assistant. Hints: none.
 
-Complete tasks, as the app does: a repeating one moves to its next date and keeps a done copy, or its series ends. Name a repeating task with the occurrence get_task read, so one already completed on another device isn’t completed twice. A task with open subtasks needs subtasks: the answer says which.
+Complete tasks, as the app does (a reminder is dismissed so): a repeating one moves to its next date and keeps a done copy, or its series ends. Name a repeating task with the occurrence get_task read, so one already completed on another device isn’t completed twice. A task with open subtasks needs subtasks: the answer says which.
 
 Input:
 
@@ -3111,7 +3161,7 @@ Output:
 
 Preset: Assistant. Hints: none.
 
-Reopen done tasks, as the app does; reopening never asks about subtasks.
+Reopen done tasks (undismiss a reminder), as the app does; reopening never asks about subtasks.
 
 Input:
 

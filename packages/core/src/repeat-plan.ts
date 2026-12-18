@@ -18,6 +18,7 @@ import { formatRepeat, parseRepeat, type TypedRepeat } from './repeat-phrase';
 import { writeRule, type RepeatRule, type Weekdays } from './repeat-rule';
 import type { RepeatSubject } from './series-state';
 import { quotedTitle } from './title-text';
+import { doneWord, reopenWord } from './commands/task-words';
 
 /** [CMD-60] A repeat typed for a new task: the phrase as typed, and the time typed at its end, the time of the date it repeats. */
 export interface NewRepeat {
@@ -158,7 +159,11 @@ const secondOccurrence = (repeat: StoredRepeat, first: IsoDate) => nextOccurrenc
  * had none, Q9, or when the anchor has no date), whether the count is kept; the same repeat as stored writes nothing.
  */
 export function repeatPlan(s: RepeatSubject, phrase: string, ctx: PlanContext): RepeatPlan {
-  if (s.done) return { ok: false, problem: `${quotedTitle(s.title)} is done: reopen it to repeat it.` };
+  if (s.done)
+    return {
+      ok: false,
+      problem: `${quotedTitle(s.title)} is ${doneWord(s.kind)}: ${reopenWord(s.kind)} it to repeat it.`, // [UI-122]
+    };
   const typed = parseRepeatFor(s, phrase, ctx);
   if (!typed) return { ok: false, problem: NOT_A_REPEAT };
   const repeat: StoredRepeat = { rule: typed.rule, from: typed.from, anchor: anchorOf(s, typed.anchor) };

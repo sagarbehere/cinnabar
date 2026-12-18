@@ -83,11 +83,11 @@ const rows: ListRow[] = [
 /** The rows' data, with the chips of the desktop's arrangement or ([UI-27]) the phone's. */
 const dataWith = (c: typeof chips) =>
   new Map<string, RowData>([
-    ['app', { title: 'Todo app', status: 'open', chips: [] }],
-    ['fin', { title: 'Finances', status: 'open', chips: [] }],
-    ['spike', { title: 'Evolu spike', status: 'open', chips: c.spike }],
-    ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', chips: c.sql }],
-    ['invoice', { title: 'Send invoice', status: 'open', chips: c.invoice }],
+    ['app', { title: 'Todo app', status: 'open', kind: 'task', chips: [] }],
+    ['fin', { title: 'Finances', status: 'open', kind: 'task', chips: [] }],
+    ['spike', { title: 'Evolu spike', status: 'open', kind: 'task', chips: c.spike }],
+    ['sql', { title: 'Raw SQL WHERE through Kysely', status: 'open', kind: 'task', chips: c.sql }],
+    ['invoice', { title: 'Send invoice', status: 'open', kind: 'task', chips: c.invoice }],
   ]);
 const data = dataWith(chips);
 /** [UI-43] [CMD-55] ADR 212's amendment (b): grouped by priority, P1 open with its count, P2 folded, "No value" open. */

@@ -13,6 +13,7 @@ import { creationUndone, deleted, lifecycleOf, notDeleted, revivedCreation } fro
 import { blocksPositionKeys } from './ordering';
 import { textOrNull } from './query';
 import { TASK_ROW_TABLES, writableValues, type TaskRowTable } from './tables';
+import { withKindAsStored } from './task-kind';
 import { BOOKKEEPING, type CopyEdits, type StepContext, type Tx } from './tx';
 
 /**
@@ -115,7 +116,7 @@ function copyRow(
       values.title = storedName(v); // [DATA-68]
     else if (!(c in placed) && !(c in created) && c !== BOOKKEEPING) values[c] = v;
   return {
-    ...values,
+    ...withKindAsStored(values, stored), // [DATA-69] a task's copy writes no kind, a reminder's keeps it (ADR 260 decision 14)
     ...edits?.task, // [DROP-13] the dates and yes/no values a drop's rules gave it
     status: 'done',
     completed_at: sub?.completedAt ?? tx.time(),

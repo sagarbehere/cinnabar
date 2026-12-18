@@ -14,7 +14,7 @@ const key = (keys: string) => shownKeys(keys).replace(/\+/g, '\\+');
 const menu = (page: Page) => page.getByRole('menu', { name: 'Task actions' });
 
 test.describe('right-click menu', () => {
-  test('[UI-50] [CMD-18] right-clicking a row selects it and offers New subtask, Move to…, Repeat…, Pin as view and Delete task, with their keys; Mark processed only for a task in the Inbox (ADR 195)', async ({
+  test('[UI-50] [CMD-18] right-clicking a row selects it and offers New subtask, Move to…, Repeat…, Make reminder, Pin as view and Delete task, with their keys; Mark processed only for a task in the Inbox (ADR 195)', async ({
     app: page,
   }) => {
     const task = row(page, 'Send invoice');
@@ -25,6 +25,7 @@ test.describe('right-click menu', () => {
       new RegExp(`New subtask\\s*${key('Shift+N')}`),
       /Move to…\s*M/, // no Mark processed: Send invoice is out of the Inbox (ADR 195; flags.spec has it for one in the Inbox)
       /Repeat…\s*R/, // [CMD-58] no Skip this one nor Remove repeat: it doesn't repeat (repeat.spec has them)
+      /Make reminder\s*B/, // [UI-123] [CMD-63] what B would make of it
       /^Pin as view$/,
       new RegExp(`Delete task\\s*${key('Backspace')}`),
     ]);
@@ -45,7 +46,7 @@ test.describe('right-click menu', () => {
     await expect(sidebar(page).getByText('Pinned')).toBeVisible();
   });
 
-  test('[UI-50] inside a selection of several tasks the menu offers Move to… and Delete for all of them (Mark processed only with one in the Inbox, ADR 195)', async ({
+  test('[UI-50] inside a selection of several tasks the menu offers Move to…, Make reminder and Delete for all of them (Mark processed only with one in the Inbox, ADR 195)', async ({
     app: page,
   }) => {
     await row(page, 'Pay property tax').click();
@@ -54,6 +55,7 @@ test.describe('right-click menu', () => {
     await expect(menu(page).getByRole('menuitem')).toHaveText([
       /Move to…\s*M/,
       /Repeat…\s*R/,
+      /Make reminder\s*B/,
       new RegExp(`Delete 2 tasks\\s*${key('Backspace')}`),
     ]);
     await menu(page)

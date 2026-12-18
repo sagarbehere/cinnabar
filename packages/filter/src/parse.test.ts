@@ -13,6 +13,28 @@ const parse = (text: string) => {
   return r.filter;
 };
 
+describe('a task’s kind (ADR 260)', () => {
+  it('[FILT-31] `kind = reminder`, `kind = task`, `!=`, `in`, in any case, written back as typed and lowercase', () => {
+    expect(parse('kind = reminder')).toEqual({ field: 'kind', op: 'eq', value: 'reminder' });
+    expect(parse('Kind = Reminder')).toEqual({ field: 'kind', op: 'eq', value: 'reminder' });
+    for (const text of [
+      'kind = reminder',
+      'kind = task',
+      'kind != reminder',
+      'kind in [task, reminder]',
+      'open & kind = reminder',
+    ])
+      expect(formatFilter(parse(text), schema), text).toBe(text);
+  });
+
+  it('[FILT-31] another value is refused naming the two; no bare word and no `kind:` form (ADR 260 decision 12)', () => {
+    const r = parseFilter('kind = note', schema);
+    expect(r.ok ? 'parsed' : r.error.message).toBe('kind needs task or reminder.');
+    expect(parseFilter('reminder', schema).ok).toBe(false);
+    expect(parseFilter('kind:reminder', schema).ok).toBe(false);
+  });
+});
+
 describe('yes/no fields (ADR 071)', () => {
   it('[FILT-21] a yes/no reads like inbox: bare means yes, !field not yes; yes/no/true/false in any case', () => {
     expect(parse('billable')).toEqual({ field: 'billable', op: 'eq', value: true });

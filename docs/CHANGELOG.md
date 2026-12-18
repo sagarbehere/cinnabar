@@ -5,6 +5,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- A task can now be a reminder: for things you only need to be told about, like an appointment, a birthday or a school closing early. A reminder shows a bell where a task shows its circle; once dismissed, the bell and the title fade. Select a task and press B (or use *Make reminder or task* in the command palette, *Make reminder* in its right-click menu, or the *Kind* row in its details, which is how to do it on the iPhone) to make it a reminder, and B again to make it a task. Reminders keep everything a task has: dates and times, repeats, notifications, subtasks and the Logbook. Where a task is completed, a reminder is dismissed, and the app says so (“Dismissed “Dentist””). A view can show only reminders with the filter `kind = reminder`, and a task added in such a view is a reminder. An AI agent can make reminders and change a task's kind too. A device still on an older version of Cinnabar shows reminders as ordinary tasks.
 - On the Mac, Settings → General has *Check for updates*: turned off, Cinnabar no longer asks the website whether a newer version is out, and an update notice already shown goes away. It is on unless you turn it off, and only on that Mac.
 
 ### Changed

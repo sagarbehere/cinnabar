@@ -513,8 +513,8 @@ describe('the writes refuse what the import refuses', () => {
 describe('a refusal shows names as every reader does', () => {
   it('[DATA-68] [EXP-09] a property’s, a view’s, a group’s and an option’s name stored with a line break is named on one line', async () => {
     const t = createTestCore();
-    await runOp(t, createProperty, { key: 'kind', name: 'Kind', type: 'multi_select', options: [{ label: 'Home' }] });
-    await t.task({ title: 'Plan trip', props: { kind: [optionId(await t.schema(), 'kind', 'Home')] } });
+    await runOp(t, createProperty, { key: 'sort', name: 'Kind', type: 'multi_select', options: [{ label: 'Home' }] });
+    await t.task({ title: 'Plan trip', props: { sort: [optionId(await t.schema(), 'sort', 'Home')] } });
     const f = await exportData(t.ctx);
     const def = first(f, 'property_def');
     def.name = 'Kind\nof task';

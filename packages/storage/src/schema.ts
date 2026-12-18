@@ -64,6 +64,7 @@ export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnTy
     repeat_of: 'text',
     repeat_date: 'text',
     copy_of: 'text',
+    kind: 'text', // [DATA-69] appended (ADR 260): `reminder`, or none for a task (never written as `task`, decision 14)
   },
   task_prop: {
     task_id: 'text',

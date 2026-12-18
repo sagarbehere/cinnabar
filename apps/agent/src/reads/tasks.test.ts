@@ -104,6 +104,23 @@ describe('[AGENT-05] query', () => {
 });
 
 describe('[AGENT-22] get_task', () => {
+  it('[AGENT-22] [AGENT-03] [DATA-69] a task’s kind, in get_task and in a list (ADR 260)', async () => {
+    const { t, call } = await readsAccount();
+    const id = await t.task({ title: 'Dentist', kind: 'reminder' });
+    const plain = await t.task({ title: 'Call the bank' });
+    expect(dataOf(await call('get_task', { id }))).toMatchObject({ task: { id, kind: 'reminder' } });
+    expect(dataOf(await call('get_task', { id: plain }))).toMatchObject({ task: { id: plain, kind: 'task' } });
+    const listed = dataOf(await call('run_view', { view_id: await inboxId(call) }))['items'] as {
+      task: { id: string; kind: string };
+    }[];
+    expect(listed.map((i) => [i.task.id, i.task.kind]).sort()).toEqual(
+      [
+        [id, 'reminder'],
+        [plain, 'task'],
+      ].sort(),
+    );
+  });
+
   it('[AGENT-22] a task as read, its id audited; in the Trash, or gone, as it says', async () => {
     const { t, call } = await readsAccount();
     const id = await t.task({ title: 'Call the bank', notes: 'Ask about the fee' });

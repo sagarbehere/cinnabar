@@ -11,6 +11,7 @@ import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
 import { taskOf } from '../undo-rows';
 import { dateValueGroup } from '../date-group';
+import { kindOf } from '../task-kind';
 import { queryTasks } from '../query';
 import { dropChangesText } from './change-words';
 import { toastWordsFor, type ToastWords } from './toast-words';
@@ -33,8 +34,8 @@ const BESIDE = new Set<string>([
   'completed_at', // a status's (`COLUMN_GROUPS`)
 ]);
 const FLAGS = new Set<string>(FLAG_FIELDS);
-/** A task's columns these words name: its dates, its flags, its status (a drop on the Logbook) and its parent. */
-const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'status']);
+/** A task's columns these words name: its dates, its flags, its status (a drop on the Logbook), its kind and its parent. */
+const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'status', 'kind']);
 
 const differs = (r: RowChange, column: string) => (r.after[column] ?? null) !== (r.original[column] ?? null);
 const liveAfter = (r: RowChange) => isLiveRow(r.table, { ...r.original, ...r.after });
@@ -47,6 +48,7 @@ function taskColumn(r: RowChange, c: string): Change | 'unnamed' | null {
   const value = r.after[c] ?? null;
   if (FLAGS.has(c) && value === null) return null; // made to follow the parent again, as a task moved under one is: part of the move
   if (!NAMED.has(c)) return 'unnamed';
+  if (c === 'kind') return { field: c, action: 'set', value: kindOf(value) }; // [DATA-69] none is a task's: "Kind → task"
   if (value === null) return { field: c, action: 'clear' };
   return { field: c, action: 'set', value: FLAGS.has(c) ? value === 1 : value };
 }

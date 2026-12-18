@@ -15,11 +15,16 @@ import {
   VIEW_NEEDS_REPAIR_TEXT,
   viewRun,
 } from '@cinnabar/core/agent';
+import { TASK_KINDS } from '@cinnabar/filter';
 import { z } from 'zod';
 import { answerOf, PAGE_INPUT, PAGE_OUTPUT, pageLines, pageOf, refusalOf } from '../answer';
 import type { ToolAnswer } from '../service';
 import { READ_HINTS, type ReadTool } from './read-tool';
 
+/** [DATA-69] A task or a reminder (ADR 260): a reminder's completion is its dismissal. */
+const KIND_READ = z
+  .enum(TASK_KINDS)
+  .describe('“task”, or “reminder”: a notice, dismissed (complete_task) where a task is completed.');
 const TASK_REF = z.object({ id: z.string(), title: z.string().nullable() });
 const SET_IN = z.object({ zone: z.string(), date: z.string(), time: z.string() });
 const DATE = z.object({
@@ -41,6 +46,7 @@ const LISTED_TASK = z.object({
   id: z.string().describe('What get_task takes.'),
   title: z.string(),
   status: z.enum(['open', 'done']),
+  kind: KIND_READ,
   parent: TASK_REF.nullable(),
   dates: z.record(z.string(), DATE).describe('Each date it shows (do_date, due_date, deadline), by field.'),
   flags: z.record(z.string(), z.boolean()).describe('Each flag (inbox, someday) as it reads, inherited or its own.'),
@@ -187,6 +193,7 @@ const GET_TASK_OUTPUT = z.object({
       notes: z.string().nullable(),
       notesDigest: z.string().describe('What update_task takes as the notes you read.'),
       status: z.enum(['open', 'done']),
+      kind: KIND_READ,
       completed: z.string().nullable().describe('When it was completed (an instant); null while open.'),
       created: z.object({ at: z.string(), by: z.string().nullable() }).describe('When, and by which device or agent.'),
       updated: z.object({ at: z.string(), by: z.string().nullable() }),

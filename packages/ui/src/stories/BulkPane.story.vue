@@ -51,6 +51,8 @@ const flags = [
           :flags="flags"
           :repeat="repeatRows.mixed"
           :all-done="false"
+          kind="task"
+          :kind-mixed="true"
           style="height: 100%"
       /></ThemePair>
     </Variant>

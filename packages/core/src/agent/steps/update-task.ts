@@ -3,7 +3,7 @@
 // A date comes as a phrase for that field and is written as its picker writes it; a property's value as its editor reads
 // it; tags and a multi-select's options as additions and removals; `notes_append` read and added in the step; a repeat
 // alone in its call. No status: completing and reopening are their own tools.
-import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type FlagField } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, FLAG_FIELDS, type FlagField, type TaskKind } from '@cinnabar/filter';
 import type { AgentStep } from '../../commands/describe-step';
 import type { CoreContext } from '../../context';
 import { updateTasksIfUnchanged, type TaskSet } from '../../operations/if-unchanged';
@@ -12,7 +12,7 @@ import type { ListDelta } from '../../list-delta';
 import type { Schema } from '../../query';
 import { weekStart } from '../../settings';
 import type { Tx } from '../../tx';
-import { refused, type StepRefusal } from '../checks';
+import { isRefusal, refused, type StepRefusal } from '../checks';
 import { STALE_TEXT } from '../words';
 import { dateEdit, readValueEdit } from './fields';
 import { oneLineName } from '../../one-line';
@@ -35,6 +35,8 @@ export type UpdateTaskInput = {
   props?: Readonly<Record<string, string | null | ListDelta>> | undefined;
   /** A repeat phrase, or `null` to remove it: alone in its call. */
   repeat?: string | null | undefined;
+  /** [DATA-69] A task or a reminder. */
+  kind?: TaskKind | undefined;
   /** [AGENT-23] By task id: each field set, as `get_task` read it. A task left out expects nothing. */
   expected?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined;
 } & { [F in FlagField]?: boolean | null | undefined };
@@ -45,6 +47,7 @@ async function patchOf(ctx: CoreContext, schema: Schema, input: UpdateTaskInput)
   const patch: Record<string, unknown> = {};
   if (input.title !== undefined) patch.title = input.title;
   if (input.notes !== undefined) patch.notes = input.notes;
+  if (input.kind !== undefined) patch.kind = input.kind;
   for (const field of DATE_FIELDS) {
     const phrase = input[field];
     if (phrase === undefined) continue;
@@ -82,7 +85,7 @@ export async function updateTaskStep(
 ): Promise<AgentStep | StepRefusal> {
   const { ids, notes_append, repeat } = input;
   const patch = await patchOf(ctx, schema, input);
-  if ('kind' in patch) return patch;
+  if (isRefusal(patch)) return patch;
   const fields = fieldsSet(patch, notes_append !== undefined);
   if (!fields.length && repeat === undefined) return refused('input', 'Give update_task a field to set.');
   const set: TaskSet = {

@@ -286,3 +286,43 @@ describe('[AGENT-27] create_task’s dry run', () => {
     expect(await tasks(t)).toBe(before);
   });
 });
+
+describe('[AGENT-10] [DATA-69] create_task makes a reminder (ADR 260)', () => {
+  it('[AGENT-10] [DATA-69] a reminder placed under a parent, after a sibling or in a view, as a task is; a place that isn’t there refused', async () => {
+    const { t, create } = await setUp();
+    const parent = await t.task({ title: 'Family' });
+    const sibling = await t.task({ title: 'Call mum', parentId: parent });
+    const r = await create({ title: 'Mum’s birthday', kind: 'reminder', parent_id: parent, after: sibling });
+    if (r.kind !== 'done') throw new Error(`refused: ${JSON.stringify(r)}`);
+    const made = await readTask(t, r.changed.tasks[0]!);
+    expect(made).toMatchObject({ kind: 'reminder', parent_id: parent });
+    expect((made.order_key as string) > ((await readTask(t, sibling)).order_key as string)).toBe(true);
+    expect(r.made).toMatchObject({ read: { fields: { kind: 'reminder', parent_id: parent } } });
+    const inToday = await create({ title: 'Dentist', kind: 'reminder', view_id: builtinViewId(t.ctx, 'today') });
+    if (inToday.kind !== 'done') throw new Error('refused');
+    expect(await readTask(t, inToday.changed.tasks[0]!)).toMatchObject({ kind: 'reminder', do_date: FIXTURE_TODAY });
+    // a kind given never stands for a refusal: a missing place is still refused, nothing written
+    const before = await tasks(t);
+    expect(await create({ title: 'X', kind: 'reminder', parent_id: 'no-such-task' })).toMatchObject({
+      kind: 'refused',
+      reason: 'input',
+      text: 'There is no task no-such-task (for parent_id) outside the Trash.',
+    });
+    expect(await tasks(t)).toBe(before);
+  });
+
+  it('[AGENT-10] [DATA-69] a kind beside a line, which has no word for it (decision 8); the dry run answers what was read, not the input', async () => {
+    const { t, runner, create } = await setUp();
+    expect(await runner.preview(hermes, 'create_task', { line: 'Dentist fri 4pm', kind: 'reminder' })).toEqual({
+      title: 'Dentist',
+      fields: { do_date: '2026-10-02', do_time: '16:00', kind: 'reminder' },
+    });
+    const r = await create({ line: 'Dentist fri 4pm', kind: 'reminder' });
+    if (r.kind !== 'done') throw new Error('refused');
+    expect(await readTask(t, r.changed.tasks[0]!)).toMatchObject({ title: 'Dentist', kind: 'reminder' });
+    // a task's kind is stored as none, never `task` (ADR 260 decision 14)
+    const plain = await create({ title: 'Call plumber', kind: 'task' });
+    if (plain.kind !== 'done') throw new Error('refused');
+    expect((await storedRows(t, 'task', { id: plain.changed.tasks[0]! }))[0]?.kind).toBeNull();
+  });
+});

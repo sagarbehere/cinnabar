@@ -11,6 +11,7 @@ const task = {
   id: 'sql',
   title: 'Raw SQL WHERE through Kysely',
   status: 'open' as const,
+  kind: 'task' as const,
   // [UI-98] a deadline set at 17:00 in London, seen from a zone an hour ahead (D108)
   dates: {
     do_date: paneDate({ day: FIXTURE_TODAY, time: null, elsewhere: null }, FIXTURE_TODAY, '24h'),
@@ -31,6 +32,18 @@ const task = {
     someday: { own: null, effective: false, follow: 'Not set (no)' },
   },
   repeat: repeatRows.next,
+};
+/** [UI-123] A dismissed reminder: its bell dimmed, its title muted, its Kind row saying Reminder. */
+const reminder = {
+  ...task,
+  id: 'birthday',
+  title: 'Mum’s birthday',
+  status: 'done' as const,
+  kind: 'reminder' as const,
+  notes: null,
+  tags: [],
+  inherited: undefined,
+  repeat: undefined,
 };
 const properties = [
   { id: asPropId('p-priority'), name: 'Priority', type: 'select', value: 'p1', display: 'P1', setWithP: true },
@@ -66,6 +79,17 @@ const properties = [
             'Measure every wall and the window openings',
           ]"
           :properties="properties"
+          :today="FIXTURE_TODAY"
+          style="height: 100%"
+      /></ThemePair>
+    </Variant>
+    <Variant title="a dismissed reminder [UI-123]">
+      <ThemePair height="560px"
+        ><DetailPane
+          :task="reminder"
+          :live="() => true"
+          :breadcrumb="['Family']"
+          :properties="[]"
           :today="FIXTURE_TODAY"
           style="height: 100%"
       /></ThemePair>

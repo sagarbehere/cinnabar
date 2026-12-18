@@ -6,11 +6,14 @@ import {
   touchFirst,
   completeVerb,
   deleteTasksTitle,
+  kindTitle,
+  toggledKind,
   offeredOf,
   shownOf,
 } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
+import type { TaskKind } from '@cinnabar/filter';
 import { onGroup, viewTarget, type Target } from '../target';
 import type { AppState } from './app-state';
 
@@ -29,6 +32,8 @@ export interface MenuDeps {
   run: (id: BareCommandId, args: undefined, target: Target) => Promise<void>;
   /** [CMD-26] Whether Complete / reopen would reopen what is selected: the bar's label, as the pane's (R-289). */
   allSelectedDone: () => boolean;
+  /** [UI-122] What the selection's words name: the bar's Complete says Dismiss for reminders. */
+  selectedKind: () => TaskKind;
 }
 
 /**
@@ -42,12 +47,18 @@ const SELECTION_BAR = {
   'task.moveTo': { label: () => undefined, ends: true }, // the command's title
   'task.delete': { label: () => 'Delete', ends: true },
   'detail.open': { label: () => 'More', ends: false },
-} as const satisfies Record<string, { label: (allDone: boolean) => string | undefined; ends: boolean }>;
+} as const satisfies Record<string, { label: (allDone: boolean, kind: TaskKind) => string | undefined; ends: boolean }>;
 /** [UI-85] A command the selection bar runs. */
 type SelectionBarId = keyof typeof SELECTION_BAR;
 
 /** [UI-50] [UI-57] [UI-63] A menu's item: the command's title, or `label`, and its key. */
 type ItemOf = (id: BareCommandId, label?: string, separator?: boolean) => MenuItem;
+
+/** [UI-123] [CMD-63] ADR 260 decision 12: *Make reminder* or *Make task*, by what `B` would make of the selection. */
+const kindItems = (d: MenuDeps, menuItem: ItemOf): MenuItem[] =>
+  offeredOf(d.commandsOn(d.now()), ['task.toggleKind']).map((id) =>
+    menuItem(id, kindTitle(toggledKind([d.selectedKind()]))),
+  );
 
 /** The task list's menus: the right-click menu, the task screen's "⋯", the selection bar and a Trash row's commands. */
 function taskMenus(d: MenuDeps, menuItem: ItemOf) {
@@ -66,6 +77,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-50] [CMD-18] ADR 151, ADR 195: Mark processed, beside Move to…, where the registry offers it (a task in the Inbox). */
   const processed = (): MenuItem[] =>
     offeredOf(d.commandsOn(d.now()), ['task.markProcessed']).map((id) => menuItem(id));
+  const kindItem = () => kindItems(d, menuItem);
 
   /** [UI-50] [CMD-58] A repeat's commands after Move to…, each where the registry offers it. */
   const repeats = (): MenuItem[] =>
@@ -85,6 +97,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
         ...repeats(),
         ...phoneMoves(),
         ...processed(),
+        ...kindItem(),
         menuItem('task.delete', deleteTasksTitle(n), true),
       ];
     if (n === 1)
@@ -94,6 +107,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
         ...repeats(),
         ...phoneMoves(),
         ...processed(),
+        ...kindItem(),
         menuItem('task.pinAsView'),
         menuItem('task.delete', undefined, true),
       ];
@@ -103,7 +117,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
   const selectionBar = computed(() =>
     (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({
-      ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())),
+      ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone(), d.selectedKind())),
       id,
     })),
   );
@@ -116,6 +130,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
     menuItem('task.newSubtask'),
     menuItem('task.moveTo'),
     ...screenRepeats(),
+    ...kindItem(),
     menuItem('task.delete', undefined, true),
   ]);
 

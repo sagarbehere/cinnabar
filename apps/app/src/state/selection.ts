@@ -1,6 +1,7 @@
 // The task list's selection and the open view (ADR 112): which rows are selected, the cursor and
 // the anchor a ⇧ extends from ([UI-74]), and opening a view, which starts it with nothing selected.
 import { LAST_VIEW, selectionSummary, touchFirst, writeLocal, type CoreContext, type Schema } from '@cinnabar/core';
+import type { TaskKind } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { extendRange, moveCursor, taskOfKey, tintedKeys } from '@cinnabar/ui/logic';
 import { computed, markRaw, watch, type ComputedRef, type ShallowRef } from 'vue';
@@ -193,7 +194,9 @@ function selectionSummed(d: SelectionDeps) {
   d.onRefresh('the selection', summarize); // and at every refresh, since the tasks may have changed
   /** [CMD-26] Whether Complete / reopen would reopen what is selected (none open): the pane's and the bar's label. */
   const allSelectedDone = computed(() => state.selection.length > 0 && (state.summary?.allDone ?? false));
-  return allSelectedDone;
+  /** [UI-122] What the selection's words name: reminders when every task selected is one ([CMD-26]'s label says Dismiss). */
+  const selectedKind = computed<TaskKind>(() => state.summary?.kind ?? 'task');
+  return { allSelectedDone, selectedKind };
 }
 
 export function createSelection(d: SelectionDeps) {
@@ -260,7 +263,7 @@ export function createSelection(d: SelectionDeps) {
   const oneTask = (ids: readonly string[]) => (ids.length === 1 ? state.rows.get(ids[0] as string) : undefined);
   const detailTask = computed(() => oneTask(state.selection));
 
-  const allSelectedDone = selectionSummed(d);
+  const { allSelectedDone, selectedKind } = selectionSummed(d);
 
   return {
     keyFor,
@@ -279,5 +282,6 @@ export function createSelection(d: SelectionDeps) {
     oneTask,
     detailTask,
     allSelectedDone,
+    selectedKind,
   };
 }
