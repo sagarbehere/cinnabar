@@ -4,6 +4,8 @@ import type { MenuItem } from '../logic/menu';
 import { storyItem } from './menu-items';
 import ThemePair from './ThemePair.vue';
 
+const phone = () => document.documentElement.setAttribute('data-arrangement', 'phone');
+
 // [UI-63] A row's commands, as the store builds them from the registry.
 const commands: MenuItem[] = [storyItem('trash.restore'), storyItem('trash.purge')];
 
@@ -25,7 +27,7 @@ const rows: TrashRow[] = [
         ><TrashScreen :rows="[]" :selected="null" :commands="commands"
       /></ThemePair>
     </Variant>
-    <Variant title="on the phone: a view's bar, “‹” going back ([UI-24])">
+    <Variant title="on the phone: “‹” over the Large Title ([UI-87])" :setup-app="phone">
       <ThemePair width="390px" height="360px"
         ><TrashScreen :rows="rows.slice(0, 2)" :selected="null" :commands="commands" phone
       /></ThemePair>
