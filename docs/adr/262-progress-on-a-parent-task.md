@@ -19,10 +19,11 @@ Settled by the owner (2026-12-18, "I agree with principles 1-4"):
 3. **The Trash never counts; a task in Someday counts as open:** it is part of the work, only not now.
 4. **Computed, never stored:** read in the list's query at any size (ADR 186), as the open count is; nothing new syncs, so no older app meets anything new.
 
-Open, for the owner after the renders:
+The owner's leaning (2026-12-18, before the renders' last look): **"4/9" with a small bar**, since a ring hides the exact number when a parent has many tasks below it; **a per-view choice** between today's count and progress, defaulting to today's count (a Projects view wants progress, Today the count, as each view chooses its badge's count, ADR 248). Rendered as `Progress on a parent - a with a bar.png`.
 
-- (a) The look: (a), (b) or (c).
-- (b) Whether a view chooses between today's count and progress (the owner's question). Recommended: no choice if (b) is chosen, since it shows both; with (a), a per-view choice (a Projects view wants progress, Today the count, as each view chooses its badge's count, ADR 248), defaulting to today's count, rather than one setting for every view.
+5. **Done tasks count whether or not the view shows them**, as the open count counts tasks the view hides (the owner asked, 2026-12-18): progress is the parent's work, not the view's; counted only from what a view shows, a view of open tasks would always read "0/n", and one project would read differently in different views. Its tooltip says so, as [UI-10]'s does: "4 of 9 done, at all levels".
+
+Open: the owner's confirmation of the look from the render, then acceptance.
 
 ## Where this lives
 
