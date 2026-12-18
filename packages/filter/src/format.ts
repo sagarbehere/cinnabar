@@ -27,7 +27,7 @@ import { isIsoDate, shortWeekdayOf } from './dates';
 import { parse as peggyParse, SyntaxError as PeggySyntaxError } from './generated/parser';
 import { formatDuration } from './durations';
 import { foldCase, formatNumber, formatYesNo, isTagWord } from './literals';
-import { findField, isTextType, KEYWORDS, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
+import { findField, fixedWords, isTextType, KEYWORDS, type FieldInfo, type SchemaContext } from './fields';
 
 /** `symbols`: the pill's look ([VIEW-04], ADR 119): ` · ` for `&`, `≤ ≥ ≠`, token by token, so a quoted string is never touched. */
 export interface FormatOptions {
@@ -134,7 +134,7 @@ function literal(v: Literal, field: FieldInfo): string {
     return label === null ? `id:${quote(v)}` : word(label);
   }
   if (field.type === 'date' || field.type === 'timestamp' || field.type === 'time') return v;
-  if (field.type === 'status' && (STATUS_VALUES as readonly string[]).includes(v)) return v; // `status != done`, as typed (item 1y (g))
+  if (fixedWords(field.type)?.includes(v)) return v; // `status != done`, as typed (item 1y (g))
   return word(v);
 }
 
@@ -157,7 +157,7 @@ export function formatConditionValue(c: Condition, ctx: SchemaContext): string {
 
 function boxLiteral(v: Literal, field: FieldInfo): string {
   if (typeof v !== 'string') return literal(v, field);
-  if (isTextType(field.type) || field.type === 'tags' || field.type === 'status') return v; // as stored
+  if (isTextType(field.type) || field.type === 'tags' || fixedWords(field.type)) return v; // as stored
   if (field.type !== 'select' && field.type !== 'multi_select') return literal(v, field);
   const label = optionLabel(v, field);
   return label === null || label.startsWith('id:') ? `id:${quote(v)}` : label;

@@ -119,6 +119,7 @@ export {
   type StampedField,
   type Status,
   STATUS_VALUES,
+  fixedWords,
   TASKS_V_COLUMNS,
   tasksViewColumns,
   DATE_GROUPS,

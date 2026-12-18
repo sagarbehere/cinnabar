@@ -438,6 +438,14 @@ export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 export type Status = (typeof STATUS_VALUES)[number];
 
 /**
+ * [FILT-17] The built-in types whose values are a fixed set of words, each type with its words: one rule for every such field
+ * (its values checked, read in a value box and written as words), not a copy per field.
+ */
+const FIXED_WORDS: Readonly<Partial<Record<FieldType, readonly string[]>>> = { status: STATUS_VALUES };
+/** [FILT-17] A type's fixed words, or undefined for a type whose values aren't a fixed set of words. */
+export const fixedWords = (type: FieldType): readonly string[] | undefined => FIXED_WORDS[type];
+
+/**
  * Words with a meaning in the text syntax. Property keys may not use them ([DATA-26]). The relative dates and spans are the
  * catalogue's (`NAMED_REL_DATES`, `NAMED_REL_RANGES`, R-523), so a new one is reserved with it.
  */

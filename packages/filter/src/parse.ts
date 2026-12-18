@@ -7,7 +7,7 @@ import {
   type PeggyLocation,
   type RawBoxItem,
 } from './generated/parser';
-import { findField, isTextType, STATUS_VALUES, type FieldInfo, type SchemaContext } from './fields';
+import { findField, fixedWords, isTextType, type FieldInfo, type FieldType, type SchemaContext } from './fields';
 import type { RawNode, RawValue } from './raw';
 import { DURATION_NEEDS, parseDuration } from './durations';
 import { findOption, normalizeTag } from './literals';
@@ -72,8 +72,9 @@ function singleQuoted(raw: RawValue, loc: PeggyLocation): void {
 
 export type ConditionValueResult = { ok: true; condition: Condition } | { ok: false; error: string };
 
-/** Values the box takes as a word, as typed: an option's label, a tag, a status. */
-const WORD_TYPES: readonly string[] = ['select', 'multi_select', 'tags', 'status'];
+/** Values the box takes as a word, as typed: an option's label, a tag, a fixed word (a status). */
+const isWordType = (type: FieldType): boolean =>
+  type === 'select' || type === 'multi_select' || type === 'tags' || fixedWords(type) !== undefined;
 const NO_LOC: PeggyLocation = { start: { offset: 0, line: 1, column: 1 }, end: { offset: 0, line: 1, column: 1 } };
 
 /**
@@ -106,7 +107,7 @@ const boxValue =
   (item: string): RawValue =>
     isTextType(field.type)
       ? { kind: 'string', v: item }
-      : WORD_TYPES.includes(field.type) && !item.startsWith('id:')
+      : isWordType(field.type) && !item.startsWith('id:')
         ? { kind: 'word', v: item.trim() }
         : peggyParse(item, { startRule: 'BoxValue' });
 
@@ -229,7 +230,7 @@ function resolveFlag(name: string, ctx: SchemaContext, loc: PeggyLocation): Filt
  */
 const asTyped = (raw: RawValue, field: FieldInfo): RawValue => {
   if (raw.kind === 'bool' && field.type !== 'boolean') return { kind: 'word', v: raw.text };
-  const worded = WORD_TYPES.includes(field.type) || isTextType(field.type); // its values are words: an option, a tag, text
+  const worded = isWordType(field.type) || isTextType(field.type); // its values are words: an option, a tag, text
   if (raw.kind === 'rel' && worded && raw.text !== undefined && /^[A-Za-z]+$/.test(raw.text))
     return { kind: 'word', v: raw.text };
   if (raw.kind === 'duration' && isTextType(field.type)) return { kind: 'word', v: raw.text }; // `title contains 60M` (review F3 of 4b141ee)
@@ -278,6 +279,13 @@ function textOf(raw: RawValue, field: FieldInfo, loc: PeggyLocation): string {
   throw new ResolveError(`${field.alias} needs text.`, loc);
 }
 
+/** [FILT-17] [FILT-29] One of a fixed-words type's words, in any case (review F3 of 35b6edb); else what it needs: "open or done". */
+function fixedWord(raw: RawValue, field: FieldInfo, fail: (what: string) => never): string {
+  const words = fixedWords(field.type) ?? [];
+  const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v.toLowerCase() : '';
+  return words.includes(v) ? v : fail(words.join(' or '));
+}
+
 function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Literal {
   const fail = (what: string): never => {
     throw new ResolveError(`${field.alias} needs ${what}.`, loc);
@@ -298,10 +306,8 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
       return raw.kind === 'time' ? raw.v : fail('a time (HH:MM)');
     case 'boolean':
       return raw.kind === 'bool' ? raw.v : fail('yes or no');
-    case 'status': {
-      const v = raw.kind === 'word' || raw.kind === 'string' ? raw.v.toLowerCase() : ''; // [FILT-29] any case (review F3 of 35b6edb)
-      return (STATUS_VALUES as readonly string[]).includes(v) ? v : fail('open or done');
-    }
+    case 'status':
+      return fixedWord(raw, field, fail);
     case 'tags':
       return raw.kind === 'word' || raw.kind === 'string' ? normalizeTag(raw.v) : fail('a tag');
     case 'select':
