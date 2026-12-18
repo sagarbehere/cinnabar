@@ -161,6 +161,31 @@ describe('[UI-122] a reminder is dismissed where a task is completed (ADR 260 de
   });
 });
 
+describe('[UI-122] [DROP-09] a reminder completed or reopened by a drop says so as its completion does (ADR 260 decision 10)', () => {
+  it('[UI-122] [DROP-09] onto the Logbook, "Dismissed"; back onto Today, "Undismissed" with its other changes; a task keeps "Status → done"', async () => {
+    const dentist = await t.task({ title: 'Dentist', kind: 'reminder', inbox: false });
+    const plumber = await t.task({ title: 'Call plumber', inbox: false });
+    const logbook = builtinViewId(t.ctx, 'logbook');
+    const moved = async (ids: string[], view: string) => toast(await run('task.moveTo', { view }, { selection: ids }));
+    expect(await moved([dentist], logbook)).toBe('Dismissed “Dentist”');
+    expect(await moved([plumber], logbook)).toBe('Status → done');
+    expect(await moved([dentist], builtinViewId(t.ctx, 'today'))).toMatch(/^Undismissed “Dentist” · /);
+    const other = await t.task({ title: 'School closes early', kind: 'reminder', inbox: false });
+    expect(await moved([other, await t.task({ title: 'Pack', kind: 'reminder', inbox: false })], logbook)).toBe(
+      'Dismissed 2 reminders',
+    );
+    expect(
+      await moved(
+        [
+          await t.task({ title: 'Mixed', kind: 'reminder', inbox: false }),
+          await t.task({ title: 'Task', inbox: false }),
+        ],
+        logbook,
+      ),
+    ).toBe('2 tasks: Status → done');
+  });
+});
+
 describe('[FILT-31] [DROP-05] a view filtered by kind makes what it shows (ADR 260 decision 12)', () => {
   it('[FILT-31] [CMD-10] a task added in a Reminders view is a reminder; one in a Tasks view stays a task', async () => {
     const s = await t.schema();
