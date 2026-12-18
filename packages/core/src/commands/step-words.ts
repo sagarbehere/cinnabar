@@ -160,18 +160,21 @@ export function stepChangesText(
   words: ToastWords,
   held?: HeldValues,
 ): string | null {
-  const byTask = [...withHeld(changesByTask(set, new Set(ids), words), held).values()].filter(
-    (t) => t.changes.length || t.reordered,
-  );
+  const byId = withHeld(changesByTask(set, new Set(ids), words), held);
+  const byTask = [...byId.values()].filter((t) => t.changes.length || t.reordered);
   if (!byTask.length || byTask.some((t) => t.unnamed)) return null;
   const seen = new Map<string, Change>();
   for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
   const changes = [...seen.values()];
-  const dismissal = dismissalText(set, ids, changes, words);
+  const dismissal = dismissalText(set, statusWritten(byId), changes, words);
   if (dismissal) return dismissal;
   const text = changes.length ? dropChangesText(changes, words) : 'moved'; // in the one order every list of changes has
   return sentence(byTask.length > 1 ? `${plural(byTask.length, 'task', 'tasks')}: ${text}` : text);
 }
+
+/** [UI-122] The tasks whose own changes in the step hold a status written: those a completion's words name. */
+const statusWritten = (byId: ReadonlyMap<string, TaskChanges>): string[] =>
+  [...byId].flatMap(([id, t]) => (t.changes.some((c) => c.field === 'status') ? [id] : []));
 
 /**
  * [UI-122] ADR 260 decision 10: a step that completed or reopened reminders by writing their status (a drop or a move onto a
@@ -184,8 +187,9 @@ function dismissalText(
   changes: readonly Change[],
   words: ToastWords,
 ): string | null {
+  // `ids`: the tasks whose status the step wrote, so one left alone (already dismissed) is neither named nor counted
   const status = changes.find((c) => c.field === 'status' && c.action === 'set');
-  if (!status || stepKind(set, ids) !== 'reminder') return null;
+  if (!status || !ids.length || stepKind(set, ids) !== 'reminder') return null;
   const rest = changes.filter((c) => c !== status);
   const done =
     status.action === 'set' && status.value === 'done'
