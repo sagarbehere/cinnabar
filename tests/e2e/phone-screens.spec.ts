@@ -9,23 +9,29 @@ import { openHelp, openTrash, openView } from './support/screens';
 // footer's icons 21px), and Help's × and tabs were small, because no phone test judged those screens. Every screen is
 // judged here or names the test that judges it: the table is typed by the app's own `Screen`, so a new screen doesn't
 // compile until it says how it is judged.
-type Judged = { open: (page: Page) => Promise<void>; within: string } | { judgedIn: string };
+// [UI-87] ADR 172 decision 3: each screen over another has its way back in sight as it opens (`back`, the control's name):
+// the Trash had none, its header the desktop's (the owner's iPhone, 2026-12-18), so a swipe was the only way back.
+type Judged =
+  { open: (page: Page) => Promise<void>; within: string; back: 'Back' | 'Cancel' | null } | { judgedIn: string };
 const views = (page: Page) => viewsBack(page).tap();
 const SCREENS = {
-  views: { open: views, within: 'aside[aria-label=Views]' },
+  views: { open: views, within: 'aside[aria-label=Views]', back: null }, // the bottom of the stack
   list: { judgedIn: 'phone-list.spec.ts' },
   settings: { judgedIn: 'phone-settings.spec.ts' },
   help: {
     open: async (page) => (await views(page), await openHelp(page, 'tap')),
     within: '[role=region][aria-label=Help]',
+    back: 'Back',
   },
   trash: {
     open: async (page) => (await views(page), await openTrash(page, 'tap')),
     within: 'section[aria-label=Trash]',
+    back: 'Back',
   },
   editor: {
     open: async (page) => (await views(page), await sidebar(page).getByRole('button', { name: 'New view' }).tap()),
     within: '[role=form][aria-label="New view"]',
+    back: 'Cancel',
   },
 } satisfies Record<Screen | 'views', Judged>;
 
@@ -38,6 +44,10 @@ for (const [name, screen] of Object.entries(SCREENS) as [string, Judged][]) {
     await expect(page.locator(screen.within)).toBeVisible();
     expect(await pastTheSides(page, screen.within)).toEqual([]); // [UI-87] the view editor's side column below its filter
     expect(await smallTargets(page, { within: screen.within, scroll: true })).toEqual({ small: [], unjudged: [] });
+    if (screen.back)
+      await expect(
+        page.locator(screen.within).getByRole('button', { name: screen.back, exact: true }),
+      ).toBeInViewport();
   });
 }
 
@@ -77,4 +87,16 @@ test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a
   await expect(help.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
   await page.goBack();
   await expect(about).toBeFocused();
+});
+
+// [UI-63] [UI-87] The Trash on the phone has a view's bar: its "‹" goes back to the screen it was opened over, as a swipe does.
+test('@phone [UI-63] [UI-87] the Trash’s “‹” goes back to the views screen it was opened from', async ({
+  app: page,
+}) => {
+  await SCREENS.trash.open(page);
+  const trash = page.locator(SCREENS.trash.within);
+  await expect(screenTitle(trash)).toHaveText('Trash');
+  await trash.getByRole('button', { name: 'Back', exact: true }).tap();
+  await expect(trash).toHaveCount(0);
+  await expect(page.locator(SCREENS.views.within)).toBeInViewport();
 });

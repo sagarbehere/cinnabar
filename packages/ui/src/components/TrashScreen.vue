@@ -8,6 +8,7 @@ import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
+import PhoneScreenTop from './PhoneScreenTop.vue';
 import ScreenHeader from './ScreenHeader.vue';
 
 export interface TrashRow {
@@ -30,8 +31,10 @@ const props = withDefaults(
     menuOpen?: boolean | undefined;
     /** [UI-50] [UI-83] B-149: a long-press on a row: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
     beforeMenu?: ((id: string) => Promise<void>) | undefined;
+    /** [UI-63] [UI-87] The phone: a stacked screen's top, "‹" going Back over the Large Title, as Settings' and Help's. */
+    phone?: boolean | undefined;
   }>(),
-  { menuOpen: undefined, beforeMenu: undefined },
+  { menuOpen: undefined, beforeMenu: undefined, phone: false },
 );
 const emit = defineEmits<{ select: [id: string]; menu: [open: boolean] }>();
 // [UI-61] A row's buttons and its menu run the command their key belongs to, on that row (ADR 101).
@@ -77,7 +80,16 @@ watch(
 
 <template>
   <section class="trash" aria-label="Trash">
-    <ScreenHeader title="Trash" :subtitle="trashCountText(rows.length)" icon="trash">
+    <template v-if="phone">
+      <PhoneScreenTop title="Trash" />
+      <div class="phone-under">
+        <p class="phone-count">{{ trashCountText(rows.length) }}</p>
+        <CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
+          label
+        }}</CommandButton>
+      </div>
+    </template>
+    <ScreenHeader v-else title="Trash" :subtitle="trashCountText(rows.length)" icon="trash">
       <template #actions
         ><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
           label
@@ -143,6 +155,20 @@ watch(
   flex-direction: column;
   flex: 1;
   min-height: 0;
+}
+
+.phone-under {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 0 var(--margin-screen);
+}
+
+.phone-count {
+  margin: 0;
+  font-size: var(--text-subtitle);
+  color: var(--mute);
 }
 
 .rows {

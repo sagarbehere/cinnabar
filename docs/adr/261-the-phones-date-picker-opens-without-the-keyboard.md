@@ -27,6 +27,12 @@ Options weighed (rendered on the iPhone in WebKit, the keyboard's room simulated
 5. **The desktop and the iPad are unchanged:** the field focused on opening, the calendar always shown.
 6. **With nothing focused, the sheet itself has the focus,** so a screen reader starts in the picker and Esc and Back still close it.
 
+**Settled at the design review** (2026-12-18, the owner: "Yes to both", after the plan's independent review, `docs/reviews/2026-12-18-adr-261-plan.md`):
+
+7. **"On the phone" is the phone's arrangement under a finger** (phone and finger): the iPhone, and an iPad in a narrow Split View. A narrow Mac or browser window, the phone's arrangement with a mouse and no on-screen keyboard, keeps the field focused on opening, so a date typed and return still work there.
+8. **A day tapped while the time box holds what isn't a time** doesn't move the focus into the box on the phone's date picker: the box shows its problem in place and the calendar stays; the person fixes the time or chooses *No time*. (Elsewhere the box takes the focus, as now.)
+9. **With a hardware keyboard,** iOS may still show its shortcut bar, which the app's measure could read as the keyboard: no threshold for now; the owner's iPhone check looks for it, and the spec doesn't claim the calendar never steps aside with one.
+
 ## Where this lives
 
 - `PickerDialog.vue` (the date picker's arrangement) and `Combobox.vue` (its field's focus on opening becomes a choice, on by default); the keyboard's state from `apps/app/src/keyboard.ts`, passed in as the `phone` arrangement is, so ui reads no DOM measure of its own.
@@ -43,4 +49,4 @@ The shortcuts and the time box are in sight when the picker opens on the phone, 
 
 ## Revisit if
 
-iOS gives web views a way to keep the keyboard from covering a sheet (a resizing viewport), or the date picker grows something else under its list.
+A hardware keyboard's shortcut bar hides the calendar on a device (decision 9). iOS gives web views a way to keep the keyboard from covering a sheet (a resizing viewport), or the date picker grows something else under its list.

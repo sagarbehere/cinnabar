@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [UI-87] The top of a phone screen on the stack (Settings', Help's): "‹" (`app.back`) at the top left, naming the screen
+// [UI-87] The top of a phone screen on the stack (Settings', Help's, the Trash's): "‹" (`app.back`) at the top left, naming the screen
 // under it when there is one, and the screen's title below, as a view's list has them ([UI-24]).
 import { ref } from 'vue';
 import BarBack from './BarBack.vue';
