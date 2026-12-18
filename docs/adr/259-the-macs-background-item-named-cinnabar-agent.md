@@ -25,6 +25,7 @@ So the name follows the program launchd starts and the app it is in, registered;
 3. **The install registers the app with Launch Services** (`lsregister -f`) after the program is in place, and `uninstall` unregisters it before removing the program (variant 1: unregistered, macOS names the Developer ID).
 4. **Nothing else changes:** the command (`~/.local/bin/cinnabar-agent`), the bridge Claude Desktop starts, and Linux run Node as today; they aren't background items.
 5. **Checked by the owner at the Mac after the build:** a fresh install shows *Cinnabar Agent* in the notice and in Login Items; switched off there, the service stops and `status` says so; switched on, it runs.
+   *Amended 2026-12-18 (the owner, in conversation: "Accept the update"):* the update of the owner's install from before this ADR is decision 5's check: it ran the same registration (`lsregister -f`, then `launchctl bootstrap`) a fresh install runs, on the one install that matters; a fresh install wasn't run, as it would forget the real account.
 
 ## Consequences
 
