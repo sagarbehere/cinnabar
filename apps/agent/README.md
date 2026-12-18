@@ -63,8 +63,9 @@ The program goes in `~/Library/Application Support/Cinnabar Agent/program/`, bes
 launchd agent of yours runs the service (`~/Library/LaunchAgents/com.codemastery.cinnabar.agent.plist`, its output in
 `~/Library/Logs/Cinnabar Agent/`). It starts the service from the program's small app, `Cinnabar Agent.app`, which runs
 the program's Node at once, so macOS's notice of a new background item and System Settings → General → Login Items &
-Extensions call it *Cinnabar Agent*. Switched off there, the agent stops (`cinnabar-agent status` says it isn't running) until you switch it on again. The command `cinnabar-agent` is linked from `~/.local/bin`; if that folder isn't on
-your `PATH`, the install says how to add it. The service starts once the installation has joined an account (next
+Extensions call it *Cinnabar Agent*. Switched off there, the agent stops (`cinnabar-agent status` says it isn't
+running); switched on again, it runs. The command `cinnabar-agent` is linked from `~/.local/bin`; if that folder isn't
+on your `PATH`, the install says how to add it. The service starts once the installation has joined an account (next
 section), and launchd starts it again if it ends. It is yours: it runs while you are logged in to the Mac and stops when
 you log out. Installing from an SSH session alone, with nobody logged in at the Mac, hasn't been tried yet.
 
