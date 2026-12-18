@@ -132,7 +132,7 @@ Each release:
 
 Data checks:
 
-(none yet)
+- Agent 0.1.0: data check passed 2026-12-18, by the owner, on the downloads built at 243b9ad (build 2881). The Mac: the joined install (from 3ccd2b5) updated with `install.sh install` from a copy of the download marked as a browser's (quarantine set, so Gatekeeper checks it), Wi-Fi off: macOS asked once whether to open "node" (the download's Node, signed by the Node.js Foundation; "created by the app Safari", the mark's own words), which a browser's download will ask too (the README's line fixed after); the SQLite, still marked, loaded with no question offline (B-249's no-network start); `status` joined and running as "Mac agent", the same database; Wi-Fi on, Claude Code's `get_context` answered, synced. The VPS, network on (cutting it would cut SSH; Linux has no Gatekeeper): updated with `sudo sh … install.sh install`, build 243b9ad0, `status` joined and running as "VPS agent"; Hermes answered the pending tasks of the Work view. Seen on the way: B-279.
 
 ## Deploy log (ADR 202; moved from `docs/progress.md`, ADR 134 decision 10)
 
