@@ -102,6 +102,7 @@ const VALID: Record<FieldType, Check> = {
   time: isTimeOfDay,
   boolean: (v) => typeof v === 'boolean',
   status: (v) => isFixedWord('status', v),
+  kind: (v) => isFixedWord('kind', v),
   // A stored tag is normalised; older tags with a space ([DATA-38] came later) are still tags.
   tags: (v) => typeof v === 'string' && v !== '' && normalizeTag(v) === v,
   select: isOption,

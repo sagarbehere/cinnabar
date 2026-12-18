@@ -22,6 +22,8 @@ interface ListedTask {
   id: string;
   title: string;
   status: TaskAsRead['status'];
+  /** [DATA-69] A task, or a reminder. */
+  kind: TaskAsRead['kind'];
   parent: TaskAsRead['parent'];
   /** Each date it shows, by field; one it doesn't show is left out. */
   dates: Partial<TaskAsRead['dates']>;
@@ -39,6 +41,7 @@ function listedTask(r: TaskAsRead): ListedTask {
     id: r.id,
     title: r.title,
     status: r.status,
+    kind: r.kind,
     parent: r.parent,
     dates: Object.fromEntries(Object.entries(r.dates).filter(([, d]) => d !== null)),
     flags: Object.fromEntries(Object.entries(r.flags).map(([f, v]) => [f, v.value])) as Record<FlagField, boolean>,

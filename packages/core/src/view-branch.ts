@@ -1,6 +1,7 @@
 // [VIEW-17] A view that follows one task (ADR 044): which task, where it stands, and what the view
 // says about it.
-import { filterLeaves, isUnder, type Filter } from '@cinnabar/filter';
+import { filterLeaves, isUnder, type Filter, type TaskKind } from '@cinnabar/filter';
+import { doneWord } from './commands/task-words';
 import type { Schema, TaskState } from './query';
 import { quotedTitle } from './title-text';
 
@@ -14,7 +15,7 @@ export const branchesOf = (f: Filter): string[] => filterLeaves(f).flatMap((l) =
 export function viewBranch(
   schema: Schema,
   view: { filter: Filter },
-): { id: string; state: TaskState; title: string } | null {
+): { id: string; state: TaskState; title: string; kind: TaskKind } | null {
   const ids = [...new Set(branchesOf(view.filter))];
   if (ids.length !== 1 || !schema.taskState) return null;
   const id = ids[0] as string;
@@ -27,11 +28,11 @@ export function viewBranch(
  * sidebar's tooltip shows it as it is; the notice above the list, and the view's problem, are
  * `branchNoticeText`.
  */
-export function branchStatusText(b: { state: Exclude<TaskState, 'open'>; title: string }): string {
+export function branchStatusText(b: { state: Exclude<TaskState, 'open'>; title: string; kind: TaskKind }): string {
   if (b.state === 'gone') return 'The task this view showed was deleted forever';
-  return `${quotedTitle(b.title)} ${b.state === 'done' ? 'is done' : 'is in the Trash'}`;
+  return `${quotedTitle(b.title)} ${b.state === 'done' ? `is ${doneWord(b.kind)}` : 'is in the Trash'}`; // [UI-122]
 }
 
 /** [VIEW-17] [PROP-12] The notice above the list, and the problem of a view whose task was deleted forever: the sentence, ended. */
-export const branchNoticeText = (b: { state: Exclude<TaskState, 'open'>; title: string }): string =>
+export const branchNoticeText = (b: { state: Exclude<TaskState, 'open'>; title: string; kind: TaskKind }): string =>
   `${branchStatusText(b)}.`;

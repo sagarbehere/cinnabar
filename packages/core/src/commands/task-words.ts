@@ -1,6 +1,8 @@
 // What the task commands say that a spec ID words (R-13): a question one asks, and a title that
 // counts the selection. Here rather than in each screen, so the phone and the agent say the same.
+import type { TaskKind } from '@cinnabar/filter';
 import type { CompletionChoice } from '../tasks';
+import { kindOf } from '../task-kind';
 import type { DeepReadonly } from '../commit-hook';
 import type { ChangeSet, Completion } from '../tx';
 import { plural } from '../plural';
@@ -25,13 +27,63 @@ export function completeSubtasksQuestion(choice: CompletionChoice): SubtasksQues
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const asked = { title: 'Complete subtasks?', all: 'Complete all' };
   const [one, ...others] = choice.tasks;
-  if (one && !others.length)
-    return { ...asked, message: `Complete ${quotedTitle(one.title)} and its ${subtasks}?`, only: 'Only this one' };
+  // [UI-122] ADR 260 decisions 10, 11: reminders asked about are dismissed, their subtasks (tasks) completed
+  const reminders = namedKind(choice.tasks.map((t) => t.kind)) === 'reminder';
+  const and = (what: string, its: string) =>
+    reminders ? `Dismiss ${what} and complete ${its} ${subtasks}?` : `Complete ${what} and ${its} ${subtasks}?`;
+  if (one && !others.length) return { ...asked, message: and(quotedTitle(one.title), 'its'), only: 'Only this one' };
   return {
     ...asked,
-    message: `Complete ${plural(choice.tasks.length, 'task', 'tasks')} and their ${subtasks}?`,
+    message: and(countOf(choice.tasks.length, reminders ? 'reminder' : 'task'), 'their'),
     only: 'Only these',
   };
+}
+
+/**
+ * [UI-122] ADR 260 decision 11: the kind a selection's words name: a reminder's when every task named is a reminder, a
+ * task's when any is a task (completing is the general act; dismissing, its name for a reminder), and for none.
+ */
+export const namedKind = (kinds: Iterable<TaskKind>): TaskKind => {
+  let any = false;
+  for (const k of kinds) {
+    if (k === 'task') return 'task';
+    any = true;
+  }
+  return any ? 'reminder' : 'task';
+};
+
+/** [UI-122] ADR 260 decision 10: a done task's state as its sentences name it: "done", or a reminder's "dismissed". */
+export const doneWord = (kind: TaskKind): 'done' | 'dismissed' => (kind === 'reminder' ? 'dismissed' : 'done');
+
+/** [UI-122] What takes a done task back, as a sentence names it: "reopen", or a reminder's "undismiss". */
+export const reopenWord = (kind: TaskKind): 'reopen' | 'undismiss' => (kind === 'reminder' ? 'undismiss' : 'reopen');
+
+/** [CMD-63] ADR 260 decision 11: the toggle's title where the selection can't be seen (the palette, the shortcut sheet). */
+export const TOGGLE_KIND_TITLE = 'Make reminder or task';
+
+/** [CMD-63] What making the tasks `kind` is called: its menu item and, where the step's change words can't say it, its step. */
+export const kindTitle = (kind: TaskKind): string => (kind === 'reminder' ? 'Make reminder' : 'Make task');
+
+/** [CMD-61] [UI-122] A held row's checkbox: what it takes back, "Undo completion", or a reminder's "Undo dismissal". */
+export const undoCompletionTitle = (kind: TaskKind): string =>
+  kind === 'reminder' ? 'Undo dismissal' : 'Undo completion';
+
+/** [UI-122] How many tasks, or reminders: "3 tasks", "1 reminder". */
+const countOf = (n: number, kind: TaskKind): string =>
+  kind === 'reminder' ? plural(n, 'reminder', 'reminders') : plural(n, 'task', 'tasks');
+
+/**
+ * [UI-122] [DATA-58] The kind a step's words name for the tasks `ids` it completed or reopened, as the step read them (its
+ * rows: what it wrote, else what was stored), by `namedKind`.
+ */
+export function stepKind(set: DeepReadonly<ChangeSet>, ids: Iterable<string>): TaskKind {
+  const rows = new Map(set.rows.flatMap((r) => (r.table === 'task' ? [[r.id, r] as const] : [])));
+  return namedKind(
+    [...ids].map((id) => {
+      const r = rows.get(id);
+      return kindOf(r && 'kind' in r.after ? r.after.kind : r?.original.kind);
+    }),
+  );
 }
 
 /** [UI-50] [UI-51] Deleting several selected tasks: "Delete 3 tasks". */
@@ -43,12 +95,20 @@ export const selectedTasksText = (tasks: number): string => `${plural(tasks, 'ta
 /** [CMD-26] Whether Complete / reopen reopens these tasks: only when none of them is open. */
 export const reopensAll = (tasks: readonly { status: string }[]): boolean => !tasks.some((t) => t.status === 'open');
 
-/** [CMD-26] [UI-51] [UI-85] Complete / reopen's verb, as a control labels it: "Reopen" when every task it acts on is done. */
-export const completeVerb = (allDone: boolean): 'Complete' | 'Reopen' => (allDone ? 'Reopen' : 'Complete');
+/**
+ * [CMD-26] [UI-51] [UI-85] [UI-122] Complete / reopen's verb, as a control labels it: "Reopen" when every task it acts on is
+ * done; for reminders (`kind`, the selection's `namedKind`), "Dismiss" and "Undismiss".
+ */
+export const completeVerb = (allDone: boolean, kind: TaskKind): 'Complete' | 'Reopen' | 'Dismiss' | 'Undismiss' =>
+  kind === 'reminder' ? (allDone ? 'Undismiss' : 'Dismiss') : allDone ? 'Reopen' : 'Complete';
 
-/** [UI-51] The bulk pane's Complete button: "Complete 3 tasks", or "Reopen 3 tasks" when all are done. */
-export const completeTasksTitle = (tasks: number, allDone: boolean): string =>
-  `${completeVerb(allDone)} ${plural(tasks, 'task', 'tasks')}`;
+/** [UI-51] [UI-122] The bulk pane's Complete button: "Complete 3 tasks", "Reopen 3 tasks" when all are done, "Dismiss 3 reminders". */
+export const completeTasksTitle = (tasks: number, allDone: boolean, kind: TaskKind): string =>
+  `${completeVerb(allDone, kind)} ${countOf(tasks, kind)}`;
+
+/** [UI-122] A task's checkbox as a screen reader names it, in either state (its state is `aria-checked`): "Dismiss Dentist". */
+export const checkboxLabel = (kind: TaskKind, title: string | undefined): string =>
+  kind === 'reminder' ? `Dismiss ${title ?? 'reminder'}` : `Complete ${title ?? 'task'}`;
 
 /**
  * [CMD-33] [DATA-58] What a step completed, as its words name it: the completions of the tasks asked for (`selection`),
@@ -64,16 +124,20 @@ export function completedBy(
 }
 
 /**
- * [CMD-33] [UI-104] "Completed “Plan trip”", "… and 4 subtasks", "Completed 3 tasks": what a completion's label says and
- * its toast starts with (R-417); a title not known reads "a task".
+ * [CMD-33] [UI-104] [UI-122] "Completed “Plan trip”", "… and 4 subtasks", "Completed 3 tasks": what a completion's label says
+ * and its toast starts with (R-417); a title not known reads "a task". Reminders (`kind`, `stepKind`) are dismissed:
+ * "Dismissed “Dentist”", "… and completed 4 subtasks", "Dismissed 3 reminders".
  */
 export function completedText(
   asked: readonly { id: string }[],
   others: number,
   titleOf: (id: string) => string | undefined,
+  kind: TaskKind,
 ): string {
+  const [verb, also] = kind === 'reminder' ? ['Dismissed', ' and completed'] : ['Completed', ' and'];
   const [only] = asked;
-  if (!only || asked.length !== 1) return `Completed ${plural(asked.length, 'task', 'tasks')}`;
+  if (!only || asked.length !== 1) return `${verb} ${countOf(asked.length, kind)}`;
   const title = titleOf(only.id);
-  return `Completed ${title === undefined ? 'a task' : quotedTitle(title)}${others ? ` and ${plural(others, 'subtask', 'subtasks')}` : ''}`;
+  const what = title === undefined ? `a ${kind}` : quotedTitle(title);
+  return `${verb} ${what}${others ? `${also} ${plural(others, 'subtask', 'subtasks')}` : ''}`;
 }

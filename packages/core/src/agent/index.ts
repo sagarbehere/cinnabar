@@ -39,7 +39,7 @@ export {
   type StepResult,
   type UndoResult,
 } from './runner';
-export { type RefusalReason } from './checks';
+export { isRefusal, type RefusalReason } from './checks';
 export { ALREADY_DONE, type KeptStep, type KeptUndo } from './retry';
 export { undoCountProblem, undoPreviewHeading, undoPreviewLines } from './undo';
 export { type AgentStepInput, type PreviewInput, type PreviewResult, type PreviewToolName } from './steps';

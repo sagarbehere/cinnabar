@@ -7,7 +7,15 @@ import {
   type PeggyLocation,
   type RawBoxItem,
 } from './generated/parser';
-import { findField, fixedWords, isTextType, type FieldInfo, type FieldType, type SchemaContext } from './fields';
+import {
+  findField,
+  fixedWords,
+  isFixedWordsType,
+  isTextType,
+  type FieldInfo,
+  type FieldType,
+  type SchemaContext,
+} from './fields';
 import type { RawNode, RawValue } from './raw';
 import { DURATION_NEEDS, parseDuration } from './durations';
 import { findOption, normalizeTag } from './literals';
@@ -290,6 +298,7 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
   const fail = (what: string): never => {
     throw new ResolveError(`${field.alias} needs ${what}.`, loc);
   };
+  if (isFixedWordsType(field.type)) return fixedWord(raw, field, fail);
   switch (field.type) {
     case 'text':
     case 'long_text':
@@ -306,8 +315,6 @@ function resolveLiteral(raw: RawValue, field: FieldInfo, loc: PeggyLocation): Li
       return raw.kind === 'time' ? raw.v : fail('a time (HH:MM)');
     case 'boolean':
       return raw.kind === 'bool' ? raw.v : fail('yes or no');
-    case 'status':
-      return fixedWord(raw, field, fail);
     case 'tags':
       return raw.kind === 'word' || raw.kind === 'string' ? normalizeTag(raw.v) : fail('a tag');
     case 'select':

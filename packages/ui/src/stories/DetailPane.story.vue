@@ -11,6 +11,7 @@ const task = {
   id: 'sql',
   title: 'Raw SQL WHERE through Kysely',
   status: 'open' as const,
+  kind: 'task' as const,
   // [UI-98] a deadline set at 17:00 in London, seen from a zone an hour ahead (D108)
   dates: {
     do_date: paneDate({ day: FIXTURE_TODAY, time: null, elsewhere: null }, FIXTURE_TODAY, '24h'),

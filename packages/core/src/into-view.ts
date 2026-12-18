@@ -449,7 +449,7 @@ async function completionChoice(
     p.plan.changes.some((c) => c.field === 'status' && c.action === 'set' && c.value === 'done');
   return completionQuestion(
     ctx,
-    plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row.title })),
+    plans.filter(completes).map((c) => ({ id: c.taskId, title: c.row.title, kind: c.row.kind })),
     taskIds,
   );
 }

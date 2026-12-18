@@ -43,7 +43,7 @@ const output = z.object(STEP_OUTPUT);
 export const COMPLETE_TASK = stepTool('complete_task', {
   title: 'Complete tasks',
   description:
-    'Complete tasks, as the app does: a repeating one moves to its next date and keeps a done copy, or its series ends. Name a repeating task with the occurrence get_task read, so one already completed on another device isn’t completed twice. A task with open subtasks needs subtasks: the answer says which.',
+    'Complete tasks, as the app does (a reminder is dismissed so): a repeating one moves to its next date and keeps a done copy, or its series ends. Name a repeating task with the occurrence get_task read, so one already completed on another device isn’t completed twice. A task with open subtasks needs subtasks: the answer says which.',
   input: COMPLETE_TASK_INPUT,
   output,
   hints: writeHints(false),
@@ -51,7 +51,7 @@ export const COMPLETE_TASK = stepTool('complete_task', {
 
 export const REOPEN_TASK = stepTool('reopen_task', {
   title: 'Reopen tasks',
-  description: 'Reopen done tasks, as the app does; reopening never asks about subtasks.',
+  description: 'Reopen done tasks (undismiss a reminder), as the app does; reopening never asks about subtasks.',
   input: REOPEN_TASK_INPUT,
   output,
   hints: writeHints(false),

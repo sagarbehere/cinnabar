@@ -1,8 +1,8 @@
 // R-319: what a selection holds, read from storage for every selected task, not from the rows the list happens to
 // have loaded: the bulk pane's shared values and "Mixed" ([UI-51]), the pane's and the bar's Complete or Reopen ([CMD-26]),
 // the tag and option pickers' checked items ([CMD-25], [CMD-34]).
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField } from '@cinnabar/filter';
-import { reopensAll } from './commands/task-words';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type TaskKind } from '@cinnabar/filter';
+import { namedKind, reopensAll } from './commands/task-words';
 import type { CoreContext } from './context';
 import { canonicalJson } from './json';
 import { ownValues } from './own-values';
@@ -21,6 +21,8 @@ export interface SelectionSummary {
   ids: readonly string[];
   /** [CMD-26] None is open (Complete / reopen reopens them); false when there are none. */
   allDone: boolean;
+  /** [UI-122] What its words name (`namedKind`): reminders when every one is one, else tasks. */
+  kind: TaskKind;
   /** [UI-51] [UI-98] Each date as the viewer sees it (inherited included): its day and time (`shownDate`). */
   dates: Record<DateField, Shared<ShownDate>>;
   /** [UI-51] ADR 151: each flag's own setting, true, false or not set. */
@@ -76,6 +78,7 @@ export async function selectionSummary(
   return {
     ids: tasks.map((t) => t.id),
     allDone: tasks.length > 0 && reopensAll(tasks),
+    kind: namedKind(tasks.map((t) => t.kind)),
     dates: Object.fromEntries(
       DATE_FIELDS.map((f) => [f, shared<ShownDate>(tasks, (t) => shownDate(t, f, ctx.clock.timeZone))]),
     ) as Record<DateField, Shared<ShownDate>>,

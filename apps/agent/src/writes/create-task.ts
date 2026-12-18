@@ -1,6 +1,7 @@
 // [AGENT-10] ADR 250 decision 4: `create_task`. Its fields come as phrases, each read by the app's reader for that field
 // (core's step); or one quick-entry line. Every answer says what was read; `dry_run` answers only that.
-import { DRY_RUN_TEXT } from '@cinnabar/core/agent';
+import { DRY_RUN_TEXT, isRefusal } from '@cinnabar/core/agent';
+import { TASK_KINDS } from '@cinnabar/filter';
 import { z } from 'zod';
 import { answerOf } from '../answer';
 import {
@@ -20,6 +21,13 @@ const date = (which: string) =>
     .optional()
     .describe(`The ${which} as a phrase, its time with it if it has one: “fri”, “tomorrow 5pm”, “2026-10-02 09:30”.`);
 
+/** [DATA-69] A task, or a reminder: something only to be told about, dismissed where a task is completed (ADR 260). */
+const KIND = z
+  .enum(TASK_KINDS)
+  .describe(
+    '“task” (the default) or “reminder”: a notice with nothing to do but be told, dismissed where a task is completed. Allowed beside a line.',
+  );
+
 export const CREATE_TASK_INPUT = z.strictObject({
   title: z
     .string()
@@ -38,6 +46,7 @@ export const CREATE_TASK_INPUT = z.strictObject({
   repeat: z.string().optional().describe('A repeat phrase: “every week”, “every mon 9am”, “every 2 weeks after done”.'),
   inbox: z.boolean().optional().describe('In the Inbox: yes unless false, or the task has a do date, tags or Someday.'),
   someday: z.boolean().optional(),
+  kind: KIND.optional(),
   tags: z.array(z.string()).optional(),
   props: z
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
@@ -69,6 +78,7 @@ const READ_FIELDS = z
     repeat: z.string().describe('The repeat’s phrase, with the time at its end.'),
     inbox: z.boolean(),
     someday: z.boolean(),
+    kind: z.enum(TASK_KINDS),
     tags: z.array(z.string()),
     props: z.record(z.string(), z.string().nullable()).describe('Each value as the app’s editor shows it.'),
     parent_id: z.string(),
@@ -101,7 +111,7 @@ export const CREATE_TASK = stepTool(
   async ({ dry_run, request_id: _id, ...task }, { step, preview }) => {
     if (dry_run) {
       const read = await preview(task);
-      if ('kind' in read) return refusalAnswer(read);
+      if (isRefusal(read)) return refusalAnswer(read);
       const none = changedOutput({ tasks: [], views: [] });
       const data = { step_id: null, label: null, toast: null, changed: none, again: false, read, dry_run: true };
       return { result: answerOf([DRY_RUN_TEXT], data) };

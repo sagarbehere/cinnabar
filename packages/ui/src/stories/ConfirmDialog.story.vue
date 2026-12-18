@@ -3,9 +3,12 @@ import { completeSubtasksQuestion, discardChangesQuestion, eraseQuestion, type S
 import ConfirmDialog, { type ConfirmChoice } from '../components/ConfirmDialog.vue';
 
 // [TREE-11] The dialog is a modal, so each theme is its own variant. Its words are core's, as the app's are.
-const one = completeSubtasksQuestion({ tasks: [{ id: 'a', title: 'Plan trip' }], openSubtasks: ['b', 'c', 'd', 'e'] });
+const one = completeSubtasksQuestion({
+  tasks: [{ id: 'a', title: 'Plan trip', kind: 'task' }],
+  openSubtasks: ['b', 'c', 'd', 'e'],
+});
 const several = completeSubtasksQuestion({
-  tasks: ['a', 'b', 'c'].map((id) => ({ id, title: id })),
+  tasks: ['a', 'b', 'c'].map((id) => ({ id, title: id, kind: 'task' as const })),
   openSubtasks: ['d', 'e', 'f', 'g', 'h', 'i', 'j'],
 });
 const answers = (q: SubtasksQuestion): ConfirmChoice[] => [

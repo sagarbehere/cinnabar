@@ -103,8 +103,18 @@ describe('the built-in field catalogue', () => {
       'created_at',
       'updated_at',
       'completed_at',
+      'kind', // [FILT-31] last, as it was added
     ]);
-    expect(names(RULE_FIELDS)).toEqual(['status', 'do_date', 'due_date', 'deadline', 'tags', 'inbox', 'someday']);
+    expect(names(RULE_FIELDS)).toEqual([
+      'status',
+      'kind',
+      'do_date',
+      'due_date',
+      'deadline',
+      'tags',
+      'inbox',
+      'someday',
+    ]);
     expect(QUICK_FIELDS.map((f) => [f.name, f.quick.aliases])).toEqual([
       ['do_date', ['do']],
       ['due_date', ['due']],
@@ -115,7 +125,7 @@ describe('the built-in field catalogue', () => {
       ['repeats', ['repeat']],
     ]);
     expect(STAMPED_FIELDS).toEqual(['created_at', 'updated_at']);
-    expect(PATCHED_FIELDS).toEqual(['title', 'notes', 'status', 'do_date', 'do_time', 'due_date', 'deadline']);
+    expect(PATCHED_FIELDS).toEqual(['title', 'notes', 'status', 'kind', 'do_date', 'do_time', 'due_date', 'deadline']);
   });
 
   it('the predicates agree with the lists, for every built-in field and for names that aren’t fields', () => {
@@ -151,8 +161,8 @@ describe('the built-in field catalogue', () => {
       word: 'Waiting on',
     });
     expect(
-      findField({ properties: [{ id: asPropId('k'), key: asPropKey('kind'), type: 'text' }] }, 'kind')?.label,
-    ).toBe('kind'); // no name: the key
+      findField({ properties: [{ id: asPropId('k'), key: asPropKey('mood'), type: 'text' }] }, 'mood')?.label,
+    ).toBe('mood'); // no name: the key
   });
 
   it('[DATA-26] a key may not be a column, a field core adds, a text name or keyword, contain "__", or take a reserved date prefix (ADR 069)', () => {

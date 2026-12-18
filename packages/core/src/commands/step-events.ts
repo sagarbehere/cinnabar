@@ -5,7 +5,7 @@
 import type { CoreContext } from '../context';
 import { destinationName, destinationsOf } from '../destinations';
 import { builtinViewId } from '../ids';
-import { builtinName, DATE_FIELDS, DATE_GROUPS, isFlagField } from '@cinnabar/filter';
+import { builtinName, DATE_FIELDS, DATE_GROUPS, isFlagField, type TaskKind } from '@cinnabar/filter';
 import { regroupedText, type GroupBy, type GroupSchema } from '../grouping';
 import { plural } from '../plural';
 import { tagUsage } from '../tags';
@@ -19,7 +19,7 @@ import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { named } from './kit';
 import type { CommandEvent, SeriesStep } from './registry';
-import { completedBy, completedText } from './task-words';
+import { completedBy, completedText, stepKind } from './task-words';
 import { dropChangedText } from './toasts';
 import type { ToastWords } from './toast-words';
 import type { ViewApplyResult } from '../into-view';
@@ -40,7 +40,7 @@ export function completionSeriesEvent(
   if (!handle) return undefined;
   const { asked, others } = completedBy(set, selection);
   return asked.some((c) => SERIES_OUTCOMES.has(c.outcome))
-    ? { type: 'series', step: 'completed', asked, others, handle }
+    ? { type: 'series', step: 'completed', asked, others, kind: stepKind(set, selection), handle }
     : undefined;
 }
 
@@ -80,12 +80,12 @@ export const SET_REPEAT_LABEL = 'Set repeat';
 export const removedRepeatLabel = (n: number): string =>
   n === 1 ? 'Removed repeat' : `Removed ${plural(n, 'repeat', 'repeats')}`;
 
-/** [CMD-26] Reopening's step: "Reopened “Plan trip”", "Reopened 3 tasks". */
-export const reopenedLabel = (titles: readonly string[]): string => {
+/** [CMD-26] [UI-122] Reopening's step: "Reopened “Plan trip”", "Reopened 3 tasks"; reminders' (`kind`), "Undismissed …". */
+export const reopenedLabel = (titles: readonly string[], kind: TaskKind): string => {
   const [only] = titles;
-  return titles.length === 1 && only !== undefined
-    ? named('Reopened', only)
-    : `Reopened ${plural(titles.length, 'task', 'tasks')}`;
+  const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';
+  if (titles.length === 1 && only !== undefined) return named(verb, only);
+  return `${verb} ${kind === 'reminder' ? plural(titles.length, 'reminder', 'reminders') : plural(titles.length, 'task', 'tasks')}`;
 };
 
 /** [CMD-23] Deleting's step: the task's title, or how many, and the subtasks that went with them. */
@@ -165,7 +165,7 @@ export function completedLabel(
   titleOf: (id: string) => string | undefined,
 ): string {
   const { asked, others } = completedBy(set, selection); // a task not asked for is a subtask completed with one
-  return asked.length ? completedText(asked, others.length, titleOf) : '';
+  return asked.length ? completedText(asked, others.length, titleOf, stepKind(set, selection)) : '';
 }
 
 /**

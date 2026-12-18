@@ -81,6 +81,7 @@ export { type ShortcutGroup, shortcutSheet } from './commands/shortcut-sheet';
 export { THEME } from './commands/theme';
 export { TEXT_SIZE, TEXT_SIZES } from './commands/text-size';
 export {
+  checkboxLabel,
   completeSubtasksQuestion,
   completeTasksTitle,
   completeVerb,

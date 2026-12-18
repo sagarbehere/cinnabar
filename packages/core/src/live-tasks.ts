@@ -2,12 +2,13 @@
 // anything is written.
 import { storedName } from './one-line';
 import type { Row, SqlValue } from '@cinnabar/storage/adapter';
-import type { Status } from '@cinnabar/filter';
+import type { Status, TaskKind } from '@cinnabar/filter';
 import { CoreError, type CoreContext } from './context';
 import { inChunks } from './chunks';
 import { isLiveRow, taskIs } from './lifecycle';
 import { textOrNull } from './query';
 import { statusOf } from './status';
+import { kindOf } from './task-kind';
 import type { Tx } from './tx';
 
 /** R-321, R-345: what refusing a task that isn't live says, in every core reader that refuses one (`liveTask`, `liveTasks`, `liveTaskStates`, `setStatusesTx`). */
@@ -36,23 +37,25 @@ export async function liveTasks(ctx: CoreContext, ids: readonly string[]): Promi
 }
 
 /**
- * B-85: the live tasks among `ids`, in the order asked, each with its title and status read as every reader reads them
+ * B-85: the live tasks among `ids`, in the order asked, each with its title, status and kind ([DATA-69]) read as every reader reads them
  * (R-219, ADR 113): one query per `IN_CHUNK`, however many; a task gone is refused, in `liveTask`'s words.
  */
 export async function liveTaskStates(
   ctx: CoreContext,
   ids: readonly string[],
-): Promise<{ id: string; title: string; status: Status }[]> {
+): Promise<{ id: string; title: string; status: Status; kind: TaskKind }[]> {
   const asked = [...new Set(ids)];
   const rows = await inChunks(asked, (chunk, marks) =>
-    ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue }>({
-      sql: `SELECT id, title, status FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`,
+    ctx.storage.query<{ id: string; title: SqlValue; status: SqlValue; kind: SqlValue }>({
+      sql: `SELECT id, title, status, kind FROM task WHERE id IN (${marks}) AND ${taskIs('live')}`,
       params: chunk,
     }),
   );
   if (rows.length < asked.length) throw new CoreError(NO_SUCH_TASK); // R-321, R-345: refused as `liveTasks` refuses
-  const byId = new Map(rows.map((r) => [r.id, { id: r.id, title: storedName(r.title), status: statusOf(r.status) }]));
-  return asked.map((id) => byId.get(id) as { id: string; title: string; status: Status });
+  const byId = new Map(
+    rows.map((r) => [r.id, { id: r.id, title: storedName(r.title), status: statusOf(r.status), kind: kindOf(r.kind) }]),
+  );
+  return asked.map((id) => byId.get(id) as { id: string; title: string; status: Status; kind: TaskKind });
 }
 
 /**

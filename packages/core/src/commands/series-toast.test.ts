@@ -97,10 +97,10 @@ describe('the toast of a completed series (ADR 204 decision 20)', () => {
 
 describe('one wording for a completion’s label and its toast (R-417)', () => {
   it('[CMD-33] [UI-104] completedBy splits the step by the selection; completedText words it; a series toast starts with the step’s own label', async () => {
-    expect(completedText([{ id: 'a' }], 0, () => 'Plan trip')).toBe('Completed “Plan trip”');
-    expect(completedText([{ id: 'a' }], 4, () => 'Plan trip')).toBe('Completed “Plan trip” and 4 subtasks');
-    expect(completedText([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2, () => 'X')).toBe('Completed 3 tasks');
-    expect(completedText([{ id: 'a' }], 1, () => undefined)).toBe('Completed a task and 1 subtask');
+    expect(completedText([{ id: 'a' }], 0, () => 'Plan trip', 'task')).toBe('Completed “Plan trip”');
+    expect(completedText([{ id: 'a' }], 4, () => 'Plan trip', 'task')).toBe('Completed “Plan trip” and 4 subtasks');
+    expect(completedText([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 2, () => 'X', 'task')).toBe('Completed 3 tasks');
+    expect(completedText([{ id: 'a' }], 1, () => undefined, 'task')).toBe('Completed a task and 1 subtask');
     const set = {
       forward: [],
       completions: [

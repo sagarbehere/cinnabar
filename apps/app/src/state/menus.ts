@@ -11,6 +11,7 @@ import {
 } from '@cinnabar/core';
 import { menuItemFor, type MenuItem } from '@cinnabar/ui/logic';
 import { computed } from 'vue';
+import type { TaskKind } from '@cinnabar/filter';
 import { onGroup, viewTarget, type Target } from '../target';
 import type { AppState } from './app-state';
 
@@ -29,6 +30,8 @@ export interface MenuDeps {
   run: (id: BareCommandId, args: undefined, target: Target) => Promise<void>;
   /** [CMD-26] Whether Complete / reopen would reopen what is selected: the bar's label, as the pane's (R-289). */
   allSelectedDone: () => boolean;
+  /** [UI-122] What the selection's words name: the bar's Complete says Dismiss for reminders. */
+  selectedKind: () => TaskKind;
 }
 
 /**
@@ -42,7 +45,7 @@ const SELECTION_BAR = {
   'task.moveTo': { label: () => undefined, ends: true }, // the command's title
   'task.delete': { label: () => 'Delete', ends: true },
   'detail.open': { label: () => 'More', ends: false },
-} as const satisfies Record<string, { label: (allDone: boolean) => string | undefined; ends: boolean }>;
+} as const satisfies Record<string, { label: (allDone: boolean, kind: TaskKind) => string | undefined; ends: boolean }>;
 /** [UI-85] A command the selection bar runs. */
 type SelectionBarId = keyof typeof SELECTION_BAR;
 
@@ -103,7 +106,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   /** [UI-85] The selection mode's bar (`SELECTION_BAR`). */
   const selectionBar = computed(() =>
     (Object.keys(SELECTION_BAR) as SelectionBarId[]).map((id) => ({
-      ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone())),
+      ...menuItem(id, SELECTION_BAR[id].label(d.allSelectedDone(), d.selectedKind())),
       id,
     })),
   );

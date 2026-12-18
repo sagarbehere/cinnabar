@@ -3,7 +3,7 @@
 // Properties with "Edit fields", and a footer naming the last editor.
 import { flattenTyped } from '../logic/one-line';
 import type { BareCommandId, RepeatRow } from '@cinnabar/core';
-import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status, type TaskKind } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
 import { paneText } from '../logic/fields';
@@ -28,6 +28,8 @@ interface DetailTask {
   title: string;
   notes: string | null;
   status: Status;
+  /** [DATA-69] A task, or a reminder ([UI-122]). */
+  kind: TaskKind;
   /** [UI-98] Each date as the pane shows it (`paneDate`), or none. */
   dates: Record<DateField, PaneDate | null>;
   tags: string[];
@@ -103,7 +105,7 @@ useEnterKey(
       </div>
     </PaneHeader>
     <div class="head">
-      <Checkbox :status="task.status" :label="`Complete ${task.title}`" class="press-around" />
+      <Checkbox :status="task.status" :kind="task.kind" :title="task.title" class="press-around" />
       <textarea
         ref="titleBox"
         :value="title.text.value"

@@ -215,3 +215,24 @@ describe('[AGENT-23] update_task', () => {
     expect(await storedRows(t, '_agent_step')).toEqual([]);
   });
 });
+
+describe('[AGENT-23] [DATA-69] update_task sets the kind (ADR 260)', () => {
+  it('[AGENT-23] [DATA-69] the kind against what was read: a task becomes a reminder and back; changed since, refused', async () => {
+    const { t, update, read } = await setUp();
+    const id = await t.task({ title: 'Dentist' });
+    expect((await read(id)).kind).toBe('task');
+    const r = await update({ ids: [id], kind: 'reminder', expected: { [id]: { kind: 'task' } } });
+    expect(r).toMatchObject({ kind: 'done', label: 'Kind → reminder', changed: { tasks: [id] } });
+    expect((await readTask(t, id)).kind).toBe('reminder');
+    expect(await update({ ids: [id], kind: 'task', expected: { [id]: { kind: 'task' } } })).toMatchObject({
+      kind: 'refused',
+      reason: 'stale',
+      stale: [{ id, field: 'kind', current: 'reminder' }],
+    });
+    expect(await update({ ids: [id], kind: 'task', expected: { [id]: { kind: 'reminder' } } })).toMatchObject({
+      kind: 'done',
+      label: 'Kind → task',
+    });
+    expect((await storedRows(t, 'task', { id }))[0]?.kind).toBeNull(); // a task's kind is none (decision 14)
+  });
+});

@@ -74,6 +74,7 @@ const READS_WITHOUT_LOSS: Readonly<Record<string, string>> = {
 /** For each entry of `NEWER_VALUES`: stored values it refuses (a newer form, or damage), and ones it knows. */
 const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: readonly SqlValue[] }>> = {
   'task.status': { refused: ['blocked', ''], known: [null, 'open', 'done'] },
+  'task.kind': { refused: ['note', '', 'Reminder', 1], known: [null, 'task', 'reminder'] }, // [DATA-69]
   'task.do_date': { refused: ['soon', '2026-13-01'], known: [null, '2026-12-06'] },
   'task.due_date': { refused: ['soon'], known: [null, '2026-12-06'] },
   'task.deadline': { refused: ['soon'], known: [null, '2026-12-06'] },

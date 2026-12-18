@@ -3,7 +3,7 @@
 // entry's (`readRepeatPhrase`), a property's value by its editor's (`fields.ts`: a select by its option's label), so a
 // title is never read for fields. Or one whole quick-entry `line`, read as the entry row reads it. Either way the answer
 // says what was read, field by field (`newTaskRead`), and a `dry_run` reads without writing.
-import { DATE_FIELDS } from '@cinnabar/filter';
+import { DATE_FIELDS, type TaskKind } from '@cinnabar/filter';
 import type { AgentStep, NewTaskRead } from '../../commands/describe-step';
 import type { CoreContext } from '../../context';
 import type { Position } from '../../ordering';
@@ -18,7 +18,7 @@ import { writtenValue } from '../../task-values';
 import { formatValue } from '../../values';
 import { getView, loadViews } from '../../views';
 import { liveTaskOrNull } from '../../live-tasks';
-import { refused, type StepRefusal } from '../checks';
+import { isRefusal, refused, type StepRefusal } from '../checks';
 import { newTaskDate, readValue } from './fields';
 import { oneLineName } from '../../one-line';
 
@@ -35,6 +35,8 @@ export interface CreateTaskInput {
   repeat?: string | undefined;
   inbox?: boolean | undefined;
   someday?: boolean | undefined;
+  /** [DATA-69] A task (the default) or a reminder: beside a line too, which has no word for it (ADR 260 decision 8). */
+  kind?: TaskKind | undefined;
   tags?: readonly string[] | undefined;
   /** By key: a value as the property's editor reads it, a select's option by its label; a multi-select's as a list; a date property's as a date's phrase. */
   props?: Readonly<Record<string, string | readonly string[]>> | undefined;
@@ -45,8 +47,9 @@ export interface CreateTaskInput {
   before?: string | undefined;
 }
 
-/** What a call may give beside a line: where the task goes. Every other field is the line's own to hold. */
-const BESIDE_A_LINE: ReadonlySet<string> = new Set(['line', 'parent_id', 'view_id', 'after', 'before']);
+/** What a call may give beside a line: where the task goes, and its kind ([DATA-69]: quick entry has no word for it). Every other field is the line's own to hold. */
+// arch-exception(builtin-field-list): the tool's own input names a call may give beside a line, not a list of the catalogue's fields
+const BESIDE_A_LINE: ReadonlySet<string> = new Set(['line', 'kind', 'parent_id', 'view_id', 'after', 'before']);
 
 /** [AGENT-10] A title and its fields, each read by its own reader; or the first that can't be read. */
 async function readFields(ctx: CoreContext, schema: Schema, input: CreateTaskInput): Promise<CreateTask | StepRefusal> {
@@ -108,9 +111,14 @@ export async function readNewTask(
       return refused('input', 'The line leaves no title once its fields are read: put the title in it.');
     task = { title: oneLineName(entry.title), ...quickTaskFields(entry.values) };
   } else task = await readFields(ctx, schema, input);
-  if ('kind' in task) return task;
+  if (isRefusal(task)) return task;
   const place = await placeProblem(ctx, input);
   if (place !== null) return refused('input', place);
+  return { ...task, ...besideTheFields(input) };
+}
+
+/** [AGENT-10] What the call gives beside a title's fields or a line alike: the kind ([DATA-69]) and where the task goes. */
+function besideTheFields(input: CreateTaskInput): Partial<CreateTask> {
   const position: Position | undefined =
     input.after !== undefined
       ? { after: input.after }
@@ -118,7 +126,7 @@ export async function readNewTask(
         ? { before: input.before }
         : undefined;
   return {
-    ...task,
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
     ...(input.parent_id === undefined ? {} : { parentId: input.parent_id }),
     ...(input.view_id === undefined ? {} : { viewId: input.view_id }),
     ...(position ? { position } : {}),
@@ -172,7 +180,7 @@ export async function createTaskStep(
   input: CreateTaskInput,
 ): Promise<AgentStep | StepRefusal> {
   const task = await readNewTask(ctx, schema, input);
-  if ('kind' in task) return task;
+  if (isRefusal(task)) return task;
   const view = task.viewId === undefined ? undefined : await getView(ctx, task.viewId);
   const made = await createTask(tx, ctx, schema, task);
   return {

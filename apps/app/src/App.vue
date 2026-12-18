@@ -472,6 +472,7 @@ const { startSidebarDrag, cancelSidebarDrag } = useSidebarDrag(
           :today="store.state.today"
           :properties="store.pane.value.bulk.properties"
           :all-done="store.pane.value.bulk.allDone"
+          :kind="store.pane.value.bulk.kind"
           :ids="store.pane.value.bulk.ids"
           :live="store.pane.value.bulk.live"
           :flags="store.pane.value.bulk.flags"

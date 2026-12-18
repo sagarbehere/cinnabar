@@ -3,6 +3,7 @@
 // many ids an answer or an audit record lists. `apps/agent` lays them out.
 import { grouped, plural } from '../plural';
 import type { CompletionChoice } from '../tasks';
+import { namedKind } from '../commands/task-words';
 import { quotedTitle } from '../title-text';
 import { HOME_ZONE_NEEDED_TEXT } from '../settings';
 import type { AgentContext } from './reads';
@@ -83,11 +84,13 @@ export const NO_STATUS_TEXT =
 export function subtasksChoiceText(choice: CompletionChoice, tool: 'complete_task' | 'move_to_view'): string {
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const [one, ...others] = choice.tasks;
+  const reminders = namedKind(choice.tasks.map((t) => t.kind)) === 'reminder'; // [UI-122] reminders are dismissed
+  const [single, many, verb] = reminders ? ['reminder', 'reminders', 'dismiss'] : ['task', 'tasks', 'complete'];
   const [who, only] =
     one && !others.length
-      ? [`${quotedTitle(one.title)} has ${subtasks}.`, 'only this task']
-      : [`${plural(choice.tasks.length, 'task', 'tasks')} have ${subtasks}.`, 'only these tasks'];
-  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to complete ${only}.`;
+      ? [`${quotedTitle(one.title)} has ${subtasks}.`, `only this ${single}`]
+      : [`${plural(choice.tasks.length, single, many)} have ${subtasks}.`, `only these ${many}`];
+  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to ${verb} ${only}.`;
 }
 
 /** [AGENT-38] A task named twice in one call: which of its occurrences is meant can't be told. */

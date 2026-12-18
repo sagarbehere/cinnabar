@@ -18,7 +18,14 @@ import {
   type DecodedTask,
   type ShownDate,
 } from '@cinnabar/core';
-import { DATE_FIELDS, FLAG_FIELDS, formatShortDate, type DateField, type FlagField } from '@cinnabar/filter';
+import {
+  DATE_FIELDS,
+  FLAG_FIELDS,
+  formatShortDate,
+  type DateField,
+  type FlagField,
+  type TaskKind,
+} from '@cinnabar/filter';
 import { formatAgo, paneDate, propertyDatePaneValue, propertyPaneValue, type PaneDate } from '@cinnabar/ui/logic';
 import { computed, watch, type ComputedRef, type ShallowRef } from 'vue';
 import type { AppState } from './app-state';
@@ -33,6 +40,8 @@ export interface PaneDeps {
   offers: (id: CommandId) => boolean;
   /** [CMD-26] Whether Complete / reopen would reopen them (`selection.ts`). */
   allSelectedDone: ComputedRef<boolean>;
+  /** [UI-122] What the selection's words name (`selection.ts`). */
+  selectedKind: ComputedRef<TaskKind>;
 }
 
 /** [UI-98] A date as a pane shows it, in the time format; none without one. */
@@ -59,6 +68,7 @@ function bulkPane(d: PaneDeps) {
       ids: [...state.selection],
       live,
       allDone: d.allSelectedDone.value,
+      kind: d.selectedKind.value,
       dates: DATE_FIELDS.map((field) => ({
         field,
         mixed: sum.dates[field].mixed,
@@ -138,6 +148,7 @@ function detailPane(d: PaneDeps) {
         title: t.title,
         notes: t.notes,
         status: t.status,
+        kind: t.kind,
         tags: [...t.tags],
         dates: Object.fromEntries(
           DATE_FIELDS.map((f) => [f, paneDateOf(d, s, shownDate(t, f, d.clock.timeZone))]),

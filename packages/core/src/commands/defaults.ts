@@ -2,6 +2,7 @@
 // in the order the palette lists them (R-155).
 import { addDataCommands } from './data';
 import { addFlagCommands } from './flags';
+import { addKindCommands } from './kind';
 import { CommandRegistry } from './registry';
 import { addHistoryCommands } from './history';
 import { stays, ui, uiCommand, type Add } from './kit';
@@ -46,6 +47,7 @@ export function createDefaultRegistry(): CommandRegistry {
   addNotesAndDeleteCommands(add);
   addListCommands(add);
   addFlagCommands(add); // [CMD-18] [CMD-52] Inbox and Someday (ADR 151)
+  addKindCommands(add); // [CMD-63] a task or a reminder (ADR 260)
   addJumpKeys(add);
   addViewCommands(add); // [VIEW-05]
   addGroupCommands(add); // [CMD-62]

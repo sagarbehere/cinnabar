@@ -176,7 +176,10 @@ describe('completeTasks and reopenTasks (ADR 077, Q34)', () => {
   it('[TREE-11] [AGENT-11] with open subtasks and no choice, nothing is written and the subtasks are named', async () => {
     const { parent, kids } = await trip();
     expect(await complete([parent])).toEqual({
-      needsChoice: { tasks: [{ id: parent, title: 'Plan trip' }], openSubtasks: expect.arrayContaining(kids) },
+      needsChoice: {
+        tasks: [{ id: parent, title: 'Plan trip', kind: 'task' }],
+        openSubtasks: expect.arrayContaining(kids),
+      },
     });
     expect([await status(parent), ...(await Promise.all(kids.map(status)))]).toEqual(['open', 'open', 'open']);
   });
@@ -243,7 +246,10 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     const logbook = builtinViewId(t.ctx, 'logbook');
     const status = async (id: string) => (await readTask(t, id)).status;
     expect(await runOp(t, moveToView, { ids: [parent], viewId: logbook })).toEqual({
-      needsChoice: { tasks: [{ id: parent, title: 'Plan trip' }], openSubtasks: expect.arrayContaining(kids) },
+      needsChoice: {
+        tasks: [{ id: parent, title: 'Plan trip', kind: 'task' }],
+        openSubtasks: expect.arrayContaining(kids),
+      },
     });
     expect([await status(parent), ...(await Promise.all(kids.map(status)))]).toEqual(['open', 'open', 'open']);
     await runOp(t, moveToView, { ids: [parent], viewId: logbook, subtasks: 'only-this' });
@@ -260,8 +266,8 @@ describe('moveTasks, moveToView and deleteTasks (ADR 077 unit c)', () => {
     expect(await runOp(t, moveToView, { ids: [a, b, mow], viewId: logbook })).toEqual({
       needsChoice: {
         tasks: expect.arrayContaining([
-          { id: a, title: 'Garden' },
-          { id: b, title: 'Garage' },
+          { id: a, title: 'Garden', kind: 'task' },
+          { id: b, title: 'Garage', kind: 'task' },
         ]),
         openSubtasks: expect.arrayContaining([weed, sweep]),
       },

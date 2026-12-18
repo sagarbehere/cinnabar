@@ -7,6 +7,7 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
 import { SYNCED_TABLES, writableValues } from '../tables';
+import { withKindAsStored } from '../task-kind';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
@@ -148,7 +149,9 @@ async function importTable(
       tally.skipped++;
       continue;
     }
-    const values = writableValues(ctx.storage, r);
+    // [DATA-69] a task's kind is written only for a reminder, or over a stored one (ADR 260 decision 14)
+    const values =
+      table === 'task' ? withKindAsStored(writableValues(ctx.storage, r), stored) : writableValues(ctx.storage, r);
     tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;

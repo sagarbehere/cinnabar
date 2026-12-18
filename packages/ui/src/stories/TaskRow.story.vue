@@ -29,6 +29,7 @@ const quick = {
   timeFormat: '24h' as const,
 };
 const base = {
+  kind: 'task' as const,
   chips: [],
   hasChildren: false,
   expanded: true,

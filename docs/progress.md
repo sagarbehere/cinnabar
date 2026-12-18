@@ -15,7 +15,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-281, R-735, Q164, OQ-40, ADR 262, UI-122.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-70, B-281, R-735, Q164, OQ-40, ADR 262, UI-124, CMD-64, FILT-32.
 
 **In order:**
 1. **The next native release (0.12.0)**, by *Release order* in `docs/runbooks.md` (ADR 254): holds ADR 260 (reminders; its plan in design review), B-227 (links to a task, ADR 250 decision 18) and B-266 (progress on a parent; an ADR with rendered options first), the owner's choice 2026-12-18; then the scoped review; then the release, agent 0.1.1 right after the mark (0.1.0 refuses writes once a kind is written).

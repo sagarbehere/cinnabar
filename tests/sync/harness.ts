@@ -1,6 +1,7 @@
 // The sync test harness (ADR 049, decision 4): Evolu replicas of one account, each its own device
 // (`isolated`), syncing through a relay inside the test process. Tests make changes through core on
 // each replica, and wait for `settled()` instead of sleeping.
+import { expect } from 'vitest';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { relayProblem } from '../../packages/core/src/relay';
 import type { Clock } from '../../packages/core/src/clock';
@@ -203,6 +204,13 @@ export const replicas = (names: readonly string[], o?: ReplicaOptions): Promise<
 
 /** The usual pair (R-109): one account on two devices, `mac` (`mac-studio`) and `phone` (`iphone`). */
 export type TwoReplicas = Replicas & { mac: TestCore; phone: TestCore };
+
+/** What both devices of `sync` read, which must be the same on each: the value read. */
+export async function readOnBoth<T>(sync: TwoReplicas, read: (t: TestCore) => Promise<T>): Promise<T> {
+  const [onMac, onPhone] = [await read(sync.mac), await read(sync.phone)];
+  expect(onPhone).toEqual(onMac);
+  return onMac;
+}
 
 export async function twoReplicas(o: { macClock?: Clock; phoneClock?: Clock } = {}): Promise<TwoReplicas> {
   const sync = await createReplicas(['mac-studio', 'iphone'], {

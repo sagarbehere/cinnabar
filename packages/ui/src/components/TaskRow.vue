@@ -2,7 +2,7 @@
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
 import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
-import type { Status } from '@cinnabar/filter';
+import type { Status, TaskKind } from '@cinnabar/filter';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { shareTyped } from '../logic/typed';
 import { titleLineChips, type Chip as ChipData } from '../logic/format';
@@ -24,6 +24,8 @@ const props = defineProps<{
   domId?: string | undefined;
   title: string | undefined;
   status: Status;
+  /** [DATA-69] A task, or a reminder ([UI-122]). */
+  kind: TaskKind;
   depth: number;
   chips: readonly ChipData[];
   hasChildren: boolean;
@@ -162,13 +164,7 @@ usePressOutside(
       />
     </span>
     <span class="box cell"
-      ><Checkbox
-        :status="status"
-        :label="`Complete ${title ?? 'task'}`"
-        :row="id"
-        guard
-        :inert="selecting"
-        :held="held"
+      ><Checkbox :status="status" :kind="kind" :title="title" :row="id" guard :inert="selecting" :held="held"
     /></span>
     <!-- [FILT-15] After the checkbox, so the checkboxes line up down the list. -->
     <span v-if="parentTitle" class="sub-hint cell" :title="`Subtask of ${parentTitle}`" aria-hidden="true">↳</span>
