@@ -14,7 +14,7 @@ import { AGENT_TAG_PREFIX } from '../../packages/core/src/agent/update-notice';
 import { appStoreConnectKey } from './app-store-key';
 import { headDeployGate, type DeployGate } from './deploy-web';
 import { changedPaths, isAncestor } from './git';
-import { isTestCode, REPO_ROOT } from './paths';
+import { isTestCode, pathKind, REPO_ROOT } from './paths';
 import { BUILD_REWRITES } from './build-info';
 import { VERSION_SOURCE, withoutVersionBump, type FileAt } from './version-bump';
 import { tauriMacosConfig } from './tauri-config';
@@ -310,7 +310,7 @@ export function publishProblem(o: {
   if (o.builtFrom === null) return `Nothing is built in ${o.built.dir}: run \`${o.built.command}\` first.`;
   if (!o.isAncestor)
     return `The files were built from ${o.builtFrom.slice(0, 7)}, which isn't behind HEAD: build again.`;
-  const code = o.laterCode === 'allowed' ? [] : o.pathsSince.filter((p) => !p.startsWith('docs/'));
+  const code = o.laterCode === 'allowed' ? [] : o.pathsSince.filter((p) => pathKind(p) === 'other'); // documentation aside, the agent's changelog among it
   if (code.length)
     return `Code changed since the build (${code.slice(0, 3).join(', ')}): build again, so what goes out is what was checked.`;
   return null;
@@ -436,7 +436,7 @@ export function macOnlyProblem(o: {
   // the Mac's own code: its shell, but what is the iOS app's alone
   const isMacCode = (p: string) => p.startsWith(MAC_SHELL) && !isIosOnly(p, iosModules);
   const shared = changed.filter(
-    (p) => !(isMacCode(p) || MAC_RELEASE_FILES.includes(p) || isTestCode(p) || p.startsWith('docs/')),
+    (p) => !(isMacCode(p) || MAC_RELEASE_FILES.includes(p) || isTestCode(p) || pathKind(p) !== 'other'),
   );
   if (shared.length)
     return `Not a Mac-only fix: since ${o.tag}, ${shared.slice(0, 5).join(', ')}${shared.length > 5 ? ', …' : ''} changed, which the other apps share. A Mac-only release goes out only from a commit holding nothing shared since ${o.tag}; else it waits for the next release's mark (ADR 254 decisions 1 and 4).`;

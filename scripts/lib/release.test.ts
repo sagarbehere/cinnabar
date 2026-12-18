@@ -259,7 +259,7 @@ describe('ADR 219 decision 10: publishing what was checked', () => {
       publishProblem({
         builtFrom: 'abc1234def',
         isAncestor: true,
-        pathsSince: ['docs/runbooks.md'],
+        pathsSince: ['docs/runbooks.md', 'apps/agent/CHANGELOG.md'], // documentation, the agent's changelog too (pathKind)
         built: BUILT,
         laterCode: 'refused',
       }),
