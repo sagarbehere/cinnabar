@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-17, the hundred-and-fifty-first session._
+_Last updated: 2026-12-18, the hundred-and-fifty-second session._
 
 ## Where we are
 
@@ -15,12 +15,11 @@ _Last updated: 2026-12-17, the hundred-and-fifty-first session._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2. **Next numbers:** D220, AGENT-48, DATA-69, B-280, R-735, Q164, OQ-40, ADR 260, UI-121.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-69, B-280, R-735, Q164, OQ-40, ADR 260, UI-121.
 
 **In order:**
-0. **The agent's release, under way (the owner's go, 2026-12-18)**, by `docs/runbooks.md`'s *Agent releases*: (a) the full run of 8c61c69 passed (2026-12-18); (b) dated, (c) built, both at 243b9ad (stored forms checked; `--without-full-run`, B-278); (d) the data check passed (`docs/runbooks.md`); (e) **ask the owner once more**, then `--publish`, merge the website's branch `agent-page` (B-254, approved 2026-12-18, 4457ea0: it says the agent is out) with the forward `--publish` prints, push, `--check-feed`.
 1. **The next native release (0.12.0)** goes out by *Release order* in `docs/runbooks.md` (ADR 254 and its amendment): the iOS build first, the Mac's publishing once the mark names it, the web app last.
-2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; decision 27 amended (*Amendment 5*, the owner, 2026-12-10: no week on a throwaway account; the real account directly, home zone and export confirmed by him). Gate 1 (the chaos test) passed at 2785f30. Gate 2 confirmed by the owner (*Amendment 5*), logged. Gate 3: the Mac (2026-12-15) and the VPS (2026-12-16) joined; Claude Desktop, Claude Code and Hermes checked (the gates' log). Hermes on the iPhone checked. Hermes past the ceiling checked 2026-12-18: gate 3 passed, the agent in normal use. **Before the downloads go public:** B-254 (the website's page); the website's `/agent/latest.json` line at the first `release:agent`. B-249 at the rollout.
+2. **Phase 8 (ADR 250's build order):** units 1–7 and unit 8's code done; decision 27 amended (*Amendment 5*, the owner, 2026-12-10: no week on a throwaway account; the real account directly, home zone and export confirmed by him). Gate 1 (the chaos test) passed at 2785f30. Gate 2 confirmed by the owner (*Amendment 5*), logged. Gate 3: the Mac (2026-12-15) and the VPS (2026-12-16) joined; Claude Desktop, Claude Code and Hermes checked (the gates' log). Hermes on the iPhone checked. Hermes past the ceiling checked 2026-12-18: gate 3 passed, the agent in normal use. B-249's logging out and in, when the owner says. Next agent release: B-279.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
