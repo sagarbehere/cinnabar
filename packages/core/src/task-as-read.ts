@@ -140,13 +140,18 @@ export interface TaskAsRead {
 }
 
 /** [AGENT-48] [UI-10] ADR 262: of the tasks below a task at every level, how many are done, of all that count. */
-interface Progress {
+export interface Progress {
   done: number;
   total: number;
 }
 
-/** [AGENT-48] A task's progress from its counts below, which only `queryTasks` reads (a list's rows have none). */
-const progressOf = (t: DecodedTask): Progress => {
+/**
+ * [AGENT-48] [UI-10] A task's progress from its counts below (`queryTasks` reads them; none read as 0): the agent's
+ * `progress` and a parent's progress chip, one sum.
+ */
+export const progressOf = (
+  t: Partial<Pick<DecodedTask, 'done_descendant_count' | 'open_descendant_count'>>,
+): Progress => {
   const done = t.done_descendant_count ?? 0;
   return { done, total: done + (t.open_descendant_count ?? 0) };
 };

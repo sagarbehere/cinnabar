@@ -369,7 +369,7 @@ describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, poin
       kind: 'progress',
       text: '4/9',
       tone: 'plain',
-      counts: { kind: 'progress', open: 5, done: 4, shown: 3 },
+      counts: { kind: 'progress', open: 5, progress: { done: 4, total: 9 }, shown: 3 },
       label: '4 of 9 done, at all levels · 3 open in this view',
     };
     expect(chipsInGroup([progress], 1)).toEqual([

@@ -163,7 +163,7 @@ Reviewed up to: `ce6bd67`
 - **Guard:**
   - A signature: `repeat_of` compared by `typeof` outside `done-copy.ts` and the projection.
   - Add the row to `docs/owners.md:66`.
-- **Status:** fixed (the commit naming R-739; its hash recorded by the next)
+- **Status:** fixed (1104893)
 
 #### R-740 Small copies the range added (one batch)
 - **Severity:** minor
@@ -174,4 +174,4 @@ Reviewed up to: `ce6bd67`
   - **The phone's muted subtitle is styled three times.** `TrashScreen.vue:167-171` (`.phone-count`), `ViewHeader.vue:174-180` (`.phone-line`) and `ScreenHeader.vue:78-82` (`.subtitle`) each set `font-size: var(--text-subtitle); color: var(--mute)`. One shared class in `app.css` would do.
   - **`help`'s web-app sentence makes a sample address by passing an empty id.** `apps/agent/src/commands.ts:127-129` calls `taskAddress('', origin)` and appends `<id>`, which depends on an encoded empty id leaving nothing. Give `task-address.ts` a pattern form (`taskAddressPattern(origin)` → `…/task/<id>`), or write the sentence from `TASK_PATH`.
 - **Guard:** a reviewer item. None of these is a pattern a check can see without false hits.
-- **Status:** open
+- **Status:** fixed (the commit naming R-740; its hash recorded by the next)

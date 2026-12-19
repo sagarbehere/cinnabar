@@ -12,12 +12,18 @@ export const TASK_PATH = 'task';
 /** [UI-124] The longest id an address is read with: far longer than any id made, so a long URL is never taken for one. */
 const MAX_ID_LENGTH = 64;
 
+/** An address up to its id: the app's scheme, or the web app's origin; then the path's first segment. */
+const addressStart = (origin?: string): string =>
+  `${origin === undefined ? `${TASK_SCHEME}://` : `${origin}/`}${TASK_PATH}/`;
+
 /**
  * [UI-124] A task's address: the app's (`cinnabar://task/<id>`), or with `origin` (`https://name`, no trailing slash)
  * the web app's there (`<origin>/task/<id>`); the id percent-encoded, so any id reads back whole (`addressedTask`).
  */
-export const taskAddress = (id: string, origin?: string): string =>
-  `${origin === undefined ? `${TASK_SCHEME}://` : `${origin}/`}${TASK_PATH}/${encodeURIComponent(id)}`;
+export const taskAddress = (id: string, origin?: string): string => `${addressStart(origin)}${encodeURIComponent(id)}`;
+
+/** [AGENT-49] A task's address with `<id>` in the id's place, as a sentence shows its form: `<origin>/task/<id>`. */
+export const taskAddressPattern = (origin?: string): string => `${addressStart(origin)}<id>`;
 
 /** [UI-124] [SYNC-22] The web app's paths a task's address takes, as a host's rules write them (`/task/*`). */
 export const TASK_PATHS = `/${TASK_PATH}/*`;

@@ -12,7 +12,6 @@ import {
   headerLine,
   headerLineText,
   shownCountText,
-  storedBelow,
   viewCountParts,
   viewCountText,
   viewCounts,
@@ -182,6 +181,6 @@ describe('[VIEW-22] what a parent’s chip shows in a view (ADR 262)', () => {
       'open',
     ]);
     const choices = ['open', 'progress'] as const;
-    expect(choices.map((c) => belowChoice({ below: storedBelow(c) }))).toEqual(choices); // each reads back
+    expect(choices.map((c) => belowChoice({ below: c }))).toEqual(choices); // each reads back
   });
 });

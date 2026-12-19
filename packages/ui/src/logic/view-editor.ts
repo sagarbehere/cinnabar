@@ -9,7 +9,6 @@ import {
   sameJson,
   belowChoice,
   countChoice,
-  storedBelow,
   storedCount,
   type BelowChoice,
   type CountChoice,
@@ -279,8 +278,8 @@ function displayEdits(s: EditorState, ctx: Ctx, countByDefault: CountChoice) {
     setCountChoice: (c: CountChoice) => void (s.draft.layout_opts = { ...s.draft.layout_opts, count: storedCount(c) }),
     /** [VIEW-22] ADR 262: *Parent shows*: the view's choice, else the open count (core's `belowChoice`). */
     belowChoice: computed(() => belowChoice(s.draft.layout_opts)),
-    /** [VIEW-22] Written in the one form core reads back (`storedBelow`), the view's other display choices kept. */
-    setBelowChoice: (c: BelowChoice) => void (s.draft.layout_opts = { ...s.draft.layout_opts, below: storedBelow(c) }),
+    /** [VIEW-22] Written as the choice itself, the form core's `belowChoice` reads back; the view's other display choices kept. */
+    setBelowChoice: (c: BelowChoice) => void (s.draft.layout_opts = { ...s.draft.layout_opts, below: c }),
     setGroup: (option: string) => void (s.draft.group_by = groupingOfOption(option, ctx())), // a new field: its order's defaults
     /** [VIEW-18] ADR 212's amendment, point 10: the groups' direction, or where "No value" goes (`GroupOrder`). */
     setGroupOrder(order: GroupOrder) {

@@ -1,5 +1,12 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
-import { recurrenceText, type BelowChoice, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
+import {
+  progressOf,
+  recurrenceText,
+  type BelowChoice,
+  type TimeFormat,
+  DEFAULT_WORKDAYS,
+  type Weekdays,
+} from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import {
   titleLineChips,
@@ -289,7 +296,7 @@ describe('chips', () => {
         kind: 'progress',
         text: '4/9',
         tone: 'plain',
-        counts: { kind: 'progress', open: 5, done: 4 },
+        counts: { kind: 'progress', open: 5, progress: { done: 4, total: 9 } },
         label: '4 of 9 done, at all levels',
       },
     ]);
@@ -323,7 +330,9 @@ describe('chips', () => {
         [9, 0],
         [1, 2],
         [0, 0],
-      ].map(([done, open]) => progressShare({ done: done!, open: open! })),
+      ].map(([done, open]) =>
+        progressShare(progressOf({ done_descendant_count: done!, open_descendant_count: open! })),
+      ),
     ).toEqual(['0%', '44%', '100%', '33%', '0%']);
   });
 

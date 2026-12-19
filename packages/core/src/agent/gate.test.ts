@@ -7,7 +7,7 @@ import { dateValue } from '../date-group';
 import { builtinViewId } from '../ids';
 import { completeTasks } from '../operations/tasks';
 import { restoreTask } from '../operations/trash';
-import { storedBelow, storedCount } from '../view-counts';
+import { storedCount } from '../view-counts';
 import { recurrenceText } from '../recurrence';
 import {
   addMockProperties,
@@ -196,7 +196,7 @@ const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: re
       null,
       '{}',
       ...(['off', 'excluding', 'including'] as const).map((c) => JSON.stringify({ count: storedCount(c) })), // as its writer stores it
-      ...(['open', 'progress'] as const).map((c) => JSON.stringify({ count: true, below: storedBelow(c) })), // [VIEW-22]
+      ...(['open', 'progress'] as const).map((c) => JSON.stringify({ count: true, below: c })), // [VIEW-22]
       JSON.stringify({ completed_children: 'hide', column_prop: 'status', date_field: 'do_date' }), // keys older builds wrote
     ],
   },

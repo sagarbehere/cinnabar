@@ -27,12 +27,14 @@ import {
   repeatShown,
   formatInstantTime,
   plural,
+  progressOf,
   shownDate,
   type BelowChoice,
   type BuiltinChip,
   type DecodedTask,
   type GroupBy,
   type OwnValues,
+  type Progress,
   type PropertyDef,
   type ShownDate,
   type TimeFormat,
@@ -375,11 +377,11 @@ function dueChip(task: ChipSource, o: RowChipOptions): Chip | null {
 
 /**
  * [UI-10] A parent's count chip's numbers, by its kind: all open below it and how many of them the view draws; for
- * progress (ADR 262), the done ones below it too.
+ * progress (ADR 262), core's `progressOf` too (the done ones of all that count).
  */
 export type ChipCounts =
   | { kind: 'open'; open: number; shown?: number | undefined }
-  | { kind: 'progress'; open: number; done: number; shown?: number | undefined };
+  | { kind: 'progress'; open: number; progress: Progress; shown?: number | undefined };
 
 /**
  * [UI-10] A count chip's tooltip and screen-reader label. The open count's: "12 open subtasks, at all levels"; progress's:
@@ -393,24 +395,25 @@ export function countChipLabel(c: ChipCounts, inGroup?: number): string {
   const shown = c.shown !== undefined && c.shown < c.open ? ` · ${count(c.shown)}${open} in this view` : '';
   const group = inGroup === undefined ? '' : ` · ${count(inGroup)}${open} in this group`;
   const head =
-    c.kind === 'progress' ? `${c.done} of ${c.open + c.done} done` : plural(c.open, 'open subtask', 'open subtasks');
+    c.kind === 'progress'
+      ? `${c.progress.done} of ${c.progress.total} done`
+      : plural(c.open, 'open subtask', 'open subtasks');
   return `${head}, at all levels${shown}${group}`;
 }
 
 /** [UI-10] ADR 262: how much of a progress chip's bar is filled, the share done as a whole percentage ("44%"). */
-export const progressShare = (c: { open: number; done: number }): string =>
-  `${c.open + c.done === 0 ? 0 : Math.round((100 * c.done) / (c.open + c.done))}%`;
+export const progressShare = ({ done, total }: Progress): string =>
+  `${total === 0 ? 0 : Math.round((100 * done) / total)}%`;
 
 /** [UI-10] A parent's count chip, as the view chooses ([VIEW-22]); none when no task below counts. */
 function countChip(task: ChipSource, o: RowChipOptions): Chip | null {
   const open = task.open_descendant_count ?? 0;
-  const done = task.done_descendant_count ?? 0;
   const counts: ChipCounts =
     o.below === 'progress'
-      ? { kind: 'progress', open, done, shown: o.shownBelow }
+      ? { kind: 'progress', open, progress: progressOf(task), shown: o.shownBelow }
       : { kind: 'open', open, shown: o.shownBelow };
-  if (counts.kind === 'open' ? open === 0 : open + done === 0) return null;
-  const text = counts.kind === 'progress' ? `${done}/${open + done}` : String(open);
+  if (counts.kind === 'open' ? open === 0 : counts.progress.total === 0) return null;
+  const text = counts.kind === 'progress' ? `${counts.progress.done}/${counts.progress.total}` : String(open);
   return { kind: counts.kind, text, tone: 'plain', counts, label: countChipLabel(counts) };
 }
 

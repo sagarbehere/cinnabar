@@ -31,7 +31,7 @@ defineProps<{
           <h1 class="title screen-title cut-line" :title="title">{{ title }}</h1>
           <slot name="beside-title" />
         </div>
-        <div class="subtitle cut-line" :title="subtitle">
+        <div class="subtitle subtitle-text cut-line" :title="subtitle">
           <slot name="subtitle">{{ subtitle }}</slot>
         </div>
       </div>
@@ -78,8 +78,6 @@ defineProps<{
 .subtitle {
   /* under the title's words: the glyph, as icons scale, and the title row's gap */
   padding-left: calc(var(--icon-xl) * var(--icon-scale) + var(--space-3));
-  font-size: var(--text-subtitle);
-  color: var(--mute);
 }
 
 /* On the title's line the actions are the header's own items, so the one a caller marks `.gives-way` (a view's pill)

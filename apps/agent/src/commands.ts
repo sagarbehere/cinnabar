@@ -1,7 +1,7 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`), `bridge` (`bridge.ts`) and `connect` (`connect.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { instantMs, oneLineName, taskAddress, type Clock } from '@cinnabar/core';
+import { instantMs, oneLineName, taskAddressPattern, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import {
   agentNameProblem,
@@ -127,7 +127,7 @@ const WORDS = {
   webApp: (origin: string | null) =>
     origin === null
       ? 'The web app’s address is forgotten: get_task gives a task’s address in the apps alone.'
-      : `The web app is at ${origin}: get_task gives a task’s address there too, ${taskAddress('', origin)}<id>.`,
+      : `The web app is at ${origin}: get_task gives a task’s address there too, ${taskAddressPattern(origin)}.`,
   webAppNone: `none (${agentCommand`web-app set <address>`} names it, for get_task’s web addresses)`,
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,

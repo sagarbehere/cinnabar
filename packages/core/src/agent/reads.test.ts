@@ -19,7 +19,6 @@ import {
   type TestCore,
 } from '../testing';
 import { inTx } from '../tx';
-import { storedBelow } from '../view-counts';
 import { seedNewAccount } from '../views';
 import { doneRow } from './ceiling';
 import { AGENT_TOOLS } from './presets';
@@ -170,7 +169,7 @@ describe('[AGENT-03] list_views', () => {
     const t = createTestCore();
     await seedNewAccount(t.ctx);
     const projects = await sidebarView(t, 'Projects');
-    await writtenElsewhere(t, 'view', projects, { layout_opts: JSON.stringify({ below: storedBelow('progress') }) });
+    await writtenElsewhere(t, 'view', projects, { layout_opts: JSON.stringify({ below: 'progress' }) });
     const listed = await viewsAsListed(t.ctx, await t.schema());
     expect(listed.find((v) => v.id === projects)).toMatchObject({
       below: 'progress',

@@ -52,9 +52,6 @@ export type BelowChoice = 'open' | 'progress';
 export const belowChoice = (layoutOpts: Readonly<Record<string, unknown>>): BelowChoice =>
   layoutOpts.below === 'progress' ? 'progress' : 'open';
 
-/** [VIEW-22] What a choice is stored as in `layout_opts.below`, the one form `belowChoice` reads back. */
-export const storedBelow = (choice: BelowChoice): BelowChoice => choice;
-
 /**
  * ADR 250 decision 11: the keys a view's `layout_opts` may hold: those this version reads (`count`, `below`) and those older
  * versions wrote that nothing reads now (`completed_children`; a board's `column_prop` and a calendar's `date_field`, which
@@ -70,7 +67,7 @@ const BELOW_CHOICES = Object.keys({ open: true, progress: true } satisfies Recor
 
 /**
  * ADR 250 decision 11: whether stored layout options are wholly of forms this version reads, `count` as `storedCount`
- * writes it and `below` as `storedBelow` does.
+ * writes it and `below` as a choice, stored as it is.
  */
 export const knownLayoutOpts = (stored: unknown): boolean =>
   typeof stored === 'object' &&
@@ -80,9 +77,7 @@ export const knownLayoutOpts = (stored: unknown): boolean =>
   [undefined, ...COUNT_CHOICES.map((c) => storedCount(c as CountChoice))].includes(
     (stored as { count?: unknown }).count as boolean,
   ) &&
-  [undefined, ...BELOW_CHOICES.map((c) => storedBelow(c as BelowChoice))].includes(
-    (stored as { below?: unknown }).below as BelowChoice,
-  );
+  [undefined, ...BELOW_CHOICES].includes((stored as { below?: unknown }).below as string);
 
 /** [UI-04] ADR 248: all a count's tasks, those in Someday and the rest. */
 export const countTotal = (c: ViewCount): number => c.rest + c.someday;

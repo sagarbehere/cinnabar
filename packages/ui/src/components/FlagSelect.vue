@@ -1,37 +1,29 @@
 <script setup lang="ts">
 // [UI-44] [UI-51] ADR 151: a flag's menu, in the detail pane and the pane for several tasks: Yes, No, or following the
-// parent (`follow`, core's words); "Mixed" while the selected tasks differ, until a choice sets all of them.
+// parent (`follow`, core's words), as `PaneSelect` draws it.
 import type { FlagField } from '@cinnabar/filter';
 import { computed } from 'vue';
-import { paneText } from '../logic/fields';
+import PaneSelect from './PaneSelect.vue';
 
 const props = defineProps<{ field: FlagField; own: boolean | null; follow: string; mixed?: boolean | undefined }>();
 const emit = defineEmits<{ set: [value: boolean | null] }>();
-const text = computed(() => paneText(props.field));
 
-const CHOICES = { yes: true, no: false, inherit: null } as const;
-type Choice = keyof typeof CHOICES;
-const current = (): Choice | 'mixed' =>
-  props.mixed ? 'mixed' : props.own === null ? 'inherit' : props.own ? 'yes' : 'no';
-/** The menu's own choice, read back through its choices (no cast of the value itself). */
-function onChange(e: Event) {
-  const value = (e.target as HTMLSelectElement).value;
-  const choice = (Object.keys(CHOICES) as Choice[]).find((c) => c === value);
-  if (choice) emit('set', CHOICES[choice]);
-}
+const VALUES = { yes: true, no: false, inherit: null } as const;
+type Choice = keyof typeof VALUES;
+const choices = computed(() => [
+  { value: 'yes' as const, label: 'Yes' },
+  { value: 'no' as const, label: 'No' },
+  { value: 'inherit' as const, label: props.follow },
+]);
+const current = computed((): Choice => (props.own === null ? 'inherit' : props.own ? 'yes' : 'no'));
 </script>
 
 <template>
-  <select class="flag form-control" :aria-label="text.title" :value="current()" @change="onChange">
-    <option v-if="mixed" value="mixed" disabled>{{ text.mixed }}</option>
-    <option value="yes">Yes</option>
-    <option value="no">No</option>
-    <option value="inherit">{{ follow }}</option>
-  </select>
+  <PaneSelect
+    :field="field"
+    :choices="choices"
+    :value="current"
+    :mixed="mixed"
+    @set="(c: Choice) => emit('set', VALUES[c])"
+  />
 </template>
-
-<style scoped>
-.flag {
-  background: var(--pane);
-}
-</style>

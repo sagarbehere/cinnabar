@@ -546,6 +546,13 @@ button.button-danger {
   z-index: var(--layer-popover);
 }
 
+/* [UI-04] A screen's subtitle, under its title: smaller and muted, on the desktop (`ScreenHeader`) and the phone (a view's
+   date line, the Trash's count). */
+.subtitle-text {
+  font-size: var(--text-subtitle);
+  color: var(--mute);
+}
+
 /* One line, cut with "…" where it runs out (ADR 249): a screen's title and subtitle, the phone's date line, the quick
    filter's note. Cut across only (`overflow-x: clip`), so the display serif's tall letters, a focus ring and a press area
    above and below stay whole; `min-width: 0` lets a flex item shrink to be cut. */

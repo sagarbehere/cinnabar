@@ -1,7 +1,7 @@
 // [UI-124] A task's address (ADR 250 decision 18): the app's and the web app's forms, written and read back.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addressedTask, taskAddress, TASK_PATHS, TASK_SCHEME } from './task-address';
+import { addressedTask, taskAddress, taskAddressPattern, TASK_PATHS, TASK_SCHEME } from './task-address';
 
 describe('[UI-124] a task’s address', () => {
   it('[UI-124] the app’s form, and the web app’s at an origin', () => {
@@ -9,6 +9,11 @@ describe('[UI-124] a task’s address', () => {
     expect(taskAddress('a1b2', 'https://tasks.example.com')).toBe('https://tasks.example.com/task/a1b2');
     expect(TASK_SCHEME).toBe('cinnabar');
     expect(TASK_PATHS).toBe('/task/*');
+  });
+
+  it('[AGENT-49] [UI-124] its form shown with `<id>` in the id’s place, either form', () => {
+    expect(taskAddressPattern('https://tasks.example.com')).toBe('https://tasks.example.com/task/<id>');
+    expect(taskAddressPattern()).toBe('cinnabar://task/<id>');
   });
 
   it('[UI-124] read back from either form: the scheme and its path in any case, a trailing slash, a query or a fragment ignored', () => {

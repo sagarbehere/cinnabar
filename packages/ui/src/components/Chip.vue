@@ -15,7 +15,9 @@ const minute = useMinute();
 /** [UI-99] [UI-100] Only a chip that turns red at a minute reads the minute, so only it is redrawn as the minute moves. */
 const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone : chipTone(props.chip, minute.value)));
 /** [UI-10] ADR 262: a progress chip's bar, filled with the share done. */
-const share = computed(() => (props.chip.counts?.kind === 'progress' ? progressShare(props.chip.counts) : undefined));
+const share = computed(() =>
+  props.chip.counts?.kind === 'progress' ? progressShare(props.chip.counts.progress) : undefined,
+);
 </script>
 
 <template>

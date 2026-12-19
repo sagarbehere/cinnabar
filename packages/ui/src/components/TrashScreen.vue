@@ -83,7 +83,7 @@ watch(
     <template v-if="phone">
       <PhoneScreenTop title="Trash" />
       <div class="phone-under">
-        <p class="phone-count">{{ trashCountText(rows.length) }}</p>
+        <p class="phone-count subtitle-text">{{ trashCountText(rows.length) }}</p>
         <CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
           label
         }}</CommandButton>
@@ -167,8 +167,6 @@ watch(
 
 .phone-count {
   margin: 0;
-  font-size: var(--text-subtitle);
-  color: var(--mute);
 }
 
 .rows {

@@ -1,6 +1,6 @@
 import { sortingOf } from './sorting';
 import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
-import { badgeNumber, belowChoice, countByDefault, countChoice, storedBelow, storedCount } from './view-counts';
+import { badgeNumber, belowChoice, countByDefault, countChoice, storedCount } from './view-counts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
@@ -788,7 +788,7 @@ describe('[VIEW-22] what a parent’s chip shows in a view (ADR 262)', () => {
     await seedNewAccount(t.ctx);
     expect((await loadViews(t.ctx)).map((v) => belowChoice(v.layout_opts))).toEqual(BUILTIN_VIEWS.map(() => 'open'));
     const anytime = builtinViewId(t.ctx, 'anytime');
-    const layout_opts = { count: storedCount('excluding'), below: storedBelow('progress') };
+    const layout_opts = { count: storedCount('excluding'), below: 'progress' };
     await runOp(t, updateView, { id: anytime, view: asChanged({ layout_opts }) });
     const saved = (await getView(t.ctx, anytime))!.layout_opts;
     expect([belowChoice(saved), countChoice(saved, 'off')]).toEqual(['progress', 'excluding']);

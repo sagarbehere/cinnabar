@@ -94,7 +94,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
           @command="(id) => emit('command', id)"
         />
       </span>
-      <p class="phone-line" :class="{ problem }">
+      <p class="phone-line subtitle-text" :class="{ problem }">
         <template v-if="problem">{{ problem }}</template>
         <ViewSubtitle v-else :line="line" lines />
       </p>
@@ -176,8 +176,6 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   margin: 0;
   padding: 0 var(--space-4) var(--space-2) 0;
   min-width: 0; /* its lines are cut, never widening the grid's columns (ADR 249) */
-  font-size: var(--text-subtitle);
-  color: var(--mute);
 }
 
 .phone-line.problem {
