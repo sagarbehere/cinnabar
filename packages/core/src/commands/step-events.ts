@@ -7,7 +7,7 @@ import { destinationName, destinationsOf } from '../destinations';
 import { builtinViewId } from '../ids';
 import { builtinName, DATE_FIELDS, DATE_GROUPS, isFlagField, type TaskKind } from '@cinnabar/filter';
 import { regroupedText, type GroupBy, type GroupSchema } from '../grouping';
-import { plural } from '../plural';
+import { plural, sentence } from '../plural';
 import { tagUsage } from '../tags';
 import { SAVED_VIEWS, sidebarOrder } from '../sidebar-order';
 import type { Schema } from '../query';
@@ -19,7 +19,7 @@ import { quotedTitle } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { named } from './kit';
 import type { CommandEvent, SeriesStep } from './registry';
-import { completedBy, completedText, countOf, stepKind } from './task-words';
+import { completedBy, completedText, countOf, KIND_WORDS, stepKind } from './task-words';
 import { dropChangedText } from './toasts';
 import type { ToastWords } from './toast-words';
 import type { ViewApplyResult } from '../into-view';
@@ -83,7 +83,7 @@ export const removedRepeatLabel = (n: number): string =>
 /** [CMD-26] [UI-122] Reopening's step: "Reopened “Plan trip”", "Reopened 3 tasks"; reminders' (`kind`), "Undismissed …". */
 export const reopenedLabel = (titles: readonly string[], kind: TaskKind): string => {
   const [only] = titles;
-  const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';
+  const verb = sentence(KIND_WORDS[kind].reopened);
   if (titles.length === 1 && only !== undefined) return named(verb, only);
   return `${verb} ${countOf(titles.length, kind)}`;
 };

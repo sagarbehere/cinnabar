@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { exportData } from './export';
 import { importData } from './operations/import';
 import { completeTasks, updateTasks } from './operations/tasks';
-import { kindColumn, kindOf, knownKind, withKindAsStored } from './task-kind';
+import { isDismissed, kindColumn, kindOf, knownKind, withKindAsStored } from './task-kind';
 import {
   createTestCore,
   readTask,
@@ -35,6 +35,15 @@ describe('[DATA-69] a task’s kind as stored', () => {
     expect([null, 'task', 'reminder'].map(knownKind)).toEqual([true, true, true]);
     expect(['', 'note', 'Reminder', 1].map(knownKind)).toEqual([false, false, false, false]);
     expect([kindColumn('task'), kindColumn('reminder'), kindColumn(null)]).toEqual([null, 'reminder', null]);
+  });
+
+  it('[UI-122] only a done reminder is dismissed: a done task is done, an open reminder is open', () => {
+    const states = [
+      { kind: 'reminder', status: 'done' },
+      { kind: 'reminder', status: 'open' },
+      { kind: 'task', status: 'done' },
+    ] as const;
+    expect(states.map(isDismissed)).toEqual([true, false, false]);
   });
 
   it('[DATA-69] decision 14: a copy or an import leaves out a task’s kind, unless it writes over a stored one', () => {

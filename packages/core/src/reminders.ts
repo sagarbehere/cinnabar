@@ -36,7 +36,7 @@ import { builtinViewId, doneCopyId } from './ids';
 import { matchingIds } from './into-view';
 import { findView, listNeedsRepair } from './views';
 import { statusIs } from './status';
-import { doneWord } from './commands/task-words';
+import { doneWord, KIND_WORDS } from './commands/task-words';
 import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
@@ -529,6 +529,6 @@ async function completedSince(
   const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, occurrence)]);
   if (copy?.status !== 'done') return null;
   const next = ownDate(task, repeat.anchor, ctx.clock.timeZone)?.date;
-  const already = task.kind === 'reminder' ? 'Already dismissed' : 'Already completed'; // [UI-122]
+  const already = `Already ${KIND_WORDS[task.kind].completed}`; // [UI-122]
   return next ? `${already} · next ${formatDayDate(next, ctx.clock.today())}` : already;
 }

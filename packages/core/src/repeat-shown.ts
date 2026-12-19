@@ -4,6 +4,8 @@
 // while it still shows ↻.
 import { builtinName, formatDayDate, type IsoDate, type TaskKind } from '@cinnabar/filter';
 import type { Clock } from './clock';
+import { KIND_WORDS } from './commands/task-words';
+import { sentence } from './plural';
 import { ANCHOR_FIELD, hasRepeat, readRecurrence, type StoredRepeat } from './recurrence';
 import { repeatLabel } from './repeat-choices';
 import { formatRepeat, repeatsText } from './repeat-phrase';
@@ -113,11 +115,11 @@ export function repeatAsRead(task: ViewRow, clock: Pick<Clock, 'now' | 'today'>)
 
 /** [UI-103] [UI-122] A done series' note: "Done · repeats again if reopened", a reminder's "Dismissed · … if undismissed". */
 const doneRepeatNote = (kind: TaskKind): string =>
-  kind === 'reminder' ? 'Dismissed · repeats again if undismissed' : 'Done · repeats again if reopened';
+  `${sentence(KIND_WORDS[kind].done)} · repeats again if ${KIND_WORDS[kind].reopened}`;
 
 /** [UI-103] [UI-122] A done occurrence's words: "Done occurrence of “X”", a reminder's "Dismissed occurrence of …"; a series not known, "of a repeating task". */
 const occurrenceLabel = (kind: TaskKind, title: string | undefined): string =>
-  `${kind === 'reminder' ? 'Dismissed' : 'Done'} occurrence of ${title === undefined ? `a repeating ${kind}` : quotedTitle(title)}`;
+  `${sentence(KIND_WORDS[kind].done)} occurrence of ${title === undefined ? `a repeating ${KIND_WORDS[kind].noun}` : quotedTitle(title)}`;
 
 /**
  * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`

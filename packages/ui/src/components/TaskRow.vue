@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One task in the list ([UI-07]): gutter chevron, circle checkbox, title, right-aligned chips.
 // [UI-06] [UI-70] The row editor edits the title and the task's own fields (ADR 040).
-import { ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
+import { isDismissed, ROW_EDITOR_KEYS, type Changed, type RowEdit } from '@cinnabar/core';
 import type { Status, TaskKind } from '@cinnabar/filter';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { shareTyped } from '../logic/typed';
@@ -142,7 +142,7 @@ usePressOutside(
       selected,
       active,
       dimmed,
-      dismissed: kind === 'reminder' && status === 'done',
+      dismissed: isDismissed({ kind, status }),
       leaving: linger !== undefined,
       'join-above': joinAbove,
       'join-below': joinBelow,

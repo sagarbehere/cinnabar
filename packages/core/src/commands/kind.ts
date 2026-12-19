@@ -9,6 +9,7 @@ import { kindTitle, namedKind, TOGGLE_KIND_TITLE } from './task-words';
 
 /** [CMD-63] The kind `B` makes of the tasks `kinds`: a task when every one is a reminder, else a reminder. */
 export const toggledKind = (kinds: readonly TaskKind[]): TaskKind =>
+  // arch-exception(kind-words-by-hand): a kind chosen, the other of the two, not a word written for one
   namedKind(kinds) === 'reminder' ? 'task' : 'reminder';
 
 export function addKindCommands(add: Add): void {

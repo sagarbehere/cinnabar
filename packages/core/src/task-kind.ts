@@ -2,7 +2,7 @@
 // absent, never written as `task`, so an older replica meets the column only once a reminder exists. Anything stored but
 // `reminder` (none, or another version's or a damaged value) reads as a task everywhere, and no repair writes over it
 // (ADR 251, as a status). Every reader goes through here: SQL by `kindIs` and `readKind`, code by `kindOf`.
-import { TASK_KINDS, type TaskKind } from '@cinnabar/filter';
+import { TASK_KINDS, type Status, type TaskKind } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 
 const col = (alias?: string) => (alias ? `${alias}.kind` : 'kind');
@@ -17,6 +17,10 @@ export const readKind = (alias?: string): string =>
 
 /** A raw row's kind, as read. */
 export const kindOf = (stored: unknown): TaskKind => (stored === 'reminder' ? 'reminder' : 'task');
+
+/** [UI-122] ADR 260 decision 10: whether a task as read is a dismissed reminder (a done one), as its row and pane show it. */
+export const isDismissed = (task: { kind: TaskKind; status: Status }): boolean =>
+  task.kind === 'reminder' && task.status === 'done';
 
 /** ADR 250 decision 11: whether a stored kind is one this version knows; absent (NULL) reads as a task, as always. */
 export const knownKind = (stored: unknown): boolean =>

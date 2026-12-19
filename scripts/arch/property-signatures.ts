@@ -1,5 +1,5 @@
 // The ownership signatures over property definitions and their options (ADR 046, ADR 125, R-136, B-01, R-502): a property
-// named by key where an id is meant, looked up by hand, an id made outside its decoder, an option's being known decided by hand, a value's words, a property's key written out.
+// named by key where an id is meant, looked up by hand, an id made outside its decoder, an option's being known decided by hand, a value's words, a kind's words, a property's key written out.
 // `signatures.ts` lists these with its own.
 import { PRODUCT, type Signature } from './scopes';
 
@@ -63,6 +63,16 @@ export const PROPERTY_SIGNATURES: Signature[] = [
     scope: PRODUCT,
     allowed: ['packages/core/src/values.ts', 'packages/filter/src/durations.ts'],
     owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
+  },
+  {
+    // ADR 260 decision 10: a reminder's words (dismiss, dismissed, undismiss, reminders) are a kind's row of `KIND_WORDS`,
+    // read through task-words.ts' helpers; never a ternary on the kind written again beside them. The forms: either side.
+    id: 'kind-words-by-hand',
+    pattern: /[!=]==\s*'reminder'\s*\?|'reminder'\s*[!=]==\s*[\w.()]+\s*\?/,
+    scope: PRODUCT,
+    allowed: ['packages/core/src/task-kind.ts', 'packages/core/src/commands/task-words.ts'],
+    owner:
+      'KIND_WORDS and its helpers (doneWord, countOf, completeVerb, …) in packages/core/src/commands/task-words.ts',
   },
   {
     id: 'literal-property-key',

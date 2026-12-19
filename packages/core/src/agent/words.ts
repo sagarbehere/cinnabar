@@ -4,7 +4,7 @@
 import type { TaskKind } from '@cinnabar/filter';
 import { grouped, plural } from '../plural';
 import type { CompletionChoice } from '../tasks';
-import { namedKind } from '../commands/task-words';
+import { countOf, KIND_WORDS, namedKind } from '../commands/task-words';
 import { quotedTitle } from '../title-text';
 import { HOME_ZONE_NEEDED_TEXT } from '../settings';
 import type { AgentContext } from './reads';
@@ -85,21 +85,20 @@ export const NO_STATUS_TEXT =
 export function subtasksChoiceText(choice: CompletionChoice, tool: 'complete_task' | 'move_to_view'): string {
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const [one, ...others] = choice.tasks;
-  const reminders = namedKind(choice.tasks.map((t) => t.kind)) === 'reminder'; // [UI-122] reminders are dismissed
-  const [single, many, verb] = reminders ? ['reminder', 'reminders', 'dismiss'] : ['task', 'tasks', 'complete'];
+  const kind = namedKind(choice.tasks.map((t) => t.kind)); // [UI-122] reminders are dismissed
+  const { noun, nouns, complete } = KIND_WORDS[kind];
   const [who, only] =
     one && !others.length
-      ? [`${quotedTitle(one.title)} has ${subtasks}.`, `only this ${single}`]
-      : [`${plural(choice.tasks.length, single, many)} have ${subtasks}.`, `only these ${many}`];
-  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to ${verb} ${only}.`;
+      ? [`${quotedTitle(one.title)} has ${subtasks}.`, `only this ${noun}`]
+      : [`${countOf(choice.tasks.length, kind)} have ${subtasks}.`, `only these ${nouns}`];
+  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to ${complete} ${only}.`;
 }
 
 /** [AGENT-38] A task named twice in one call: which of its occurrences is meant can't be told. */
 export const NAMED_TWICE_TEXT = 'Name each task once.';
 
 /** [AGENT-38] [UI-122] Completing as these words name it for a task's `kind`: a reminder's is dismissing (ADR 260 decision 10). */
-const completing = (kind: TaskKind) =>
-  kind === 'reminder' ? { verb: 'dismiss', done: 'dismissed' } : { verb: 'complete', done: 'completed' };
+const completing = (kind: TaskKind) => ({ verb: KIND_WORDS[kind].complete, done: KIND_WORDS[kind].completed });
 
 /** [AGENT-38] A repeating task named without the occurrence the call is for. */
 export const occurrenceNeededText = (title: string, kind: TaskKind): string => {

@@ -8,7 +8,8 @@ export const listText = (items: readonly string[], word: 'and' | 'or' = 'and'): 
   items.length > 1 ? `${items.slice(0, -1).join(', ')} ${word} ${items.at(-1) as string}` : (items[0] ?? '');
 
 /** Text with its first letter capitalised, as a sentence or a label starts: "Every Mon". */
-export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const sentence = <T extends string>(text: T): Capitalize<T> =>
+  (text.charAt(0).toUpperCase() + text.slice(1)) as Capitalize<T>;
 
 /** `n` with the word for one or for many: `plural(3, 'task', 'tasks')` is "3 tasks". */
 export const plural = <O extends string, M extends string>(n: number, one: O, many: M): `${number} ${O | M}` =>
