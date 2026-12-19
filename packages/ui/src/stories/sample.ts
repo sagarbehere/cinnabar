@@ -1,6 +1,14 @@
 // Sample data for stories: rows' chips made as the app makes them, by `rowChips` from task records on the
 // fixture's day (R-108), so a change to a chip's wording shows in the snapshots.
-import { bulkRepeatRow, recurrenceText, repeatRow, syncShown, type RepeatRow, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import {
+  bulkRepeatRow,
+  recurrenceText,
+  repeatRow,
+  syncShown,
+  type BelowChoice,
+  type RepeatRow,
+  DEFAULT_WORKDAYS,
+} from '@cinnabar/core';
 import { asPropKey, CHIP_FIELDS } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import { rowChips, type Chip, type ChipProperty } from '../logic/format';
@@ -28,12 +36,15 @@ const chipProps: ChipProperty[] = [
 /** [UI-103] A repeat as `recurrence` stores it ([DATA-51], its one writer): every Mon and Wed, from the do date. */
 const MON_WED = recurrenceText('FREQ=WEEKLY;WKST=MO;BYDAY=MO,WE', 'schedule', 'do');
 
-/** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's. */
-const chipsOf = (task: Record<string, unknown>, phone: boolean): Chip[] =>
+/** The chips of an open task with these values, in the desktop's arrangement or ([UI-27]) the phone's, in a view whose parents show `below` ([VIEW-22]). */
+const chipsOf = (task: Record<string, unknown>, phone: boolean, below: BelowChoice = 'open'): Chip[] =>
   rowChips(
     { status: 'open', ...task },
-    { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', workdays: DEFAULT_WORKDAYS, chipProps, phone },
+    { today: FIXTURE_TODAY, timeZone: 'UTC', timeFormat: '24h', workdays: DEFAULT_WORKDAYS, chipProps, phone, below },
   );
+/** [UI-10] ADR 262: a parent's chip in a view that shows progress, `done` of the tasks below it done and `open` open. */
+const progressOf = (done: number, open: number, phone: boolean, more: Record<string, unknown> = {}) =>
+  chipsOf({ open_descendant_count: open, done_descendant_count: done, ...more }, phone, 'progress');
 
 /** The sample rows' chips, as each arrangement draws them. */
 const sampleChips = (phone: boolean) =>
@@ -45,6 +56,13 @@ const sampleChips = (phone: boolean) =>
     repeating: chipsOf({ recurrence: MON_WED, due_date: '2026-09-28' }, phone),
     unreadable: chipsOf({ recurrence: '{"v":2}' }, phone),
     occurrence: chipsOf({ status: 'done', repeat_of: 'water-plants', repeat_date: '2026-09-21' }, phone),
+    // [UI-10] ADR 262: the render's tree in a view that shows progress; a parent with nothing done, all done, and many
+    area: progressOf(2, 5, phone),
+    goal: progressOf(2, 4, phone),
+    project: progressOf(1, 1, phone),
+    notStarted: progressOf(0, 3, phone),
+    finished: progressOf(9, 0, phone),
+    large: progressOf(12, 28, phone, { priority: fixtureOptionId('P1'), deadline: '2026-10-03' }),
   }) satisfies Record<string, Chip[]>;
 export const chips = sampleChips(false);
 export const phoneChips = sampleChips(true);

@@ -6,6 +6,9 @@ version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`).
 
 ## [Unreleased]
 
+### Added
+- `get_task` reads a task's progress, how many of the tasks below it (at every level) are done of all of them, and each listed subtask's; `list_views` says whether each view's parents show their open count or their progress, which `update_view` can change. An agent older than this one refuses to change a view that shows progress.
+
 ### Fixed
 - A command piped into one that stops reading early, such as `cinnabar-agent status | head -1`, now ends quietly instead of printing Node's error and stack trace (with the exit code a broken pipe gives, as other command-line tools do).
 

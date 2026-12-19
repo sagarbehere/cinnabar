@@ -1,8 +1,9 @@
 import { addDays, asPropKey, parseFilter } from '@cinnabar/filter';
-import { recurrenceText, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
+import { recurrenceText, type BelowChoice, type TimeFormat, DEFAULT_WORKDAYS, type Weekdays } from '@cinnabar/core';
 import { describe, expect, it } from 'vitest';
 import {
   titleLineChips,
+  progressShare,
   chipTitle,
   chipTone,
   previewChipLine,
@@ -29,10 +30,11 @@ import { EDITOR_CONTEXT } from '../testing';
 
 const TODAY = FIXTURE_TODAY; // Sunday
 /** [UI-98] A viewer in UTC, 24-hour, unless a test says otherwise. */
-const VIEWER: { timeZone: string; timeFormat: TimeFormat; workdays: Weekdays } = {
+const VIEWER: { timeZone: string; timeFormat: TimeFormat; workdays: Weekdays; below: BelowChoice } = {
   timeZone: 'UTC',
   timeFormat: '24h',
   workdays: DEFAULT_WORKDAYS,
+  below: 'open', // [VIEW-22] every view's default
 };
 /** ADR 201: the dates as the default chips hold them, Due and Deadline (Do is off by default). */
 const DUE: ChipProperty = { key: 'due_date', name: 'Due date', builtin: 'date' };
@@ -250,7 +252,13 @@ describe('chips', () => {
 
   it('[UI-10] the chip is the number of open tasks below, at all levels, and absent when none are open', () => {
     expect(rowChips({ open_descendant_count: 19 }, { ...VIEWER, today: TODAY, chipProps: DATES })).toEqual([
-      { kind: 'open', text: '19', tone: 'plain', counts: { open: 19 }, label: '19 open subtasks, at all levels' },
+      {
+        kind: 'open',
+        text: '19',
+        tone: 'plain',
+        counts: { kind: 'open', open: 19 },
+        label: '19 open subtasks, at all levels',
+      },
     ]);
     expect(rowChips({ open_descendant_count: 1 }, { ...VIEWER, today: TODAY, chipProps: DATES })[0]?.label).toBe(
       '1 open subtask, at all levels',
@@ -271,6 +279,58 @@ describe('chips', () => {
     expect(
       rowChips({ open_descendant_count: 12 }, { ...VIEWER, today: TODAY, chipProps: DATES, shownBelow: 10 })[0]?.text,
     ).toBe('12'); // the number itself never changes
+  });
+
+  it('[UI-10] [VIEW-22] in a view that shows progress, the chip is done of all below, "4/9", its bar the share done; "0/3" and "9/9" too; none when nothing below counts', () => {
+    const progress = (task: Record<string, unknown>, shownBelow?: number) =>
+      rowChips(task, { ...VIEWER, below: 'progress', today: TODAY, chipProps: DATES, shownBelow });
+    expect(progress({ open_descendant_count: 5, done_descendant_count: 4 })).toEqual([
+      {
+        kind: 'progress',
+        text: '4/9',
+        tone: 'plain',
+        counts: { kind: 'progress', open: 5, done: 4 },
+        label: '4 of 9 done, at all levels',
+      },
+    ]);
+    expect(progress({ open_descendant_count: 3, done_descendant_count: 0 })[0]?.text).toBe('0/3'); // nothing done yet
+    expect(progress({ open_descendant_count: 0, done_descendant_count: 9 })[0]?.text).toBe('9/9'); // all done
+    expect(progress({ open_descendant_count: 0, done_descendant_count: 0 })).toEqual([]);
+    expect(progress({})).toEqual([]);
+    // the view's part names the open ones it draws, only when fewer
+    expect(progress({ open_descendant_count: 5, done_descendant_count: 4 }, 3)[0]?.label).toBe(
+      '4 of 9 done, at all levels · 3 open in this view',
+    );
+    expect(progress({ open_descendant_count: 5, done_descendant_count: 4 }, 5)[0]?.label).toBe(
+      '4 of 9 done, at all levels',
+    );
+    // the open count, every view's default, is unchanged: a parent with all done shows none
+    expect(
+      rowChips({ open_descendant_count: 0, done_descendant_count: 9 }, { ...VIEWER, today: TODAY, chipProps: DATES }),
+    ).toEqual([]);
+    expect(
+      titleLineChips(progress({ open_descendant_count: 28, done_descendant_count: 12, tags: ['home'] })).lead.map(
+        (c) => c.text,
+      ),
+    ).toEqual(['12/40']); // [UI-56] on the title's line, where the open count is
+  });
+
+  it('[UI-10] a progress bar fills with the share done, as a whole percentage', () => {
+    expect(
+      [
+        [0, 3],
+        [4, 5],
+        [9, 0],
+        [1, 2],
+        [0, 0],
+      ].map(([done, open]) => progressShare({ done: done!, open: open! })),
+    ).toEqual(['0%', '44%', '100%', '33%', '0%']);
+  });
+
+  it('[UI-10] [UI-21] the view editor’s preview shows neither kind of a parent’s count', () => {
+    const task = { open_descendant_count: 2, done_descendant_count: 1, due_date: '2026-09-30' };
+    for (const below of ['open', 'progress'] as const)
+      expect(previewChipLine(rowChips(task, { ...VIEWER, below, today: TODAY, chipProps: DATES }))).toBe('Due Wed');
   });
 
   it('[UI-09] tags show as #tag in the accent color', () => {

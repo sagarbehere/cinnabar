@@ -12,7 +12,7 @@ import {
   type OutlineItem,
 } from '@cinnabar/core';
 import type { Status, TaskKind } from '@cinnabar/filter';
-import { formatGroupDate, openChipLabel, type Chip } from './format';
+import { countChipLabel, formatGroupDate, type Chip } from './format';
 
 export type ListRow =
   | {
@@ -89,12 +89,13 @@ export function groupRowsOf(
 }
 
 /**
- * [UI-10] ADR 212's amendment, point 9 (A5): a row drawn in a group with fewer open tasks below it there than the view
- * draws (core's `shownInGroup`): its open-subtasks chip keeps its number, its label adding "· 1 in this group".
+ * [UI-10] ADR 212's amendment, point 9: a row drawn in a group with fewer open tasks below it there than the view draws
+ * (core's `shownInGroup`): its count chip, the open count's or progress's, keeps its number, its label adding
+ * "· 1 in this group" ("· 1 open in this group" for progress).
  */
 export function chipsInGroup(chips: readonly Chip[], shownInGroup: number | undefined): readonly Chip[] {
   if (shownInGroup === undefined) return chips;
-  return chips.map((c) => (c.counts ? { ...c, label: openChipLabel({ ...c.counts, inGroup: shownInGroup }) } : c));
+  return chips.map((c) => (c.counts ? { ...c, label: countChipLabel(c.counts, shownInGroup) } : c));
 }
 
 /**
