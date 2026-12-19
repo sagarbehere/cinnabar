@@ -14,18 +14,17 @@ import { seriesState, subjectOfView } from './series-state';
 import { statusOf } from './status';
 import { kindOf } from './task-kind';
 import { quotedTitle } from './title-text';
+import { isOwnOccurrence } from './done-copy-read';
 
 type ViewRow = Readonly<Record<string, unknown>>;
 
 /** [DATA-57] [UI-103] Whether a `tasks_v` row is a series' own done occurrence: done, made by its move (a subtask's copy names the subtask in `copy_of`). */
-const isDoneOccurrence = (row: ViewRow): boolean =>
-  typeof row.repeat_of === 'string' &&
-  (row.copy_of === null || row.copy_of === undefined) &&
-  statusOf(row.status) === 'done';
+const isDoneOccurrence = (row: ViewRow): row is ViewRow & { repeat_of: string } =>
+  isOwnOccurrence(row) && statusOf(row.status) === 'done';
 
 /** [UI-103] The series a done occurrence came from, when the row holds no repeat of its own (a reopened copy may take one, D133): its pane's link, *Open its series*. */
 export const occurrenceSeries = (row: ViewRow): string | undefined =>
-  isDoneOccurrence(row) && !hasRepeat(row.recurrence) ? (row.repeat_of as string) : undefined;
+  isDoneOccurrence(row) && !hasRepeat(row.recurrence) ? row.repeat_of : undefined;
 
 /** [UI-103] What a row's ↻ says: a repeat ("Repeats every Mon and Wed"), one that can't be read, or a done occurrence. */
 interface RepeatShown {

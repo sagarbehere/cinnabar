@@ -55,6 +55,7 @@ import { statusIs, statusOf } from './status';
 import { kindOf } from './task-kind';
 import { groupBy } from './group-by';
 import { oneLineName, storedName } from './one-line';
+import { isCopySql } from './done-copy-read';
 
 export interface SelectOptionDef {
   id: string;
@@ -479,7 +480,7 @@ const belowCountsSql = (roots: string): string =>
   `WITH RECURSIVE ${belowWalk(roots)}
   SELECT below.root AS id,
     count(*) FILTER (WHERE ${statusIs('open', 't')}) AS open,
-    count(*) FILTER (WHERE ${statusIs('done', 't')} AND typeof(t.repeat_of) IS NOT 'text') AS done
+    count(*) FILTER (WHERE ${statusIs('done', 't')} AND NOT (${isCopySql('t')})) AS done
   FROM below JOIN task t ON t.id = below.id WHERE below.id <> below.root GROUP BY below.root`;
 
 /**

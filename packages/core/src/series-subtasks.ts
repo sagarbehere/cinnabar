@@ -13,6 +13,7 @@ import { textOrNull } from './query';
 import { statusOf } from './status';
 import { inTreeOrder, walkDown } from './tree';
 import type { StepContext, Tx } from './tx';
+import { isCopyRow } from './done-copy-read';
 
 /** What a step's moves forward do to the tree ([DATA-56]): a candidate that isn't reset moves forward. */
 export interface SeriesTrees {
@@ -24,8 +25,6 @@ export interface SeriesTrees {
 
 /** The series a task is under, as the walk down carries it: its id, occurrence date, and the copy a reset task's copy goes under. */
 type Above = { id: string; date: IsoDate; copy: string } | null;
-
-const isCopy = (row: Row): boolean => typeof row.repeat_of === 'string';
 
 /**
  * [DATA-56] `candidates` (each task whose completion would move it forward, with its occurrence's date) and the tasks
@@ -57,7 +56,7 @@ export async function seriesTreesTx(
     row: { id, parent_id, row },
   } of inTreeOrder(nodes, () => compareOrder)) {
     const above = parent_id === null ? null : (under.get(parent_id) ?? null);
-    if (above === null || isCopy(row)) {
+    if (above === null || isCopyRow(row)) {
       if (candidates.has(id)) advance(id, row);
       else under.set(id, null);
     } else if (statusOf(row.status) === 'done' || completing.has(id)) {

@@ -31,6 +31,7 @@ import { taskAddress } from './task-address';
 import { storedDateSql } from './tasks-view';
 import { formatValue } from './values';
 import { oneLineName } from './one-line';
+import { ownOccurrenceSql } from './done-copy-read';
 
 /** [DATA-68] A signer's label as stored, on one line: an older version may have stored one otherwise. */
 const signedBy = <T>(label: T): T | string => (typeof label === 'string' ? oneLineName(label) : label);
@@ -329,7 +330,7 @@ async function seriesOccurrences(
   limit: number,
 ): Promise<OccurrenceRead[]> {
   const rows = await ctx.storage.query<{ id: string }>({
-    sql: `SELECT id FROM task WHERE typeof(repeat_of) = 'text' AND repeat_of = ? AND typeof(copy_of) IS NOT 'text'
+    sql: `SELECT id FROM task WHERE ${ownOccurrenceSql()} AND repeat_of = ?
           AND ${taskIs('live')} AND ${statusIs('done')}
           ORDER BY ${storedDateSql('repeat_date', 'task')} DESC, id LIMIT ?`,
     params: [id, limit],

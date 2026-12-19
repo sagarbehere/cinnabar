@@ -30,6 +30,7 @@ import { inheritedFieldsOf } from './inherited-fields';
 import { MAX_DEPTH, topLevel } from './tree';
 import { readStatus, statusIs } from './status';
 import { readKind } from './task-kind';
+import { isCopySql } from './done-copy-read';
 
 /** What the projection needs to know about a custom property. */
 export interface PropertyColumn {
@@ -316,7 +317,7 @@ function dateGroupColumns(carriedIndex: ReadonlyMap<string, number>): string[] {
  */
 const repeatViewColumns = (): string[] => [
   `CASE WHEN typeof(t.repeat_done) = 'integer' AND t.repeat_done BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER} THEN t.repeat_done ELSE 0 END AS repeat_done`,
-  `CASE WHEN typeof(t.repeat_of) = 'text' THEN t.repeat_of END AS repeat_of`,
+  `CASE WHEN ${isCopySql('t')} THEN t.repeat_of END AS repeat_of`,
   `${storedDateSql('repeat_date', 't')} AS repeat_date`,
   `CASE WHEN typeof(t.copy_of) = 'text' THEN t.copy_of END AS copy_of`,
 ];

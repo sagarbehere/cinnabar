@@ -1,4 +1,4 @@
-// The ownership signatures over dates, weekdays, months and a task's stored repeat (ADR 200, ADR 204; R-426, R-427): each
+// The ownership signatures over dates, weekdays, months and a task's stored repeat and its done copies (ADR 200, ADR 204; R-426, R-427): each
 // written out by hand where its owner in filter's `dates.ts` or core's `recurrence.ts` says it. `signatures.ts` lists these with its own.
 import { DATE_GROUPS } from '../../packages/filter/src/fields';
 import { TESTS_TS } from '../lib/paths';
@@ -124,5 +124,15 @@ export const DATE_SIGNATURES: Signature[] = [
     ],
     owner:
       'recurrenceText/storedRecurrence in packages/core/src/recurrence.ts (in core tests, repeatStored in testing.ts)',
+  },
+  {
+    // [DATA-57]: whether a row is a done copy (`repeat_of` a text) or a series' own occurrence is read once, as SQL and as
+    // code; never `repeat_of`'s type tested again. The forms: SQL's `typeof(t.repeat_of)`, code's `typeof row.repeat_of`.
+    id: 'done-copy-read-by-hand',
+    pattern: /\btypeof\s*\(?\s*(?:\w+\.)?repeat_of\b/,
+    scope: PRODUCT,
+    allowed: ['packages/core/src/done-copy-read.ts'],
+    owner:
+      'isCopySql/isCopyRow and ownOccurrenceSql/isOwnOccurrence in packages/core/src/done-copy-read.ts ([DATA-57])',
   },
 ];

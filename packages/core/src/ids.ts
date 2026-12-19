@@ -5,6 +5,7 @@
 import type { PropId } from '@cinnabar/filter';
 import type { Row, StorageAdapter, TableName } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
+import { isCopyRow } from './done-copy-read';
 
 /** [DATA-57] [DATA-56] The key of a done copy's id: its series and the occurrence's date, and for a subtask's copy the subtask. */
 const doneCopyKey = (seriesId: string, date: string, of: string | null) =>
@@ -23,7 +24,7 @@ const FORMULAS = {
   // [DATA-57] [DATA-56] a done copy: one per series and occurrence, by its `repeat_of` and `repeat_date`, and a subtask's
   // per subtask, by its `copy_of` (ADR 200 decision 25); a task that isn't a copy has none
   task: (r: Row) =>
-    typeof r.repeat_of === 'string'
+    isCopyRow(r)
       ? doneCopyKey(r.repeat_of, String(r.repeat_date), typeof r.copy_of === 'string' ? r.copy_of : null)
       : undefined,
 } satisfies Partial<Record<TableName, (row: Row) => string | undefined>>;

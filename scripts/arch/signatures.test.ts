@@ -169,6 +169,11 @@ const CASES = {
     caught: "const TYPES = { boolean: 'Checkbox', long_text: 'Long text' };",
     passed: "const label = typeLabel(p.type, 'hint');",
   },
+  'done-copy-read-by-hand': {
+    file: 'packages/core/src/query.ts',
+    caught: "count(*) FILTER (WHERE ${statusIs('done', 't')} AND typeof(t.repeat_of) IS NOT 'text') AS done",
+    passed: "count(*) FILTER (WHERE ${statusIs('done', 't')} AND NOT (${isCopySql('t')})) AS done",
+  },
   'kind-words-by-hand': {
     file: 'packages/core/src/repeat-shown.ts',
     caught: "const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';",

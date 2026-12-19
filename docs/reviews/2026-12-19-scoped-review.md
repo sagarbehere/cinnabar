@@ -145,7 +145,7 @@ Reviewed up to: `ce6bd67`
 - **Guard:**
   - First, a type: one `NotLive = 'trash' | 'gone'` with its words in a `Record<NotLive, string>`, which `ClickKind` and `LinkKind` both include.
   - Otherwise a reviewer item: "a task opened from outside reads its place through `readTaskWhere`".
-- **Status:** fixed (the commit naming R-738; its hash recorded by the next)
+- **Status:** fixed (3c34c0e)
 
 #### R-739 "A done copy" has no owner: six readings in SQL and code, and the range adds a seventh
 - **Severity:** debt
@@ -163,7 +163,7 @@ Reviewed up to: `ce6bd67`
 - **Guard:**
   - A signature: `repeat_of` compared by `typeof` outside `done-copy.ts` and the projection.
   - Add the row to `docs/owners.md:66`.
-- **Status:** open
+- **Status:** fixed (the commit naming R-739; its hash recorded by the next)
 
 #### R-740 Small copies the range added (one batch)
 - **Severity:** minor
