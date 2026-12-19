@@ -166,6 +166,7 @@ test('@phone [UI-103] [UI-84] [UI-89] the task’s screen: its Repeat row a tap 
     /Skip this one/,
     /Remove repeat/,
     /Make reminder/, // [CMD-63] ADR 260 decision 12
+    /Copy link/, // [CMD-64]
     /Delete task/,
   ]);
   await menu.getByRole('menuitem', { name: /Skip this one/ }).tap();

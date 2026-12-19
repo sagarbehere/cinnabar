@@ -36,6 +36,7 @@ import { StorageWriteError } from '@cinnabar/storage/adapter';
 import type { ComputedRef, ShallowRef } from 'vue';
 import type { ChangeTracker } from '../changes';
 import { BURST_START, keyTurn, type FieldKeyAhead } from '../escape';
+import { createCommandCopies } from './copy-now';
 import { heldStepOf } from './held';
 import { typingOverlay } from './overlays';
 import { shownScreen } from './phone-stack';
@@ -112,6 +113,8 @@ export interface CommandDeps {
   loadRows: (ids: readonly string[]) => Promise<void>;
   /** [CMD-19] Opens a collapsed parent to show a new subtask: every copy of it drawn (`folding.ts`). */
   openParent: (id: string) => Promise<void> | undefined;
+  /** [CMD-64] Writes text to the clipboard: a command that copies starts it while its key or click is handled (ADR 144). */
+  copy: (text: string) => Promise<void>;
 }
 
 /**
@@ -347,11 +350,11 @@ const groupedIn = (view: View | undefined, schema: Schema | null): { grouped?: b
 function keyRunning(
   d: CommandDeps,
   above: Above,
-  t: Pick<ReturnType<typeof targets>, 'now' | 'context'>,
+  t: Pick<ReturnType<typeof targets>, 'now' | 'context'> & { copies: ReturnType<typeof createCommandCopies> },
   runNow: JobRun,
 ) {
   const { state } = d;
-  const { now, context } = t;
+  const { now, context, copies } = t;
   let typedWaiting = 0; // characters typed ahead, still waiting their turn (a field's, or shortcuts if none opens)
   let burst = BURST_START; // [CMD-28] the keys behind characters typed ahead, as their turns left it
   /** [CMD-28] B-95: whether characters typed ahead for a field wait their turn; a key pressed in that field meanwhile waits behind them. */
@@ -366,6 +369,11 @@ function keyRunning(
     const quickAtPress = above().quickFocus(); // the quick filter's field as this key was pressed
     const behindTyped = typedWaiting > 0; // behind characters typed ahead for a field: one burst with them
     const fromField = o.fromField ? { pressedIn: typingOverlay(state) } : undefined; // B-192: the field's overlay as pressed
+    if (text === undefined && !behindTyped && !fromField) {
+      const target = now(); // ADR 144 Amendment 1: a command that copies reads what it copies as the key is pressed
+      const copying = copies.key(keys, target, screenTakes(shownScreen(state, d.paneShown), keys));
+      if (copying) return copying;
+    }
     if (text !== undefined) typedWaiting++;
     return d.enqueue(() => {
       if (text !== undefined) typedWaiting--;
@@ -387,11 +395,9 @@ function keyRunning(
       if (turn === 'closed' || turn === 'drop') return undefined;
       if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
-      const command = d.registry.commandForKeys(
-        keys,
-        context(target),
-        screenTakes(shownScreen(state, d.paneShown), keys),
-      ); // [CMD-51] [UI-83]
+      const takes = screenTakes(shownScreen(state, d.paneShown), keys);
+      // [CMD-51] [UI-83]; [CMD-64] never one that copies, which copies only as its key is pressed (ADR 144 Amendment 1)
+      const command = d.registry.commandForKeys(keys, context(target), (c) => c.copies === undefined && takes(c));
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, 'A key'); // never the key: keys typed ahead are a title's letters (ADR 232 decision 7)
   }
@@ -435,12 +441,15 @@ export function createCommands(d: CommandDeps) {
   const { now, on, context } = targets(d, above);
   const { runNowCreated } = running(d, context, above);
   const runNow: JobRun = async (id, how) => void (await runNowCreated(id, how));
+  const copies = createCommandCopies({ registry: d.registry, copy: d.copy, enqueue: d.enqueue, context, runNow });
 
-  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own.
+  // ADR 055: the target is pinned here, when the job is queued, unless the caller gives its own. [CMD-64] One that copies
+  // copies now, as the click that ran it is handled (ADR 144 Amendment 1).
   const run = <K extends CommandId>(id: K, ...[args, target = now()]: RunRest<K>): Promise<void> =>
+    copies.run(id, target, 'control') ??
     d.enqueue(() => runNow(id, { ...(args === undefined ? {} : { args }), target } as RunHow<K>), id); // `args` is typed by `RunRest`, which TypeScript can't relate to `RunHow`
 
-  const { runKey, typingAhead } = keyRunning(d, above, { now, context }, runNow);
+  const { runKey, typingAhead } = keyRunning(d, above, { now, context, copies }, runNow);
   const { runThen, runThenNow } = formRunning(d, now, runNow);
 
   /** Resolves once every job queued so far has run, and those they posted (end-to-end tests wait for the refresh a change posted, and the plan it posts, R-440). */

@@ -109,6 +109,7 @@ export interface CommandArgs {
   'task.setFlag': { field: FlagField; value: boolean | null };
   'task.toggleKind': undefined;
   'task.setKind': { kind: TaskKind };
+  'task.copyLink': undefined;
   'view.jump.1': undefined;
   'view.jump.2': undefined;
   'view.jump.3': undefined;

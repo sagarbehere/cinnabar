@@ -3,6 +3,7 @@
 import { addDataCommands } from './data';
 import { addFlagCommands } from './flags';
 import { addKindCommands } from './kind';
+import { addLinkCommands } from './links';
 import { CommandRegistry } from './registry';
 import { addHistoryCommands } from './history';
 import { stays, ui, uiCommand, type Add } from './kit';
@@ -48,6 +49,7 @@ export function createDefaultRegistry(): CommandRegistry {
   addListCommands(add);
   addFlagCommands(add); // [CMD-18] [CMD-52] Inbox and Someday (ADR 151)
   addKindCommands(add); // [CMD-63] a task or a reminder (ADR 260)
+  addLinkCommands(add); // [CMD-64] a task's address (ADR 250 decision 18)
   addJumpKeys(add);
   addViewCommands(add); // [VIEW-05]
   addGroupCommands(add); // [CMD-62]
