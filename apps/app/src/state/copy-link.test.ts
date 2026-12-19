@@ -67,6 +67,14 @@ describe('[CMD-64] Copy link', () => {
     expect(store.state.toast?.message).toBe(`Not copied: press ${store.keyOf('task.copyLink')} again`);
   });
 
+  it('[CMD-64] behind keys typed ahead with no task selected, ⌥C is no command there: it says nothing', async () => {
+    const { store, copies } = await copying(['Plan trip']);
+    await Promise.all([store.runKey('Q', 'q'), store.runKey('Alt+C')]);
+    await store.idle();
+    expect(copies()).toEqual([]);
+    expect(store.state.toast).toBeNull();
+  });
+
   it('[CMD-64] [UI-73] a copy refused says why, never “Link copied”', async () => {
     const { store, ids } = await copying(
       ['Plan trip'],

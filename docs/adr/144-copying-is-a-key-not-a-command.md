@@ -38,6 +38,7 @@ Browsers allow a clipboard write after the gesture's handler, or a copy is neede
 1. **A command may be marked `copies`**, with a function that gives the text to copy from the state as it is when asked (the selection read then, never inside a job). Its key, its pick in the palette and its menu item each call `copyNow` in their own handler, before anything is queued; the command's job then runs in the queue as any command's, and says what happened ("Link copied"), or the copy's failure (`problemText`), never swallowed.
 2. **One way:** the registry's dispatch (the key, the palette, the menus) is the one place that calls a `copies` command's text function and `copyNow`; no component or state module calls `copyNow` for it. The existing copies (the recovery phrase, the owner id, the device code, Diagnostics) stay as they are, a key and a button on their screen.
 3. **[CMD-01]**: every user action is a command again, a copy included; the palette offers a `copies` command.
+4. **A copying key behind keys typed ahead** (the owner, 2026-12-19, at the build's review): it can't copy then, its press not being the one the copy waits for; in its turn it says so, "Not copied: press ⌥C again" ([CMD-64]).
 
 **Sync impact.** None.
 
