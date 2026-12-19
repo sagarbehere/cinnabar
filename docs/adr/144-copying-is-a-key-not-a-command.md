@@ -1,6 +1,6 @@
 # 144. Copying to the clipboard is a declared key and a button, not a palette command
 
-- Status: **accepted (by owner, 2026-10-19, in conversation)**: amend [CMD-01], of the two shown (amend it; or a mechanism that lets a command start its clipboard write before the queue)
+- Status: **accepted (by owner, 2026-10-19, in conversation)**: amend [CMD-01], of the two shown (amend it; or a mechanism that lets a command start its clipboard write before the queue). Amended 2026-12-19 by the owner, in conversation: a command that copies (*Amendment 1*).
 - Date: 2026-10-19
 - Amends: [CMD-01] (every user action is a command)
 
@@ -28,9 +28,9 @@ The palette doesn't offer a copy; its screen's key and button do.
 
 Browsers allow a clipboard write after the gesture's handler, or a copy is needed where no screen shows the text.
 
-## Amendment 1 (proposed, 2026-12-19): a command that copies
+## Amendment 1 (2026-12-19): a command that copies
 
-- Status: **proposed**. The owner chose this way at B-227's plan ("All as recommended", 2026-12-19, its question 5); built once the owner accepts this text.
+- Status: **accepted (by owner, 2026-12-19, in conversation: "Yes", to this text; the way chosen at B-227's plan, its question 5)**.
 
 **Context.** *Revisit if* is met: *Copy link* (B-227, ADR 250 decision 18) copies a task's address, which no screen shows, from the list, the palette, the row's menu and the phone's task screen.
 
