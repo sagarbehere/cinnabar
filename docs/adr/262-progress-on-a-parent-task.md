@@ -24,6 +24,14 @@ Settled by the owner (2026-12-18, "I agree with principles 1-4"):
 
 7. **A per-view choice** between today's open count and progress, defaulting to today's count: a Projects view wants progress, Today the count, as each view chooses its badge's count (ADR 248).
 
+Settled by the owner at the plan's review (2026-12-19, in conversation: "All as recommended", to the questions of `docs/reviews/2026-12-19-adr-262-plan.md`):
+
+8. **The editor's words:** *Parent shows*: *Open subtasks* or *Progress (done of all)*.
+9. **Every parent reads the same way:** "0/3" before anything is done, "9/9" with the bar full when all is; no chip only when nothing below counts.
+10. **No row in the details pane** now; the row carries progress.
+11. **What counts, the rare forms:** a series whose repeat has ended is done; a series' own subtasks count as done while done and open again when it moves on, so its parent's progress starts over each cycle; a reminder counts as a task, dismissed as done. A reopened done copy completed again leaves the total, and a reopened copy that took a repeat of its own and ended isn't counted done (rare; said in [UI-10]).
+12. **The agent:** `get_task` reads a task's progress and each listed subtask's (done and total, at all levels); `list_views` reads each view's choice. A listed task's `openBelow` stays what the list matches.
+
 Built after its implementation plan's independent review, for 0.12.0.
 
 ## Where this lives
