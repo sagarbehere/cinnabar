@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-18, the hundred-and-fifty-second session (its end)._
+_Last updated: 2026-12-19, the hundred-and-fifty-third session._
 
 ## Where we are
 
@@ -18,14 +18,13 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session (its end)._
 **Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-50, DATA-70, B-283, R-735, Q164, OQ-40, ADR 263, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **0.12.0, one release pile of apps and agent (the owner, 2026-12-18)**, by *Release order* in `docs/runbooks.md` (ADR 254), in this order: (a) **B-266, progress on a parent** (ADR 262, accepted: "4/9" with a small bar, a per-view choice defaulting to today's count): its implementation plan, the plan's independent design review, then the build in a worktree, as ADR 260's; (b) **B-227, links to a task** (ADR 250 decision 18, accepted): the same; (c) the scoped review with `perf:sweep` (due: 8+ product commits since 2026-12-17's); (d) the release, agent 0.1.1 right after the mark. Built and pushed: ADR 260 (reminders, 710abc4), ADR 261 (the phone's date picker), B-268, B-278, B-279. **Tell the owner** before his first test build with reminders: his first reminder stops his agents writing (0.1.0 refuses once a kind exists) until the release's agent is installed (ADR 260 decision 15).
+1. **0.12.0, one release pile of apps and agent (the owner, 2026-12-18)**, by *Release order* in `docs/runbooks.md` (ADR 254): (a) the full run of the built pile; (b) the scoped review with `perf:sweep` (due: 8+ product commits since 2026-12-17's); (c) the release, agent 0.1.1 right after the mark. Built: ADR 260 (reminders), ADR 261 (the phone's date picker), ADR 262 (progress on a parent), B-227 (links to a task: ADR 250 decision 18, ADR 144's Amendment 1), B-268, B-278, B-279. **Tell the owner** before his first test build: his first reminder, or a view set to *Progress*, stops his agents writing (0.1.0's gate) until the release's agent is installed (ADR 260 decision 15). His checks on that build: B-280, and a `cinnabar://task/<id>` link on the Mac and the iPhone, app closed and open, and ⌥C in the Mac app and Safari ([UI-124], [CMD-64]).
 2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
 
-**The owner's iPhone check:** B-280 (the phone's date picker, ADR 261), on the next test build.
 
 
 **Later:** background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; desktop apps for Windows and Linux (B-226), not alongside Phase 8; the rest in `docs/backlog.md`.
