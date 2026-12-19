@@ -64,7 +64,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
     [
       'a status that isn’t one',
       (f) => void (first(f, 'task').status = 'bogus'),
-      'Task “Plan trip”: Status must be open or done.',
+      'Task “Plan trip”: Status needs open or done.',
     ],
     [
       'a date that isn’t one',
@@ -408,7 +408,7 @@ describe('an import goes through core’s checks ([EXP-09])', () => {
   it('[EXP-09] a task in the Trash is checked too', async () => {
     const f = await file();
     Object.assign(first(f, 'task'), { isDeleted: 1, deleted_at: '2026-10-01T09:00:00.000Z', status: 'bogus' });
-    await expect((await importing(f)).result).rejects.toThrow('Status must be open or done.');
+    await expect((await importing(f)).result).rejects.toThrow('Status needs open or done.');
   });
 
   it('[EXP-09] what readers tolerate goes through: an unknown option, a view that needs repair, two properties with one key', async () => {

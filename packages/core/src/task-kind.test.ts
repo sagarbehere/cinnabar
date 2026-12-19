@@ -98,7 +98,7 @@ describe('[DATA-69] a task’s kind as stored', () => {
     expect((await readTask(t, id)).kind).toBe('reminder');
     expect((await taskWrites(t, () => set('task')))[0]?.values).toMatchObject({ kind: null });
     expect((await storedRows(t, 'task', { id }))[0]?.kind).toBeNull();
-    await expect(set('note')).rejects.toThrow('A task’s kind is task or reminder.');
+    await expect(set('note')).rejects.toThrow('Kind needs task or reminder.');
   });
 
   it('[DATA-69] [DATA-57] decision 14: a repeating task’s done copy writes no kind; a repeating reminder’s copy is a dismissed reminder', async () => {
@@ -149,7 +149,7 @@ describe('[DATA-69] a task’s kind as stored', () => {
         other.ctx,
         async (tx) => void (await importData(tx, other.ctx, { text: JSON.stringify(bad), mode: 'empty' })),
       ),
-    ).rejects.toThrow('kind is task or reminder');
+    ).rejects.toThrow('Kind needs task or reminder.');
   });
 
   it('[DATA-69] [EXP-03] decision 14: an older version’s export, merged in with a newer row, leaves a reminder a reminder', async () => {

@@ -104,7 +104,7 @@ Reviewed up to: `ce6bd67`
 - **Guard:**
   - First, a type: `Record<TaskKind, …>`, so a third kind fails to compile wherever its words are missing.
   - Then a signature: `kind === 'reminder' ?` (and its `!==` form) outside `task-kind.ts`/`task-words.ts`, with exceptions only where a reason holds.
-- **Status:** fixed (the commit naming R-736; its hash recorded by the next)
+- **Status:** fixed (e6739bf)
 
 #### R-737 The fixed-words fields share one table in filter, but core still keeps `status` and `kind` apart
 - **Severity:** debt
@@ -126,7 +126,7 @@ Reviewed up to: `ce6bd67`
   - First, a type: `fixedColumn` keyed by `FixedWordsType`, so a third fixed-words field is one line.
   - Then a test built from the catalogue: every `FixedWordsType` field's write check refuses a word outside `fixedWords(type)` with `literalProblem`'s text.
 - **Lesson 1:** the fixed-words class was fixed in filter, where it was named, not in core's copies.
-- **Status:** open
+- **Status:** fixed (the commit naming R-737; its hash recorded by the next)
 
 #### R-738 Opening a task from outside reads "not live" two ways: a reminder's click calls one in the Trash "deleted", while a link tells the Trash from gone
 - **Severity:** debt

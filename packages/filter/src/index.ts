@@ -121,6 +121,8 @@ export {
   type TaskKind,
   STATUS_VALUES,
   fixedWords,
+  type FixedWord,
+  type FixedWordsType,
   isFixedWordsType,
   TASK_KINDS,
   TASKS_V_COLUMNS,

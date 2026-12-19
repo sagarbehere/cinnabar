@@ -464,6 +464,8 @@ const FIXED_WORDS = { status: STATUS_VALUES, kind: TASK_KINDS } as const satisfi
 >;
 /** [FILT-17] A type whose values are a fixed set of words. */
 export type FixedWordsType = keyof typeof FIXED_WORDS;
+/** [FILT-17] One of a fixed-words type's words: `FixedWord<'status'>` is `open` or `done`. */
+export type FixedWord<T extends FixedWordsType> = (typeof FIXED_WORDS)[T][number];
 /** [FILT-17] Whether a type's values are a fixed set of words (by the table's own keys, never `in`: a prototype key isn't one). */
 export const isFixedWordsType = (type: FieldType): type is FixedWordsType => Object.hasOwn(FIXED_WORDS, type);
 /** [FILT-17] A type's fixed words, or undefined for a type whose values aren't a fixed set of words. */

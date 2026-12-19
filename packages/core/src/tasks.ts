@@ -8,7 +8,6 @@ import {
   isIsoDate,
   literalProblem,
   PATCHED_FIELDS,
-  STATUS_VALUES,
   type DateField,
   type FlagField,
   type PatchedField,
@@ -33,7 +32,8 @@ import type { PropertyRows } from './task-options';
 import type { CompletionHint, Tx } from './tx';
 import type { Clock } from './clock';
 import { statusOf } from './status';
-import { kindColumn, kindProblem, withKindAsStored } from './task-kind';
+import { kindColumn, withKindAsStored } from './task-kind';
+import { FIXED_COLUMNS } from './fixed-column';
 import { writtenChanges } from './decisions';
 import { oneLineName, type NamedRow } from './one-line';
 
@@ -74,11 +74,10 @@ export function taskFieldProblem(field: PatchedField | TimeField, v: string | nu
     case 'title':
       return !v || !oneLineName(v) ? 'A task needs a title.' : null; // [DATA-68] judged as it will be stored
     case 'status':
-      return !v || !(STATUS_VALUES as readonly string[]).includes(v) ? 'Status must be open or done.' : null;
+    case 'kind':
+      return FIXED_COLUMNS[field].problem(v); // [FILT-17] one check and one sentence for every fixed-words field
     case 'notes':
       return null;
-    case 'kind':
-      return kindProblem(v);
   }
 }
 

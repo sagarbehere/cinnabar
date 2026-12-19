@@ -148,7 +148,7 @@ const STORED: Record<string, Entry> = {
       fc.string().filter((s) => s !== 'task' && s !== 'reminder'),
       (task) => expect(task?.kind).toBe('task'), // [DATA-69] another version's or a damaged kind reads as a task
     ),
-    checks: ['taskFieldProblem', 'kindProblem'],
+    checks: ['taskFieldProblem'],
   },
   'task.do_date': taskField('do_date', notADate, notSet('do_date')),
   'task.due_date': taskField('due_date', notADate, notSet('due_date')),
