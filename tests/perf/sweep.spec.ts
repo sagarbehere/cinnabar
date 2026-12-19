@@ -61,6 +61,7 @@ const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   'task.somedayYes',
   'task.somedayNo',
   'task.somedayFollow',
+  'task.toggleKind', // [CMD-63] Make reminder or task: on every task, it writes every task's kind, as Someday's flag
 ]);
 
 /** From the page's start, every main-thread task over 50 ms (Chromium's `longtask`), for `longTasks` to read. */
