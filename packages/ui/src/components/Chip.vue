@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { chipTitle, chipTone, type Chip } from '../logic/format';
+import { chipTitle, chipTone, progressShare, type Chip } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import { useMinute } from '../logic/minute';
 import Icon from './Icon.vue';
@@ -14,12 +14,20 @@ const { run } = useCommand(); // [UI-66] ADR 164: a tag chip runs tag.show itsel
 const minute = useMinute();
 /** [UI-99] [UI-100] Only a chip that turns red at a minute reads the minute, so only it is redrawn as the minute moves. */
 const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone : chipTone(props.chip, minute.value)));
+/** [UI-10] ADR 262: a progress chip's bar, filled with the share done. */
+const share = computed(() => (props.chip.counts?.kind === 'progress' ? progressShare(props.chip.counts) : undefined));
 </script>
 
 <template>
   <!-- [UI-10] Open subtasks at all levels: a plain number; the full meaning is in the tooltip and for screen readers. -->
   <span v-if="chip.kind === 'open'" class="count" :title="chip.label"
     ><span aria-hidden="true">{{ chip.text }}</span
+    ><span class="visually-hidden">{{ chip.label }}</span></span
+  >
+  <!-- [UI-10] ADR 262: progress, "4/9" with a small bar before it filling with the share done; the words as the count's. -->
+  <span v-else-if="chip.kind === 'progress'" class="progress" :title="chip.label"
+    ><span class="bar" aria-hidden="true"><span class="fill" :style="{ inlineSize: share }"></span></span
+    ><span class="done" aria-hidden="true">{{ chip.text }}</span
     ><span class="visually-hidden">{{ chip.label }}</span></span
   >
   <span v-else-if="chip.kind === 'tag' && plain" class="tag">{{ chip.text }}</span>
@@ -76,6 +84,35 @@ const tone = computed(() => (props.chip.redFrom === undefined ? props.chip.tone 
   text-align: right;
   color: var(--mute);
   white-space: nowrap;
+}
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-chip);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.progress .bar {
+  inline-size: var(--progress-width);
+  block-size: var(--progress-height);
+  border-radius: var(--radius-pill);
+  background: var(--progress-track);
+  overflow: hidden;
+}
+
+.progress .fill {
+  display: block;
+  block-size: 100%;
+  background: var(--progress-fill);
+}
+
+.progress .done {
+  min-inline-size: var(--progress-text-min);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .chip {

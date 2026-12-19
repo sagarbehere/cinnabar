@@ -1,4 +1,4 @@
-import { builtinViewId, type CountChoice } from '@cinnabar/core';
+import { builtinViewId, type BelowChoice, type CountChoice } from '@cinnabar/core';
 import { propertyIdOf } from '@cinnabar/core/testing';
 import { asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
@@ -93,6 +93,27 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(allCount()).toBe(rest + someday);
     await choose(builtinViewId(core.ctx, 'inbox'), 'off');
     expect(builtin(store, 'Inbox')).toMatchObject({ count: undefined });
+  });
+
+  it("[VIEW-22] [UI-10] a view's *Parent shows*, saved in the editor: the list's parents show their progress, then their open count again", async () => {
+    const { store, core, ids } = await inboxWith(['Plan trip']);
+    const trip = ids[0]!;
+    await core.task({ title: 'Book flights', parentId: trip, status: 'done' });
+    await core.task({ title: 'Pack', parentId: trip });
+    await store.idle();
+    await store.rowsInView([trip]);
+    const chip = () => store.rowData.value.get(trip)?.chips.find((c) => c.kind === 'open' || c.kind === 'progress');
+    expect(chip()).toMatchObject({ kind: 'open', text: '1' }); // every view's default
+    const choose = async (c: BelowChoice) => {
+      await store.testing.openViewEditor(builtinViewId(core.ctx, 'inbox'));
+      store.editorSession.value!.setBelowChoice(c);
+      await store.saveView();
+      await store.idle();
+    };
+    await choose('progress');
+    expect(chip()).toMatchObject({ kind: 'progress', text: '1/2', label: '1 of 2 done, at all levels' });
+    await choose('open');
+    expect(chip()).toMatchObject({ kind: 'open', text: '1' });
   });
 
   it('[VIEW-05] [VIEW-17] a saved view: its count (a task’s view: its open subtasks, none here) and key, in Saved views or its group; a finished task’s view says so', async () => {

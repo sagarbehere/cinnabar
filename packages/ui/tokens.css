@@ -34,6 +34,8 @@
   --chip: #efece6;
   --star: #c98a12;
   --ok: #2f7d6d;
+  --progress-track: var(--line); /* [UI-10] a parent's progress bar: its track, the separator's colour */
+  --progress-fill: var(--acc); /* …and the share done, the accent, in either theme */
 
   /* Sidebar view icons and the sync dot (from the Paper mocks). */
   --icon-anytime: #3f7f9e;
@@ -279,6 +281,9 @@
   --switch-h: 22px;
   --switch-knob: 16px;
   --chip-count-min: 16px; /* a chip's count, so counts line up */
+  --progress-width: 14px; /* [UI-10] a parent's progress bar, before its "4/9" */
+  --progress-height: 3px;
+  --progress-text-min: 3.2em; /* …its "4/9", so bars line up from row to row up to "12/40" */
   --menu-min-w: 200px; /* [UI-50] a right-click menu, at least */
   --menu-item-h: round(30px + var(--grow-line), 1px); /* …and its item: the densest list */
   --toast-max-w: 640px; /* [UI-88] a toast, at most */
@@ -388,6 +393,8 @@
   --mute: #a29d93;
   --line: #2d2b28;
   --acc: #86a6ee;
+  --progress-track: var(--line); /* [UI-10] again here, so a dark part of a page reads its own colours */
+  --progress-fill: var(--acc);
   --acc-soft: #24314f;
   --row-sel: #26324a; /* brightest that keeps muted text at 4.5:1 ([UI-33]) */
   --nav-sel: #2a2825;

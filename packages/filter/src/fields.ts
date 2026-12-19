@@ -592,8 +592,8 @@ export const TASKS_V_COLUMNS: ReadonlySet<string> = new Set([
   ...FLAG_FIELDS.flatMap((f) => [parentColumn(f), parentFromColumn(f)]), // [UI-44] ADR 151
 ]);
 
-/** Fields core adds to task rows after the query ([UI-10]). */
-export const ROW_FIELDS: readonly string[] = ['open_descendant_count'];
+/** Fields core adds to task rows after the query: the open and done tasks below each ([UI-10], ADR 262). */
+export const ROW_FIELDS: readonly string[] = ['open_descendant_count', 'done_descendant_count'];
 
 /** [DATA-26] Names a key may not take: the columns, the fields core adds, the text names, the keywords (`now` among them, ADR 035). */
 const RESERVED_NAMES: ReadonlySet<string> = new Set([

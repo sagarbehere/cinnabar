@@ -183,6 +183,13 @@ export const QUERY: ReadTool<typeof QUERY_INPUT> = {
   },
 };
 
+/** [AGENT-48] [UI-10] Of the tasks below a task at every level, how many are done, of all that count. */
+const PROGRESS = z
+  .object({ done: z.number().int(), total: z.number().int() })
+  .describe(
+    'Its progress: of the tasks below it at every level, how many are done of all of them (a repeating task counts as one open task, its done occurrences not at all; the Trash never). The app shows it as "4/9" in a view that chooses progress.',
+  );
+
 const GET_TASK_INPUT = z.object({ id: z.string().describe('A task’s id, from a list or another read.') });
 const GET_TASK_OUTPUT = z.object({
   state: z.enum(['task', 'trash', 'gone']).describe('Read; in the Trash; or deleted forever, or no such task.'),
@@ -227,9 +234,12 @@ const GET_TASK_OUTPUT = z.object({
             ),
         })
         .nullable(),
+      progress: PROGRESS,
     })
     .optional(),
-  openSubtasks: z.array(z.object({ id: z.string(), title: z.string(), openBelow: z.number().int() })).optional(),
+  openSubtasks: z
+    .array(z.object({ id: z.string(), title: z.string(), openBelow: z.number().int(), progress: PROGRESS }))
+    .optional(),
   recentOccurrences: z
     .array(z.object({ id: z.string(), date: z.string().nullable(), completed: z.string().nullable() }))
     .optional()
@@ -242,7 +252,7 @@ export const GET_TASK: ReadTool<typeof GET_TASK_INPUT> = {
     tool: agentToolNamed('get_task'),
     title: 'Get a task',
     description:
-      'One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its open subtasks and a series’ recent done occurrences. Says so when it is in the Trash or gone.',
+      'One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs and a series’ recent done occurrences. Says so when it is in the Trash or gone.',
     input: GET_TASK_INPUT,
     output: GET_TASK_OUTPUT,
     hints: READ_HINTS,

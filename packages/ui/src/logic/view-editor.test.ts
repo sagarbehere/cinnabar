@@ -318,6 +318,20 @@ describe('the draft and what Save stores (R-68)', () => {
     ).toBe('excluding'); // the default given, core's (`countByDefault`)
   });
 
+  it('[VIEW-22] ADR 262: *Parent shows* reads the open count until chosen; choosing writes `layout_opts.below` alone, beside the view’s other display choices', () => {
+    const e = createViewEditor(draftOf(stored, EDITOR_CONTEXT), () => EDITOR_CONTEXT, 'builder', ON);
+    expect(e.belowChoice.value).toBe('open');
+    e.setBelowChoice('progress');
+    expect([e.belowChoice.value, changedFields(e.opened, e.validDraft.value!)]).toEqual([
+      'progress',
+      { layout_opts: { ...stored.layout_opts, below: 'progress' } },
+    ]);
+    e.setCountChoice('off');
+    expect(changedFields(e.opened, e.validDraft.value!)).toEqual({
+      layout_opts: { ...stored.layout_opts, count: false, below: 'progress' },
+    });
+  });
+
   it('[UI-21] [PROP-14] a new view’s draft starts from core’s defaults, the ones a write fills in', () => {
     const { name, ...rest } = viewAsStored(toViewInput(draftOf(undefined, { properties: [] })));
     expect(name).toBe('');

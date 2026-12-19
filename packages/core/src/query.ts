@@ -407,7 +407,10 @@ export type DecodedTask = TaskRow &
     /** [DATA-69] What it is: a task, or a reminder. */
     kind: TaskKind;
     tags: readonly string[];
+    /** [UI-10] The open tasks below it, at every level (`queryTasks`' alone). */
     open_descendant_count?: number;
+    /** [UI-10] ADR 262: the done tasks below it, at every level, but done copies (`queryTasks`' alone). */
+    done_descendant_count?: number;
   } & Record<YesNoField, boolean>;
 
 /** A stored text, or null when what is stored isn't text. */
@@ -455,17 +458,33 @@ const idsIn = (ids: readonly string[] | undefined): string =>
   ids ? ` AND id IN (${ids.map(() => '?').join(', ') || 'NULL'})` : '';
 
 /**
- * [UI-10] [TREE-11] `open_below(root, id)`: the live open tasks below each root (`roots`, a condition on `task`), at
- * every level, walked on the raw table (cheaper than rebuilding tasks_v); UNION (not ALL) stops on a parent cycle
- * not yet repaired. The count on each row and what completing a task asks about read this one walk (R-61).
+ * [UI-10] [TREE-11] `below(root, id, d)`: each root (`roots`, a condition on `task`) and the live tasks below it, at every
+ * level, walked on the raw table (cheaper than rebuilding tasks_v); UNION (not ALL) stops on a parent cycle not yet
+ * repaired. The counts on each row and what completing a task asks about read this one walk.
  */
+const belowWalk = (roots: string): string =>
+  walkDown('below', `SELECT id AS root, id FROM task WHERE ${roots}`, taskIs('live', 'c'));
+
+/** [UI-10] [TREE-11] `open_below(root, id)`: the live open tasks below each root, at every level (`belowWalk`). */
 export const openBelowCte = (roots: string): string =>
-  `${walkDown('below', `SELECT id AS root, id FROM task WHERE ${roots}`, taskIs('live', 'c'))},
+  `${belowWalk(roots)},
   open_below AS (SELECT below.root AS root, below.id AS id FROM below JOIN task t ON t.id = below.id WHERE below.id <> below.root AND ${statusIs('open', 't')})`;
 
 /**
- * Tasks matching a filter, as decoded tasks_v rows, in sibling order. Each also carries
- * `open_descendant_count`: open tasks below it at every level ([UI-10]).
+ * [UI-10] ADR 262: for each root, the tasks below it at every level, open and done (`belowWalk`). Done excludes the done
+ * copies a repeating task's completions leave, its subtasks' among them ([DATA-57]: a row with `repeat_of`), so a
+ * habit's history never counts; a repeating task itself is open while its repeat runs. Integer counts, read as numbers.
+ */
+const belowCountsSql = (roots: string): string =>
+  `WITH RECURSIVE ${belowWalk(roots)}
+  SELECT below.root AS id,
+    count(*) FILTER (WHERE ${statusIs('open', 't')}) AS open,
+    count(*) FILTER (WHERE ${statusIs('done', 't')} AND typeof(t.repeat_of) IS NOT 'text') AS done
+  FROM below JOIN task t ON t.id = below.id WHERE below.id <> below.root GROUP BY below.root`;
+
+/**
+ * Tasks matching a filter, as decoded tasks_v rows, in sibling order. Each also carries the tasks below it at every
+ * level: `open_descendant_count`, the open ones, and `done_descendant_count`, the done ones but done copies ([UI-10]).
  */
 export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery = {}): Promise<DecodedTask[]> {
   const compiled = compileFilter(q.filter ?? MATCH_ALL, schema.compile);
@@ -474,12 +493,19 @@ export async function queryTasks(ctx: CoreContext, schema: Schema, q: TaskQuery 
     sql: `${view.sql} SELECT * FROM tasks_v WHERE ${compiled.sql}${view.only} ORDER BY order_key, id`,
     params: [...view.params, ...compiled.params, ...view.onlyParams],
   });
-  const counts = await ctx.storage.query<{ id: string; n: number }>({
-    sql: `WITH RECURSIVE ${openBelowCte(`${taskIs('live')}${idsIn(q.ids)}`)} SELECT root AS id, count(*) AS n FROM open_below GROUP BY root`,
+  const counts = await ctx.storage.query<{ id: string; open: number; done: number }>({
+    sql: belowCountsSql(`${taskIs('live')}${idsIn(q.ids)}`),
     params: [...(q.ids ?? [])],
   });
-  const open = new Map(counts.map((c) => [c.id, Number(c.n)]));
-  return rows.map((r) => ({ ...decodeTaskRow(r, schema), open_descendant_count: open.get(r.id as string) ?? 0 }));
+  const below = new Map(counts.map((c) => [c.id, c]));
+  return rows.map((r) => {
+    const c = below.get(r.id as string);
+    return {
+      ...decodeTaskRow(r, schema),
+      open_descendant_count: Number(c?.open ?? 0),
+      done_descendant_count: Number(c?.done ?? 0),
+    };
+  });
 }
 
 /**

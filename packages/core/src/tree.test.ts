@@ -1,15 +1,16 @@
 import { taskPropId } from './ids';
 import { createProperty } from './operations/properties';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { movingBlock } from './ordering';
 import { descendantIds, descendantsOfAll, queryTasks } from './query';
 import { inTx } from './tx';
 import { deleteTaskTx, listTrash, trashedBranch } from './trash';
-import { moveTaskTx, createTaskTx } from './tasks';
+import { moveTaskTx, createTaskTx, openBelowAll } from './tasks';
 import { trashed } from './lifecycle';
 import { createTestCore, MANY_WRITES_MS, readTask, type TestCore, writtenElsewhere, runOp } from './testing';
 import { inTreeOrder, MAX_DEPTH, TOO_DEEP, tooDeep } from './tree';
-import { indentTasks, moveTasks, outdentTasks } from './operations/tasks';
+import { deleteTasks, indentTasks, moveTasks, outdentTasks } from './operations/tasks';
 
 // Walks of the stored tree (R-09): each ends on a parent cycle that sync made, before maintenance() repairs it.
 
@@ -116,6 +117,31 @@ describe('walking the task tree', () => {
       (await queryTasks(t.ctx, await t.schema(), { ids: [a, b, c] })).map((r) => [r.id, r.open_descendant_count]),
     );
     expect(counts).toEqual({ [a]: 2, [b]: 2, [c]: 0 });
+  });
+
+  it('[UI-10] [TREE-11] the open count is exactly the open tasks below that completing a task asks about, for any tree', async () => {
+    const node = fc.record({
+      parent: fc.nat(),
+      status: fc.constantFrom('open', 'done', 'later', null), // `later`: a status this version can't read, read as open
+      trashed: fc.boolean(),
+    });
+    await fc.assert(
+      fc.asyncProperty(fc.array(node, { minLength: 1, maxLength: 8 }), fc.nat(), async (nodes, cycle) => {
+        const t = createTestCore();
+        const ids: string[] = [];
+        for (const [i, n] of nodes.entries()) {
+          const parent = n.parent % (i + 1) === i ? null : ids[n.parent % (i + 1)]!;
+          ids.push(await t.task({ title: `T${i}`, ...(parent ? { parentId: parent } : {}) }));
+          await writtenElsewhere(t, 'task', ids[i]!, { status: n.status });
+        }
+        await writtenElsewhere(t, 'task', ids[0]!, { parent_id: ids[cycle % ids.length]! }); // a cycle sync may make
+        const trashed = ids.filter((_, i) => nodes[i]!.trashed && i > 0);
+        if (trashed.length) await runOp(t, deleteTasks, { ids: trashed });
+        for (const r of await queryTasks(t.ctx, await t.schema()))
+          expect([r.title, r.open_descendant_count]).toEqual([r.title, (await openBelowAll(t.ctx, [r.id])).length]);
+      }),
+      { numRuns: 40 },
+    );
   });
 
   it('[TREE-08] [UI-63] a deleted branch that sync made into a cycle in the Trash: the walks end', async () => {

@@ -19,6 +19,7 @@ import {
   loadViews,
   schemaAt,
   ownValues,
+  belowChoice,
   queryTasks,
   viewChips,
   viewCounts,
@@ -193,6 +194,8 @@ function rowCache(d: LoadingDeps) {
     const v = d.view.value;
     return s && v ? viewChips(v, s.properties, s.builtinChips) : []; // [PROP-14] ADR 100, ADR 190
   });
+  /** [VIEW-22] What a parent's chip shows in the open view: the open count, every view's default, or its progress. */
+  const below = computed(() => belowChoice(d.view.value?.layout_opts ?? {}));
   const rowData = computed(() => {
     const out = new Map<string, RowData>();
     const s = d.schema.value; // asked once, not per row (R-86)
@@ -211,6 +214,7 @@ function rowCache(d: LoadingDeps) {
           chipProps: chipProps.value,
           own: s ? ownValues(r, s) : undefined,
           shownBelow: state.shownBelow[id] ?? 0,
+          below: below.value,
           phone: state.phone,
         }),
       });

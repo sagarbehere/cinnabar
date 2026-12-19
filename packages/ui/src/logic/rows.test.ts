@@ -348,7 +348,7 @@ describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, poin
     kind: 'open',
     text: '7',
     tone: 'plain',
-    counts: { open: 7, shown: 7 },
+    counts: { kind: 'open', open: 7, shown: 7 },
     label: '7 open subtasks, at all levels',
   };
   const chips: Chip[] = [open, { kind: 'tag', text: '#home', tone: 'accent' }];
@@ -358,9 +358,25 @@ describe('[UI-10] the open-subtasks chip in a group (ADR 212’s amendment, poin
       chips[1],
     ]);
     expect(chipsInGroup(chips, undefined)).toBe(chips);
-    const fewerInView: Chip[] = [{ ...open, counts: { open: 12, shown: 10 } }];
+    const fewerInView: Chip[] = [{ ...open, counts: { kind: 'open', open: 12, shown: 10 } }];
     expect(chipsInGroup(fewerInView, 0)[0]?.label).toBe(
       '12 open subtasks, at all levels · 10 in this view · none in this group',
+    );
+  });
+
+  it('[UI-10] [VIEW-22] a progress chip keeps its "4/9"; its label adds the open ones this group draws, in progress’s words', () => {
+    const progress: Chip = {
+      kind: 'progress',
+      text: '4/9',
+      tone: 'plain',
+      counts: { kind: 'progress', open: 5, done: 4, shown: 3 },
+      label: '4 of 9 done, at all levels · 3 open in this view',
+    };
+    expect(chipsInGroup([progress], 1)).toEqual([
+      { ...progress, label: '4 of 9 done, at all levels · 3 open in this view · 1 open in this group' },
+    ]);
+    expect(chipsInGroup([progress], 0)[0]?.label).toBe(
+      '4 of 9 done, at all levels · 3 open in this view · none open in this group',
     );
   });
 });

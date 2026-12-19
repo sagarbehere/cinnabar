@@ -1,5 +1,5 @@
 import { expect, test } from './support/fixtures';
-import { taskPane } from './support/rows';
+import { row, taskPane } from './support/rows';
 import { syncedChange } from './support/device';
 import { palette, pickerOpen } from './support/entry';
 import { mod } from './support/keys';
@@ -67,6 +67,34 @@ test.describe('view editor', () => {
     await expect(all.locator('.count')).toHaveText(String(rest + 1));
     await choose('Off');
     await expect(all.locator('.count')).toHaveCount(0);
+  });
+
+  test('[VIEW-22] [UI-10] ADR 262: the editor\'s "Parent shows" chooses progress, "1/4" with a bar on a parent; completing a task below fills it', async ({
+    app: page,
+  }) => {
+    const editor = viewEditor(page);
+    await openView(page, 'Today');
+    const home = row(page, 'Home'); // the fixture's Home: three open tasks below it and one done
+    await expect(home.locator('.count > [aria-hidden]')).toHaveText('3'); // the open count, every view's default
+    const choose = async (label: string) => {
+      await editViewByMenu(page);
+      const below = editor.getByRole('combobox', { name: 'Parent shows' });
+      await below.focus();
+      await below.selectOption({ label });
+      await page.keyboard.press(`${mod}+Enter`);
+      await expect(editor).toHaveCount(0);
+    };
+    await choose('Progress (done of all)');
+    await expect(home.locator('.progress .done')).toHaveText('1/4');
+    await expect(home.locator('.progress')).toHaveAttribute(
+      'title',
+      '1 of 4 done, at all levels · 2 open in this view',
+    );
+    await row(page, 'Renew car insurance').click();
+    await page.keyboard.press('x');
+    await expect(home.locator('.progress .done')).toHaveText('2/4');
+    await choose('Open subtasks');
+    await expect(home.locator('.count > [aria-hidden]')).toHaveText('2');
   });
 
   test('[UI-20] [UI-21] the view options button opens the editor; Builder and Text edit the same filter; saving applies it', async ({

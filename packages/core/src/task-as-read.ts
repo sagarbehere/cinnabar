@@ -135,6 +135,18 @@ export interface TaskAsRead {
   occurrenceOf: TaskRef | null;
 }
 
+/** [AGENT-48] [UI-10] ADR 262: of the tasks below a task at every level, how many are done, of all that count. */
+interface Progress {
+  done: number;
+  total: number;
+}
+
+/** [AGENT-48] A task's progress from its counts below, which only `queryTasks` reads (a list's rows have none). */
+const progressOf = (t: DecodedTask): Progress => {
+  const done = t.done_descendant_count ?? 0;
+  return { done, total: done + (t.open_descendant_count ?? 0) };
+};
+
 const refOf = (schema: Schema, id: string): TaskRef => ({ id, title: schema.filter.tasks?.titleOf(id) ?? null });
 
 /** [DATA-48] [UI-98] A shown date as read, with the source of an inherited one. */
@@ -260,11 +272,12 @@ export function notesDigest(notes: string | null): string {
 /** [AGENT-22] How many of a series' done occurrences `get_task` lists, the newest first. */
 export const RECENT_OCCURRENCES = 10;
 
-/** [AGENT-22] An open subtask as listed under its task: its id, title and how many tasks are open below it ([UI-10]). */
+/** [AGENT-22] [AGENT-48] An open subtask as listed under its task: its id, title, how many tasks are open below it and its progress ([UI-10]). */
 interface SubtaskRead {
   id: string;
   title: string;
   openBelow: number;
+  progress: Progress;
 }
 
 /** [AGENT-22] [DATA-57] A done occurrence of a series as listed: its id, the date it was for, and when it was completed. */
@@ -276,17 +289,28 @@ interface OccurrenceRead {
 
 /** A task read: the task with its open subtasks and its series' last done occurrences; or where it is when it isn't live. */
 type TaskRead =
-  | { kind: 'task'; task: TaskAsRead; openSubtasks: SubtaskRead[]; recentOccurrences: OccurrenceRead[] }
+  | {
+      kind: 'task';
+      /** [AGENT-48] With its progress, read with it by `queryTasks`. */
+      task: TaskAsRead & { progress: Progress };
+      openSubtasks: SubtaskRead[];
+      recentOccurrences: OccurrenceRead[];
+    }
   | { kind: 'trash' | 'gone' };
 
-/** [AGENT-22] [UI-10] A task's open live children, in sibling order (`order_key`, id), each with its open count below. */
+/** [AGENT-22] [UI-10] A task's open live children, in sibling order (`order_key`, id), each with its open count and progress below. */
 async function openSubtasksOf(ctx: CoreContext, schema: Schema, id: string): Promise<SubtaskRead[]> {
   const rows = await ctx.storage.query<{ id: string }>({
     sql: `SELECT id FROM task WHERE parent_id = ? AND ${taskIs('live')} AND ${statusIs('open')}`,
     params: [id],
   });
   const tasks = await queryTasks(ctx, schema, { ids: rows.map((r) => r.id) });
-  return tasks.map((t) => ({ id: t.id, title: t.title, openBelow: t.open_descendant_count ?? 0 }));
+  return tasks.map((t) => ({
+    id: t.id,
+    title: t.title,
+    openBelow: t.open_descendant_count ?? 0,
+    progress: progressOf(t),
+  }));
 }
 
 /**
@@ -339,5 +363,6 @@ export async function readTaskAsRead(ctx: CoreContext, schema: Schema, id: strin
     openSubtasksOf(ctx, schema, id),
     seriesOccurrences(ctx, schema, id, RECENT_OCCURRENCES),
   ]);
-  return { kind: 'task', task: taskAsRead(t, schema, ctx.clock), openSubtasks, recentOccurrences };
+  const task = { ...taskAsRead(t, schema, ctx.clock), progress: progressOf(t) };
+  return { kind: 'task', task, openSubtasks, recentOccurrences };
 }

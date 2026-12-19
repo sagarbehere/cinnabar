@@ -107,6 +107,7 @@ async function previewOf(d: EditorDeps, s: Schema, draft: ViewDraft): Promise<No
               timeFormat: s.timeFormat,
               workdays: s.workdays,
               chipProps,
+              below: 'open', // the preview's line shows neither kind of a parent's count ([UI-21])
             }),
           )
         : '';

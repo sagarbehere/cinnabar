@@ -7,7 +7,7 @@ import { dateValue } from '../date-group';
 import { builtinViewId } from '../ids';
 import { completeTasks } from '../operations/tasks';
 import { restoreTask } from '../operations/trash';
-import { storedCount } from '../view-counts';
+import { storedBelow, storedCount } from '../view-counts';
 import { recurrenceText } from '../recurrence';
 import {
   addMockProperties,
@@ -187,11 +187,16 @@ const SAMPLES: Readonly<Record<string, { refused: readonly SqlValue[]; known: re
     ],
   },
   'view.layout_opts': {
-    refused: [JSON.stringify({ density: 'compact' }), JSON.stringify({ count: 'only_open' })],
+    refused: [
+      JSON.stringify({ density: 'compact' }),
+      JSON.stringify({ count: 'only_open' }),
+      JSON.stringify({ below: 'bar' }), // [VIEW-22] a choice of what a parent shows this version doesn't know
+    ],
     known: [
       null,
       '{}',
       ...(['off', 'excluding', 'including'] as const).map((c) => JSON.stringify({ count: storedCount(c) })), // as its writer stores it
+      ...(['open', 'progress'] as const).map((c) => JSON.stringify({ count: true, below: storedBelow(c) })), // [VIEW-22]
       JSON.stringify({ completed_children: 'hide', column_prop: 'status', date_field: 'do_date' }), // keys older builds wrote
     ],
   },

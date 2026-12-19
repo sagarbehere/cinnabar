@@ -42,17 +42,36 @@ export const countChoice = (layoutOpts: Readonly<Record<string, unknown>>, byDef
 export const storedCount = (choice: CountChoice): boolean | 'excluding' =>
   choice === 'off' ? false : choice === 'including' ? true : 'excluding';
 
+/** [VIEW-22] ADR 262 decision 7: what a parent task's chip shows in a view: how many tasks below it are open, or its progress. */
+export type BelowChoice = 'open' | 'progress';
+
 /**
- * ADR 250 decision 11: the keys a view's `layout_opts` may hold: those this version reads (`count`) and those older
+ * [VIEW-22] ADR 262 decision 7: what a parent's chip shows in a view: its own choice (`layout_opts.below`), else the open
+ * count, every view's default; any stored value but `'progress'` reads as the open count.
+ */
+export const belowChoice = (layoutOpts: Readonly<Record<string, unknown>>): BelowChoice =>
+  layoutOpts.below === 'progress' ? 'progress' : 'open';
+
+/** [VIEW-22] What a choice is stored as in `layout_opts.below`, the one form `belowChoice` reads back. */
+export const storedBelow = (choice: BelowChoice): BelowChoice => choice;
+
+/**
+ * ADR 250 decision 11: the keys a view's `layout_opts` may hold: those this version reads (`count`, `below`) and those older
  * versions wrote that nothing reads now (`completed_children`; a board's `column_prop` and a calendar's `date_field`, which
  * core could store until those layouts went). Another is a newer version's.
  */
-const LAYOUT_OPTS_KEYS = ['count', 'completed_children', 'column_prop', 'date_field'] as const;
+const LAYOUT_OPTS_KEYS = ['count', 'below', 'completed_children', 'column_prop', 'date_field'] as const;
 
 /** Every choice of what the sidebar counts, once: the type holds it to `CountChoice`, so a choice added there is added here. */
 const COUNT_CHOICES = Object.keys({ off: true, excluding: true, including: true } satisfies Record<CountChoice, true>);
 
-/** ADR 250 decision 11: whether stored layout options are wholly of forms this version reads, `count` as `storedCount` writes it. */
+/** Every choice of what a parent's chip shows, once, held to `BelowChoice` as `COUNT_CHOICES` is. */
+const BELOW_CHOICES = Object.keys({ open: true, progress: true } satisfies Record<BelowChoice, true>);
+
+/**
+ * ADR 250 decision 11: whether stored layout options are wholly of forms this version reads, `count` as `storedCount`
+ * writes it and `below` as `storedBelow` does.
+ */
 export const knownLayoutOpts = (stored: unknown): boolean =>
   typeof stored === 'object' &&
   stored !== null &&
@@ -60,6 +79,9 @@ export const knownLayoutOpts = (stored: unknown): boolean =>
   Object.keys(stored).every((k) => (LAYOUT_OPTS_KEYS as readonly string[]).includes(k)) &&
   [undefined, ...COUNT_CHOICES.map((c) => storedCount(c as CountChoice))].includes(
     (stored as { count?: unknown }).count as boolean,
+  ) &&
+  [undefined, ...BELOW_CHOICES.map((c) => storedBelow(c as BelowChoice))].includes(
+    (stored as { below?: unknown }).below as BelowChoice,
   );
 
 /** [UI-04] ADR 248: all a count's tasks, those in Someday and the rest. */

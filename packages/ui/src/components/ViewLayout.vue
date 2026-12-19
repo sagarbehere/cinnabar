@@ -2,7 +2,7 @@
 // [UI-21] The view editor's Layout section (R-158, split from ViewEditor.vue): how the list is shown, grouped,
 // sorted and nested. It edits the editor's session, as ChipChooser does.
 import { takeCheckboxTap } from '../logic/checkbox-tap';
-import type { CountChoice } from '@cinnabar/core';
+import type { BelowChoice, CountChoice } from '@cinnabar/core';
 import type { SchemaContext } from '@cinnabar/filter';
 import { computed } from 'vue';
 import { groupOption, groupOptions, groupOrderChoices, sortableFields } from '../logic/editor';
@@ -12,7 +12,7 @@ import Icon from './Icon.vue';
 const props = defineProps<{ session: ViewEditorSession; ctx: SchemaContext }>();
 const e = props.session;
 const s = e.state;
-const { sortFields, sortsSubtasks, timesFirst, countChoice } = e;
+const { sortFields, sortsSubtasks, timesFirst, countChoice, belowChoice } = e;
 
 const selected = (ev: Event) => (ev.target as HTMLSelectElement).value;
 const GROUPS = computed(() => groupOptions(props.ctx));
@@ -142,6 +142,19 @@ const SORT_FIELDS = computed(() => sortableFields(props.ctx));
         <option value="off">Off</option>
         <option value="excluding">Excluding Someday</option>
         <option value="including">Including Someday</option>
+      </select>
+    </label>
+    <!-- [VIEW-22] ADR 262: what a parent task's chip shows, its open subtasks or its progress -->
+    <label class="field">
+      <span>Parent shows</span>
+      <select
+        :value="belowChoice"
+        class="form-control"
+        aria-label="Parent shows"
+        @change="e.setBelowChoice(selected($event) as BelowChoice)"
+      >
+        <option value="open">Open subtasks</option>
+        <option value="progress">Progress (done of all)</option>
       </select>
     </label>
   </section>

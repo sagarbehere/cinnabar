@@ -272,8 +272,25 @@ describe('[AGENT-22] a task as the person reads it', () => {
     await complete(t, done);
     const c = await t.task({ title: 'Pack', parentId: parent });
     expect((await read(t, parent)).openSubtasks).toEqual([
-      { id: b, title: 'Book flights', openBelow: 1 },
-      { id: c, title: 'Pack', openBelow: 0 },
+      { id: b, title: 'Book flights', openBelow: 1, progress: { done: 0, total: 1 } },
+      { id: c, title: 'Pack', openBelow: 0, progress: { done: 0, total: 0 } },
+    ]);
+  });
+
+  it('[AGENT-48] [UI-10] its progress and each open subtask’s: done of all the tasks below, at every level, a done copy never counting', async () => {
+    const t = await inheritingCore();
+    const goal = await t.task({ title: 'Run a half marathon' });
+    const plan = await t.task({ title: 'Training plan', parentId: goal });
+    await complete(t, await t.task({ title: 'Week 1', parentId: plan }));
+    await t.task({ title: 'Week 2', parentId: plan });
+    const habit = await t.task({ title: 'Stretch', parentId: goal, do_date: FIXTURE_TODAY });
+    await repeatStored(t, habit, 'FREQ=DAILY');
+    await complete(t, habit); // moves on, leaving a done copy beside it
+    const { task, openSubtasks } = await read(t, goal);
+    expect(task.progress).toEqual({ done: 1, total: 4 }); // the plan, its two weeks, the habit
+    expect(openSubtasks.map((s) => [s.title, s.progress])).toEqual([
+      ['Training plan', { done: 1, total: 2 }],
+      ['Stretch', { done: 0, total: 0 }],
     ]);
   });
 

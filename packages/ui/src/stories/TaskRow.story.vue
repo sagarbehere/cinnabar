@@ -4,7 +4,7 @@ import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import TaskRow from '../components/TaskRow.vue';
 import { LINGER_MS } from '../logic/timing';
 import ThemePair from './ThemePair.vue';
-import { chips } from './sample';
+import { chips, phoneChips } from './sample';
 
 /** [UI-70] The edited task's own values, and their tints after its title. */
 const own = {
@@ -160,6 +160,52 @@ const base = {
           <TaskRow v-bind="base" id="k" row-key="k" title="Water plants" :chips="chips.repeating" />
           <TaskRow v-bind="base" id="l" row-key="l" title="Old import" :chips="chips.unreadable" />
           <TaskRow v-bind="base" id="m" row-key="m" title="Water plants" status="done" :chips="chips.occurrence" />
+        </div>
+      </ThemePair>
+    </Variant>
+    <!-- [UI-10] [VIEW-22] ADR 262: a view whose parents show progress, the render's tree: "2/7" with a bar; "0/3" before
+      anything is done, "9/9" full; a selected row; a long title beside "12/40" in a narrow list keeps it on the title's line. -->
+    <Variant title="progress on a parent [UI-10]">
+      <ThemePair width="720px">
+        <div style="container: list / inline-size">
+          <TaskRow v-bind="base" id="r" row-key="r" title="Health" :chips="chips.area" :has-children="true" />
+          <TaskRow
+            v-bind="base"
+            id="s"
+            row-key="s"
+            title="Run a half marathon"
+            :depth="1"
+            :chips="chips.goal"
+            :has-children="true"
+          />
+          <TaskRow
+            v-bind="base"
+            id="t"
+            row-key="t"
+            title="Training plan"
+            :depth="2"
+            :chips="chips.project"
+            :has-children="true"
+            :selected="true"
+            :active="true"
+          />
+          <TaskRow v-bind="base" id="u" row-key="u" title="Home" :chips="chips.notStarted" :has-children="true" />
+          <TaskRow v-bind="base" id="v" row-key="v" title="Move house" :chips="chips.finished" :has-children="true" />
+        </div>
+      </ThemePair>
+    </Variant>
+    <Variant title="progress on a parent, the phone [UI-10] [UI-56]">
+      <ThemePair width="390px">
+        <div style="container: list / inline-size">
+          <TaskRow v-bind="base" id="w" row-key="w" title="Health" :chips="phoneChips.area" :has-children="true" />
+          <TaskRow
+            v-bind="base"
+            id="x"
+            row-key="x"
+            title="Renovate the kitchen before the family visits in the spring"
+            :chips="phoneChips.large"
+            :has-children="true"
+          />
         </div>
       </ThemePair>
     </Variant>

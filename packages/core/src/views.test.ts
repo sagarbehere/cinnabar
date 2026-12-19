@@ -1,6 +1,6 @@
 import { sortingOf } from './sorting';
 import { formatFilter, parseFilter, MATCH_ALL, BUILTIN_FIELDS, isChipField } from '@cinnabar/filter';
-import { badgeNumber, countByDefault, countChoice, storedCount } from './view-counts';
+import { badgeNumber, belowChoice, countByDefault, countChoice, storedBelow, storedCount } from './view-counts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { displayFilter } from './display';
 import { blankTaskRow, planViewRules } from './drop-rules';
@@ -779,6 +779,21 @@ describe('[UI-96] where New task is offered', () => {
     const offered = BUILTIN_VIEWS.map((v) => [v.key, offersNewTask(t.ctx, builtinViewId(t.ctx, v.key))]);
     expect(offered.filter(([, o]) => !o)).toEqual([['logbook', false]]);
     expect(offersNewTask(t.ctx, 'a-saved-view-id')).toBe(true);
+  });
+});
+
+describe('[VIEW-22] what a parent’s chip shows in a view (ADR 262)', () => {
+  it('[VIEW-22] the open count in every view that chose nothing; a choice saved with the view’s other display choices; Reset clears it', async () => {
+    const t = createTestCore();
+    await seedNewAccount(t.ctx);
+    expect((await loadViews(t.ctx)).map((v) => belowChoice(v.layout_opts))).toEqual(BUILTIN_VIEWS.map(() => 'open'));
+    const anytime = builtinViewId(t.ctx, 'anytime');
+    const layout_opts = { count: storedCount('excluding'), below: storedBelow('progress') };
+    await runOp(t, updateView, { id: anytime, view: asChanged({ layout_opts }) });
+    const saved = (await getView(t.ctx, anytime))!.layout_opts;
+    expect([belowChoice(saved), countChoice(saved, 'off')]).toEqual(['progress', 'excluding']);
+    await inTx(t.ctx, (tx) => resetView(tx, t.ctx, { id: anytime }));
+    expect(belowChoice((await getView(t.ctx, anytime))!.layout_opts)).toBe('open');
   });
 });
 

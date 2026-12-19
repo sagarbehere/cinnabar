@@ -28,6 +28,7 @@ import {
   formatInstantTime,
   plural,
   shownDate,
+  type BelowChoice,
   type BuiltinChip,
   type DecodedTask,
   type GroupBy,
@@ -211,7 +212,7 @@ export const formatDue = (date: string, today: string): string => formatRelative
 /** [UI-66] A tag link's tooltip, on a row's chip and in the detail pane: "Show tasks tagged #work". */
 export const tagLinkTitle = (tag: string): string => `Show tasks tagged #${tag}`;
 
-type ChipKind = 'overdue' | 'open' | 'tag' | 'prop' | 'builtin' | 'do' | 'due' | 'deadline';
+type ChipKind = 'overdue' | 'open' | 'progress' | 'tag' | 'prop' | 'builtin' | 'do' | 'due' | 'deadline';
 export interface Chip {
   kind: ChipKind;
   text: string;
@@ -221,8 +222,8 @@ export interface Chip {
   inherited?: boolean;
   /** The full meaning, for the tooltip and screen readers (e.g. "19 open subtasks, at all levels"). */
   label?: string;
-  /** [UI-10] The open-subtasks chip's numbers, from which its label is made (`openChipLabel`), per row in a group. */
-  counts?: OpenCounts;
+  /** [UI-10] A count chip's numbers, the open count's or progress's, from which its label is made (`countChipLabel`), per row in a group. */
+  counts?: ChipCounts;
   /** [UI-66] A tag chip's tag, without the `#`: clicking the chip shows its tasks. */
   tag?: string;
   /** [PROP-13] ADR 190: a built-in field's chip is this icon alone, `label` its words ("Has notes"). */
@@ -238,6 +239,7 @@ export interface Chip {
 const IN_PREVIEW: Record<ChipKind, boolean> = {
   overdue: false,
   open: false,
+  progress: false,
   tag: false,
   prop: true,
   builtin: false,
@@ -293,6 +295,8 @@ export interface RowChipOptions {
   /** [UI-44] The task's own values (core's `ownValues`): a value it doesn't hold is shown muted. Absent: none is. */
   own?: OwnValues | undefined;
   shownBelow?: number | undefined;
+  /** [VIEW-22] What a parent's chip shows in this view: how many tasks below it are open, or its progress. */
+  below: BelowChoice;
   /** [UI-27] The phone's arrangement: its deadline chip is shorter. */
   phone?: boolean | undefined;
 }
@@ -304,7 +308,8 @@ export const dateLook = (field: DateField, value: string, today: string): { star
 });
 
 /** What a row's chips read: a decoded task (R-162), or any part of one. */
-type ChipSource = Record<string, unknown> & Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count'>>;
+type ChipSource = Record<string, unknown> &
+  Partial<Pick<DecodedTask, DateField | 'tags' | 'open_descendant_count' | 'done_descendant_count'>>;
 
 /** [UI-08] D114: the do date's chip, worded as the due chip, its time as stored (it floats); never red, a past do date being the Overdue chip's. */
 function doChip(task: ChipSource, o: RowChipOptions): Chip | null {
@@ -368,26 +373,49 @@ function dueChip(task: ChipSource, o: RowChipOptions): Chip | null {
   return { kind: 'due', text, tone: late.state === 'overdue' ? 'red' : 'plain', ...redFrom };
 }
 
-/** [UI-10] An open-subtasks chip's numbers: all open below it, how many the view draws, and its group (ADR 212's amendment, point 9). */
-export interface OpenCounts {
-  open: number;
-  shown?: number | undefined;
-  inGroup?: number | undefined;
-}
+/**
+ * [UI-10] A parent's count chip's numbers, by its kind: all open below it and how many of them the view draws; for
+ * progress (ADR 262), the done ones below it too.
+ */
+export type ChipCounts =
+  | { kind: 'open'; open: number; shown?: number | undefined }
+  | { kind: 'progress'; open: number; done: number; shown?: number | undefined };
 
 /**
- * [UI-10] The open-subtasks chip's tooltip and screen-reader label: "12 open subtasks, at all levels", then how many the view
- * draws when fewer ("· 10 in this view"), then how many the row's group draws when fewer than the view ("· 1 in this group").
+ * [UI-10] A count chip's tooltip and screen-reader label. The open count's: "12 open subtasks, at all levels"; progress's:
+ * "4 of 9 done, at all levels". Then how many open ones the view draws when fewer ("· 10 in this view", progress's
+ * "· 3 open in this view"), then how many the row's group draws when given (`inGroup`, core's, kept only when fewer than
+ * the view's: "· 1 in this group", "· none open in this group"; ADR 212's amendment, point 9).
  */
-export function openChipLabel(c: OpenCounts): string {
+export function countChipLabel(c: ChipCounts, inGroup?: number): string {
   const count = (n: number) => (n === 0 ? 'none' : String(n)); // ADR 229 decision 6: "· none in this group"
-  const shown = c.shown !== undefined && c.shown < c.open ? ` · ${count(c.shown)} in this view` : '';
-  const inGroup = c.inGroup === undefined ? '' : ` · ${count(c.inGroup)} in this group`; // core keeps it only when fewer than the view's
-  return `${plural(c.open, 'open subtask', 'open subtasks')}, at all levels${shown}${inGroup}`;
+  const open = c.kind === 'progress' ? ' open' : '';
+  const shown = c.shown !== undefined && c.shown < c.open ? ` · ${count(c.shown)}${open} in this view` : '';
+  const group = inGroup === undefined ? '' : ` · ${count(inGroup)}${open} in this group`;
+  const head =
+    c.kind === 'progress' ? `${c.done} of ${c.open + c.done} done` : plural(c.open, 'open subtask', 'open subtasks');
+  return `${head}, at all levels${shown}${group}`;
 }
 
-/** [UI-56] [UI-08] The chip kinds that stay at the end of a title's line in a narrow list: the first two of [UI-08]'s order. */
-const TITLE_LINE: ReadonlySet<Chip['kind']> = new Set(['overdue', 'open']);
+/** [UI-10] ADR 262: how much of a progress chip's bar is filled, the share done as a whole percentage ("44%"). */
+export const progressShare = (c: { open: number; done: number }): string =>
+  `${c.open + c.done === 0 ? 0 : Math.round((100 * c.done) / (c.open + c.done))}%`;
+
+/** [UI-10] A parent's count chip, as the view chooses ([VIEW-22]); none when no task below counts. */
+function countChip(task: ChipSource, o: RowChipOptions): Chip | null {
+  const open = task.open_descendant_count ?? 0;
+  const done = task.done_descendant_count ?? 0;
+  const counts: ChipCounts =
+    o.below === 'progress'
+      ? { kind: 'progress', open, done, shown: o.shownBelow }
+      : { kind: 'open', open, shown: o.shownBelow };
+  if (counts.kind === 'open' ? open === 0 : open + done === 0) return null;
+  const text = counts.kind === 'progress' ? `${done}/${open + done}` : String(open);
+  return { kind: counts.kind, text, tone: 'plain', counts, label: countChipLabel(counts) };
+}
+
+/** [UI-56] [UI-08] The chip kinds that stay at the end of a title's line in a narrow list: the first two of [UI-08]'s order, a parent's count either way. */
+const TITLE_LINE: ReadonlySet<Chip['kind']> = new Set(['overdue', 'open', 'progress']);
 
 /**
  * [UI-56] A row's chips split for a narrow list (ADR 237 decision 9): overdue and the open subtasks' count stay on the
@@ -402,16 +430,9 @@ export function rowChips(task: ChipSource, o: RowChipOptions): Chip[] {
   const chips: Chip[] = [];
   if (isOverdue(task, o.today)) chips.push({ kind: 'overdue', text: 'Overdue', tone: 'red' });
 
-  // [UI-10] Open tasks below this one, at every level; nothing when none are open.
-  const open = task.open_descendant_count ?? 0;
-  if (open > 0)
-    chips.push({
-      kind: 'open',
-      text: String(open),
-      tone: 'plain',
-      counts: { open, shown: o.shownBelow },
-      label: openChipLabel({ open, shown: o.shownBelow }),
-    });
+  // [UI-10] The tasks below this one, at every level: how many are open, or its progress ([VIEW-22]).
+  const count = countChip(task, o);
+  if (count) chips.push(count);
 
   for (const tag of task.tags ?? [])
     chips.push({ kind: 'tag', text: `#${tag}`, tone: 'accent', tag, label: tagLinkTitle(tag) }); // [UI-09] [UI-66]
