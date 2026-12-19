@@ -49,33 +49,34 @@ export function createCommandCopies(d: {
   runNow: JobRun;
 }) {
   /**
-   * A command that copies, on `target`: its text, read from the target as it is now, copied now; its job then runs it in
-   * turn (`turn`, or the command itself `by` its caller), which says so. One not offered now copies nothing, and its job
-   * says why (the registry's refusal). Undefined for a command that doesn't copy, which its caller queues as any other.
+   * A command that copies, on `target`: its text, read from the target as it is now, copied now; its job, `turn`, then runs
+   * it in turn and says so. One not offered now copies nothing, and its job says why (the registry's refusal). Undefined
+   * for a command that doesn't copy, which its caller queues as any other.
    */
   function copied(
     command: AnyCommand | undefined,
     target: Target,
-    by: RunBy,
-    turn?: () => Promise<void> | void,
+    turn: (id: BareCommandId) => Promise<void> | void,
   ): Promise<void> | undefined {
     if (!command?.copies) return undefined;
     const id = command.id as BareCommandId; // its key, its pick and its item run it as it is: it takes no arguments
     const ctx = d.context(target);
     const text = d.registry.available(ctx).includes(command) ? command.copies(ctx) : null;
-    const job = turn ?? (() => d.runNow(id, { target, by }));
+    const job = () => turn(id);
     return d.enqueue(text === null ? job : afterCopy(started(d.copy, text), job), id);
   }
+  /** The command run in its turn, as its caller runs one. */
+  const ranBy = (target: Target, by: RunBy) => (id: BareCommandId) => d.runNow(id, { target, by });
   return {
     /** A command by its id, run from a menu or a control. */
-    run: (id: CommandId, target: Target, by: RunBy) => copied(d.registry.get(id), target, by),
+    run: (id: CommandId, target: Target, by: RunBy) => copied(d.registry.get(id), target, ranBy(target, by)),
     /** [CMD-51] A command picked in the palette: copied now, then `turn`, the palette's own way to run a pick, in turn. */
     pick: (id: CommandId, target: Target, turn: () => Promise<void> | void) =>
-      copied(d.registry.get(id), target, 'palette', turn),
+      copied(d.registry.get(id), target, () => turn()),
     /** A key that runs a command that copies on `target` now ([CMD-51]: among the commands the screen takes). */
     key: (keys: string, target: Target, takes: (c: AnyCommand) => boolean) =>
       d.registry.isBound(keys, (c) => c.copies !== undefined && takes(c))
-        ? copied(d.registry.commandForKeys(keys, d.context(target), takes), target, 'key')
+        ? copied(d.registry.commandForKeys(keys, d.context(target), takes), target, ranBy(target, 'key'))
         : undefined,
   };
 }

@@ -11,6 +11,7 @@ import {
   listGroupingOf,
   loadSchema,
   NOTHING_LOADED,
+  notCopiedText,
   repeatSelected,
   commandGroup,
   selectionInInbox,
@@ -115,6 +116,8 @@ export interface CommandDeps {
   openParent: (id: string) => Promise<void> | undefined;
   /** [CMD-64] Writes text to the clipboard: a command that copies starts it while its key or click is handled (ADR 144). */
   copy: (text: string) => Promise<void>;
+  /** [UI-61] A command's key as shown, in the person's glyphs. */
+  keyOf: (id: string) => string | undefined;
 }
 
 /**
@@ -396,8 +399,9 @@ function keyRunning(
       if (turn !== 'run') return d.typeAhead('type' in turn ? { text: turn.type } : turn, d.within); // [CMD-28] typed for a field that opened first
       const target = now(); // ADR 055: a key acts on what the keys and clicks before it left
       const takes = screenTakes(shownScreen(state, d.paneShown), keys);
-      // [CMD-51] [UI-83]; [CMD-64] never one that copies, which copies only as its key is pressed (ADR 144 Amendment 1)
-      const command = d.registry.commandForKeys(keys, context(target), (c) => c.copies === undefined && takes(c));
+      const command = d.registry.commandForKeys(keys, context(target), takes); // [CMD-51] [UI-83]
+      // [CMD-64] one that copies copies only as its key is pressed (ADR 144 Amendment 1): behind typed keys, none was made
+      if (command?.copies !== undefined) return void d.toasts.show(notCopiedText(d.keyOf(command.id)));
       return command ? runNow(command.id, { target, by: 'key' }) : undefined;
     }, 'A key'); // never the key: keys typed ahead are a title's letters (ADR 232 decision 7)
   }

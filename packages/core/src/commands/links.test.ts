@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { commandContext, storedRows, testCore } from '../testing';
 import { createDefaultRegistry } from './defaults';
 import { LINK_COPIED } from './links';
+import { notCopiedText } from './registry';
 import { toastFor } from './toasts';
 import { toastWordsFor } from './toast-words';
 
@@ -41,5 +42,10 @@ describe('[CMD-64] Copy link', () => {
     expect(toastFor(events, toastWordsFor(t.ctx.clock, null))).toEqual({ message: LINK_COPIED, undo: false });
     expect(LINK_COPIED).toBe('Link copied');
     expect(JSON.stringify(await storedRows(t, 'task'))).toBe(before);
+  });
+
+  it('[CMD-64] a copy not made says so, with the key to press again as shown, or without one', () => {
+    expect(notCopiedText('⌥C')).toBe('Not copied: press ⌥C again');
+    expect(notCopiedText(undefined)).toBe('Not copied: try again');
   });
 });

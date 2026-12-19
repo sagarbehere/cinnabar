@@ -487,6 +487,13 @@ export function formatKeys(keys: string, platform: KeyPlatform): string {
 }
 
 /**
+ * [CMD-64] What a command that copies says when its key, pressed behind keys typed ahead for a field, reaches its turn: a
+ * copy starts only while its key is handled, so none was made. `shown`: its key as the person's glyphs show it ([UI-61]).
+ */
+export const notCopiedText = (shown: string | undefined): string =>
+  shown === undefined ? 'Not copied: try again' : `Not copied: press ${shown} again`;
+
+/**
  * R-316, D96: whether a press means what it means under a finger: in the phone's arrangement (where a tap opens a task,
  * so the selection mode is the way to several) or wherever the main pointer is a finger (no keys, no drag). The
  * selection mode and the row menu's moves follow it; the layout follows `phone` alone.

@@ -156,6 +156,7 @@ export function commandSection(o: AppOptions, b: { f: StoreFoundation; list: Lis
     loadRows: b.list.loading.loadRows,
     openParent: b.sel.folding.openParent,
     copy: o.account.copy,
+    keyOf: b.f.keyOf,
   });
 }
 
