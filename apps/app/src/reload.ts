@@ -44,8 +44,8 @@ export function takeReloadMark(
   }
 }
 
-/** The page's session storage, or none where reading it throws (a sandboxed frame). */
-function pageSession(): Storage | null {
+/** The page's session storage, or none where reading it throws (a sandboxed frame): the one way to it. */
+export function pageSession(): Storage | null {
   try {
     return sessionStorage;
   } catch (error) {

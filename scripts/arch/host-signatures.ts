@@ -7,13 +7,22 @@ import { CHECKER, EVERYTHING, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
   // [UI-124] ADR 250 decision 18: a task's address is written and read by its owner alone; the scheme's address, or a
-  // path of the task's segment, written out elsewhere is a second form of it. Built from the owner's constants.
+  // path of the task's segment (absolute, relative from a string's start, or escaped in a regex literal), written out
+  // elsewhere is a second form of it. Built from the owner's constants.
   {
     id: 'task-address-literal',
-    pattern: new RegExp(String.raw`${TASK_SCHEME}:\/\/|\/${TASK_PATH}\/`),
+    pattern: new RegExp(String.raw`${TASK_SCHEME}:\/\/|\/${TASK_PATH}\/|['"\`]${TASK_PATH}\/|\\\/${TASK_PATH}\\\/`),
     scope: PRODUCT,
     allowed: ['packages/core/src/task-address.ts'],
     owner: 'taskAddress, addressedTask, TASK_PATHS in packages/core/src/task-address.ts',
+  },
+  // [UI-113] [UI-124] The page's session storage has one way in, which tolerates a page that has none (a sandboxed frame).
+  {
+    id: 'page-session-outside-owner',
+    pattern: /\bsessionStorage\b/,
+    scope: PRODUCT,
+    allowed: ['apps/app/src/reload.ts'],
+    owner: 'pageSession in apps/app/src/reload.ts',
   },
   {
     // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.

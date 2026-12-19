@@ -310,6 +310,11 @@ const CASES = {
     caught: "const mnemonic = localStorage.getItem('cinnabar:owner');",
     passed: "const theme = localStorage.getItem('cinnabar:theme');",
   },
+  'page-session-outside-owner': {
+    file: 'apps/app/src/App.vue',
+    caught: 'linker: deviceLinker(props.host, sessionStorage),',
+    passed: 'linker: deviceLinker(props.host, pageSession),',
+  },
   'task-address-literal': {
     file: 'apps/app/src/state/addresses.ts',
     caught: 'const link = `cinnabar://task/${id}`;',

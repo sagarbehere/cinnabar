@@ -12,6 +12,7 @@ import {
   SAVED_VIEWS,
   viewGroupOf,
   type CommandContext,
+  type CommandId,
   type CommandRegistry,
   type CoreContext,
   type DecodedTask,
@@ -99,6 +100,8 @@ export interface PickerDeps {
   oneTask: (ids: readonly string[]) => DecodedTask | undefined;
   enqueue: Runner['enqueue'];
   run: QueueRun;
+  /** [CMD-64] A palette pick of a command that copies: its copy started now, `turn` queued after it; undefined for any other. */
+  pickCopying: (id: CommandId, target: Target, turn: () => Promise<void> | void) => Promise<void> | undefined;
   runNow: JobRun;
   runNowCreated: JobRunCreated;
   leaveEditor: (go: LeaveTo) => Promise<void> | void;

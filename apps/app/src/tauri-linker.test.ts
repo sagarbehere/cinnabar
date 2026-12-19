@@ -15,12 +15,16 @@ const { deviceLinker } = await import('./tauri-linker');
 /** A page's session storage in memory, which a reload of the page keeps. */
 function session() {
   const kept = new Map<string, string>();
-  return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  const page = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) };
+  return () => page;
 }
 
 describe('[UI-124] the shell’s linker', () => {
   it('[UI-124] none in a browser; in the app, the launch’s address and each one opened after, the launch’s once a launch, not again on a reload of the page', async () => {
-    expect(deviceLinker({ links: false }, session())).toBeNull();
+    const unread = () => {
+      throw new Error('a browser never reads the page’s session');
+    };
+    expect(deviceLinker({ links: false }, unread)).toBeNull();
     plugin.current = ['cinnabar://task/a1'];
     const page = session();
     const opened: string[] = [];

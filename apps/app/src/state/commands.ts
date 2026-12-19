@@ -478,6 +478,8 @@ export function createCommands(d: CommandDeps) {
     run,
     runKey,
     typingAhead,
+    /** [CMD-64] A palette pick of a command that copies: the copy now, the pick's `turn` in its turn; undefined for any other. */
+    pickCopying: copies.pick,
     runNow,
     runNowCreated,
     runThen,

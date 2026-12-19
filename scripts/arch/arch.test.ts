@@ -493,16 +493,20 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/account-key.ts', text, sig).hits).toEqual([]);
   });
 
-  it('task-address-literal: a task’s address written outside task-address.ts, as the scheme’s or as a path; a comment, the scheme’s other keys and a word pass ([UI-124])', () => {
+  it('task-address-literal: a task’s address written outside task-address.ts, as the scheme’s or as a path (absolute, relative, or in a regex literal); a comment, the scheme’s other keys, a word and other paths pass ([UI-124])', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'task-address-literal');
     const text = [
       "const link = 'cinnabar://task/' + id;",
       'const web = `${origin}/task/${id}`;',
       "if (path.startsWith('/task/')) open(path);",
+      "const relative = new URL('task/' + id, origin);",
+      'const relativeTemplate = `task/${id}`;',
+      'const read = /^\\/task\\/([^/]+)$/.exec(path);',
       "localStorage.getItem('cinnabar:owner'); // cinnabar://task/<id> opens it",
       "const words = 'That task is in the Trash'; const tasks = '/tasks';",
+      "const others = ['subtask/', 'tasks/', 'task', /\\/tasks\\//];",
     ].join('\n');
-    expect(scanFile('apps/app/src/state/addresses.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/app/src/state/addresses.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(scanFile('packages/core/src/task-address.ts', text, sig).hits).toEqual([]);
   });
 

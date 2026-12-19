@@ -50,20 +50,28 @@ export function createCommandCopies(d: {
 }) {
   /**
    * A command that copies, on `target`: its text, read from the target as it is now, copied now; its job then runs it in
-   * turn, which says so. One not offered now copies nothing, and its job says why (the registry's refusal). Undefined
-   * for a command that doesn't copy, which its caller queues as any other.
+   * turn (`turn`, or the command itself `by` its caller), which says so. One not offered now copies nothing, and its job
+   * says why (the registry's refusal). Undefined for a command that doesn't copy, which its caller queues as any other.
    */
-  function copied(command: AnyCommand | undefined, target: Target, by: RunBy): Promise<void> | undefined {
+  function copied(
+    command: AnyCommand | undefined,
+    target: Target,
+    by: RunBy,
+    turn?: () => Promise<void> | void,
+  ): Promise<void> | undefined {
     if (!command?.copies) return undefined;
     const id = command.id as BareCommandId; // its key, its pick and its item run it as it is: it takes no arguments
     const ctx = d.context(target);
     const text = d.registry.available(ctx).includes(command) ? command.copies(ctx) : null;
-    const job = () => d.runNow(id, { target, by });
+    const job = turn ?? (() => d.runNow(id, { target, by }));
     return d.enqueue(text === null ? job : afterCopy(started(d.copy, text), job), id);
   }
   return {
-    /** A command by its id, run from a menu, a control or the palette. */
+    /** A command by its id, run from a menu or a control. */
     run: (id: CommandId, target: Target, by: RunBy) => copied(d.registry.get(id), target, by),
+    /** [CMD-51] A command picked in the palette: copied now, then `turn`, the palette's own way to run a pick, in turn. */
+    pick: (id: CommandId, target: Target, turn: () => Promise<void> | void) =>
+      copied(d.registry.get(id), target, 'palette', turn),
     /** A key that runs a command that copies on `target` now ([CMD-51]: among the commands the screen takes). */
     key: (keys: string, target: Target, takes: (c: AnyCommand) => boolean) =>
       d.registry.isBound(keys, (c) => c.copies !== undefined && takes(c))

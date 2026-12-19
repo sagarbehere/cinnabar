@@ -165,6 +165,7 @@ export function pickerSection(o: AppOptions, b: Below & { edit: EntrySection; me
     oneTask: selection.oneTask,
     enqueue: queue.enqueue,
     run: b.cmd.run,
+    pickCopying: b.cmd.pickCopying,
     runNow: b.cmd.runNow,
     runNowCreated: b.cmd.runNowCreated,
     leaveEditor: editor.leaveEditor,
