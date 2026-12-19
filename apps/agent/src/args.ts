@@ -1,4 +1,4 @@
-// [AGENT-31] [AGENT-33] [AGENT-28] [AGENT-44] [AGENT-47] The command line's arguments, read without effect: each command, its words and its flags, or why
+// [AGENT-31] [AGENT-33] [AGENT-28] [AGENT-44] [AGENT-47] [AGENT-49] The command line's arguments, read without effect: each command, its words and its flags, or why
 // they can't be read. `cli.ts` runs what this reads.
 
 /** [AGENT-47] The clients `connect` sets up, each its own command: `connect claude-code`. */
@@ -34,6 +34,7 @@ export type Command =
   | { kind: 'status'; json: boolean }
   | { kind: 'updates'; on: boolean }
   | { kind: 'port'; value: string }
+  | { kind: 'web-app'; address: string | null }
   | { kind: 'bridge'; token: string }
   | {
       kind: 'connect';
@@ -148,6 +149,13 @@ const SHAPES: Readonly<Record<string, Shape>> = {
   'updates on': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: true }) },
   'updates off': { words: [], values: [], switches: [], read: () => ({ kind: 'updates', on: false }) },
   'port set': { words: ['port'], values: [], switches: [], read: ([v]) => ({ kind: 'port', value: v ?? '' }) },
+  'web-app set': {
+    words: ['address'],
+    values: [],
+    switches: [],
+    read: ([v]) => ({ kind: 'web-app', address: v ?? '' }),
+  },
+  'web-app clear': { words: [], values: [], switches: [], read: () => ({ kind: 'web-app', address: null }) },
   bridge: {
     words: [],
     values: ['token'],

@@ -27,6 +27,7 @@ import { repeatAsRead } from './repeat-shown';
 import { seriesOccurrence, subjectOfView } from './series-state';
 import { shownDate, type ShownDate, type ShownField } from './shown-date';
 import { statusIs } from './status';
+import { taskAddress } from './task-address';
 import { storedDateSql } from './tasks-view';
 import { formatValue } from './values';
 import { oneLineName } from './one-line';
@@ -133,6 +134,8 @@ export interface TaskAsRead {
   repeat: RepeatRead | null;
   /** [DATA-57] A done occurrence's series. */
   occurrenceOf: TaskRef | null;
+  /** [AGENT-49] [UI-124] Its address in the Mac and iOS apps, `cinnabar://task/<id>` (the agent adds the web app's where told it). */
+  address: { app: string };
 }
 
 /** [AGENT-48] [UI-10] ADR 262: of the tasks below a task at every level, how many are done, of all that count. */
@@ -254,6 +257,7 @@ export function taskAsRead(t: DecodedTask, schema: Schema, clock: Clock): TaskAs
     tags: [...t.tags],
     properties: schema.properties.flatMap((p) => propertyRead(t, p, { schema, clock, from: props[p.key] }) ?? []),
     ...repeatOf(t, schema, clock),
+    address: { app: taskAddress(t.id) },
   };
 }
 
@@ -346,19 +350,33 @@ async function seriesOccurrences(
 }
 
 /**
+ * [AGENT-22] [UI-124] Where a task is: live (open or done, a done copy too), read with its counts below; in the Trash;
+ * or gone (deleted forever, or no task of this id here), read from its row, not the schema's last list. `get_task` and
+ * opening a task's address read it so.
+ */
+export async function readTaskWhere(
+  ctx: CoreContext,
+  schema: Schema,
+  id: string,
+): Promise<{ kind: 'task'; task: DecodedTask } | { kind: 'trash' | 'gone' }> {
+  const task = await getTask(ctx, schema, id);
+  if (task) return { kind: 'task', task };
+  const trashed = await ctx.storage.query({
+    sql: `SELECT 1 FROM task WHERE id = ? AND ${taskIs('trash')}`,
+    params: [id],
+  });
+  return { kind: trashed.length ? 'trash' : 'gone' };
+}
+
+/**
  * [AGENT-22] The agent's `get_task`: a task as read, with its open subtasks and its series' last done occurrences, its
  * dates and repeat as of `ctx.clock` (the agent's is the home zone's); for a task not live, whether it is in the Trash
- * or gone (deleted forever, or no such task), read from its row, not the schema's last list.
+ * or gone (`readTaskWhere`).
  */
 export async function readTaskAsRead(ctx: CoreContext, schema: Schema, id: string): Promise<TaskRead> {
-  const t = await getTask(ctx, schema, id);
-  if (!t) {
-    const trashed = await ctx.storage.query({
-      sql: `SELECT 1 FROM task WHERE id = ? AND ${taskIs('trash')}`,
-      params: [id],
-    });
-    return { kind: trashed.length ? 'trash' : 'gone' };
-  }
+  const where = await readTaskWhere(ctx, schema, id);
+  if (where.kind !== 'task') return where;
+  const t = where.task;
   const [openSubtasks, recentOccurrences] = await Promise.all([
     openSubtasksOf(ctx, schema, id),
     seriesOccurrences(ctx, schema, id, RECENT_OCCURRENCES),

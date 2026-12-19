@@ -128,6 +128,7 @@ describe('[AGENT-17] [AGENT-27] a write’s errors and refusals', () => {
       runner: asServedRunner(runner),
       sync: () => sync,
       update: () => null,
+      webApp: () => null,
     }).find((x) => x.definition.tool.name === 'undo')!;
     failing = true;
     expect(await undo.answer({}, hermes)).toMatchObject({

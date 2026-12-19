@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkAccess, hostProblem, originProblem } from './access';
-import { readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
+import { checkAccess, hostProblem } from './access';
+import { originProblem, readSettings, type AgentSettings, type SettingsFile, type TokenEntry } from './settings';
 import { tokenEntry } from './testing';
 
 const PORT = 4791;

@@ -44,9 +44,10 @@ export type Call = (name: string, args?: Record<string, unknown>, token?: TokenE
  * An account with its tools served over its runner, called as `o.token` (Look unless given). Seeded, its home time
  * zone `o.zone` (Europe/Berlin unless given); with `zone` null, an account none ever seeded (seeding sets the creating
  * device's zone), so it has none. `properties`: the mock properties too. `testSteps`: its runner's writes are the test's
- operations (`TEST_STEPS`), made through `stepping`, and the tools serve only reads and `undo` over it.
+ operations (`TEST_STEPS`), made through `stepping`, and the tools serve only reads and `undo` over it. `webApp`: the web
+ * app's address the settings hold ([AGENT-49]).
  */
-type AccountOptions = { token?: TokenEntry; zone?: string | null; properties?: boolean };
+type AccountOptions = { token?: TokenEntry; zone?: string | null; properties?: boolean; webApp?: string };
 export function servedAccount(
   o: AccountOptions & { testSteps: true },
 ): Promise<{ t: TestCore; call: Call; stepping: AgentRunner<typeof TEST_STEPS> }>;
@@ -64,7 +65,7 @@ export async function servedAccount(
   // the zone set above, or none
   const stepping = o.testSteps ? await startedAgentRunner(t, { zone: null, steps: TEST_STEPS }) : null;
   const runner = stepping ? asServedRunner(stepping) : await startedAgentRunner(t, { zone: null });
-  const tools = servedTools({ runner, sync: () => sync, update: () => null });
+  const tools = servedTools({ runner, sync: () => sync, update: () => null, webApp: () => o.webApp ?? null });
   const call: Call = async (name, args = {}, token = o.token ?? tokenEntry()) => {
     const served = tools.find((s) => s.definition.tool.name === name);
     if (!served) throw new Error(`${name} isn’t served`);
@@ -99,7 +100,7 @@ export async function servedOverHttp(o: { port?: number; holder?: { settings: Ag
   const s = await startService({
     port: o.port ?? 0,
     settings: () => holder.settings,
-    tools: servedTools({ runner, sync: () => sync, update: () => null }),
+    tools: servedTools({ runner, sync: () => sync, update: () => null, webApp: () => null }),
     caughtUp: () => true,
     record: (e) => void events.push(e),
   });

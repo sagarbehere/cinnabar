@@ -1,7 +1,7 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] [AGENT-28] [AGENT-44] What each command of the command line does to the
 // installation's folder, but `serve` (`serve.ts`), `bridge` (`bridge.ts`) and `connect` (`connect.ts`), with the words it says; `undo` asks the running service (`control.ts`). The terminal is passed in, so each runs on a test's folder.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { instantMs, oneLineName, type Clock } from '@cinnabar/core';
+import { instantMs, oneLineName, taskAddress, type Clock } from '@cinnabar/core';
 import { AGENT_VERSION_TEXT } from './build';
 import {
   agentNameProblem,
@@ -13,7 +13,7 @@ import {
 } from '@cinnabar/core/agent';
 import { AGENT_COMMAND, type ProjectLinks } from '@cinnabar/core/app-info';
 import { agentCommand } from './command-text';
-import { hostProblem, originProblem } from './access';
+import { hostProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
 import { askControl } from './control';
 import { prepareFolder, writePrivateFile } from './folder';
@@ -33,12 +33,14 @@ import type { AgentLogger } from './replica';
 import {
   isPort,
   mcpAddress,
+  originProblem,
   portProblem,
   withListed,
   withPort,
   withTokenAdded,
   withTokenChanged,
   withUpdates,
+  withWebApp,
   type SettingsFile,
   type TokenEntry,
 } from './settings';
@@ -122,6 +124,11 @@ const WORDS = {
       : `The port is now ${port}: the service listens there when it starts.`,
     `Give clients the address ${mcpAddress(port)} (Claude Desktop's bridge reads it itself).`,
   ],
+  webApp: (origin: string | null) =>
+    origin === null
+      ? 'The web app’s address is forgotten: get_task gives a task’s address in the apps alone.'
+      : `The web app is at ${origin}: get_task gives a task’s address there too, ${taskAddress('', origin)}<id>.`,
+  webAppNone: `none (${agentCommand`web-app set <address>`} names it, for get_task’s web addresses)`,
   listed: (list: 'hosts' | 'origins', value: string, listed: boolean) =>
     `${listed ? 'Listed' : 'Unlisted'} the ${list === 'hosts' ? 'host' : 'origin'} ${value}.`,
   updates: (on: boolean) =>
@@ -281,7 +288,7 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
     `Service: ${running ? 'running' : 'not running'}`,
   ];
   if ('problem' in file) return [...lines, `Settings: ${file.problem}`];
-  const { name, relay, port, tokens, updates } = file.read;
+  const { name, relay, port, tokens, updates, webApp } = file.read;
   const live = tokens.filter((t) => t.removed === null).length;
   return [
     ...lines,
@@ -291,6 +298,7 @@ function statusLines(dir: string, links: ProjectLinks | null): string[] {
     `Control socket: ${files.control} (${agentCommand`undo`} asks the service there)`,
     `Tokens: ${live} (${agentCommand`token list`} names them)`,
     updatesLine(files.updates, updates, links),
+    `Web app: ${webApp ?? WORDS.webAppNone}`,
   ];
 }
 
@@ -371,6 +379,12 @@ const RUNS: { [K in Ran]: (c: Of<K>, x: CommandContext, say: (lines: readonly st
     if (problem) throw new Error(problem);
     changingSettings(x, (file, held) => saveSettings(held, x, withPort(file.stored, Number(c.value))));
     say(WORDS.port(Number(c.value), serviceRuns(x.dir), x.restart));
+  },
+  'web-app': async (c, x, say) => {
+    const problem = c.address === null ? null : originProblem(c.address);
+    if (problem) throw new Error(problem);
+    changingSettings(x, (file, held) => saveSettings(held, x, withWebApp(file.stored, c.address)));
+    say([WORDS.webApp(c.address)]);
   },
   listed: async (c, x, say) => {
     const problem = c.list === 'hosts' ? hostProblem(c.value) : originProblem(c.value);

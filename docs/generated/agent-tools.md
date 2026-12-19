@@ -766,7 +766,7 @@ Output:
 
 Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
 
-The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged.
+The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged. To link a task to a note elsewhere, keep the note’s link in a property of type url (list_properties names it; the person makes it in the app) and find the task by it with query (<key> = "…", or contains); a task’s address, from get_task, opens it in the app. There is no built-in link field.
 
 Input:
 
@@ -1150,7 +1150,7 @@ Output:
 
 Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
 
-One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs and a series’ recent done occurrences. Says so when it is in the Trash or gone.
+One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs, a series’ recent done occurrences and its address. Says so when it is in the Trash or gone. To link a task to a note elsewhere, keep the note’s link in a property of type url (list_properties names it; the person makes it in the app) and find the task by it with query (<key> = "…", or contains); a task’s address, from get_task, opens it in the app. There is no built-in link field.
 
 Input:
 
@@ -1615,6 +1615,24 @@ Output:
           ],
           "additionalProperties": false,
           "description": "Its progress: of the tasks below it at every level, how many are done of all of them (a repeating task counts as one open task, its done occurrences not at all; the Trash never). The app shows it as \"4/9\" in a view that chooses progress."
+        },
+        "address": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "string",
+              "description": "Opens the task in the Mac and iPhone apps: cinnabar://task/<id>."
+            },
+            "web": {
+              "description": "Opens it in the web app; only when the agent is told the web app’s address (cinnabar-agent web-app set <address>).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "app"
+          ],
+          "additionalProperties": false,
+          "description": "The task’s address, to put in a note or a message: opening it shows the task in the app."
         }
       },
       "required": [
@@ -1634,7 +1652,8 @@ Output:
         "tags",
         "properties",
         "repeat",
-        "progress"
+        "progress",
+        "address"
       ],
       "additionalProperties": false
     },
@@ -1981,7 +2000,7 @@ Output:
 
 Preset: Capture. Hints: none.
 
-Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone.
+Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone. To link a task to a note elsewhere, keep the note’s link in a property of type url (list_properties names it; the person makes it in the app) and find the task by it with query (<key> = "…", or contains); a task’s address, from get_task, opens it in the app. There is no built-in link field.
 
 Input:
 

@@ -268,6 +268,9 @@ another device) takes back only what still holds what the step left.
   choice of client. The agent's own log and its audit of calls (in its folder) hold no task text.
 - **A leaked phrase.** The installation keeps your recovery phrase in its folder, readable only by the user it runs as.
   A phrase that leaked can't be revoked: the only remedy is moving to a new account.
+- **Links to a task.** `get_task` gives each task's address, `cinnabar://task/<id>`, which opens the task in the
+  Cinnabar apps on the Mac and the iPhone. If you use the web app, `cinnabar-agent web-app set https://your.web.app`
+  tells the agent its address, and `get_task` gives the web app's address too; `web-app clear` forgets it.
 - **Forget.** `cinnabar-agent forget` removes the installation's copy of your account, its phrase, settings, tokens,
   undo lists and logs, after asking (`--yes` skips the question); it refuses while the service runs, which `uninstall`
   stops first. On the Mac, where launchd keeps the service running while the installation has joined, that means
@@ -325,6 +328,7 @@ that client needs, and remove it when you stop using it.
 | `host add`, `host remove`, `origin add`, `origin remove` | Who may reach it from elsewhere |
 | `updates on`, `updates off` | The daily check for a newer agent |
 | `port set <n>` | The port it listens on |
+| `web-app set <address>`, `web-app clear` | The web app's address, for the links `get_task` gives |
 | `bridge` (`--token`) | Claude Desktop's way in (the Mac) |
 | `serve` | The service in the foreground |
 | `forget` (`--yes`) | Forget the installation |

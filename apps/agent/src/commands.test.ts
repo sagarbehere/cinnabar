@@ -309,6 +309,31 @@ describe('[AGENT-31] the port on the command line', () => {
   });
 });
 
+describe('[AGENT-49] the web app’s address on the command line', () => {
+  it('[AGENT-49] web-app set keeps it in the settings and status shows it; web-app clear forgets it; one that isn’t an origin is refused', async () => {
+    const dir = folder();
+    const { said, run } = cli(dir);
+    await run({ kind: 'updates', on: true }); // the folder made, a setting beside it
+    await run({ kind: 'status', json: false });
+    expect(said).toContain(
+      'Web app: none (cinnabar-agent web-app set <address> names it, for get_task’s web addresses)',
+    );
+    await run({ kind: 'web-app', address: 'https://tasks.example.com' });
+    expect(said.at(-1)).toBe(
+      'The web app is at https://tasks.example.com: get_task gives a task’s address there too, https://tasks.example.com/task/<id>.',
+    );
+    expect(settings(dir).read).toMatchObject({ webApp: 'https://tasks.example.com', updates: true });
+    said.length = 0;
+    await run({ kind: 'status', json: false });
+    expect(said).toContain('Web app: https://tasks.example.com');
+    for (const address of ['tasks.example.com', 'https://tasks.example.com/', 'https://x.example/app'])
+      await expect(run({ kind: 'web-app', address }), address).rejects.toThrow('An origin is a scheme and a host');
+    await run({ kind: 'web-app', address: null });
+    expect(said.at(-1)).toBe('The web app’s address is forgotten: get_task gives a task’s address in the apps alone.');
+    expect(settings(dir).read.webApp).toBeNull();
+  });
+});
+
 describe('[AGENT-46] the check for a newer agent, as the command line sees it', () => {
   const links = { source: 'https://github.com/someone/cinnabar', website: 'https://example.org', support: null };
   const updatesLine = (said: string[]) => said.find((l) => l.startsWith('Updates:') || l.startsWith('A newer agent'));

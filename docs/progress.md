@@ -15,7 +15,7 @@ _Last updated: 2026-12-18, the hundred-and-fifty-second session (its end)._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-48, DATA-70, B-281, R-735, Q164, OQ-40, ADR 263, UI-124, CMD-64, FILT-32.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D220, AGENT-50, DATA-70, B-281, R-735, Q164, OQ-40, ADR 263, UI-125, CMD-65, FILT-32.
 
 **In order:**
 1. **0.12.0, one release pile of apps and agent (the owner, 2026-12-18)**, by *Release order* in `docs/runbooks.md` (ADR 254), in this order: (a) **B-266, progress on a parent** (ADR 262, accepted: "4/9" with a small bar, a per-view choice defaulting to today's count): its implementation plan, the plan's independent design review, then the build in a worktree, as ADR 260's; (b) **B-227, links to a task** (ADR 250 decision 18, accepted): the same; (c) the scoped review with `perf:sweep` (due: 8+ product commits since 2026-12-17's); (d) the release, agent 0.1.1 right after the mark. Built and pushed: ADR 260 (reminders, 710abc4), ADR 261 (the phone's date picker), B-268, B-278, B-279. **Tell the owner** before his first test build with reminders: his first reminder stops his agents writing (0.1.0 refuses once a kind exists) until the release's agent is installed (ADR 260 decision 15).
