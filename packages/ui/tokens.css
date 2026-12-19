@@ -34,7 +34,8 @@
   --chip: #efece6;
   --star: #c98a12;
   --ok: #2f7d6d;
-  --progress-track: var(--line); /* [UI-10] a parent's progress bar: its track, the separator's colour */
+  /* [UI-10] a parent's progress bar: its track, the muted text's colour thinned, seen on a selected row too */
+  --progress-track: color-mix(in srgb, var(--mute) 35%, transparent);
   --progress-fill: var(--acc); /* …and the share done, the accent, in either theme */
 
   /* Sidebar view icons and the sync dot (from the Paper mocks). */
@@ -393,7 +394,8 @@
   --mute: #a29d93;
   --line: #2d2b28;
   --acc: #86a6ee;
-  --progress-track: var(--line); /* [UI-10] again here, so a dark part of a page reads its own colours */
+  /* [UI-10] again here, so a dark part of a page reads its own colours */
+  --progress-track: color-mix(in srgb, var(--mute) 35%, transparent);
   --progress-fill: var(--acc);
   --acc-soft: #24314f;
   --row-sel: #26324a; /* brightest that keeps muted text at 4.5:1 ([UI-33]) */

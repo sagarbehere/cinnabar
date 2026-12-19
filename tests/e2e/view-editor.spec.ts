@@ -77,7 +77,7 @@ test.describe('view editor', () => {
     const home = row(page, 'Home'); // the fixture's Home: three open tasks below it and one done
     await expect(home.locator('.count > [aria-hidden]')).toHaveText('3'); // the open count, every view's default
     const choose = async (label: string) => {
-      await editViewByMenu(page);
+      await palette(page, 'Edit view');
       const below = editor.getByRole('combobox', { name: 'Parent shows' });
       await below.focus();
       await below.selectOption({ label });
@@ -90,7 +90,8 @@ test.describe('view editor', () => {
       'title',
       '1 of 4 done, at all levels · 2 open in this view',
     );
-    await row(page, 'Renew car insurance').click();
+    await palette(page, 'Renew car insurance'); // quick find selects it alone
+    await expect(row(page, 'Renew car insurance')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('x');
     await expect(home.locator('.progress .done')).toHaveText('2/4');
     await choose('Open subtasks');
