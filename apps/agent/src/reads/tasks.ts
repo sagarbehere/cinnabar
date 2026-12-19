@@ -1,6 +1,13 @@
 // [AGENT-03] [AGENT-05] [AGENT-22] The read tools over tasks: `run_view`, `query` and `get_task`. Each reads through core
 // (`agent/task-reads.ts`, `readTaskAsRead`), pages a list by its outline and lays its answer out (`answer.ts`).
-import { loadSchema, taskAddress, viewCountText, type CoreContext, type Schema } from '@cinnabar/core';
+import {
+  loadSchema,
+  taskAddress,
+  taskAddressPattern,
+  viewCountText,
+  type CoreContext,
+  type Schema,
+} from '@cinnabar/core';
 import {
   agentToolNamed,
   countLine,
@@ -32,7 +39,7 @@ export const LINKING_TEXT =
 /** [AGENT-49] A task's address: the app's always, the web app's where the agent is told it. */
 const ADDRESS = z
   .object({
-    app: z.string().describe(`Opens the task in the Mac and iPhone apps: ${taskAddress('')}<id>.`),
+    app: z.string().describe(`Opens the task in the Mac and iPhone apps: ${taskAddressPattern()}.`),
     web: z
       .string()
       .optional()
