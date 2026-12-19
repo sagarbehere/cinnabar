@@ -8,6 +8,7 @@ import { heldLine, type HeldLine } from './repeat-hold';
 import { grouped, pluralForm } from './plural';
 import type { UpdateOutcome } from './updates';
 import type { ClickKind, NotifyPermission } from './reminders';
+import type { LinkKind } from './link-outcome';
 import { isRecord } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { REPAIR_KINDS, type MaintenanceReport, type RepairKind } from './maintenance';
@@ -176,6 +177,18 @@ const CLICK_LINE_WORDS: Record<ClickKind, string> = {
 /** [UI-110] [UI-113] "A notification clicked: its task opened in Today". */
 export const clickDetail = (kind: ClickKind): LogDetail =>
   logDetail(`A notification clicked: ${CLICK_LINE_WORDS[kind]}`);
+
+/** [UI-113] Each kind in words; never a title nor an id. */
+const LINK_LINE_WORDS: Record<LinkKind, string> = {
+  task: 'its task opened',
+  trash: 'its task was in the Trash',
+  gone: 'its task wasn’t on this device',
+  unread: 'nothing opened (not a task’s address)',
+  'not-ready': 'nothing opened (the app wasn’t ready)',
+};
+
+/** [UI-124] [UI-113] "A task’s address opened: its task opened". */
+export const linkDetail = (kind: LinkKind): LogDetail => logDetail(`A task’s address opened: ${LINK_LINE_WORDS[kind]}`);
 
 /** [UI-113] ADR 243 decision 9: why the app reloaded itself, each caller's own, in the words of its line. */
 const RELOAD_WORDS = {

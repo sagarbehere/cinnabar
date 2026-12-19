@@ -36,6 +36,7 @@ export const WAKE_STEPS = [
   'account',
   'update',
   'click',
+  'link',
   'reloaded',
   'permission',
   'terminated',

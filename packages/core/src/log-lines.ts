@@ -7,6 +7,7 @@ import { stageLines, traceLines, type ResumeTrace } from './trace-lines';
 import {
   accountDetail,
   clickDetail,
+  linkDetail,
   permissionDetail,
   reloadedDetail,
   startTimesDetail,
@@ -71,6 +72,8 @@ export const logLines = {
   permission: on('permission', permissionDetail),
   /** ADR 243 decision 8: what a notification's click did. */
   click: on('click', clickDetail),
+  /** [UI-124] What opening a task's address did. */
+  link: on('link', linkDetail),
   /** ADR 243 decision 6: the start's times. */
   startTimes: on('startTimes', startTimesDetail),
   /** ADR 243 decision 13: the account's size. */

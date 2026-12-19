@@ -1,5 +1,4 @@
 import { APP_DISPLAY_NAME } from '@cinnabar/core/app-info';
-import { memoryLog } from '../dev-wakes';
 import {
   notifyWords,
   builtinViewId,
@@ -21,22 +20,9 @@ import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { shareTyped } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import type { Notifier } from '../notifier';
-import type { WakeShell } from '../tauri-wakes';
-import { createTestStore, type TestStore } from './testing';
+import { createTestStore, loggingShell, type TestStore } from './testing';
 
 // [UI-106] [UI-108] Reminders on this device: the switch, macOS's answer, and the plan handed to it.
-
-/** [UI-113] A shell with no wake waiting, keeping what the page logs as `step detail`. */
-const loggingShell = (logged: string[]): WakeShell =>
-  ({
-    take: async () => null,
-    ask: async () => undefined,
-    alive: async () => undefined,
-    ...memoryLog({ onLine: ({ step, detail }) => void logged.push(`${step} ${detail ?? ''}`) }),
-    started: async () => null,
-    onWake: async () => undefined,
-    onEnded: async () => undefined,
-  }) as unknown as WakeShell;
 
 /** A notifier as macOS would be: what it answers when asked, and what it holds. */
 function testNotifier(answer: NotifyPermission = 'granted', name: NativeOs = 'macOS') {

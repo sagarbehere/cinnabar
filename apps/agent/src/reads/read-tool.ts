@@ -16,6 +16,8 @@ export interface ReadDeps {
   sync: () => AgentSync;
   /** [AGENT-46] A newer agent the daily check found; null when none (or the check is off). */
   update: () => AgentUpdate | null;
+  /** [AGENT-49] The web app's address as the settings hold it now; null when the agent isn't told it. */
+  webApp: () => string | null;
 }
 
 /** A read tool: its definition, and its read, given the call's arguments as its input schema took them. */

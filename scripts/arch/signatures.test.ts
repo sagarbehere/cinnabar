@@ -310,6 +310,11 @@ const CASES = {
     caught: "const mnemonic = localStorage.getItem('cinnabar:owner');",
     passed: "const theme = localStorage.getItem('cinnabar:theme');",
   },
+  'task-address-literal': {
+    file: 'apps/app/src/state/addresses.ts',
+    caught: 'const link = `cinnabar://task/${id}`;',
+    passed: 'const link = taskAddress(id);',
+  },
   'page-life-listener': {
     file: 'apps/app/src/state/loading.ts',
     caught: "document.addEventListener('visibilitychange', check);",

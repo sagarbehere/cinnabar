@@ -35,7 +35,6 @@
     "apps/app/src/state/chrome.ts": 4,
     "apps/app/src/state/commands.test.ts": 13,
     "apps/app/src/state/commands.ts": 25,
-    "apps/app/src/state/copy-now.ts": 2,
     "apps/app/src/state/editor.test.ts": 11,
     "apps/app/src/state/editor.ts": 8,
     "apps/app/src/state/entry-keys.ts": 1,

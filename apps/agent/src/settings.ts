@@ -1,5 +1,6 @@
 // [AGENT-31] ADR 250 decisions 1, 21 and 23: the installation's settings (`settings.json`): its name, the relay, the port,
-// the hosts and origins it allows, its tokens, and whether it checks for a newer agent ([AGENT-46]). A local file the command line writes and the service reads; never
+// the hosts and origins it allows, its tokens, whether it checks for a newer agent ([AGENT-46]), and the web app's
+// address ([AGENT-49]). A local file the command line writes and the service reads; never
 // synced. Read tolerantly: an entry or field this version can't read allows nothing and is written back as found
 // (a newer version's, or a hand edit), so editing one token never loses another.
 import { instantMs, parsedJson } from '@cinnabar/core';
@@ -30,6 +31,8 @@ export interface AgentSettings {
   tokens: TokenEntry[];
   /** [AGENT-46] Whether the daily check for a newer agent runs: on unless turned off; a value this version can't read, off. */
   updates: boolean;
+  /** [AGENT-49] The web app's address (an origin), where `get_task` gives a task's web address too; none unless told, or unreadable. */
+  webApp: string | null;
 }
 
 /** A settings file: what this version reads of it, and the whole object as stored, which every edit starts from. */
@@ -71,6 +74,20 @@ function readToken(v: unknown): TokenEntry | null {
   };
 }
 
+/** [AGENT-19] [AGENT-49] An origin as the installation lists it (a web app's address too), or why not: `https://name` (or `http://`), exactly as browsers send it. */
+export function originProblem(text: string): string | null {
+  const ok = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$/.test(text) && !text.endsWith('.');
+  return ok
+    ? null
+    : 'An origin is a scheme and a host, such as https://claude.ai: lower case, no path or trailing slash.';
+}
+
+/** [AGENT-49] A stored web app's address, or null when there is none or it isn't an origin (a hand edit's): no address made from it. */
+const webAppOf = (v: unknown): string | null => {
+  const origin = text(v);
+  return origin !== null && originProblem(origin) === null ? origin : null;
+};
+
 /** [AGENT-31] The settings an installation starts with. */
 export const NEW_SETTINGS: Readonly<Record<string, unknown>> = {
   port: DEFAULT_PORT,
@@ -101,6 +118,7 @@ export function readSettings(fileText: string): SettingsFile | { problem: string
       origins: texts(stored['origins']),
       tokens: read,
       updates: stored['updates'] === undefined || stored['updates'] === true, // a value it can't read asks nothing
+      webApp: webAppOf(stored['webApp']),
     },
   };
 }
@@ -196,3 +214,12 @@ export const withUpdates = (
   stored: Readonly<Record<string, unknown>>,
   on: boolean,
 ): Readonly<Record<string, unknown>> => ({ ...stored, updates: on });
+
+/** [AGENT-49] `stored` with the web app's address set (checked by `originProblem` before), or forgotten (null). */
+export function withWebApp(
+  stored: Readonly<Record<string, unknown>>,
+  origin: string | null,
+): Readonly<Record<string, unknown>> {
+  const { webApp: _forgotten, ...rest } = stored;
+  return origin === null ? rest : { ...rest, webApp: origin };
+}

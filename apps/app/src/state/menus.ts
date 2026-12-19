@@ -108,6 +108,7 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
         ...phoneMoves(),
         ...processed(),
         ...kindItem(),
+        menuItem('task.copyLink'), // [CMD-64]
         menuItem('task.pinAsView'),
         menuItem('task.delete', undefined, true),
       ];
@@ -125,12 +126,13 @@ function taskMenus(d: MenuDeps, menuItem: ItemOf) {
   const runSelectionBar = (id: SelectionBarId) =>
     d.run(id, undefined, SELECTION_BAR[id].ends ? { ...d.now(), endsMode: true } : d.now());
 
-  /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]), Skip this one and Remove repeat (while offered, [CMD-58]) and Delete task. */
+  /** [UI-84] A task's screen's "⋯" on the phone: New subtask, Move to… (a task or a view, [CMD-11]), Skip this one and Remove repeat (while offered, [CMD-58]), Make reminder or task, Copy link ([CMD-64]) and Delete task. */
   const taskScreenMenu = computed(() => [
     menuItem('task.newSubtask'),
     menuItem('task.moveTo'),
     ...screenRepeats(),
     ...kindItem(),
+    menuItem('task.copyLink'), // [CMD-64]
     menuItem('task.delete', undefined, true),
   ]);
 

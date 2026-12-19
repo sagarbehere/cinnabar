@@ -37,14 +37,6 @@ export function hostProblem(text: string): string | null {
     : 'A host is a public name such as agent.example.com: no scheme, port or path.';
 }
 
-/** [AGENT-19] An origin as the installation lists it, or why not: `https://name` (or `http://`), exactly as browsers send it. */
-export function originProblem(text: string): string | null {
-  const ok = /^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?$/.test(text) && !text.endsWith('.');
-  return ok
-    ? null
-    : 'An origin is a scheme and a host, such as https://claude.ai: lower case, no path or trailing slash.';
-}
-
 /** Whether `host` reaches this service: its own address on its port, or a listed public name on HTTPS's. */
 function hostKind(host: string | undefined, settings: AgentSettings, port: number): 'local' | 'listed' | null {
   const parts = host === undefined ? null : hostParts(host);

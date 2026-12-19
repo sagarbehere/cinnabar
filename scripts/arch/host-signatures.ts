@@ -1,10 +1,20 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
 // native shell, the platform and the text size on the page's root, and the agent's proof that its settings' lock is
-// held, each read, set or made once by its owner. `signatures.ts` lists these with its own.
+// held, and a task's address, each read, set or made once by its owner. `signatures.ts` lists these with its own.
+import { TASK_PATH, TASK_SCHEME } from '../../packages/core/src/task-address';
 import { TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, EVERYTHING, PRODUCT, type Signature } from './scopes';
 
 export const HOST_SIGNATURES: Signature[] = [
+  // [UI-124] ADR 250 decision 18: a task's address is written and read by its owner alone; the scheme's address, or a
+  // path of the task's segment, written out elsewhere is a second form of it. Built from the owner's constants.
+  {
+    id: 'task-address-literal',
+    pattern: new RegExp(String.raw`${TASK_SCHEME}:\/\/|\/${TASK_PATH}\/`),
+    scope: PRODUCT,
+    allowed: ['packages/core/src/task-address.ts'],
+    owner: 'taskAddress, addressedTask, TASK_PATHS in packages/core/src/task-address.ts',
+  },
   {
     // [SYNC-21] ADR 140: the recovery phrase is read and kept in one place, which picks the Keychain or localStorage.
     id: 'phrase-store',

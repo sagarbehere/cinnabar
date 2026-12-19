@@ -53,6 +53,12 @@ describe('[AGENT-22] a task as the person reads it', () => {
     expect((await asRead(t, child)).parent).toEqual({ id: parent, title: 'Plan trip' });
   });
 
+  it('[AGENT-49] [UI-124] its address in the apps, which opens it', async () => {
+    const t = await inheritingCore();
+    const id = await t.task({ title: 'Plan trip' });
+    expect((await asRead(t, id)).address).toEqual({ app: `cinnabar://task/${id}` });
+  });
+
   it('[AGENT-22] [TREE-08] no parent for a task whose parent is in the Trash, nor for one in a cycle', async () => {
     const t = await inheritingCore();
     const trashed = await t.task({ title: 'Old plan' });

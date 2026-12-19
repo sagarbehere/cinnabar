@@ -87,6 +87,8 @@ function pickHandlers(d: PickerDeps, custom: (target: Target, typed: string) => 
   const byPicker: { [K in ListPicker]: (p: OpenPicker, pick: PickOf[K], schema: Schema) => unknown } = {
     palette: (p, pick) => {
       state.picker = null;
+      // [CMD-64] a command that copies starts its copy while the pick is handled (ADR 144 Amendment 1): `run` does
+      if (pick.kind === 'command' && d.registry.get(pick.id)?.copies) return d.run(pick.id, undefined, p.target);
       return d.enqueue(() => palettePick(d, pick, p.target), `Palette ${pick.kind}`);
     },
     // arch-exception(command-wrapper-action): a picker's handler (what its pick runs), not a store action a control could run itself

@@ -47,6 +47,7 @@ Every command is in the ⌘K palette except those that need input it can't give 
 | Quick filter | `F` | `F` | `view.quickFilter` |
 | Mark processed | `E` | `E` | `task.markProcessed` |
 | Make reminder or task | `B` | `B` | `task.toggleKind` |
+| Copy link | `⌥C` | `Alt+C` | `task.copyLink` |
 | Jump to pinned view 1 | `⌘1` | `Ctrl+1` | `view.jump.1` |
 | Jump to pinned view 2 | `⌘2` | `Ctrl+2` | `view.jump.2` |
 | Jump to pinned view 3 | `⌘3` | `Ctrl+3` | `view.jump.3` |

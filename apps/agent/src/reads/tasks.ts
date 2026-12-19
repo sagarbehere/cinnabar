@@ -1,6 +1,6 @@
 // [AGENT-03] [AGENT-05] [AGENT-22] The read tools over tasks: `run_view`, `query` and `get_task`. Each reads through core
 // (`agent/task-reads.ts`, `readTaskAsRead`), pages a list by its outline and lays its answer out (`answer.ts`).
-import { loadSchema, viewCountText, type CoreContext, type Schema } from '@cinnabar/core';
+import { loadSchema, taskAddress, viewCountText, type CoreContext, type Schema } from '@cinnabar/core';
 import {
   agentToolNamed,
   countLine,
@@ -19,7 +19,28 @@ import { TASK_KINDS } from '@cinnabar/filter';
 import { z } from 'zod';
 import { answerOf, PAGE_INPUT, PAGE_OUTPUT, pageLines, pageOf, refusalOf } from '../answer';
 import type { ToolAnswer } from '../service';
+import { agentCommand } from '../command-text';
 import { READ_HINTS, type ReadTool } from './read-tool';
+
+/**
+ * [AGENT-49] How a task and a note elsewhere link, which `get_task`, `create_task` and `query` say: the note's link kept
+ * in a property of type url the person makes, the task found by it; the task's own address opens it in the app.
+ */
+export const LINKING_TEXT =
+  'To link a task to a note elsewhere, keep the note’s link in a property of type url (list_properties names it; the person makes it in the app) and find the task by it with query (<key> = "…", or contains); a task’s address, from get_task, opens it in the app. There is no built-in link field.';
+
+/** [AGENT-49] A task's address: the app's always, the web app's where the agent is told it. */
+const ADDRESS = z
+  .object({
+    app: z.string().describe(`Opens the task in the Mac and iPhone apps: ${taskAddress('')}<id>.`),
+    web: z
+      .string()
+      .optional()
+      .describe(
+        `Opens it in the web app; only when the agent is told the web app’s address (${agentCommand`web-app set <address>`}).`,
+      ),
+  })
+  .describe('The task’s address, to put in a note or a message: opening it shows the task in the app.');
 
 /** [DATA-69] A task or a reminder (ADR 260): a reminder's completion is its dismissal. */
 const KIND_READ = z
@@ -164,8 +185,7 @@ export const QUERY: ReadTool<typeof QUERY_INPUT> = {
   definition: {
     tool: agentToolNamed('query'),
     title: 'Query tasks',
-    description:
-      'The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged.',
+    description: `The tasks a filter matches, flat, in the tree’s order. Give exactly one of filter (the filter language’s text), ast (its tree) or sql_where (a read-only WHERE expression over tasks_v); explain answers only the filter as written and its count. Paged. ${LINKING_TEXT}`,
     input: QUERY_INPUT,
     output: QUERY_OUTPUT,
     hints: READ_HINTS,
@@ -235,6 +255,7 @@ const GET_TASK_OUTPUT = z.object({
         })
         .nullable(),
       progress: PROGRESS,
+      address: ADDRESS,
     })
     .optional(),
   openSubtasks: z
@@ -246,25 +267,29 @@ const GET_TASK_OUTPUT = z.object({
     .describe('A series’ last done occurrences, the newest first.'),
 });
 
+/** [AGENT-49] A task's address as `get_task` gives it: the app's, and the web app's where the settings name one. */
+const addressOf = (app: { app: string }, id: string, webApp: string | null) =>
+  webApp === null ? app : { ...app, web: taskAddress(id, webApp) };
+
 /** [AGENT-22] `get_task`. */
 export const GET_TASK: ReadTool<typeof GET_TASK_INPUT> = {
   definition: {
     tool: agentToolNamed('get_task'),
     title: 'Get a task',
-    description:
-      'One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs and a series’ recent done occurrences. Says so when it is in the Trash or gone.',
+    description: `One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs, a series’ recent done occurrences and its address. Says so when it is in the Trash or gone. ${LINKING_TEXT}`,
     input: GET_TASK_INPUT,
     output: GET_TASK_OUTPUT,
     hints: READ_HINTS,
   },
-  read: async (ctx, args) => {
+  read: async (ctx, args, call) => {
     const read = await readTaskAsRead(ctx, await loadSchema(ctx), args.id);
     if (read.kind !== 'task') {
       if (read.kind === 'gone') return { result: answerOf([TASK_GONE_TEXT], { state: 'gone' }) };
       return { result: answerOf([TASK_IN_TRASH_TEXT], { state: 'trash' }), ids: [args.id] }; // [AGENT-07] one it holds
     }
     const ids = [args.id]; // [AGENT-07] a task the account holds
-    const { task, openSubtasks, recentOccurrences } = read;
+    const { openSubtasks, recentOccurrences } = read;
+    const task = { ...read.task, address: addressOf(read.task.address, args.id, call.deps.webApp()) };
     return { result: answerOf([], { state: 'task', task, openSubtasks, recentOccurrences }), ids };
   },
 };

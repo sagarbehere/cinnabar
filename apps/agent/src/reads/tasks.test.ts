@@ -11,7 +11,9 @@ import {
 import { byPriorityView, optionId, trashed, writtenElsewhere } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { dataOf, readsAccount, textOf } from '../testing';
+import { dataOf, readsAccount, servedAccount, textOf, tokenEntry } from '../testing';
+import { TOOL_DEFINITIONS } from '../tools';
+import { LINKING_TEXT } from './tasks';
 
 /** The Inbox's id, as list_views names it. */
 async function inboxId(call: Awaited<ReturnType<typeof readsAccount>>['call']): Promise<string> {
@@ -156,6 +158,28 @@ describe('[AGENT-22] get_task', () => {
     expect(dataOf(gone)).toEqual({ state: 'gone' });
     expect(textOf(gone).split('\n')[0]).toBe(TASK_GONE_TEXT);
     expect(gone.ids ?? []).toEqual([]);
+  });
+});
+
+describe('[AGENT-49] get_task’s address', () => {
+  it('[AGENT-49] the app’s always; the web app’s only once the agent is told where it is', async () => {
+    const { t, call } = await readsAccount();
+    const id = await t.task({ title: 'Call the bank' });
+    expect((dataOf(await call('get_task', { id }))['task'] as { address: unknown }).address).toEqual({
+      app: `cinnabar://task/${id}`,
+    });
+    const told = await servedAccount({ token: tokenEntry('claude'), webApp: 'https://tasks.example.com' });
+    const there = await told.t.task({ title: 'Call the bank' });
+    expect((dataOf(await told.call('get_task', { id: there }))['task'] as { address: unknown }).address).toEqual({
+      app: `cinnabar://task/${there}`,
+      web: `https://tasks.example.com/task/${there}`,
+    });
+  });
+
+  it('[AGENT-49] get_task, create_task and query say how a task links to a note', async () => {
+    for (const name of ['get_task', 'create_task', 'query'])
+      expect(TOOL_DEFINITIONS.find((d) => d.tool.name === name)?.description).toContain(LINKING_TEXT);
+    expect(LINKING_TEXT).toMatch(/property of type url/);
   });
 });
 

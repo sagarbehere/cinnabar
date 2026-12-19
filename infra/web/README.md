@@ -15,6 +15,8 @@ The web app is the same build as the native apps', served as static files over H
 
 Another host must send the headers `_headers` lists, and serve `index.html`, `manifest.webmanifest` and `sw.js` without long caching.
 
+A task's web address is `https://<your web app>/task/<id>` ([UI-124]): the host must serve `index.html` (with no long caching) for a path it has no file for, so such an address opens the app, which then opens the task. Cloudflare Pages does this by itself while the build holds no `404.html`; the build fails if one appears. Check it once deployed: `curl -sI https://app.<your domain>/task/x` answers 200 with the page, `Cache-Control: no-cache`.
+
 ## Deploy to Cloudflare Pages
 
 Once:

@@ -1,5 +1,6 @@
 // [AGENT-10] ADR 250 decision 4: `create_task`. Its fields come as phrases, each read by the app's reader for that field
 // (core's step); or one quick-entry line. Every answer says what was read; `dry_run` answers only that.
+import { LINKING_TEXT } from '../reads/tasks';
 import { DRY_RUN_TEXT, isRefusal } from '@cinnabar/core/agent';
 import { TASK_KINDS } from '@cinnabar/filter';
 import { z } from 'zod';
@@ -102,8 +103,7 @@ export const CREATE_TASK = stepTool(
   'create_task',
   {
     title: 'Create a task',
-    description:
-      'Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone.',
+    description: `Create a task. Give a title and each field as a phrase for that field (dates with their time: “fri 5pm”; a repeat: “every week”), or one line the person dictated, read as the app’s quick entry reads it. A top-level task goes to the Inbox unless it is given a do date, tags or Someday, or inbox: false. Due dates and deadlines are set in the home time zone. ${LINKING_TEXT}`,
     input: CREATE_TASK_INPUT,
     output,
     hints: writeHints(false),

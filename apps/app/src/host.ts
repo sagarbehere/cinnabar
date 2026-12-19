@@ -17,6 +17,8 @@ export interface ShellOffers {
   log: boolean;
   /** [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release, compiled in by the release build alone. */
   updateCheck: boolean;
+  /** [UI-124] A task's address opens the app: the deep-link plugin. */
+  links: boolean;
 }
 
 /** What this app runs in offers; a field joins it with its first reader (R-490). */
@@ -45,6 +47,8 @@ export interface Host {
   oneWindow: boolean;
   /** [UI-117] ADR 235 decision 7: a link opens through the shell's `open_link` (the system's browser or mail; a native app's web view opens no new window); else in a new tab. */
   shellLinks: boolean;
+  /** [UI-124] ADR 250 decision 18: a task's address (`cinnabar://task/<id>`) opens the app, through the shell's deep-link plugin (`tauri-linker.ts`); in a browser, the page's own address is read instead. */
+  links: boolean;
 }
 
 const shellOs = (os: string): 'macos' | 'ios' | 'other' => (os === 'macos' || os === 'ios' ? os : 'other');
@@ -70,6 +74,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
       downloads: true,
       oneWindow: false,
       shellLinks: false,
+      links: false,
     };
   const os = shellOs(offers.os);
   return {
@@ -85,6 +90,7 @@ export function hostOf(offers: ShellOffers | null, browser: { camera: boolean })
     downloads: os !== 'ios',
     oneWindow: true, // a native app opens one window (`tauri.conf.json`), and nothing opens another
     shellLinks: os !== 'other', // `open_link` is compiled in where the commands are (`cfg(apple)`)
+    links: offers.links,
   };
 }
 

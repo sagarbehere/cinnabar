@@ -31,6 +31,11 @@ tauri = { version = "2.12.0", features = [] }
 # OS holds (upstream PR 407: B-157) and its iOS entry point is public, so a release build links (PR 420, our issue 421: B-159).
 # Before a bump: re-read `getPending` and the click's handling (`tauri-notifier.ts`), and bump the JS package to the same version.
 tauri-plugin-notifications = { version = "=0.5.0-rc.17", default-features = false }
+# [UI-124] ADR 250 decision 18: a task's address, `cinnabar://task/<id>`, opens the app (macOS's URL handler, the bundle
+# registering the scheme; iOS's CFBundleURLTypes, the committed Info.plist). Pinned to 2.6.3, the JS package in step:
+# custom schemes on iOS work from 2.4.9, its name fix is 2.6.3's. Before a bump: re-read `getCurrent` and `onOpenUrl`
+# (`tauri-linker.ts`) and the Info.plist entry its build writes.
+tauri-plugin-deep-link = "=2.6.3"
 # [UI-113] Foundation's messages: the device's facts for the diagnostic log (`src/device_facts.rs`, iOS and the Mac, ADR 242's
 # amendment decision 5); on iOS also the link to the app's notifications page in iOS's Settings (`open_notification_settings`
 # in src/lib.rs) and the wakes (`src/background.rs`). The versions Tauri's own runtime already builds on both.

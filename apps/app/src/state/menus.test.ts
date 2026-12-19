@@ -10,7 +10,7 @@ const offered = (items: readonly { label: string; disabled?: boolean | undefined
   items.map((i) => [i.label, i.disabled === true]);
 
 describe('the right-click menus (R-26, ADR 112)', () => {
-  it('[UI-50] [UI-61] [CMD-18] [CMD-58] a task row: New subtask, Move to…, Repeat…, Mark processed, Pin as view, then Delete task, each with its key', async () => {
+  it('[UI-50] [UI-61] [CMD-18] [CMD-58] [CMD-64] a task row: New subtask, Move to…, Repeat…, Mark processed, Make reminder, Copy link, Pin as view, then Delete task, each with its key', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
     await store.rowsInView(ids); // drawn: Skip this one and Remove repeat are known not to apply
     store.onRowContext(ids[0]!);
@@ -22,6 +22,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       ['Repeat…', 'R', false],
       ['Mark processed', 'E', false],
       ['Make reminder', 'B', false], // [UI-123] [CMD-63]
+      ['Copy link', '⌥C', false], // [CMD-64]
       ['Pin as view', null, false],
       ['Delete task', '⌫', true],
     ]);
@@ -67,6 +68,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       'Move to…',
       'Repeat…',
       'Make reminder',
+      'Copy link',
       'Pin as view',
       'Delete task',
     ]);
@@ -259,6 +261,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       'Outdent',
       'Mark processed',
       'Make reminder',
+      'Copy link',
       'Pin as view',
       'Delete task',
     ]);
@@ -329,11 +332,12 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
       undefined,
       undefined,
       undefined,
+      undefined,
     ]);
     expect(store.sidebar.value.builtin.map((v) => v.keys).filter(Boolean)).toEqual([]);
     expect(store.keyOf('keys:Mod+Enter')).toBeUndefined();
     glyphs.value = true; // a key pressed: the computed menu follows, with no new command
-    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'R', 'E', 'B', undefined, '⌫']);
+    expect(store.contextMenu.value.map((i) => i.keys)).toEqual(['⇧N', 'M', 'R', 'E', 'B', '⌥C', undefined, '⌫']);
     expect(store.sidebar.value.builtin[0]?.keys).toBe('⌘1');
     expect(store.keyOf('keys:Mod+Enter')).toBe('⌘⏎'); // a key written out, through the same formatter (R-281)
     glyphs.value = false;

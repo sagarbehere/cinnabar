@@ -7,6 +7,7 @@ import {
   settingsText,
   withListed,
   withUpdates,
+  withWebApp,
   withoutOldRemoved,
   withTokenAdded,
   withTokenChanged,
@@ -29,6 +30,7 @@ describe('[AGENT-31] the settings file', () => {
       origins: [],
       tokens: [],
       updates: true,
+      webApp: null,
     });
   });
 
@@ -120,5 +122,21 @@ describe('[AGENT-46] the check for a newer agent', () => {
   it('[AGENT-46] turning it off keeps everything else as found', () => {
     const stored = { port: 5000, tokens: [{ id: 'a newer version’s' }], later: { x: 1 } };
     expect(withUpdates(stored, false)).toEqual({ ...stored, updates: false });
+  });
+});
+
+describe('[AGENT-49] the web app’s address', () => {
+  it('[AGENT-49] none unless told; one that isn’t an origin (a hand edit) reads as none, so no address is made from it', () => {
+    expect(read({}).read.webApp).toBeNull();
+    expect(read(withWebApp({}, 'https://tasks.example.com')).read.webApp).toBe('https://tasks.example.com');
+    for (const unreadable of ['tasks.example.com', 'https://tasks.example.com/', 'https://x.example/app', 42, ''])
+      expect(read({ webApp: unreadable }).read.webApp).toBeNull();
+  });
+
+  it('[AGENT-49] set and forgotten, everything else kept as found', () => {
+    const stored = { port: 5000, tokens: [{ id: 'a newer version’s' }], later: { x: 1 } };
+    const set = withWebApp(stored, 'https://tasks.example.com');
+    expect(set).toEqual({ ...stored, webApp: 'https://tasks.example.com' });
+    expect(withWebApp(set, null)).toEqual(stored);
   });
 });

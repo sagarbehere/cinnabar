@@ -17,6 +17,10 @@ import {
 
 /** The browser's history as the store sees it (`history.ts`): the store reads no `window`. */
 export interface HistoryHost {
+  /** [UI-124] The page's address as it was opened (in a browser, a task's web address may be it). */
+  address: () => string;
+  /** [UI-124] Shows the list's address, `/`, in place of the one opened, adding no entry (its query and fragment kept). */
+  showRoot: () => void;
   /** How deep the current entry is among the app's own (0: none of them). */
   depth: () => number;
   /** Adds an entry over the current one, `depth` deep, dropping any ahead of it. */

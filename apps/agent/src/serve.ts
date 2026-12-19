@@ -60,7 +60,12 @@ async function serviceOver(
   const service = await startService({
     port: o.port,
     settings,
-    tools: servedTools({ runner: replica.runner, sync: replica.sync, update: checks.current }),
+    tools: servedTools({
+      runner: replica.runner,
+      sync: replica.sync,
+      update: checks.current,
+      webApp: () => settings()?.webApp ?? null, // [AGENT-49] read at each call, as the tokens are
+    }),
     caughtUp: replica.caughtUp,
     record,
   }).catch(async (error: unknown) => {

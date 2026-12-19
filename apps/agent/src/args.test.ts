@@ -47,6 +47,17 @@ describe('[AGENT-31] [AGENT-33] the command line’s arguments', () => {
     expect(COMMAND_USAGE).toContain('port set <port>');
   });
 
+  it('[AGENT-49] web-app set takes the address as one word, checked when it runs; web-app clear forgets it', () => {
+    expect(parseArgs(['web-app', 'set', 'https://tasks.example.com'])).toEqual({
+      dir: undefined,
+      command: { kind: 'web-app', address: 'https://tasks.example.com' },
+    });
+    expect(parseArgs(['web-app', 'clear'])).toEqual({ dir: undefined, command: { kind: 'web-app', address: null } });
+    expect(parseArgs(['web-app', 'set'])).toHaveProperty('problem');
+    expect(parseArgs(['web-app'])).toHaveProperty('problem');
+    expect(COMMAND_USAGE).toEqual(expect.arrayContaining(['web-app set <address>', 'web-app clear']));
+  });
+
   it('[AGENT-33] never takes the phrase as an argument: join has no flag for it', () => {
     expect(parseArgs(['join', '--name', 'Studio', '--phrase', 'one two three'])).toEqual({
       problem: 'join takes no --phrase.',

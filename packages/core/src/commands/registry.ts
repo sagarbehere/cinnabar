@@ -320,6 +320,12 @@ export interface Command<Args = undefined> {
   working?: (args: Args) => WorkingText;
   /** It deletes something (ADR 104): a control that runs it looks destructive (`CommandButton`, `ConfirmButton`). */
   danger?: true;
+  /**
+   * [CMD-64] ADR 144 Amendment 1: a command that copies: the text it copies, read from the context as it is when its key, its
+   * pick in the palette or its menu item is handled, never in a job (a browser refuses a later copy); null when there is
+   * none. The app's dispatch copies it there and then runs the command in its turn, whose run says what happened.
+   */
+  copies?: (ctx: CommandContext) => string | null;
   /** Property syntax, not a method's: a method's parameters are checked both ways, so `add` couldn't hold `args` to `CommandArgs` (ADR 138, review F3). */
   run: (ctx: RunContext, args: Args) => Promise<void>;
 }

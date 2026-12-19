@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import viteConfig from '../../apps/app/vite.config';
-import { cspFor, headersFile, IMMUTABLE_PATHS, REVALIDATED_PATHS, webHeaders } from '../../scripts/lib/csp';
+import {
+  cspFor,
+  fallbackProblem,
+  headersFile,
+  IMMUTABLE_PATHS,
+  REVALIDATED_PATHS,
+  webHeaders,
+} from '../../scripts/lib/csp';
 
 const directives = (csp: string) => new Map(csp.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
 
@@ -32,8 +39,16 @@ describe('the web build’s headers (ADR 147 decision 3)', () => {
     for (const [name, value] of Object.entries(headers)) expect(all).toContain(`  ${name}: ${value}\n`);
     const revalidated = REVALIDATED_PATHS.map((path) => `${path}\n  Cache-Control: no-cache\n`).join('');
     expect(hashed).toBe(`  Cache-Control: public, max-age=31536000, immutable\n${revalidated}`); // the page, the manifest, the worker: checked on every load
-    expect(REVALIDATED_PATHS).toEqual(['/', '/index.html', '/manifest.webmanifest', '/sw.js']); // [SYNC-22]'s list
+    expect(REVALIDATED_PATHS).toEqual(['/', '/index.html', '/task/*', '/manifest.webmanifest', '/sw.js']); // [SYNC-22]'s list; [UI-124] a task's address, served the page
     expect(webHeaders('dev')['Content-Security-Policy']).toBe(cspFor('dev'));
+  });
+
+  it('[UI-124] [SYNC-22] a build holding a 404.html is refused: Pages would serve it for a task’s address, not the app; the build fails on it', async () => {
+    expect(fallbackProblem(['index.html', '_headers', 'sw.js'])).toBeNull();
+    expect(fallbackProblem(['index.html', '404.html'])).toMatch(/404\.html/);
+    const config = viteConfig({ command: 'build', mode: 'production' });
+    const plugins = ('then' in config ? [] : (config.plugins ?? [])).flat() as { name?: string }[];
+    expect(plugins.map((p) => p.name)).toContain('single-page-fallback');
   });
 
   it("[SYNC-18] [SYNC-22] the build never inlines a font as a `data:` URL, which `font-src 'self'` refuses", () => {
