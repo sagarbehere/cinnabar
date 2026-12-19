@@ -57,21 +57,21 @@ const COLUMNS = [
   'started__at',
 ];
 const ROWS: TaskRow[] = [
-  { id: 'a', status: 'open', due_date: day(0), due_at: at(0, '10:29') }, // a fixed time: 10:29
-  { id: 'b', status: 'open', due_date: day(0), due_at: at(0, '10:30') },
-  { id: 'c', status: 'open', due_date: day(0), due_at: at(0, '10:31') },
-  { id: 'd', status: 'open', due_date: day(0) }, // untimed: today, yesterday, tomorrow
-  { id: 'e', status: 'open', due_date: day(-1) },
-  { id: 'f', status: 'open', due_date: day(1) },
-  { id: 'g', status: 'open', do_date: day(0), do_time: '10:29' }, // a floating do time
-  { id: 'h', status: 'open', do_date: day(0), do_time: '10:30' },
-  { id: 'i', status: 'open', do_date: day(0) },
-  { id: 'j', status: 'done', completed_at: at(0, '09:00') },
-  { id: 'm', status: 'done', completed_at: at(0, '10:30').replace(':00.000Z', ':10.000Z') }, // 10 seconds into now's minute
-  { id: 'k', status: 'open', do_date: day(1), do_time: '00:30' }, // after midnight
-  { id: 'z', status: 'open' }, // no dates at all
-  { id: 'p', status: 'open', started: day(0), started__at: at(0, '10:29') }, // [PROP-27] a date property with a time: fixed, like a due time
-  { id: 'q', status: 'open', started: day(0) }, // and one without
+  { id: 'a', status: 'open', kind: 'task', due_date: day(0), due_at: at(0, '10:29') }, // a fixed time: 10:29
+  { id: 'b', status: 'open', kind: 'task', due_date: day(0), due_at: at(0, '10:30') },
+  { id: 'c', status: 'open', kind: 'task', due_date: day(0), due_at: at(0, '10:31') },
+  { id: 'd', status: 'open', kind: 'task', due_date: day(0) }, // untimed: today, yesterday, tomorrow
+  { id: 'e', status: 'open', kind: 'task', due_date: day(-1) },
+  { id: 'f', status: 'open', kind: 'task', due_date: day(1) },
+  { id: 'g', status: 'open', kind: 'task', do_date: day(0), do_time: '10:29' }, // a floating do time
+  { id: 'h', status: 'open', kind: 'task', do_date: day(0), do_time: '10:30' },
+  { id: 'i', status: 'open', kind: 'task', do_date: day(0) },
+  { id: 'j', status: 'done', kind: 'task', completed_at: at(0, '09:00') },
+  { id: 'm', status: 'done', kind: 'task', completed_at: at(0, '10:30').replace(':00.000Z', ':10.000Z') }, // 10 seconds into now's minute
+  { id: 'k', status: 'open', kind: 'task', do_date: day(1), do_time: '00:30' }, // after midnight
+  { id: 'z', status: 'open', kind: 'task' }, // no dates at all
+  { id: 'p', status: 'open', kind: 'task', started: day(0), started__at: at(0, '10:29') }, // [PROP-27] a date property with a time: fixed, like a due time
+  { id: 'q', status: 'open', kind: 'task', started: day(0) }, // and one without
 ];
 
 /** A stand-in `tasks_v` holding `rows`. */
@@ -177,7 +177,13 @@ describe('now in a filter (ADR 200 decision 11)', () => {
       '2026-03-08 03:00',
       '2026-03-08 03:45',
       '2026-11-01 00:45',
-    ].map((local, i) => ({ id: `n${i}`, status: 'open', do_date: local.slice(0, 10), do_time: local.slice(11) }));
+    ].map((local, i) => ({
+      id: `n${i}`,
+      status: 'open',
+      kind: 'task',
+      do_date: local.slice(0, 10),
+      do_time: local.slice(11),
+    }));
     const table = tableOf(rows);
     expect(
       agreed(table, rows, filter('do within next 1h'), { ...NEW_YORK, now: Date.parse('2026-11-01T05:30:00.000Z') }),
@@ -215,6 +221,7 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     ].map((local, i) => ({
       id: `n${i}`,
       status: 'open',
+      kind: 'task',
       do_date: local.slice(0, 10),
       do_time: local.slice(11),
       due_date: local.slice(0, 10),
@@ -306,6 +313,7 @@ describe('now in a filter (ADR 200 decision 11)', () => {
     const task = (over: Partial<TaskRow>): TaskRow => ({
       id: 'tx',
       status: 'open',
+      kind: 'task',
       parent_id: null,
       ancestor_ids: [],
       depth: 0,

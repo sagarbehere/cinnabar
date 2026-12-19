@@ -3,6 +3,7 @@
 import { addDays, formatDayDate, parseFilter } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { blankTaskRow, newTaskRules } from '../drop-rules';
 import { builtinViewId } from '../ids';
 import { NOTHING_LOADED } from '../property-for-p';
 import { createView } from '../operations/views';
@@ -225,7 +226,18 @@ describe('[FILT-31] [DROP-05] a view filtered by kind makes what it shows (ADR 2
     expect((await readTask(t, made.id)).kind).toBe('reminder');
     const tasks = await view('Tasks', 'open & kind = task');
     const plain = await createdInView(t, tasks, { title: 'Call plumber' });
+    expect(plain.changes).toEqual([]); // a new task is a task already: nothing to set
     expect((await readTask(t, plain.id)).kind).toBe('task');
     expect((await storedRows(t, 'task', { id: plain.id }))[0]?.kind ?? null).toBeNull(); // never written as `task`
+  });
+
+  it('[FILT-31] [DROP-08] a blank task already matches a view of tasks: its editor infers no rule from the kind', async () => {
+    const s = await t.schema();
+    for (const text of ['open & kind = task', 'open & kind in [task]', 'open & kind != reminder']) {
+      const p = parseFilter(text, s.filter);
+      if (!p.ok) throw new Error(p.error.message);
+      const v = await getView(t.ctx, await runOp(t, createView, { name: text, filter: p.filter, pinned: false }));
+      expect(newTaskRules(s, v, blankTaskRow(t.ctx)), text).toEqual({ inferred: [], alreadyMatches: true });
+    }
   });
 });

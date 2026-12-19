@@ -13,7 +13,7 @@ import {
 import type { Row } from '@cinnabar/storage/adapter';
 import type { CoreContext } from './context';
 import { dateValueGroup } from './date-group';
-import { blankTaskRow, newTaskPlan } from './drop-rules';
+import { BLANK_READ, blankTaskRow, newTaskPlan } from './drop-rules';
 import { decisionChanges, typedAsks, viewDecisions, type Held } from './decisions';
 import { withGroupOption, type EntryGroupValue } from './group-drop';
 import { listGroupingOf } from './grouping';
@@ -194,7 +194,7 @@ async function newTaskValues(
   };
   const passed = await passedDown(ctx, schema, parentId);
   const next = afterRules(
-    { own, parentId, shown: { id: '(new task)', status: 'open' } },
+    { own, parentId, shown: { id: '(new task)', ...BLANK_READ } },
     [...changes, ...adds],
     schema,
     passed,

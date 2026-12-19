@@ -27,6 +27,8 @@ import {
 import type { CoreContext } from './context';
 import { decidedDrop } from './decisions';
 import type { Schema } from './query';
+import { statusOf } from './status';
+import { kindOf } from './task-kind';
 
 export type DropAction = 'set' | 'set_if_empty' | 'add' | 'remove' | 'clear';
 export interface DropRule {
@@ -233,13 +235,19 @@ export function newTaskRules(
 /** A row the rule check names by its title: a decoded task, or a new task's blank (R-162). */
 export type TitledRow = TaskRow & { title: string };
 
+/**
+ * A new task's status and kind as `tasks_v` reads them with nothing stored (open, a task: [DATA-06], [FILT-31]), from
+ * their readers, so a blank row matches `kind = task` as the task it becomes does.
+ */
+export const BLANK_READ = { status: statusOf(null), kind: kindOf(null) } as const;
+
 /** A task with nothing set, as a view's add rules see it. */
 export function blankTaskRow(ctx: CoreContext, parentId: string | null = null): TitledRow {
   return {
     id: '(new task)',
     title: '',
     notes: null,
-    status: 'open',
+    ...BLANK_READ,
     parent_id: parentId,
     ancestor_ids: [],
     depth: 0,

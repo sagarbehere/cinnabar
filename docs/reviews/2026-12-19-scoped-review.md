@@ -80,7 +80,7 @@ Reviewed up to: `ce6bd67`
 - **Spec/ADR:** none. The spec already says this.
 - **Guard:** a type. `TaskRow` (`packages/filter/src/evaluate.ts:33`) requires `status: Status` but not `kind`. Requiring `kind: TaskKind` there makes a hand-built row without it fail to compile. This is the class: a row built by hand for the evaluator, out of step with `tasks_v`'s columns.
 - **Lesson 1:** the kind was added wherever `status` is read through `statusOf`. The one hand-built `status: 'open'` was a literal, so no search for `statusOf`/`STATUS_VALUES` found it.
-- **Status:** open
+- **Status:** fixed (pending hash: the commit that names R-735)
 
 #### R-736 A reminder's words are decided one ternary at a time, outside their owner, in five files
 - **Severity:** debt
