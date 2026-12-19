@@ -7,6 +7,7 @@ version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`).
 ## [Unreleased]
 
 ### Added
+- Reminders: a task can be a reminder, for something to be told about rather than done (an appointment, a birthday). `create_task` and `update_task` take its `kind` (`task` or `reminder`), the reads return it, and a reminder is dismissed by completing it, the answers saying "dismissed". Needed once a reminder exists in your account: the agent 0.1.0 refuses to change anything there until it is updated to this version, as it does with any value a newer app writes.
 - `get_task` gives each task's address, `cinnabar://task/<id>`, which opens it in the Cinnabar apps on the Mac and the iPhone, for a note or a message to link to the task. Tell the agent your web app's address with `cinnabar-agent web-app set https://…` and it gives the web app's address too (`web-app clear` forgets it; `status` shows it). The tools also tell an assistant how to link a task to a note elsewhere: keep the note's link in a property of type url and find the task by it with `query`.
 - `get_task` reads a task's progress, how many of the tasks below it (at every level) are done of all of them, and each listed subtask's; `list_views` says whether each view's parents show their open count or their progress, which `update_view` can change. An agent older than this one refuses to change a view that shows progress.
 
