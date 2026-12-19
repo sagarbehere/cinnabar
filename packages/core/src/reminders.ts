@@ -33,6 +33,7 @@ import { decodedTasksOf, textOrNull, type DecodedTask, type Schema } from './que
 import { stillRepeats } from './recurrence';
 import { parsedJson } from './json';
 import { builtinViewId, doneCopyId } from './ids';
+import { NOT_LIVE_WORDS, readTaskWhere, type NotLive } from './task-as-read';
 import { matchingIds } from './into-view';
 import { findView, listNeedsRepair } from './views';
 import { statusIs } from './status';
@@ -416,9 +417,6 @@ export function reminderChanges(
   return { cancel, schedule, next };
 }
 
-/** [UI-110] What a click says when its task is gone or done since it was planned. */
-const CLICK_WORDS = { deleted: 'That task is deleted' } as const;
-
 /** [UI-110] [UI-122] What a click says on a task done since: "That task is done", a reminder's "That reminder is dismissed". */
 const doneSince = (kind: TaskKind): string => `That ${kind} is ${doneWord(kind)}`;
 
@@ -452,14 +450,14 @@ function taskOpens(o: Record<string, unknown>): ReminderOpens | null {
 
 /**
  * [UI-110] [UI-113] What a click did, for the diagnostic log (ADR 243 decision 8, worded by `clickDetail`): its task
- * opened in Today or another list, or with its occurrence done since; its task gone or done; Today at its top; Today's
+ * opened in Today or another list, or with its occurrence done since; its task in the Trash, gone or done; Today at its top; Today's
  * editor; nothing (no Today; the data didn't read; the app wasn't ready).
  */
 export type ClickKind =
   | 'task-today'
   | 'task-list'
   | 'occurrence-done'
-  | 'deleted'
+  | NotLive
   | 'done'
   | 'today'
   | 'today-editor'
@@ -477,7 +475,7 @@ export interface ClickOutcome {
 }
 
 /**
- * [UI-110] A click on a reminder, as the tasks are now: its task selected, in Today when Today lists it; one deleted or done since, a sentence instead; an
+ * [UI-110] A click on a reminder, as the tasks are now: its task selected, in Today when Today lists it; one in the Trash, gone or done since, a sentence instead (a task not live, as a link says it: `readTaskWhere`); an
  * occurrence completed since (its done copy is there, [DATA-57]), the task selected with "Already completed · next …". On the
  * morning summary, about Today's tasks, Today with nothing selected (ADR 239 decision 3).
  */
@@ -485,8 +483,9 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
   if (opens.kind === 'todayProblem') return todayProblemOutcome(ctx, schema);
   const none = { edit: false, select: null };
   if (opens.kind === 'today') return { today: true, ...none, say: null, kind: 'today' };
-  const [task] = await decodedTasksOf(ctx, schema, [opens.taskId]);
-  if (!task) return { today: false, ...none, say: CLICK_WORDS.deleted, kind: 'deleted' };
+  const where = await readTaskWhere(ctx, schema, opens.taskId); // [UI-124]'s one reading of a task opened from outside
+  if (where.kind !== 'task') return { today: false, ...none, say: NOT_LIVE_WORDS[where.kind], kind: where.kind };
+  const { task } = where;
   if (task.status === 'done') return { today: false, ...none, say: doneSince(task.kind), kind: 'done' };
   const today = await todayLists(ctx, schema, task.id);
   const say = await completedSince(ctx, schema, task, opens.occurrence);

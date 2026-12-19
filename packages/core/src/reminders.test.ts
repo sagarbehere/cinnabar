@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zonedInstant } from './clock';
 import { completeTasks, deleteTasks } from './operations/tasks';
+import { purgeTask } from './operations/trash';
 import {
   NOTIFY_WORDS,
   clickOutcome,
@@ -425,15 +426,15 @@ describe('[UI-110] a click', () => {
     }
   });
 
-  it('[UI-110] a reminder’s task is selected; one deleted since, or done since, says so instead', async () => {
+  it('[UI-110] a reminder’s task is selected; one in the Trash, gone or done since, says so instead, a task not live in a link’s words', async () => {
     const t = createTestCore({ clock });
     const s = await t.schema();
-    const [kept, gone, done] = [
+    const [kept, trashed, done] = [
       await t.task({ title: 'Kept' }),
-      await t.task({ title: 'Gone' }),
+      await t.task({ title: 'Trashed' }),
       await t.task({ title: 'Done' }),
     ];
-    await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [gone] })));
+    await inTx(t.ctx, async (tx) => void (await deleteTasks(tx, t.ctx, s, { ids: [trashed] })));
     await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, s, { ids: [done] })));
     expect(await clickOutcome(t.ctx, s, open(kept))).toEqual({
       today: false,
@@ -442,13 +443,23 @@ describe('[UI-110] a click', () => {
       say: null,
       kind: 'task-list',
     });
-    expect(await clickOutcome(t.ctx, s, open(gone))).toEqual({
+    expect(await clickOutcome(t.ctx, s, open(trashed))).toEqual({
       today: false,
       edit: false,
       select: null,
-      say: 'That task is deleted',
-      kind: 'deleted',
+      say: 'That task is in the Trash',
+      kind: 'trash',
     });
+    await inTx(t.ctx, async (tx) => void (await purgeTask(tx, t.ctx, { id: trashed })));
+    for (const gone of ['not-synced-here-yet000', trashed])
+      // never here; deleted for good
+      expect(await clickOutcome(t.ctx, await t.schema(), open(gone)), gone).toEqual({
+        today: false,
+        edit: false,
+        select: null,
+        say: 'That task isn’t on this device: deleted for good, or not synced here yet',
+        kind: 'gone',
+      });
     expect(await clickOutcome(t.ctx, s, open(done))).toEqual({
       today: false,
       edit: false,

@@ -323,7 +323,7 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await writtenElsewhere(t.core, 'task', rent, { isDeleted: 1, deleted_at: '2026-01-01T00:00:00.000Z' });
     os.click({ opens: JSON.stringify({ kind: 'task', taskId: rent, kinds: ['due'], occurrence: null }) });
     await t.store.idle();
-    expect(t.store.state.toast?.message).toBe('That task is deleted');
+    expect(t.store.state.toast?.message).toBe('That task is in the Trash'); // [UI-124]'s words for a task not live
     os.click({ opens: 'left by another version' }); // opens nothing more than the app
     await t.store.idle();
     expect(t.faults).toEqual([]);
@@ -576,13 +576,18 @@ describe('[UI-106] [UI-108] reminders on this device', () => {
     await writtenElsewhere(t.core, 'task', call, { isDeleted: 1, deleted_at: '2026-01-01T00:00:00.000Z' });
     os.click({ opens: JSON.stringify({ kind: 'task', taskId: call, kinds: ['due'], occurrence: null }) });
     await t.store.idle();
+    os.click({
+      opens: JSON.stringify({ kind: 'task', taskId: 'not-synced-here-yet000', kinds: ['due'], occurrence: null }),
+    });
+    await t.store.idle();
     os.click({ opens: 'left by another version' });
     await t.store.idle();
     const clicks = logged.filter((l) => l.startsWith('click '));
     expect(clicks).toEqual([
       expect.stringMatching(/^click A notification clicked: its task opened in (Today|another list)$/),
       'click A notification clicked: Today opened at its top',
-      'click A notification clicked: its task was gone',
+      'click A notification clicked: its task was in the Trash',
+      'click A notification clicked: its task wasn’t on this device',
       'click A notification clicked: nothing opened (its data didn’t read)',
     ]);
     expect(clicks.join('\n')).not.toMatch(new RegExp(`zqx|${call}`));

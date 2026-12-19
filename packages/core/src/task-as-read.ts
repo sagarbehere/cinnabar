@@ -300,7 +300,7 @@ type TaskRead =
       openSubtasks: SubtaskRead[];
       recentOccurrences: OccurrenceRead[];
     }
-  | { kind: 'trash' | 'gone' };
+  | { kind: NotLive };
 
 /** [AGENT-22] [UI-10] A task's open live children, in sibling order (`order_key`, id), each with its open count and progress below. */
 async function openSubtasksOf(ctx: CoreContext, schema: Schema, id: string): Promise<SubtaskRead[]> {
@@ -349,16 +349,28 @@ async function seriesOccurrences(
   });
 }
 
+/** [UI-110] [UI-124] Where a task that isn't live is: in the Trash, or gone (deleted for good, or not synced here yet). */
+export type NotLive = 'trash' | 'gone';
+
 /**
- * [AGENT-22] [UI-124] Where a task is: live (open or done, a done copy too), read with its counts below; in the Trash;
- * or gone (deleted forever, or no task of this id here), read from its row, not the schema's last list. `get_task` and
- * opening a task's address read it so.
+ * [UI-110] [UI-124] What opening a task from outside the list (a link, a reminder's click) says of one that isn't live:
+ * one pair of sentences for every way in (ADR 239).
+ */
+export const NOT_LIVE_WORDS: Readonly<Record<NotLive, string>> = {
+  trash: 'That task is in the Trash',
+  gone: 'That task isn’t on this device: deleted for good, or not synced here yet',
+};
+
+/**
+ * [AGENT-22] [UI-110] [UI-124] Where a task is: live (open or done, a done copy too), read with its counts below; in the Trash;
+ * or gone (deleted forever, or no task of this id here), read from its row, not the schema's last list. `get_task`,
+ * opening a task's address and a reminder's click read it so.
  */
 export async function readTaskWhere(
   ctx: CoreContext,
   schema: Schema,
   id: string,
-): Promise<{ kind: 'task'; task: DecodedTask } | { kind: 'trash' | 'gone' }> {
+): Promise<{ kind: 'task'; task: DecodedTask } | { kind: NotLive }> {
   const task = await getTask(ctx, schema, id);
   if (task) return { kind: 'task', task };
   const trashed = await ctx.storage.query({

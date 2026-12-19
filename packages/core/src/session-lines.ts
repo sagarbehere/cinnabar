@@ -9,6 +9,7 @@ import { grouped, pluralForm } from './plural';
 import type { UpdateOutcome } from './updates';
 import type { ClickKind, NotifyPermission } from './reminders';
 import type { LinkKind } from './link-outcome';
+import type { NotLive } from './task-as-read';
 import { isRecord } from '@cinnabar/filter';
 import { parsedJson } from './json';
 import { REPAIR_KINDS, type MaintenanceReport, type RepairKind } from './maintenance';
@@ -160,12 +161,18 @@ export function updateCheckDetail(o: UpdateOutcome): LogDetail {
   }
 }
 
+/** [UI-113] A task opened from outside that isn't live, in a line's words: a click's and a link's alike (`readTaskWhere`). */
+const NOT_LIVE_LINE_WORDS: Record<NotLive, string> = {
+  trash: 'its task was in the Trash',
+  gone: 'its task wasn’t on this device',
+};
+
 /** [UI-113] ADR 243 decision 8: each click's kind in words (`ClickKind`, core's `clickOutcome`); never a title nor an id. */
 const CLICK_LINE_WORDS: Record<ClickKind, string> = {
   'task-today': 'its task opened in Today',
   'task-list': 'its task opened in another list',
   'occurrence-done': 'its task opened; its occurrence was done since',
-  deleted: 'its task was gone',
+  ...NOT_LIVE_LINE_WORDS,
   done: 'its task was done',
   today: 'Today opened at its top',
   'today-editor': 'Today’s view editor opened (Today needs repair)',
@@ -181,8 +188,7 @@ export const clickDetail = (kind: ClickKind): LogDetail =>
 /** [UI-113] Each kind in words; never a title nor an id. */
 const LINK_LINE_WORDS: Record<LinkKind, string> = {
   task: 'its task opened',
-  trash: 'its task was in the Trash',
-  gone: 'its task wasn’t on this device',
+  ...NOT_LIVE_LINE_WORDS,
   unread: 'nothing opened (not a task’s address)',
   'not-ready': 'nothing opened (the app wasn’t ready)',
 };

@@ -1,7 +1,8 @@
 // [UI-124] What opening a task's address does (ADR 250 decision 18), as the tasks are now: it never writes.
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { describe, expect, it } from 'vitest';
-import { linkOutcome, LINK_WORDS } from './link-outcome';
+import { linkOutcome } from './link-outcome';
+import { NOT_LIVE_WORDS } from './task-as-read';
 import { completeTasks, deleteTasks } from './operations/tasks';
 import { purgeTask } from './operations/trash';
 import { doneCopyStored, inheritingCore, repeatStored, runOp, storedRows, type TestCore } from './testing';
@@ -31,10 +32,10 @@ describe('[UI-124] opening a task’s address', () => {
     const s = await t.schema();
     const before = JSON.stringify(await storedRows(t, 'task'));
     expect(await linkOutcome(t.ctx, s, trashed)).toEqual({ kind: 'trash', say: 'That task is in the Trash' });
-    expect(await linkOutcome(t.ctx, s, 'not-synced-here-yet000')).toEqual({ kind: 'gone', say: LINK_WORDS.gone });
+    expect(await linkOutcome(t.ctx, s, 'not-synced-here-yet000')).toEqual({ kind: 'gone', say: NOT_LIVE_WORDS.gone });
     expect(JSON.stringify(await storedRows(t, 'task'))).toBe(before);
     await inTx(t.ctx, async (tx) => void (await purgeTask(tx, t.ctx, { id: trashed })));
-    expect(await linkOutcome(t.ctx, await t.schema(), trashed)).toEqual({ kind: 'gone', say: LINK_WORDS.gone });
-    expect(LINK_WORDS.gone).toBe('That task isn’t on this device: deleted for good, or not synced here yet');
+    expect(await linkOutcome(t.ctx, await t.schema(), trashed)).toEqual({ kind: 'gone', say: NOT_LIVE_WORDS.gone });
+    expect(NOT_LIVE_WORDS.gone).toBe('That task isn’t on this device: deleted for good, or not synced here yet');
   });
 });

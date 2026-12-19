@@ -126,7 +126,7 @@ Reviewed up to: `ce6bd67`
   - First, a type: `fixedColumn` keyed by `FixedWordsType`, so a third fixed-words field is one line.
   - Then a test built from the catalogue: every `FixedWordsType` field's write check refuses a word outside `fixedWords(type)` with `literalProblem`'s text.
 - **Lesson 1:** the fixed-words class was fixed in filter, where it was named, not in core's copies.
-- **Status:** fixed (the commit naming R-737; its hash recorded by the next)
+- **Status:** fixed (25a41f8)
 
 #### R-738 Opening a task from outside reads "not live" two ways: a reminder's click calls one in the Trash "deleted", while a link tells the Trash from gone
 - **Severity:** debt
@@ -145,7 +145,7 @@ Reviewed up to: `ce6bd67`
 - **Guard:**
   - First, a type: one `NotLive = 'trash' | 'gone'` with its words in a `Record<NotLive, string>`, which `ClickKind` and `LinkKind` both include.
   - Otherwise a reviewer item: "a task opened from outside reads its place through `readTaskWhere`".
-- **Status:** open
+- **Status:** fixed (the commit naming R-738; its hash recorded by the next)
 
 #### R-739 "A done copy" has no owner: six readings in SQL and code, and the range adds a seventh
 - **Severity:** debt
