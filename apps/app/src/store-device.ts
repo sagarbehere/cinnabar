@@ -3,6 +3,7 @@
 import { instantMs, type DeviceActions, type TimeFormat } from '@cinnabar/core';
 import { formatStatusTime, listCursor, windowTimers } from '@cinnabar/ui/logic';
 import type { Runner } from './runner';
+import { createAddresses } from './state/addresses';
 import { createErase } from './state/erase';
 import { createKeeping } from './state/keeping';
 import { createReminders } from './state/reminders';
@@ -106,11 +107,24 @@ export function settingsSection(
 
 export type SettingsSection = ReturnType<typeof settingsSection>;
 
-/** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]) and updates ([UI-81]). */
+/** [UI-113] Where a log is kept (iOS, the Mac), the lines a part writes: a reminder's plan and click, an address opened. */
+const noted = (o: Pick<AppOptions, 'log'>) => (o.log ? { note: o.log.note } : {});
+
+/** This device's own parts: keeping the data in a browser ([UI-40]), reminders ([UI-106], [UI-108]), a task's address opened ([UI-124]) and updates ([UI-81]). */
 function deviceParts(
   o: Pick<
     AppOptions,
-    'keeping' | 'notifier' | 'updates' | 'localState' | 'wakes' | 'log' | 'account' | 'clock' | 'version'
+    | 'keeping'
+    | 'notifier'
+    | 'linker'
+    | 'history'
+    | 'updates'
+    | 'localState'
+    | 'wakes'
+    | 'log'
+    | 'account'
+    | 'clock'
+    | 'version'
   >,
   d: Omit<Parameters<typeof createReminders>[0], 'notifier' | 'localState'> & {
     leaveEditor: Parameters<typeof createUpdates>[0]['leaveEditor'];
@@ -123,7 +137,7 @@ function deviceParts(
     ...shared,
     notifier: o.notifier,
     localState: o.localState,
-    ...(o.log ? { note: o.log.note } : {}), // [UI-113] the plan's, a click's and the permission's lines, where a log is kept
+    ...noted(o), // [UI-113] the plan's, a click's and the permission's lines
   });
   const wakes = wakesFor(o, {
     state: d.state,
@@ -143,6 +157,7 @@ function deviceParts(
       localState: o.localState,
     }),
     reminders,
+    addresses: createAddresses({ ...shared, linker: o.linker, history: o.history, ...noted(o) }), // [UI-124]
     wakes,
     updates: createUpdates({ state: d.state, post: d.post, updates: o.updates, localState: o.localState, leaveEditor }),
     /** [UI-106] Settings → Notifications opened: what the OS says now. */

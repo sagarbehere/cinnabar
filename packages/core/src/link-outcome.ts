@@ -22,3 +22,6 @@ export async function linkOutcome(ctx: CoreContext, schema: Schema, id: string):
   if (where.kind === 'task') return { kind: 'task', select: where.task.id };
   return { kind: where.kind, say: LINK_WORDS[where.kind] };
 }
+
+/** [UI-124] [UI-113] What opening an address did, for the diagnostic log: `LinkOutcome`'s kinds, or nothing opened (not a task's address; the app not ready). */
+export type LinkKind = LinkOutcome['kind'] | 'unread' | 'not-ready';

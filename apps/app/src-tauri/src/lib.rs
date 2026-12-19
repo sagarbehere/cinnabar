@@ -1,7 +1,7 @@
 // The native shell, on the Mac and on iOS (ADR 207): one window hosting the web UI. All app logic lives in the TypeScript
 // packages; the shell adds only what a webview can't do: keeping the account's recovery phrase in the Keychain
-// ([SYNC-21], ADR 140) and its mark outside the webview's storage ([UI-111], ADR 211), and reminders scheduled with
-// the notification centre ([UI-108], ADR 200 decision 49).
+// ([SYNC-21], ADR 140) and its mark outside the webview's storage ([UI-111], ADR 211), reminders scheduled with
+// the notification centre ([UI-108], ADR 200 decision 49), and a task's address opening the app ([UI-124]).
 // `cfg(apple)` (build.rs) is where the commands and the notifications plugin are compiled in: macOS and iOS; the
 // Keychain's crates are one set per OS (`keyring` on macOS, the Security framework's own on iOS: `keychain_ios.rs`).
 
@@ -365,7 +365,7 @@ fn inspectable(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// R-443 ADR 207 decision 2: what this build of the shell offers, so the web code never believes in a command or a
-/// plugin this build lacks: what `cfg(apple)` compiles in (the Keychain's commands, the notifications plugin).
+/// plugin this build lacks: what `cfg(apple)` compiles in (the Keychain's commands, the notifications and deep-link plugins).
 /// The web code's one reader is `apps/app/src/host.ts`.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -379,6 +379,8 @@ struct ShellOffers {
     log: bool,
     /// [UI-81] ADR 219 amendment 2: the Mac's ask for the latest release (`latest_version`), a release build's alone.
     update_check: bool,
+    /// [UI-124] ADR 250 decision 18: a task's address opens the app (the deep-link plugin, `cinnabar://`).
+    links: bool,
 }
 
 #[tauri::command]
@@ -390,6 +392,7 @@ fn shell_offers() -> ShellOffers {
         wakes: cfg!(target_os = "ios"),
         log: cfg!(apple),
         update_check: cfg!(all(target_os = "macos", feature = "update-check")),
+        links: cfg!(apple),
     }
 }
 
@@ -411,6 +414,9 @@ pub fn run() {
     });
     #[cfg(apple)]
     let builder = builder.plugin(tauri_plugin_notifications::init());
+    // [UI-124] a task's address, `cinnabar://task/<id>`: the page reads the launch's (`getCurrent`) and hears the rest
+    #[cfg(apple)]
+    let builder = builder.plugin(tauri_plugin_deep_link::init());
     // [UI-113] ADR 243 decision 11: the page's process ended by the system: written, and reloaded once a minute at most
     #[cfg(apple)]
     let builder = builder.on_web_content_process_terminate(diagnostic_log::process_ended);

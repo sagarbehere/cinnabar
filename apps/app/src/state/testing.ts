@@ -3,6 +3,8 @@
 import { vi } from 'vitest';
 import { errorsTo, reportLogFailure } from '../errors';
 import { heldLog } from '../held-log';
+import { memoryLog } from '../dev-wakes';
+import type { WakeShell } from '../tauri-wakes';
 import { connectionFor, instantMs, JUMP_NUMBERS } from '@cinnabar/core';
 import { fixedClock, openTestCore, type TestCore } from '@cinnabar/core/testing';
 import type { StorageAdapter, StorageFault, SyncStatus } from '@cinnabar/storage/adapter';
@@ -130,6 +132,18 @@ export function testAccount(
   };
 }
 
+/** [UI-113] A shell with no wake waiting, keeping what the page logs as `step detail`. */
+export const loggingShell = (logged: string[]): WakeShell =>
+  ({
+    take: async () => null,
+    ask: async () => undefined,
+    alive: async () => undefined,
+    ...memoryLog({ onLine: ({ step, detail }) => void logged.push(`${step} ${detail ?? ''}`) }),
+    started: async () => null,
+    onWake: async () => undefined,
+    onEnded: async () => undefined,
+  }) as unknown as WakeShell;
+
 /** A browser on a Mac, no Safari tab on iOS ([UI-40], ADR 168). */
 export const DESKTOP_BROWSER: BrowserFacts = { iosSafari: false, ios: false, installed: false };
 
@@ -160,14 +174,18 @@ export function testKeeping(
 
 /**
  * [UI-87] The browser's history in memory, answering a move a turn later as the browser does. `back` is the browser's
- * back or iOS's edge swipe; before the first entry it leaves the page (`left`), as a Safari tab does.
+ * back or iOS's edge swipe; before the first entry it leaves the page (`left`), as a Safari tab does. `opened`: the
+ * page's address as it was opened ([UI-124]).
  */
-export function memoryHistory() {
+export function memoryHistory(opened = 'https://tasks.example.com/') {
   const depths = [0];
   let at = 0;
   let left = false;
+  let address = opened; // [UI-124] the page's address as opened
   const listeners: ((depth: number) => void)[] = [];
   const host: HistoryHost = {
+    address: () => address,
+    showRoot: () => void (address = new URL('/', address).href),
     depth: () => depths[at] ?? 0,
     push: (depth) => {
       depths.splice(at + 1, Infinity, depth);
@@ -189,6 +207,7 @@ export function memoryHistory() {
     depth: host.depth,
     length: () => depths.length,
     left: () => left,
+    address: host.address,
   };
 }
 
@@ -227,6 +246,7 @@ export async function createTestStore(
     account: testAccount(),
     keeping: null,
     notifier: null,
+    linker: null, // [UI-124] a test of the OS's addresses passes its own
     wakes: null,
     log: null,
     held,

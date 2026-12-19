@@ -14,7 +14,7 @@ export function startStore(o: AppOptions, b: StoreSections) {
   const { state, core, queue } = b.f;
   const { loading } = b.list;
   const { selection } = b.sel;
-  const { keeping, updates, reminders, wakes } = b.dev;
+  const { keeping, updates, reminders, addresses, wakes } = b.dev;
   return startUp(o, {
     log: o.log,
     core,
@@ -30,6 +30,7 @@ export function startStore(o: AppOptions, b: StoreSections) {
     minuteTurn: loading.minuteTurn,
     updates,
     listenForClicks: reminders.listen,
+    listenForAddresses: addresses.listen,
     startWakes: wakes.start,
     logStart: wakes.logStart,
     typing: {
@@ -118,6 +119,8 @@ async function startUp(
     updates: { listen: () => void };
     /** [UI-110] Listens for reminders' clicks; a click that launched the app is handed over then (R-442). */
     listenForClicks: () => void;
+    /** [UI-124] Opens the page's address when it names a task, and hears the OS's, once the account is open. */
+    listenForAddresses: () => void;
     /** [UI-108] ADR 208: hears iOS's background wakes, and takes one that launched the app, once the account is open. */
     startWakes: () => void;
     /** [UI-113] ADR 232 decision 2: the start's line in the diagnostic log, before anything the start writes. */
@@ -143,6 +146,7 @@ async function startUp(
   });
   typing.restore(); // [UI-90] what was typed when the app was last hidden, once the start has opened its view
   d.listenForClicks(); // [UI-110] after the restore is queued, so a click that launched the app opens its task last (R-442, D151)
+  d.listenForAddresses(); // [UI-124] as the clicks: an address that launched the app opens its task after the start
   d.startWakes(); // [UI-108] after the start, so a wake that launched the app plans with the account open
   return typing;
 }

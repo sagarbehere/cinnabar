@@ -26,19 +26,20 @@ const nativeOses = () =>
   ].map((m) => m[1] ?? '');
 
 /**
- * A plist's top-level keys and their values, compared as text without whitespace; a dict's value is read whole (ADR 236's
- * scene manifest). A value of a kind it can't read (a number, a date) is an error, not skipped.
+ * A plist's top-level keys and their values, compared as text without whitespace; a dict's or an array's value is read
+ * whole, nested ones counted (ADR 236's scene manifest; [UI-124]'s URL types, an array of dicts of arrays). A value of a
+ * kind it can't read (a number, a date) is an error, not skipped.
  */
 function plistKeys(text: string): Map<string, string> {
   let rest = (/<plist[^>]*>\s*<dict>([\s\S]*)<\/dict>\s*<\/plist>/.exec(text)?.[1] ?? '').replace(
     /<!--[\s\S]*?-->/g,
     '',
   );
-  const entry =
-    /^\s*<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>[\s\S]*?<\/array>|<dict>)/;
+  const entry = /^\s*<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<(?:true|false)\/>|<array>|<dict>)/;
   const read = new Map<string, string>();
   for (let m = entry.exec(rest); m !== null; m = entry.exec(rest)) {
-    const end = m[2] === '<dict>' ? dictEnd(rest, m[0].length) : m[0].length;
+    const opened = m[2] === '<dict>' ? 'dict' : m[2] === '<array>' ? 'array' : null;
+    const end = opened ? closeOf(rest, m[0].length, opened) : m[0].length;
     read.set(m[1] ?? '', rest.slice(m[0].length - (m[2] ?? '').length, end).replace(/\s+/g, ''));
     rest = rest.slice(end);
   }
@@ -47,14 +48,14 @@ function plistKeys(text: string): Map<string, string> {
   return read;
 }
 
-/** Where the dict opened just before `from` closes: past its `</dict>`, nested dicts counted. */
-function dictEnd(text: string, from: number): number {
+/** Where the dict or array opened just before `from` closes: past its closing tag, nested ones of its kind counted. */
+function closeOf(text: string, from: number, kind: 'dict' | 'array'): number {
   let depth = 1;
-  for (const tag of text.slice(from).matchAll(/<\/?dict>/g)) {
-    depth += tag[0] === '<dict>' ? 1 : -1;
+  for (const tag of text.slice(from).matchAll(new RegExp(`</?${kind}>`, 'g'))) {
+    depth += tag[0] === `<${kind}>` ? 1 : -1;
     if (depth === 0) return from + tag.index + tag[0].length;
   }
-  throw new Error('a plist dict that never closes');
+  throw new Error(`a plist ${kind} that never closes`);
 }
 
 /** How Tauri lays a platform's file over the shared one: a JSON merge patch (RFC 7396), an array replaced whole. */
@@ -153,7 +154,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     for (const os of cargo)
       expect(
         hostOf(
-          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false },
+          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false, links: true },
           { camera: false },
         ).notifier,
         os,
@@ -188,6 +189,9 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
         ['D', '<false/>'],
       ]),
     );
+    expect(
+      plistKeys(plist('<key>A</key><array><dict><key>B</key><array><string>x</string></array></dict></array>')),
+    ).toEqual(new Map([['A', '<array><dict><key>B</key><array><string>x</string></array></dict></array>']])); // [UI-124]'s URL types
   });
 
   it('R-489, R-491: Info.ios.plist holds every Info.plist key of ours, and the committed Info.plist holds them; the scanner’s camera string is among them', () => {
@@ -209,7 +213,7 @@ describe('the native apps’ configuration (ADR 093, ADR 207)', () => {
     for (const os of [...nativeOses(), 'linux'])
       expect(
         hostOf(
-          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false },
+          { os, phraseStore: true, notifier: true, wakes: os === 'ios', log: true, updateCheck: false, links: true },
           { camera: true },
         ).scanner,
         os,

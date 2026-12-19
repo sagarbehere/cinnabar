@@ -3,6 +3,7 @@
 // it on that platform (a JSON merge patch: an object merged key by key, an array replaced whole). The display name and
 // bundle id and the version come from packages/core/src/app-info.ts, written in one place.
 import { APP_DISPLAY_NAME, APP_VERSION, BUNDLE_ID } from '../../packages/core/src/app-info';
+import { TASK_SCHEME } from '../../packages/core/src/task-address';
 import { cspFor } from './csp';
 
 /** ADR 093: the built app's Content-Security-Policy (`csp.ts`). Only the built app: `tauri dev` serves Vite's
@@ -28,6 +29,12 @@ export const tauriConfig = () => ({
     active: true,
     category: 'Productivity',
     icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
+  },
+  // [UI-124] ADR 250 decision 18: a task's address opens the app, its scheme core's: the Mac's bundle registers it
+  // (`desktop`), and iOS's Info.plist (`mobile`, written by the plugin's build into gen/apple's committed file); a scheme
+  // alone, no universal link.
+  plugins: {
+    'deep-link': { desktop: { schemes: [TASK_SCHEME] }, mobile: [{ scheme: [TASK_SCHEME], appLink: false }] },
   },
 });
 

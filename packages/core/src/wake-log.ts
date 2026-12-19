@@ -115,6 +115,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   account: (d) => d, // ADR 243 decision 13 (`accountDetail`)
   update: (d) => d, // ADR 243 decision 7 (`updateCheckDetail`)
   click: (d) => d, // ADR 243 decision 8 (`clickDetail`)
+  link: (d) => d, // [UI-124] (`linkDetail`)
   reloaded: (d) => d, // ADR 243 decision 9 (`reloadedDetail`)
   permission: (d) => d, // ADR 243 decision 10 (`permissionDetail`)
   terminated: (d) =>

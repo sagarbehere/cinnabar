@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { APP_DISPLAY_NAME } from '../../packages/core/src/app-info';
-import { headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
+import { fallbackProblem, headersFile, MANIFEST_PATH, SERVICE_WORKER_PATH, webHeaders } from '../../scripts/lib/csp';
 import { buildFacts, projectLinks } from '../../scripts/lib/build-info';
 import { openSourceList, shippedPackages } from '../../scripts/lib/licences';
 import { devHosts } from '../../scripts/lib/dev-hosts';
@@ -104,6 +105,20 @@ const hostHeaders = (): Plugin => ({
   },
 });
 
+/** [UI-124] The build fails if what it wrote holds a `404.html`, which a host would serve for a task's address (`fallbackProblem`). */
+const singlePageFallback = (): Plugin => {
+  let outDir = '';
+  return {
+    name: 'single-page-fallback',
+    apply: 'build',
+    configResolved: (config) => void (outDir = resolve(config.root, config.build.outDir)),
+    closeBundle() {
+      const problem = fallbackProblem(readdirSync(outDir));
+      if (problem) this.error(problem);
+    },
+  };
+};
+
 /**
  * [UI-113] ADR 224's amendment of 2026-11-23: the iOS build (Tauri names the platform it builds for) measures each
  * request of Evolu's database queue, in the page's bundle and the workers'; no other build does.
@@ -117,7 +132,16 @@ export default defineConfig(({ command }) => ({
     __APP_BUILD__: JSON.stringify(command === 'build' ? buildFacts() : null),
     __APP_LINKS__: JSON.stringify(projectLinks()),
   },
-  plugins: [vue(), appName(), openSourceLicences(), hostHeaders(), webApp(), workboxTemp(), ...iosOnly()],
+  plugins: [
+    vue(),
+    appName(),
+    openSourceLicences(),
+    hostHeaders(),
+    singlePageFallback(),
+    webApp(),
+    workboxTemp(),
+    ...iosOnly(),
+  ],
   clearScreen: false,
   // Tauri expects a fixed port in development. allowedHosts: the host names a machine serves the dev build under
   // besides localhost (`CINNABAR_DEV_HOSTS`, R-189); Vite otherwise refuses them. Development only.

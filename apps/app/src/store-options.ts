@@ -11,6 +11,7 @@ import type { Keyboard } from './keyboard';
 import type { Saved } from './download';
 import type { PageLife } from './page-life';
 import type { DataKeeping } from './keep-data';
+import type { Linker } from './linker';
 import type { Notifier } from './notifier';
 import type { JobListener } from './job-measure';
 import type { Runner } from './runner';
@@ -57,6 +58,8 @@ export interface AppOptions {
   keeping: DataKeeping | null;
   /** [UI-106] [UI-108] The OS's half of reminders (`notifier.ts`): the shell's, where the host offers one; null in a browser ([UI-107]). */
   notifier: Notifier | null;
+  /** [UI-124] The OS's half of a task's address (`linker.ts`): the shell's, where the host offers one; null in a browser. */
+  linker: Linker | null;
   /** [UI-108] [UI-113] ADR 208: iOS's background wakes, through the shell; null elsewhere. */
   wakes: WakeShell | null;
   /** [UI-113] The diagnostic log, where one is kept (iOS, the Mac: ADR 242's amendment decision 5); null elsewhere. */

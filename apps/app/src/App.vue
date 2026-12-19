@@ -73,6 +73,7 @@ import { afterFault, NO_PROBLEMS, reportError, withFatal, type Problems } from '
 import { devicePhrases } from './account-key';
 import { createClearedQuestion } from './cleared-question';
 import { deviceNotifier } from './tauri-notifier';
+import { deviceLinker } from './tauri-linker';
 import type { DiagnosticLog, WakeShell } from './tauri-wakes';
 import type { HeldLog } from './held-log';
 import { CLICK_GUARD_WATCHES } from './state/click-guard';
@@ -333,6 +334,7 @@ function windowHosts() {
     typeAhead: typeAhead(document, TYPE_AHEAD_WAIT_MS), // [CMD-28]
     arrangement: windowArrangement(window, document.documentElement), // [UI-83] ADR 172
     history: windowHistory(window), // [UI-87]
+    linker: deviceLinker(props.host, sessionStorage), // [UI-124] the OS's addresses, in a native app
     painted: windowPainted(window, props.life.shown, windowTimers), // [UI-83] P2
     afterPaint: afterPaint(window), // [CMD-33] ADR 242's amendment: the click guard's paint
     clickGuardWatches: CLICK_GUARD_WATCHES, // [CMD-33] decision 4: watching, for a week

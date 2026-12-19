@@ -13,6 +13,7 @@ const JS = (JSON.parse(read('apps/app/package.json')) as { dependencies: Record<
 const PLUGIN_JS: Record<string, string | null> = {
   'tauri-plugin-notifications': '@choochmeque/tauri-plugin-notifications-api',
   'tauri-plugin-dialog': null,
+  'tauri-plugin-deep-link': '@tauri-apps/plugin-deep-link', // [UI-124]
 };
 
 /** The app's dependencies on Tauri's crates (not its build dependencies), each with its version, any `=` pin dropped. */

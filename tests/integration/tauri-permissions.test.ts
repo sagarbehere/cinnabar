@@ -95,3 +95,34 @@ describe('[UI-108] the core permissions the page uses', () => {
     expect(needed).toContain('core:event:allow-listen');
   });
 });
+
+// [UI-124] The deep-link plugin's permissions granted are exactly those the linker uses: each function `tauri-linker.ts`
+// imports from the plugin, read in its own JS for the commands it invokes; its event is core's (`listen`), granted by
+// `core:default` and held by the test above. Only on macOS and iOS, where the shell compiles the plugin in.
+const LINK_PLUGIN = '@tauri-apps/plugin-deep-link';
+
+describe('[UI-124] the deep-link plugin’s permissions', () => {
+  it('[UI-124] the capability grants exactly what the linker’s plugin functions invoke, on macOS and iOS', () => {
+    const require = createRequire(new URL('apps/app/package.json', root));
+    const pluginJs = readFileSync(require.resolve(LINK_PLUGIN), 'utf8');
+    const source = read('apps/app/src/tauri-linker.ts');
+    const names = new RegExp(`import \\{([^}]+)\\} from '${LINK_PLUGIN}'`).exec(source)?.[1]?.split(',') ?? [];
+    const needed = names.flatMap((raw) => {
+      const name = raw.trim();
+      const start = pluginJs.indexOf(`async function ${name}(`);
+      const body = pluginJs.slice(start, pluginJs.indexOf('\n}', start));
+      return [...body.matchAll(/plugin:deep-link\|(\w+)/g)].map(
+        (m) => `deep-link:allow-${(m[1] ?? '').replaceAll('_', '-')}`,
+      );
+    });
+    const capability = JSON.parse(read('apps/app/src-tauri/capabilities/deep-link.json')) as {
+      platforms: string[];
+      permissions: string[];
+    };
+    expect(names.map((n) => n.trim()).sort()).toEqual(['getCurrent', 'onOpenUrl']);
+    expect([...capability.permissions].sort()).toEqual([...new Set(needed)].sort());
+    expect(capability.permissions).toEqual(['deep-link:allow-get-current']);
+    expect(capability.platforms).toEqual(['macOS', 'iOS']);
+    expect(pluginJs).toMatch(/async function onOpenUrl\([^)]*\) \{\s*return await (?:event\.)?listen\(/); // core's event, `core:default`'s
+  });
+});
