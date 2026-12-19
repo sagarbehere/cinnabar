@@ -174,6 +174,7 @@ describe('the built-in field catalogue', () => {
       'deleted_at',
       'purged_at',
       'open_descendant_count',
+      'done_descendant_count',
       'now',
       'a__b',
       'estimate__rank',

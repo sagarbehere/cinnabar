@@ -184,7 +184,7 @@ Output:
 
 Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
 
-Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, and why it needs repair if it does.
+Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, what a parent task’s chip shows, and why it needs repair if it does.
 
 Input:
 
@@ -287,6 +287,14 @@ Output:
             ],
             "description": "What the sidebar counts: Someday excluded or not."
           },
+          "below": {
+            "type": "string",
+            "enum": [
+              "open",
+              "progress"
+            ],
+            "description": "What a parent task’s chip shows in it: how many tasks below it are open, or its progress, done of all (\"4/9\"). Set by layout_opts.below in update_view."
+          },
           "counts": {
             "anyOf": [
               {
@@ -329,6 +337,7 @@ Output:
           "group",
           "fields",
           "count",
+          "below",
           "counts",
           "problems"
         ],
@@ -1141,7 +1150,7 @@ Output:
 
 Preset: Look. Hints: `readOnlyHint`, `idempotentHint`.
 
-One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its open subtasks and a series’ recent done occurrences. Says so when it is in the Trash or gone.
+One task as the person reads it in the app: its notes, dates in the home time zone and where inherited ones come from, flags, tags, properties, repeat, its progress (done of all the tasks below it), its open subtasks with theirs and a series’ recent done occurrences. Says so when it is in the Trash or gone.
 
 Input:
 
@@ -1585,6 +1594,27 @@ Output:
               "type": "null"
             }
           ]
+        },
+        "progress": {
+          "type": "object",
+          "properties": {
+            "done": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "total": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "done",
+            "total"
+          ],
+          "additionalProperties": false,
+          "description": "Its progress: of the tasks below it at every level, how many are done of all of them (a repeating task counts as one open task, its done occurrences not at all; the Trash never). The app shows it as \"4/9\" in a view that chooses progress."
         }
       },
       "required": [
@@ -1603,7 +1633,8 @@ Output:
         "flags",
         "tags",
         "properties",
-        "repeat"
+        "repeat",
+        "progress"
       ],
       "additionalProperties": false
     },
@@ -1622,12 +1653,34 @@ Output:
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "done",
+              "total"
+            ],
+            "additionalProperties": false,
+            "description": "Its progress: of the tasks below it at every level, how many are done of all of them (a repeating task counts as one open task, its done occurrences not at all; the Trash never). The app shows it as \"4/9\" in a view that chooses progress."
           }
         },
         "required": [
           "id",
           "title",
-          "openBelow"
+          "openBelow",
+          "progress"
         ],
         "additionalProperties": false
       }
@@ -3733,6 +3786,7 @@ Input:
       "items": {}
     },
     "layout_opts": {
+      "description": "Its display choices, whole, as list_views lists them: count (false, true, or \"excluding\": what the sidebar counts) and below (\"open\" or \"progress\": what a parent task’s chip shows).",
       "type": "object",
       "propertyNames": {
         "type": "string"
@@ -3918,6 +3972,7 @@ Input:
       "items": {}
     },
     "layout_opts": {
+      "description": "Its display choices, whole, as list_views lists them: count (false, true, or \"excluding\": what the sidebar counts) and below (\"open\" or \"progress\": what a parent task’s chip shows).",
       "type": "object",
       "propertyNames": {
         "type": "string"

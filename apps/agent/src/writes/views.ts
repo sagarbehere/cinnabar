@@ -15,7 +15,12 @@ const FIELDS = {
   chips: z.enum(['default', 'chosen']).optional(),
   chip_props: z.array(z.string()).optional(),
   drop_rules: z.array(z.unknown()).optional().describe('As list_views lists them.'),
-  layout_opts: z.record(z.string(), z.unknown()).optional(),
+  layout_opts: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      'Its display choices, whole, as list_views lists them: count (false, true, or "excluding": what the sidebar counts) and below ("open" or "progress": what a parent task’s chip shows).',
+    ),
 };
 
 const section = z

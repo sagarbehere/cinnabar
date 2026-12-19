@@ -104,6 +104,24 @@ describe('[AGENT-05] query', () => {
 });
 
 describe('[AGENT-22] get_task', () => {
+  it('[AGENT-48] a task’s progress and each open subtask’s, done of all below at every level; a listed task keeps what the list matches', async () => {
+    const { t, call } = await readsAccount();
+    const plan = await t.task({ title: 'Training plan' });
+    const week = await t.task({ title: 'Week 1', parentId: plan });
+    await t.task({ title: 'Long run', parentId: week, status: 'done' });
+    await t.task({ title: 'Rest day', parentId: week });
+    expect(dataOf(await call('get_task', { id: plan }))).toMatchObject({
+      task: { id: plan, progress: { done: 1, total: 3 } },
+      openSubtasks: [{ id: week, openBelow: 1, progress: { done: 1, total: 2 } }],
+    });
+    const listed = dataOf(await call('run_view', { view_id: await inboxId(call) }))['items'] as {
+      openBelow: number;
+      task: Record<string, unknown>;
+    }[];
+    expect(listed.map((i) => [i.openBelow, 'progress' in i.task])).toContainEqual([2, false]); // the plan, as the list matches
+    expect(listed.every((i) => !('progress' in i.task))).toBe(true);
+  });
+
   it('[AGENT-22] [AGENT-03] [DATA-69] a task’s kind, in get_task and in a list (ADR 260)', async () => {
     const { t, call } = await readsAccount();
     const id = await t.task({ title: 'Dentist', kind: 'reminder' });

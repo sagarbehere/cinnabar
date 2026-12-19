@@ -92,6 +92,11 @@ const LIST_VIEWS_OUTPUT = z.object({
         .loose()
         .describe('Its settings as the app’s view editor reads them.'),
       count: z.enum(['off', 'excluding', 'including']).describe('What the sidebar counts: Someday excluded or not.'),
+      below: z
+        .enum(['open', 'progress'])
+        .describe(
+          'What a parent task’s chip shows in it: how many tasks below it are open, or its progress, done of all ("4/9"). Set by layout_opts.below in update_view.',
+        ),
       counts: z
         .object({ rest: z.number().int(), someday: z.number().int() })
         .nullable()
@@ -107,7 +112,7 @@ export const LIST_VIEWS: ReadTool<typeof NO_INPUT> = {
     tool: agentToolNamed('list_views'),
     title: 'List views',
     description:
-      'Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, and why it needs repair if it does.',
+      'Every view, in the order Settings → Views shows them: its id (for run_view), its group in the sidebar, its settings with its filter as text, what the sidebar counts and the counts, what a parent task’s chip shows, and why it needs repair if it does.',
     input: NO_INPUT,
     output: LIST_VIEWS_OUTPUT,
     hints: READ_HINTS,

@@ -10,7 +10,7 @@ import type { Weekday } from '../repeat-rule';
 import { HOME_ZONE_NEEDED_TEXT, timeFormat, weekStart, workdays } from '../settings';
 import { settingsLayout } from '../sidebar-order';
 import { viewFieldsAsRead, type ViewFieldsAsRead } from '../view-as-read';
-import { countByDefault, countChoice, viewCounts, type ViewCount } from '../view-counts';
+import { belowChoice, countByDefault, countChoice, viewCounts, type BelowChoice, type ViewCount } from '../view-counts';
 import { loadSidebarGroups, loadViews, viewProblems, type CountChoice } from '../views';
 import { byteLimit, ceilingUsed } from './ceiling';
 import { accountIsNewer } from './gate';
@@ -125,6 +125,8 @@ export interface ViewAsListed {
   fields: ViewFieldsAsRead;
   /** [VIEW-21] What the sidebar counts for it. */
   count: CountChoice;
+  /** [VIEW-22] [AGENT-48] What a parent task's chip shows in it. */
+  below: BelowChoice;
   /** [UI-04] Both counts; null when its list can't be read ([PROP-18]). */
   counts: ViewCount | null;
   /** Why it needs repair, each in the app's words; empty when it doesn't. */
@@ -161,6 +163,7 @@ export async function viewsAsListed(ctx: CoreContext, schema: Schema): Promise<V
     group: groupOf.get(v.id) ?? null,
     fields: viewFieldsAsRead(v, schema),
     count: countChoice(v.layout_opts, countByDefault(ctx, v)),
+    below: belowChoice(v.layout_opts),
     counts: counts[v.id] ?? null,
     problems: viewProblems(schema, v),
   }));

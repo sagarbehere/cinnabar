@@ -6,11 +6,13 @@ import { deleteTaskTx } from './trash';
 import { exportData } from './export';
 import { importData } from './operations/import';
 import {
+  belowChoice,
   countTotal,
   filterCount,
   headerLine,
   headerLineText,
   shownCountText,
+  storedBelow,
   viewCountParts,
   viewCountText,
   viewCounts,
@@ -162,5 +164,24 @@ describe('the header’s count', () => {
     expect(headerLineText(headerLine(date, count, 3))).toBe(
       'Sunday, 27 September · 23 tasks · 1 in Someday · 3 selected',
     );
+  });
+});
+
+describe('[VIEW-22] what a parent’s chip shows in a view (ADR 262)', () => {
+  it('[VIEW-22] progress only when it is stored; none, the open count, or any other stored value reads as the open count, never throwing', () => {
+    const stored: unknown[] = [undefined, 'progress', 'open', true, 1, null, { kind: 'progress' }, ['progress'], 'bar'];
+    expect(stored.map((below) => belowChoice(below === undefined ? {} : { below }))).toEqual([
+      'open',
+      'progress',
+      'open',
+      'open',
+      'open',
+      'open',
+      'open',
+      'open',
+      'open',
+    ]);
+    const choices = ['open', 'progress'] as const;
+    expect(choices.map((c) => belowChoice({ below: storedBelow(c) }))).toEqual(choices); // each reads back
   });
 });
