@@ -10,7 +10,7 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
  * commit (where the first release and 1.0.0 stand: ADR 219 amendment 2): a minor step for a release with new features,
  * a patch step for one of fixes alone.
  */
-export const APP_VERSION = '0.11.0';
+export const APP_VERSION = '0.12.0';
 
 /** [AGENT-42] ADR 253 decision 1: the agent's own version, released on its own (`release:agent`), apart from the app's. */
 export const AGENT_VERSION = '0.1.0';

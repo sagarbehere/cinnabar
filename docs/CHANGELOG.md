@@ -4,6 +4,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
 ### Added
 - A task's address, `cinnabar://task/…`, opens the task in Cinnabar on the Mac and the iPhone, from a note, a message or another app (opening the app first if it's closed), selected with its details as quick find shows it. In the web app, `https://<your web app>/task/…` does the same. A task in the Trash, or one not on this device yet, says so. An AI agent gives each task's address too.
 - *Copy link* copies a task's address, `cinnabar://task/…`, to paste into a note, a message or another app: select one task and press ⌥C (Alt+C), or use *Copy link* in the command palette, the task's right-click menu or, on the iPhone, its screen's ⋯ menu. It copies the same address in the web app.
