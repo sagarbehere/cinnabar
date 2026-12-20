@@ -13,7 +13,7 @@ This file is the process as it is today (ADR 134 decision 6). It supersedes the 
 One finding, one feature, or one fix with its guard. Commit as often as the work suggests; push at the end of the unit, after its review.
 
 1. **Spec first** for a behaviour change (`docs/spec/*`, with its `[AREA-NN]` ID), in the same commit as the code. A code change with no spec change says `no-spec-change: <reason>` in its message (the `commit-msg` hook checks it).
-2. **An ADR first** for a decision: `proposed` and shown to the owner; `accepted (by owner, <date>, in conversation)` only when the conversation settled every point.
+2. **An ADR first** for a decision: `proposed` and shown to the owner; `accepted (by owner, <date>, in conversation)` only when the conversation settled every point. For a feature people use, its design and its critique walk each main journey step by step on each device (making one, finding it, changing it, finishing it), counting the taps or keys against the nearest action that exists (a reminder against a task); one noticeably worse than its neighbour is a finding before the ADR is accepted (the owner, 2026-12-20).
 3. **Owner first:** find the concept in `docs/owners.md` and in the code; extend its owner or build it before using it.
 4. **The sweep**, for a unit that fixes a bug class, builds or changes an owner, or changes a contract (lessons 1–3). Its commit message carries:
    ```
