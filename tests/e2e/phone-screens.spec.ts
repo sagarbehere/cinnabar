@@ -51,7 +51,7 @@ for (const [name, screen] of Object.entries(SCREENS) as [string, Judged][]) {
   });
 }
 
-// [UI-60] [UI-87] [UI-59] Help on the phone is a list of its pages, as Settings is, each page a screen over it with "‹ Help",
+// [UI-60] [UI-87] [UI-59] Help on the phone is a list of its pages, as Settings is, each page a screen over it with "‹" back to it,
 // its text the screen's width; the quick filter's field was squeezed to a few letters and its × pushed past the bar.
 test('@phone [UI-60] [UI-87] [UI-59] Help lists its pages, each opening as a screen the width of the phone; the quick filter’s field has the line to itself, its × on the screen', async ({
   app: page,
@@ -64,7 +64,7 @@ test('@phone [UI-60] [UI-87] [UI-59] Help lists its pages, each opening as a scr
   await expect(screenTitle(help)).toHaveText('Creating tasks');
   const text = help.locator('p').first();
   expect(await width(text)).toBeGreaterThan(screenWidth * 0.75);
-  await help.getByRole('button', { name: 'Help', exact: true }).tap(); // "‹ Help": back to the list
+  await help.getByRole('button', { name: 'Back', exact: true }).tap(); // "‹": back to the list
   await expect(help.getByRole('navigation', { name: 'Help pages' })).toBeVisible();
   await help.getByRole('button', { name: 'Back' }).tap(); // "‹": back to the views screen it was opened from
   await openView(page, 'Today', 'tap');
@@ -76,7 +76,7 @@ test('@phone [UI-60] [UI-87] [UI-59] Help lists its pages, each opening as a scr
   expect(await pastTheSides(page, '[role=search][aria-label="Quick filter"]')).toEqual([]);
 });
 
-test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a page at its “‹ Help”, going back the row of the page it showed', async ({
+test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a page at its “‹”, going back the row of the page it showed', async ({
   app: page,
 }) => {
   await SCREENS.help.open(page);
@@ -84,7 +84,7 @@ test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a
   const about = help.getByRole('navigation', { name: 'Help pages' }).getByRole('button', { name: 'About' });
   await about.focus();
   await page.keyboard.press('Enter');
-  await expect(help.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
+  await expect(help.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   await page.goBack();
   await expect(about).toBeFocused();
 });

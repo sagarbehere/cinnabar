@@ -40,11 +40,11 @@ import ViewSettings from './ViewSettings.vue';
 import {
   SETTINGS_SECTIONS,
   settingsScreensUnder,
-  settingsScreenUnder,
   type SettingsPhoneScreen,
   type SettingsSection,
   type SettingsViewGroup,
 } from '../logic/screens';
+import { SCREEN_ICONS } from '../logic/icons';
 
 /** [UI-98] The time format's choices as Settings names them. */
 const TIME_FORMAT_NAMES: Record<TimeFormat, string> = { '24h': '24-hour', '12h': '12-hour' };
@@ -118,7 +118,7 @@ const emit = defineEmits<{
   'copy-owner-id': [];
 }>();
 
-/** [UI-87] The open section's name, the phone's title for it and for "‹" over its items. */
+/** [UI-87] The open section's name, the phone's title for it. */
 const sectionName = computed(() => SETTINGS_SECTIONS.find(([k]) => k === props.section)?.[1]);
 /** [UI-22] [DATA-62] The Workdays row: the week's days from its start, each with whether it is one. */
 const week = computed(() =>
@@ -132,8 +132,6 @@ const phoneTitles = computed<Record<SettingsPhoneScreen, string | undefined>>(()
   panel: undefined,
 }));
 const phoneTitle = (s: SettingsPhoneScreen) => phoneTitles.value[s];
-/** The screen under the one shown: "‹" names it. */
-const under = computed(() => (props.phoneScreen ? settingsScreenUnder(props.phoneScreen) : undefined));
 provide(SETTINGS_PART, () => (props.phoneScreen ? PHONE_PART[props.phoneScreen] : 'both'));
 
 /**
@@ -210,8 +208,8 @@ function onTheme(e: Event) {
     <PhoneScreenTop
       v-if="phoneScreen"
       ref="backControl"
-      :under="under && phoneTitle(under)"
       :title="phoneTitle(phoneScreen)"
+      :icon="phoneScreen === 'sections' ? SCREEN_ICONS.settings : undefined"
     />
     <!-- [UI-64] Always "Settings", with the tabs on their own line: they never move. -->
     <TabbedScreenTop

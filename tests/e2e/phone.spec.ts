@@ -66,9 +66,9 @@ test('@phone [UI-87] [UI-84] the browser’s back closes a task’s screen, then
 });
 
 // [UI-24] ADR 172 decision 4, ADR 193, [UI-118] ADR 237: the phone's sizes, measured as drawn at the default text size, 17px
-// ([UI-94]): a row at least 52px tall, 16px a level, a view's name in its bar as Title 2 (26px) and a screen's title
-// (Settings') as the Large Title (40px).
-test('@phone [UI-24] [UI-94] [UI-118] the phone’s sizes: rows, the indent, a view’s name and a screen’s title, at the default text size', async ({
+// ([UI-94]): a row at least 52px tall, 16px a level, a view's name in its bar as Title 2 (26px); and ADR 264, a screen's
+// title (Settings') in the same bar: beside its "‹" and the sidebar's icon for it, as Title 2 too.
+test('@phone [UI-24] [UI-94] [UI-118] the phone’s sizes: rows, the indent, a view’s name and a screen’s title in its bar, at the default text size', async ({
   app: page,
 }) => {
   const indent = await page.evaluate(() =>
@@ -77,9 +77,16 @@ test('@phone [UI-24] [UI-94] [UI-118] the phone’s sizes: rows, the indent, a v
   const name = await screenTitle(page).evaluate((el) => getComputedStyle(el).fontSize);
   const box = await row(page, 'Send invoice').boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(52);
-  await page.keyboard.press('Meta+,'); // Settings: a screen's title, drawn (review F5 of 92ccb28)
-  const screen = await screenTitle(settings(page)).evaluate((el) => getComputedStyle(el).fontSize);
-  expect([indent, name, screen]).toEqual(['16px', '26px', '40px']);
+  await page.keyboard.press('Meta+,'); // Settings: a screen's title, drawn
+  const title = screenTitle(settings(page));
+  const screen = await title.evaluate((el) => getComputedStyle(el).fontSize);
+  expect([indent, name, screen]).toEqual(['16px', '26px', '26px']);
+  const back = await settings(page).getByRole('button', { name: 'Back', exact: true }).boundingBox();
+  const text = await title.boundingBox();
+  expect(back && text && text.y >= back.y && text.y + text.height <= back.y + back.height, 'the title beside “‹”').toBe(
+    true,
+  );
+  await expect(settings(page).locator('.phone-head .glyph [data-icon]')).toHaveAttribute('data-icon', 'settings');
 });
 
 // [UI-32] Text in a field is at least 16px on the phone, or iOS zooms in when the field takes the focus, and a field is

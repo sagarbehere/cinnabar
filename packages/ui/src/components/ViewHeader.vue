@@ -7,12 +7,12 @@
 import { headerLine, headerLineText, type BareCommandId, type SyncShown } from '@cinnabar/core';
 import { computed } from 'vue';
 import type { MenuItem } from '../logic/menu';
-import BarBack from './BarBack.vue';
 import BarMore from './BarMore.vue';
 import CommandButton from './CommandButton.vue';
 import FilterPill from './FilterPill.vue';
 import type { IconName, ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
+import PhoneScreenTop from './PhoneScreenTop.vue';
 import ScreenHeader from './ScreenHeader.vue';
 import SyncStatus from './SyncStatus.vue';
 import ViewSubtitle from './ViewSubtitle.vue';
@@ -73,14 +73,9 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 
 <template>
   <div class="view-header">
-    <!-- [UI-24] ADR 193: one grid, so the line starts under the name whatever the text size makes "‹" and the glyph (review F3 of 92ccb28) -->
-    <div v-if="back" class="phone-head">
-      <BarBack command="view.showViews" icon class="head-back" />
-      <span class="glyph" :class="`tone-${tone ?? 'mute'}`"
-        ><Icon :name="icon" size="l" :filled="filled" :stroke="1.5"
-      /></span>
-      <h1 class="screen-title bar-name">{{ title }}</h1>
-      <span class="bar-end">
+    <!-- [UI-24] ADR 264: the phone's bar, every screen's -->
+    <PhoneScreenTop v-if="back" command="view.showViews" :title="title" :icon="icon" :tone="tone" :filled="filled">
+      <template #end>
         <SyncStatus v-if="sync" :sync="sync" class="bar-sync" />
         <CommandButton v-if="selecting" command="selection.done" label="Done" class="bar-button bare-button"
           >Done</CommandButton
@@ -93,12 +88,14 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
           @toggled="(o) => emit('menu', o)"
           @command="(id) => emit('command', id)"
         />
-      </span>
-      <p class="phone-line subtitle-text" :class="{ problem }">
-        <template v-if="problem">{{ problem }}</template>
-        <ViewSubtitle v-else :line="line" lines />
-      </p>
-    </div>
+      </template>
+      <template #line>
+        <p class="phone-line subtitle-text" :class="{ problem }">
+          <template v-if="problem">{{ problem }}</template>
+          <ViewSubtitle v-else :line="line" lines />
+        </p>
+      </template>
+    </PhoneScreenTop>
     <ScreenHeader v-else :title="title" :subtitle="headerLineText(line)" :icon="icon" :tone="tone" :filled="filled">
       <!-- [UI-96] ADR 187: beside the title, in the title's row -->
       <template #beside-title>
@@ -142,51 +139,13 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
   display: contents; /* the header's parts stay the list column's own */
 }
 
-/* [UI-24] ADR 193: "‹", the view's icon, its name (cut short when long) and the end on one row; the line under the name */
-.phone-head {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: 'back glyph name end' '. . line line';
-  align-items: center;
-  column-gap: var(--space-2);
-}
-
-.head-back {
-  grid-area: back;
-}
-
-.glyph {
-  grid-area: glyph;
-  display: flex;
-}
-
-.bar-name {
-  grid-area: name;
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--text-bar-title); /* the display serif's other parts: .screen-title's */
-  line-height: var(--leading-display);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .phone-line {
-  grid-area: line;
   margin: 0;
-  padding: 0 var(--space-4) var(--space-2) 0;
-  min-width: 0; /* its lines are cut, never widening the grid's columns (ADR 249) */
+  padding: 0 var(--space-4) 0 0;
 }
 
 .phone-line.problem {
   color: var(--red);
-}
-
-.bar-end {
-  grid-area: end;
-  display: flex;
-  align-items: center;
-  min-width: 0;
 }
 
 .bar-sync {

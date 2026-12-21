@@ -294,7 +294,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.openHelp('syntax'); // a tap on its row
     await settle();
     expect(shown()).toEqual(['help', 'page', 'syntax', 3]);
-    await store.run('app.back'); // "‹ Help"
+    await store.run('app.back'); // the page's "‹"
     await settle();
     expect(shown()).toEqual(['help', 'pages', 'syntax', 2]); // back on the list; the page last shown is kept
     history.forward();
@@ -342,7 +342,7 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     await store.run('help.licence'); // About's row
     await settle();
     expect(shown()).toEqual(['subpage', 'about', 'licence', 4]);
-    await store.run('app.back'); // "‹ About"
+    await store.run('app.back'); // the licence's "‹"
     await settle();
     expect(shown()).toEqual(['page', 'about', null, 3]);
     history.forward();

@@ -564,7 +564,7 @@ button.button-danger {
 }
 
 /* A screen's title (ADR 111): the list's view header, Help, Settings and the Trash; each screen sets its
-   own margins. [UI-04]: the display serif as the Large Title ([UI-118]). */
+   own margins. [UI-04]: the display serif as the Large Title ([UI-118]); the phone's bar sets its own size ([UI-24]). */
 .screen-title {
   font-family: var(--font-display);
   font-size: var(--text-screen-title);
@@ -599,9 +599,8 @@ body.dragging * {
   user-select: text; /* arch-exception(user-select-by-hand): the one shared rule, its prefixed line above */
 }
 
-/* [UI-24] [UI-84] [UI-87] The phone's bar: a screen's back control and its "⋯" (`BarBack`, `BarMore`, R-264), each a
-   finger's press area both ways ([UI-32]), in the accent; a glyph ("‹" or "⋯") at a heading's size, which reads small at
-   a title's, and words ("‹ Settings") at a row's, as iOS's back button ([UI-118]). */
+/* [UI-24] [UI-84] [UI-87] The phone's bar: a screen's back control and its "⋯" (`BarBack`, `BarMore`), each a finger's
+   press area both ways ([UI-32]), in the accent; a glyph ("‹" or "⋯") at a heading's size, which reads small at a title's. */
 .bar-button {
   align-items: center;
   justify-content: center;

@@ -26,7 +26,7 @@ const emit = defineEmits<{ command: [id: BareCommandId]; menu: [open: boolean] }
 
 <template>
   <div class="pane-header">
-    <BarBack v-if="phone" command="app.back" icon />
+    <BarBack v-if="phone" command="app.back" />
     <slot />
     <BarMore
       v-if="phone && menu"

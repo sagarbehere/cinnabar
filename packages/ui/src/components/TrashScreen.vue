@@ -4,6 +4,7 @@
 import { trashCountText, trashSubtasksText } from '@cinnabar/core';
 import { nextTick, ref, useId, watch } from 'vue';
 import { chosenByPointer } from '../logic/chosen-by-pointer';
+import { SCREEN_ICONS } from '../logic/icons';
 import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
@@ -31,7 +32,7 @@ const props = withDefaults(
     menuOpen?: boolean | undefined;
     /** [UI-50] [UI-83] B-149: a long-press on a row: resolves once it is selected and, on the phone, painted so; its menu opens then. Left out, at once. */
     beforeMenu?: ((id: string) => Promise<void>) | undefined;
-    /** [UI-63] [UI-87] The phone: a stacked screen's top, "‹" going Back over the Large Title, as Settings' and Help's. */
+    /** [UI-63] [UI-87] The phone: the phone's bar (ADR 264), "‹" going Back beside the Trash's icon and title, as Settings' and Help's. */
     phone?: boolean | undefined;
   }>(),
   { menuOpen: undefined, beforeMenu: undefined, phone: false },
@@ -81,7 +82,7 @@ watch(
 <template>
   <section class="trash" aria-label="Trash">
     <template v-if="phone">
-      <PhoneScreenTop title="Trash" />
+      <PhoneScreenTop title="Trash" :icon="SCREEN_ICONS.trash" />
       <div class="phone-under">
         <p class="phone-count subtitle-text">{{ trashCountText(rows.length) }}</p>
         <CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
@@ -89,7 +90,7 @@ watch(
         }}</CommandButton>
       </div>
     </template>
-    <ScreenHeader v-else title="Trash" :subtitle="trashCountText(rows.length)" icon="trash">
+    <ScreenHeader v-else title="Trash" :subtitle="trashCountText(rows.length)" :icon="SCREEN_ICONS.trash">
       <template #actions
         ><CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
           label

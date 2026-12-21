@@ -228,10 +228,10 @@
   --text-ui: var(--type-body); /* controls, the sidebar's links, toasts (a field: --text-field-ui) */
   --text-body: var(--type-body); /* the page's text: task titles, list items (a field: --text-field) */
   --text-heading: var(--type-title-3); /* a group's heading in the task list; the bars' "⋯" */
-  --text-bar-title: var(--type-title-2); /* [UI-24] ADR 193: a view's name in the phone's bar */
+  --text-bar-title: var(--type-title-2); /* [UI-24] ADR 193, ADR 264: a view's or a screen's title in the phone's bar */
   --text-pane-title: var(--type-title-2); /* a task's name: a side pane's title ([UI-05]), the phone's task screen */
   --text-panel-title: var(--type-title-1); /* a Settings panel's title, the view editor's name */
-  --text-screen-title: var(--type-large-title); /* a top-level screen's title ([UI-04], [UI-24]), desktop and phone */
+  --text-screen-title: var(--type-large-title); /* a screen's title on the desktop ([UI-04]); the phone's: its bar's */
 
   /* Radii by role, each a step (ADR 111). A circle is 50%; an inner corner is the outer less the padding between. */
   --radius-join: var(--round-1); /* [UI-54] where two selected rows meet */

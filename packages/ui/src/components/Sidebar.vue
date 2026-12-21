@@ -15,7 +15,7 @@ import {
 import type { MenuItem } from '../logic/menu';
 import CommandButton from './CommandButton.vue';
 import ContextMenu from './ContextMenu.vue';
-import type { IconName, ViewTone } from '../logic/icons';
+import { SCREEN_ICONS, type IconName, type ViewTone } from '../logic/icons';
 import Icon from './Icon.vue';
 import SidebarLink from './SidebarLink.vue';
 import SyncStatus from './SyncStatus.vue';
@@ -229,7 +229,7 @@ function onContextMenu(e: MouseEvent) {
             class="footer-icon bare-button press-box"
             :class="{ on: screen === 'help' }"
           >
-            <Icon name="help" size="s" />
+            <Icon :name="SCREEN_ICONS.help" size="s" />
           </CommandButton>
           <CommandButton
             command="trash.open"
@@ -237,7 +237,7 @@ function onContextMenu(e: MouseEvent) {
             :class="{ on: screen === 'trash' }"
             :aria-label="trashCount ? `${titleOf('trash.open')}, ${trashCountText(trashCount)}` : titleOf('trash.open')"
           >
-            <Icon name="trash" size="s" />
+            <Icon :name="SCREEN_ICONS.trash" size="s" />
             <span v-if="trashCount" class="badge" aria-hidden="true">{{ badge(trashCount) }}</span>
           </CommandButton>
           <CommandButton
@@ -247,7 +247,7 @@ function onContextMenu(e: MouseEvent) {
             class="footer-icon bare-button press-box"
             :class="{ on: screen === 'settings' }"
           >
-            <Icon name="settings" size="s" />
+            <Icon :name="SCREEN_ICONS.settings" size="s" />
           </CommandButton>
         </span>
       </div>

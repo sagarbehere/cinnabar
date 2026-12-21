@@ -65,6 +65,15 @@ export type IconName =
   | 'goal';
 
 /**
+ * [UI-24] ADR 264 decision 2: the icon the sidebar draws for each screen it opens, which that screen's top draws beside
+ * its title too (the phone's bar, the desktop's header).
+ */
+export const SCREEN_ICONS = { help: 'help', trash: 'trash', settings: 'settings' } as const satisfies Record<
+  'help' | 'trash' | 'settings',
+  IconName
+>;
+
+/**
  * [VIEW-15] The tones a view's glyph is drawn in: the built-in views' colours, and `mute` for every other
  * view (ADR 132, R-66). Each is a `.tone-…` class in `app.css`, held to this list by `design.test.ts`.
  */

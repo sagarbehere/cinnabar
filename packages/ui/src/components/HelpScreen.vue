@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // [UI-60] Help (ADR 033): read-only pages behind tabs, with Settings' top (the title "Help", never changing, its pages'
 // tabs below it); on the phone ([UI-87]), as Settings there, a list of its pages, each opening its page as a screen over
-// the list, with "‹ Help" at its top left.
+// the list, with "‹" at its top left going back to it.
 import PhoneScreenList from './PhoneScreenList.vue';
 import PhoneScreenTop from './PhoneScreenTop.vue';
 import TabbedScreenTop from './TabbedScreenTop.vue';
+import { SCREEN_ICONS } from '../logic/icons';
 import {
   helpScreensUnder,
-  helpScreenUnder,
   shownHelpPage,
   type HelpPage,
   type HelpPageKey,
@@ -41,16 +41,12 @@ const shown = computed(() => shownHelpPage(props.page, PAGES.value));
 const emit = defineEmits<{ page: [page: HelpPageKey] }>();
 /** The title of the page shown. */
 const pageTitle = computed(() => PAGES.value.find(([k]) => k === shown.value)?.[1]);
-/** [UI-87] Each phone screen's title: Help's list, the page, a page under it ([UI-117]); "‹" names the one under. */
+/** [UI-87] Each phone screen's title: Help's list, the page, a page under it ([UI-117]). */
 const titles = computed<Record<HelpPhoneScreen, string | undefined>>(() => ({
   pages: 'Help',
   page: pageTitle.value,
   subpage: props.subpage ?? undefined,
 }));
-const under = computed(() => {
-  const below = props.phoneScreen ? helpScreenUnder(props.phoneScreen) : undefined;
-  return below && titles.value[below];
-});
 
 /** [UI-87] A Help screen coming up on the phone takes the focus, as Settings' do: deeper, or back to a page, its "‹"; back to the list, the row of the page it showed. */
 const top = ref<{ focus: () => void }>();
@@ -68,7 +64,11 @@ defineSlots<{ default: (props: { page: HelpPageKey }) => unknown }>();
 <template>
   <div class="help-screen" role="region" aria-label="Help">
     <template v-if="phoneScreen">
-      <PhoneScreenTop ref="top" :under="under" :title="titles[phoneScreen]" />
+      <PhoneScreenTop
+        ref="top"
+        :title="titles[phoneScreen]"
+        :icon="phoneScreen === 'pages' ? SCREEN_ICONS.help : undefined"
+      />
       <PhoneScreenList
         v-if="phoneScreen === 'pages'"
         ref="list"

@@ -113,7 +113,7 @@ const shortcuts = shortcutSheet(createDefaultRegistry(), 'mac', { properties: [p
         /></HelpScreen>
       </ThemePair>
     </Variant>
-    <!-- [UI-117] About's Licence over About: "‹ About" -->
+    <!-- [UI-117] About's Licence over About: "‹" going back to it -->
     <Variant title="the phone: the licence, 390px wide" :setup-app="phone">
       <ThemePair width="390px" height="520px">
         <HelpScreen :pages="PAGES.phone" page="about" phone-screen="subpage" subpage="License"

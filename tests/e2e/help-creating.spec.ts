@@ -154,7 +154,7 @@ test('[UI-86] [UI-60] [UI-87] Help on its shortcuts’ page, the window narrowed
   await expect(shownHelpPage(screen)).toHaveText('Keyboard shortcuts');
   await page.setViewportSize({ width: 390, height: 844 }); // a phone's width: no keyboard, no shortcuts' page
   await expect(screenTitle(screen)).toHaveText('Creating tasks'); // the page as a screen, titled with its name
-  await screen.getByRole('button', { name: 'Help', exact: true }).click(); // "‹ Help": its list of pages
+  await screen.getByRole('button', { name: 'Back', exact: true }).click(); // "‹": its list of pages
   await expect(screen.getByRole('navigation', { name: 'Help pages' }).getByRole('button')).not.toContainText([
     'Keyboard shortcuts',
   ]);

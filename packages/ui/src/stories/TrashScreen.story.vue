@@ -27,7 +27,7 @@ const rows: TrashRow[] = [
         ><TrashScreen :rows="[]" :selected="null" :commands="commands"
       /></ThemePair>
     </Variant>
-    <Variant title="on the phone: “‹” over the Large Title ([UI-87])" :setup-app="phone">
+    <Variant title="on the phone: the phone’s bar, “‹” beside its icon and title ([UI-87], ADR 264)" :setup-app="phone">
       <ThemePair width="390px" height="360px"
         ><TrashScreen :rows="rows.slice(0, 2)" :selected="null" :commands="commands" phone
       /></ThemePair>

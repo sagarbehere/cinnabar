@@ -46,7 +46,7 @@ test('@phone [UI-87] Settings’ sections, a section and an item’s panel, one 
   await page.goBack(); // [UI-58] the editor, back to the view it was opened from
   await expect(panel.getByRole('heading', { name: 'Today' })).toBeVisible();
 
-  await settings(page).getByRole('button', { name: 'Views', exact: true }).tap();
+  await settings(page).getByRole('button', { name: 'Back', exact: true }).tap(); // "‹": back to Views' list
   await expect(list).toBeVisible();
   await page.goBack();
   await expect(title(page)).toHaveText('Settings');
@@ -143,13 +143,13 @@ test('@phone [UI-87] by keyboard, a Settings screen that comes up takes the focu
   await openSettings(page, 'tap');
   await section(page, 'Views').focus();
   await page.keyboard.press('Enter');
-  await expect(settings(page).getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
+  await expect(settings(page).getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   const list = settings(page).getByRole('navigation', { name: 'Views', exact: true });
   await page.keyboard.press('Tab');
   await expect(list.getByRole('textbox', { name: 'New sidebar group' })).toBeFocused(); // Tab goes on into the screen: with none of your views yet, its first control ([UI-58])
   await list.getByRole('button', { name: 'Today' }).focus();
   await page.keyboard.press('Enter');
-  await expect(settings(page).getByRole('button', { name: 'Views', exact: true })).toBeFocused();
+  await expect(settings(page).getByRole('button', { name: 'Back', exact: true })).toBeFocused();
   await page.goBack();
   await expect(list.getByRole('button', { name: 'Today' })).toBeFocused(); // the item it showed
   await page.goBack();
@@ -210,6 +210,6 @@ test('@phone [UI-87] [PROP-04] ADR 206: a built-in field tapped opens its panel 
     small: [],
     unjudged: [],
   });
-  await settings(page).getByRole('button', { name: 'Properties', exact: true }).tap();
+  await settings(page).getByRole('button', { name: 'Back', exact: true }).tap(); // "‹": back to Properties' list
   await expect(list).toBeVisible();
 });
