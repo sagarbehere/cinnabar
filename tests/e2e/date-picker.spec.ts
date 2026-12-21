@@ -164,6 +164,15 @@ test.describe('date picker calendar', () => {
   // app's whole screen (an iPhone 15's, 393 by 852): a Safari tab's toolbars leave less, and there the list scrolls ([UI-88]).
   test.describe('the phone’s date picker (ADR 261)', () => {
     test.use({ viewport: { width: 393, height: 852 } });
+    /** An iPhone's on-screen keyboard's height, with its bar. */
+    const keyboardHeight = 336;
+    /** The phone's Do date picker of a task in Upcoming, opened by its key; its dialog. */
+    const doDatePicker = async (page: Page) => {
+      await page.keyboard.press('Meta+3'); // Upcoming
+      await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
+      await page.keyboard.press('d');
+      return page.getByRole('dialog');
+    };
 
     test('@phone [UI-121] [UI-47] a date picker opens with its sheet focused and everything in view; while typing the calendar steps aside, and its icon brings it back', async ({
       app: page,
@@ -176,12 +185,9 @@ test.describe('date picker calendar', () => {
             else Object.defineProperty(window.visualViewport, 'height', { value: h, configurable: true });
             window.visualViewport!.dispatchEvent(new Event('resize'));
           },
-          up ? (page.viewportSize()?.height ?? 0) - 336 : null,
+          up ? (page.viewportSize()?.height ?? 0) - keyboardHeight : null,
         );
-      await page.keyboard.press('Meta+3'); // Upcoming
-      await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
-      await page.keyboard.press('d');
-      const dialog = page.getByRole('dialog');
+      const dialog = await doDatePicker(page);
       const field = dialog.getByRole('combobox', { name: 'Do date' });
       const box = dialog.getByRole('textbox', { name: 'Time' });
       const icon = dialog.getByRole('button', { name: 'Calendar' });
@@ -198,7 +204,7 @@ test.describe('date picker calendar', () => {
       await keyboard(true); // the field focused, iOS raises its keyboard
       await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
       await expect(dialog.locator('.dp')).toBeHidden();
-      const above = (page.viewportSize()?.height ?? 0) - 336;
+      const above = (page.viewportSize()?.height ?? 0) - keyboardHeight;
       for (const shown of [
         ...['Today', 'Tomorrow', 'Next week', 'Clear'].map((name) => dialog.getByRole('option', { name })),
         box,
@@ -229,11 +235,36 @@ test.describe('date picker calendar', () => {
       expect((await storedTask(page, 'Service the water purifier'))?.do).toBe('2026-09-30');
     });
 
+    test('@phone [UI-121] a tapped time box shows whole above the keyboard, the calendar aside, however far iOS scrolled to it', async ({
+      app: page,
+    }) => {
+      const dialog = await doDatePicker(page);
+      const box = dialog.getByRole('textbox', { name: 'Time' });
+      await expect(dialog.locator('.dp')).toBeVisible();
+      await box.tap();
+      await expect(box).toBeFocused();
+      // iOS raises its keyboard and, the box at the page's bottom, scrolls what is shown down by the keyboard's whole
+      // height: nothing of the layout viewport lies under the keyboard, yet it is up
+      const scrolled = (keyboard: number) => {
+        const vv = window.visualViewport!;
+        const height = window.innerHeight - keyboard;
+        Object.defineProperty(vv, 'height', { value: height, configurable: true });
+        Object.defineProperty(vv, 'offsetTop', { value: keyboard, configurable: true });
+        vv.dispatchEvent(new Event('resize'));
+        vv.dispatchEvent(new Event('scroll'));
+        return { top: keyboard, bottom: keyboard + height };
+      };
+      const shown = await page.evaluate(scrolled, keyboardHeight);
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard', ''); // `keyboard.ts` heard it
+      await expect(dialog.locator('.dp')).toBeHidden();
+      await expect(box).toBeFocused();
+      const at = (await box.boundingBox())!;
+      expect(Math.round(at.y)).toBeGreaterThanOrEqual(shown.top);
+      expect(Math.round(at.y + at.height)).toBeLessThanOrEqual(shown.bottom);
+    });
+
     test('@phone [UI-121] [UI-87] Back closes a date picker opened with its sheet focused', async ({ app: page }) => {
-      await page.keyboard.press('Meta+3'); // Upcoming
-      await row(page, 'Service the water purifier').tap();
-      await page.keyboard.press('d');
-      const dialog = page.getByRole('dialog');
+      const dialog = await doDatePicker(page);
       await expect(dialog).toBeFocused();
       await page.goBack();
       await expect(dialog).toHaveCount(0);
@@ -243,10 +274,7 @@ test.describe('date picker calendar', () => {
     test('@phone [UI-121] [CMD-57] a day tapped while the time box isn’t a time shows the problem without focusing the box: no keyboard, the calendar kept', async ({
       app: page,
     }) => {
-      await page.keyboard.press('Meta+3'); // Upcoming
-      await row(page, 'Service the water purifier').tap(); // do date Wed 30 Sep
-      await page.keyboard.press('d');
-      const dialog = page.getByRole('dialog');
+      const dialog = await doDatePicker(page);
       const box = dialog.getByRole('textbox', { name: 'Time' });
       await box.tap();
       await page.keyboard.type('later');

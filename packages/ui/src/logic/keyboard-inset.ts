@@ -14,6 +14,15 @@ export type VisualBox = { height: number; offsetTop: number };
 export const keyboardInset = (layoutHeight: number, viewport: VisualBox): number =>
   Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop));
 
+/**
+ * [UI-121] [UI-88] Whether the on-screen keyboard is up: it takes some of the layout viewport's height from what is shown,
+ * however far iOS scrolled the visual viewport down to a field. Not `keyboardInset` above 0: a field at the page's bottom
+ * scrolls what is shown down by the whole keyboard, so nothing of the layout viewport lies under it while it is up
+ * (ADR 261 decision 4 as amended).
+ */
+export const keyboardShown = (layoutHeight: number, viewport: Pick<VisualBox, 'height'>): boolean =>
+  Math.round(layoutHeight - viewport.height) > 0;
+
 /** The layout viewport, as the document element measures it. */
 export type LayoutBox = { clientWidth: number; clientHeight: number };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followShown, keyboardInset, shownFrom, shownPadding, shownTop } from './keyboard-inset';
+import { followShown, keyboardInset, keyboardShown, shownFrom, shownPadding, shownTop } from './keyboard-inset';
 import { listPlacement } from './list-placement';
 
 describe('the on-screen keyboard’s inset', () => {
@@ -9,6 +9,16 @@ describe('the on-screen keyboard’s inset', () => {
     expect(keyboardInset(844, { height: 508, offsetTop: 120 })).toBe(216); // iOS moved the visual viewport down to a field
     expect(keyboardInset(844, { height: 508.4, offsetTop: 0 })).toBe(336); // whole pixels
     expect(keyboardInset(844, { height: 844, offsetTop: 0.5 })).toBe(0); // never under 0
+  });
+
+  it('[UI-121] [UI-88] counts the keyboard up while it takes any height of what is shown, however far iOS scrolled to a field', () => {
+    expect(keyboardShown(844, { height: 844 })).toBe(false); // no keyboard
+    expect(keyboardShown(844, { height: 843.6 })).toBe(false); // whole pixels
+    expect(keyboardShown(844, { height: 508 })).toBe(true);
+    // a field at the page's bottom: iOS scrolled what is shown down by the keyboard's whole height, so none of the
+    // layout viewport lies under it (the inset 0, the sheet placed as before), yet it is up
+    const scrolled = { height: 508, offsetTop: 336 };
+    expect([keyboardShown(844, scrolled), keyboardInset(844, scrolled)]).toEqual([true, 0]);
   });
 });
 

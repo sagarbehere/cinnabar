@@ -1,6 +1,6 @@
 # 261. The phone's date picker opens without the keyboard; while typing, the calendar steps aside
 
-- Status: **accepted (by owner, 2026-12-18, in conversation: "Yes, I accept it as it stands")**
+- Status: **accepted (by owner, 2026-12-18, in conversation: "Yes, I accept it as it stands")**; decision 4 amended 2026-12-21 by the owner (*Amendment*)
 - Date: 2026-12-18
 - Amends: D87 as [UI-88] states it (a picker's field takes the focus within the tap), for a date picker on the phone only; [UI-47] (the calendar always under the shortcuts)
 
@@ -32,6 +32,16 @@ Options weighed (rendered on the iPhone in WebKit, the keyboard's room simulated
 7. **"On the phone" is the phone's arrangement under a finger** (phone and finger): the iPhone, and an iPad in a narrow Split View. A narrow Mac or browser window, the phone's arrangement with a mouse and no on-screen keyboard, keeps the field focused on opening, so a date typed and return still work there.
 8. **A day tapped while the time box holds what isn't a time** doesn't move the focus into the box on the phone's date picker: the box shows its problem in place and the calendar stays; the person fixes the time or chooses *No time*. (Elsewhere the box takes the focus, as now.)
 9. **With a hardware keyboard,** iOS may still show its shortcut bar, which the app's measure could read as the keyboard: no threshold for now; the owner's iPhone check looks for it, and the spec doesn't claim the calendar never steps aside with one.
+
+## Amendment (2026-12-21): the keyboard is up however far iOS scrolled to a field
+
+- Status: **accepted (by owner, 2026-12-21, in conversation: "Yes", to the amendment of decision 4)**
+
+The owner, on the iPhone (TestFlight build 2976): tapping the Time box raises the keyboard but the calendar stays, so the sheet's bottom, with the box, sits behind the keyboard's accessory bar. The cause, read in the code: decision 4's measure was the inset (`keyboardInset`: what of the layout viewport lies under the visual viewport's bottom, `layoutHeight - height - offsetTop`). For a field at the page's bottom iOS scrolls what is shown down by the keyboard's whole height (`offsetTop` ≈ the keyboard), so the inset reads 0 while the keyboard is up, and the calendar never steps aside. The tests had faked only a partial scroll.
+
+**Decision 4, as amended:** the keyboard counts as up while it takes any height of what is shown, however far iOS scrolled to a field: `round(layoutHeight - viewport.height) > 0` (`keyboardShown`, beside `keyboardInset` in `packages/ui/src/logic/keyboard-inset.ts`, the one owner of the keyboard's measure). `followKeyboard` derives whether it is up, and the root's `data-keyboard` mark ([UI-88] K1: a dialog in the desktop's arrangement moves to the top of what is shown), from it. The inset that places the sheets (`--keyboard-inset`, `--shown-top`, so `--screen-bottom`) is unchanged: with the whole scroll nothing of the layout viewport lies under the keyboard, and the sheet at the layout viewport's bottom is at what is shown's bottom.
+
+Not handled now: a pinch-zoom also makes the visual viewport shorter than the layout viewport, so it reads as the keyboard up, as the inset could before (B-280's question 3 decides it).
 
 ## Where this lives
 

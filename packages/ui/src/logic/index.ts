@@ -102,6 +102,7 @@ export { browserTextSizeHost, startTextSize } from './text-size';
 export {
   followShown,
   keyboardInset,
+  keyboardShown,
   SHOWN_PADDING,
   shownPadding,
   shownTop,
