@@ -783,6 +783,24 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/done-copy-read.ts', text, sig).hits).toEqual([]);
   });
 
+  it("refusal-by-key: a refusal told by a `kind` key being there, alone, in a compound test or double-quoted; the result's own kind and another key's `in` pass ([AGENT-27])", () => {
+    const sig = SIGNATURES.filter((s) => s.id === 'refusal-by-key');
+    const text = [
+      "  if ('kind' in task) return task;",
+      "    count(typeof result === 'object' && result !== null && 'kind' in result && result.kind === 'refused');",
+      '  if ("kind" in out) throw new Refused(out);',
+      "  if (stop?.kind === 'refused') return stop;",
+      "  if ('problem' in read) return read;",
+      "  const ceiling = 'ceiling' in r ? r.ceiling : null;",
+      'const isRefusal = (x: unknown) => (x as { kind?: unknown }).kind === "refused";',
+    ].join('\n');
+    expect(scanFile('packages/core/src/agent/steps/create-task.ts', text, sig).hits.map((h) => h.line)).toEqual([
+      1, 2, 3,
+    ]);
+    expect(scanFile('tests/chaos/kit.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(scanFile('apps/agent/src/connect-run.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
+  });
+
   it('hand-written-plural: a suffix, a whole word or a count written into text, but not plural() or an unrelated ternary (R-13)', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'hand-written-plural');
     const text = [
