@@ -18,7 +18,7 @@ import { writtenValue } from '../../task-values';
 import { formatValue } from '../../values';
 import { getView, loadViews } from '../../views';
 import { liveTaskOrNull } from '../../live-tasks';
-import { refused, type StepRefusal } from '../checks';
+import { isRefusal, refused, type StepRefusal } from '../checks';
 import { newTaskDate, readValue } from './fields';
 import { oneLineName } from '../../one-line';
 
@@ -108,7 +108,7 @@ export async function readNewTask(
       return refused('input', 'The line leaves no title once its fields are read: put the title in it.');
     task = { title: oneLineName(entry.title), ...quickTaskFields(entry.values) };
   } else task = await readFields(ctx, schema, input);
-  if ('kind' in task) return task;
+  if (isRefusal(task)) return task;
   const place = await placeProblem(ctx, input);
   if (place !== null) return refused('input', place);
   const position: Position | undefined =
@@ -172,7 +172,7 @@ export async function createTaskStep(
   input: CreateTaskInput,
 ): Promise<AgentStep | StepRefusal> {
   const task = await readNewTask(ctx, schema, input);
-  if ('kind' in task) return task;
+  if (isRefusal(task)) return task;
   const view = task.viewId === undefined ? undefined : await getView(ctx, task.viewId);
   const made = await createTask(tx, ctx, schema, task);
   return {

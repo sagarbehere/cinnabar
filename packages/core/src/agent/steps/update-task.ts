@@ -12,7 +12,7 @@ import type { ListDelta } from '../../list-delta';
 import type { Schema } from '../../query';
 import { weekStart } from '../../settings';
 import type { Tx } from '../../tx';
-import { refused, type StepRefusal } from '../checks';
+import { isRefusal, refused, type StepRefusal } from '../checks';
 import { STALE_TEXT } from '../words';
 import { dateEdit, readValueEdit } from './fields';
 import { oneLineName } from '../../one-line';
@@ -82,7 +82,7 @@ export async function updateTaskStep(
 ): Promise<AgentStep | StepRefusal> {
   const { ids, notes_append, repeat } = input;
   const patch = await patchOf(ctx, schema, input);
-  if ('kind' in patch) return patch;
+  if (isRefusal(patch)) return patch;
   const fields = fieldsSet(patch, notes_append !== undefined);
   if (!fields.length && repeat === undefined) return refused('input', 'Give update_task a field to set.');
   const set: TaskSet = {

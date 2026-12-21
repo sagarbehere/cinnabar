@@ -690,6 +690,11 @@ const CASES = {
     caught: "await tx.update('property_def', id, { name: typed as OneLine });",
     passed: "await tx.update('property_def', id, { name: oneLineName(typed) });",
   },
+  'refusal-by-key': {
+    file: 'packages/core/src/agent/steps/create-task.ts',
+    caught: "  if ('kind' in task) return task;",
+    passed: '  if (isRefusal(task)) return task;',
+  },
   'screen-assignment': {
     file: 'apps/app/src/state/settings.ts',
     caught: "state.screen = 'settings';",

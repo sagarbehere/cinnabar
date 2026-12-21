@@ -1,6 +1,7 @@
 // The ownership signatures over what the app runs in (ADR 046): the recovery phrase's store, the page's life, the
-// native shell, the platform and the text size on the page's root, and the agent's proof that its settings' lock is
-// held, and a task's address, each read, set or made once by its owner. `signatures.ts` lists these with its own.
+// native shell, the platform and the text size on the page's root, the agent's proof that its settings' lock is held
+// and a step's refusal told by its tag, and a task's address, each read, set or made once by its owner.
+// `signatures.ts` lists these with its own.
 import { TASK_PATH, TASK_SCHEME } from '../../packages/core/src/task-address';
 import { TEST_FILES, TESTS_TS } from '../lib/paths';
 import { CHECKER, EVERYTHING, PRODUCT, type Signature } from './scopes';
@@ -214,5 +215,15 @@ export const HOST_SIGNATURES: Signature[] = [
     allowed: ['packages/ui/src/logic/text-size.ts', ...CHECKER],
     includeTests: true,
     owner: "browserTextSizeHost(document).setTextSize in packages/ui/src/logic/text-size.ts (stories: './text-size')",
+  },
+  {
+    // [AGENT-27] A step's refusal is told by its own tag, `isRefusal`: never by a `kind` key being there, as other results
+    // and inputs carry a `kind` of their own (`{ kind: 'completed' }`).
+    id: 'refusal-by-key',
+    pattern: /(['"])kind\1\s+in\s/,
+    scope: ['packages/core/src/agent/**/*.ts', 'apps/agent/src/**/*.ts', 'tests/chaos/**/*.ts'],
+    allowed: [],
+    includeTests: true,
+    owner: 'isRefusal in packages/core/src/agent/checks.ts',
   },
 ];

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AgentRunner } from '../../packages/core/src/agent/runner';
+import { isRefusal } from '../../packages/core/src/agent/checks';
 import { UndoStack } from '../../packages/core/src/commands/undo';
 import { maintenance } from '../../packages/core/src/maintenance';
 import { undoable } from '../../packages/core/src/commands/undoable';
@@ -177,8 +178,7 @@ export async function tallied(tally: Tally, name: string, edit: () => Promise<un
     if (!(e instanceof CoreError)) throw e;
     return count(true);
   }
-  if (result !== NOTHING)
-    count(typeof result === 'object' && result !== null && 'kind' in result && result.kind === 'refused');
+  if (result !== NOTHING) count(isRefusal(result));
 }
 
 /** R-198: a kind run this often that never once succeeded refuses what it should take (undo aside: it may have nothing to undo). */
