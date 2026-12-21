@@ -13,7 +13,7 @@ const step = (label: string): UndoEntry => ({
 describe('[CMD-61] the held rows, read from the lingering tasks', () => {
   it('[CMD-61] each hold’s rows and data, and the step a held row came from (its task’s or a subtask’s); a countdown or a completion holds none', () => {
     const [first, second] = [step('Completed “Water plants”'), step('Completed “Standup”')];
-    const water = { id: 'water', status: 'done', kind: 'task' } as unknown as DecodedTask;
+    const water = { id: 'water', status: 'done' } as unknown as DecodedTask;
     const lingering = new Map<string, Linger>([
       [
         'water',
