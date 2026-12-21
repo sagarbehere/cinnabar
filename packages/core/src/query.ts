@@ -24,7 +24,6 @@ import {
   type InvertContext,
   type SchemaContext,
   type TaskRow,
-  type TaskKind,
   type TextStoredField,
   type YesNoField,
   type StampedField,
@@ -52,7 +51,6 @@ import type { Weekdays } from './repeat-rule';
 import { tasksViewCtes } from './tasks-view';
 import { ancestorsOf, inTreeOrder, walkDown } from './tree';
 import { statusIs, statusOf } from './status';
-import { kindOf } from './task-kind';
 import { groupBy } from './group-by';
 import { oneLineName, storedName } from './one-line';
 import { isCopySql } from './done-copy-read';
@@ -175,7 +173,7 @@ export interface Schema {
   compile: CompileContext;
   invert: InvertContext;
   /** [VIEW-17] Where a task stands, for views that follow a branch; deleted ones included. */
-  taskState?: (id: string) => { state: TaskState; title: string; kind: TaskKind };
+  taskState?: (id: string) => { state: TaskState; title: string };
 }
 
 /** [PROP-22] What Settings → Properties says beside a flagged property, before its key's problem. */
@@ -222,7 +220,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
   const { properties, flagged, hidden } = await schemaProperties(ctx);
   // One scan of every task row (R-09c): the states read every row; titles, ancestors and what each passes down the live ones.
   const rows = await ctx.storage.query<TaskScan>({
-    sql: `SELECT id, title, parent_id, status, kind, isDeleted, purged_at, ${[...INHERITABLE_FIELDS, ...FIXED_GROUP_COLUMNS].join(', ')} FROM task`,
+    sql: `SELECT id, title, parent_id, status, isDeleted, purged_at, ${[...INHERITABLE_FIELDS, ...FIXED_GROUP_COLUMNS].join(', ')} FROM task`,
     params: [],
   });
   const live = rows.filter((t) => lifecycleOf(t) === 'live');
@@ -243,11 +241,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
       const lifecycle = lifecycleOf(t);
       return [
         t.id,
-        {
-          title: storedName(t.title),
-          state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState,
-          kind: kindOf(t.kind),
-        },
+        { title: storedName(t.title), state: (lifecycle !== 'live' ? lifecycle : statusOf(t.status)) as TaskState },
       ];
     }),
   );
@@ -267,7 +261,7 @@ export async function loadSchema(ctx: CoreContext): Promise<Schema> {
     filter,
     compile,
     invert: { ...compile, ancestorIdsOf: (id) => ancestors.get(id), ...passed, instantIn: writtenInstant },
-    taskState: (id) => states.get(id) ?? { state: 'gone', title: '', kind: 'task' },
+    taskState: (id) => states.get(id) ?? { state: 'gone', title: '' },
   };
 }
 
@@ -283,7 +277,6 @@ type TaskScan = {
   title: SqlValue;
   parent_id: string | null;
   status: string | null;
-  kind: SqlValue;
   isDeleted: number | null;
   purged_at: string | null;
 } & Record<InheritableField, SqlValue>;
@@ -405,8 +398,6 @@ export type DecodedTask = TaskRow &
   Record<TextStoredField, string | null> &
   Record<StampedField, string> & {
     title: string;
-    /** [DATA-69] What it is: a task, or a reminder. */
-    kind: TaskKind;
     tags: readonly string[];
     /** [UI-10] The open tasks below it, at every level (`queryTasks`' alone). */
     open_descendant_count?: number;
@@ -430,7 +421,6 @@ export function decodeTaskRow(row: Row, schema: Schema): DecodedTask {
   const out: Record<string, unknown> = { ...row };
   Object.assign(out, decodedText(row));
   out.status = statusOf(row.status); // tasks_v has read it already (ADR 113); the type follows
-  out.kind = kindOf(row.kind); // [DATA-69] as tasks_v read it
   // The JSON columns are filter's list of them (tags, ancestors, each multi-select's value and own value; R-67).
   for (const c of tasksViewColumns(schema.filter).json) {
     if (c === 'ancestor_ids') out[c] = row[c] === null ? undefined : decodeJson<string[]>(row[c], []);

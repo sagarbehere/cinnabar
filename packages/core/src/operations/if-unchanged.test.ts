@@ -276,11 +276,8 @@ describe('[AGENT-23] tasks updated only while their fields read as get_task gave
 });
 
 describe('[AGENT-23] every field update_task sets is read', () => {
-  it('[AGENT-23] a patch field but tags and props (deltas, or a value by key) is a title, the notes, the kind, a date or its time, or a flag', () => {
-    type Unread = Exclude<
-      keyof TaskUpdate,
-      'tags' | 'props' | 'title' | 'notes' | 'kind' | DateField | TimeField | FlagField
-    >;
+  it('[AGENT-23] a patch field but tags and props (deltas, or a value by key) is a title, the notes, a date or its time, or a flag', () => {
+    type Unread = Exclude<keyof TaskUpdate, 'tags' | 'props' | 'title' | 'notes' | DateField | TimeField | FlagField>;
     expectTypeOf<Unread>().toEqualTypeOf<never>();
   });
 });

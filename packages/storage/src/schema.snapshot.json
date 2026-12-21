@@ -28,8 +28,7 @@
     "repeat_done": "integer",
     "repeat_of": "text",
     "repeat_date": "text",
-    "copy_of": "text",
-    "kind": "text"
+    "copy_of": "text"
   },
   "task_prop": {
     "task_id": "text",

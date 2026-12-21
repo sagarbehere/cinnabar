@@ -3,7 +3,7 @@
 // subject is read from a `tasks_v` row (what the app holds; its inherited dates too) or from a stored row (what a step
 // writes from); `series-state.test.ts` holds the two readings equal.
 import { storedName } from './one-line';
-import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate, type TaskKind } from '@cinnabar/filter';
+import { DATE_FIELDS, DATE_GROUPS, ownColumn, type DateField, type IsoDate } from '@cinnabar/filter';
 import type { Row } from '@cinnabar/storage/adapter';
 import type { Clock } from './clock';
 import { anchorToday, ownGroupOf } from './date-group';
@@ -12,14 +12,11 @@ import { decodedTasksOf, textOrNull, type Schema } from './query';
 import { ANCHOR_FIELD, readRecurrence, repeatDoneOf, type SeriesMove, type StoredRepeat } from './recurrence';
 import { nextOccurrence } from './repeat-engine';
 import { statusOf } from './status';
-import { kindOf } from './task-kind';
 
 /** [DATA-53] What a repeat is resolved over: the task's own date groups and its effective (inherited) ones, as `tasks_v` reads them. */
 export interface RepeatSubject {
   title: string;
   done: boolean;
-  /** [DATA-69] Its words: a reminder's done is dismissed ([UI-122]). */
-  kind: TaskKind;
   own: Row;
   effective: Row;
   recurrence: unknown;
@@ -40,7 +37,6 @@ export function subjectOfView(row: Readonly<Record<string, unknown>>): RepeatSub
   return {
     title: storedName(row.title),
     done: statusOf(row.status) === 'done',
-    kind: kindOf(row.kind),
     own,
     effective,
     recurrence: row.recurrence ?? null,
@@ -69,7 +65,6 @@ export function subjectOfStored(row: Row): RepeatSubject {
   return {
     title: storedName(row.title),
     done: statusOf(row.status) === 'done',
-    kind: kindOf(row.kind),
     own: row,
     effective: row,
     recurrence: row.recurrence ?? null,
@@ -104,7 +99,6 @@ export function subjectOfPlanned(p: {
   return {
     title: p.title,
     done: p.done,
-    kind: kindOf(p.planned.kind),
     own,
     effective,
     recurrence: p.stored?.recurrence ?? null,

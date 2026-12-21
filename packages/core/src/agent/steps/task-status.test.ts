@@ -126,31 +126,3 @@ describe('[AGENT-12] reopen_task', () => {
     expect(await run('reopen_task', { ids: [id] })).toMatchObject({ kind: 'done', stepId: null }); // open already: nothing to do
   });
 });
-
-describe('[AGENT-24] [UI-122] a reminder completed and reopened by the agent (ADR 260 decision 10)', () => {
-  it('[AGENT-24] [UI-122] complete_task dismisses it and reopen_task undismisses it, each answered in a reminder’s words', async () => {
-    const { t, run } = await setUp();
-    const id = await t.task({ title: 'Dentist', kind: 'reminder' });
-    expect(await run('complete_task', { tasks: [{ id }] })).toMatchObject({
-      kind: 'done',
-      label: 'Dismissed “Dentist”',
-    });
-    expect(await readTask(t, id)).toMatchObject({ status: 'done', kind: 'reminder' });
-    expect(await run('reopen_task', { ids: [id] })).toMatchObject({ kind: 'done', label: 'Undismissed “Dentist”' });
-  });
-
-  it('[AGENT-38] [UI-122] a repeating reminder’s occurrence refusals speak of dismissing', async () => {
-    const { t, run } = await setUp();
-    const id = await t.task({ title: 'Mum’s birthday', do_date: FIXTURE_TODAY, kind: 'reminder' });
-    await repeatStored(t, id, 'FREQ=DAILY');
-    expect(await run('complete_task', { tasks: [{ id }] })).toMatchObject({
-      reason: 'input',
-      text: '“Mum’s birthday” repeats: give the occurrence get_task read for it (repeat.occurrence), so an occurrence dismissed on another device isn’t dismissed twice.',
-    });
-    await writtenElsewhere(t, 'task', id, { do_date: addDays(FIXTURE_TODAY, 1), repeat_done: 1 }); // the phone dismissed it
-    expect(await run('complete_task', { tasks: [{ id, occurrence: FIXTURE_TODAY }] })).toMatchObject({
-      reason: 'stale',
-      text: `“Mum’s birthday” has moved on from ${FIXTURE_TODAY} since you read it (dismissed, skipped or its date changed on another device): it is now at ${addDays(FIXTURE_TODAY, 1)}.`,
-    });
-  });
-});

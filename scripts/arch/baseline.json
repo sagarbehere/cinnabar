@@ -455,7 +455,7 @@
     "packages/ui/src/logic/drag.test.ts": 7,
     "packages/ui/src/logic/drag.ts": 5,
     "packages/ui/src/logic/editor.test.ts": 17,
-    "packages/ui/src/logic/editor.ts": 5,
+    "packages/ui/src/logic/editor.ts": 3,
     "packages/ui/src/logic/entry-field-keys.ts": 1,
     "packages/ui/src/logic/entry-group.test.ts": 3,
     "packages/ui/src/logic/entry-group.ts": 9,

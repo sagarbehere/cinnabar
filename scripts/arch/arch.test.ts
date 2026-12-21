@@ -769,22 +769,6 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('packages/core/src/tree.ts', text, sig).hits).toEqual([]);
   });
 
-  it("kind-words-by-hand: a reminder's words decided outside task-words.ts in any form, but not KIND_WORDS read nor a kind tested for behaviour", () => {
-    const sig = SIGNATURES.filter((s) => s.id === 'kind-words-by-hand');
-    const text = [
-      "const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';",
-      "const verb = 'reminder' === task.kind ? reopenedWord : 'Reopened';",
-      "const reminders = kinds.every((k) => k === 'reminder');",
-      "const title = reminders ? ['Dismiss', 'Undismiss'] : ['Complete', 'Reopen'];",
-      "if (task.kind === 'reminder') return `dismissed ${title}`;",
-      "const done = isReminder(task) ? 'Dismissed' : 'Done';",
-      'const verb = sentence(KIND_WORDS[kind].reopened);',
-      "if (task.kind === 'reminder') planBell(task);",
-    ].join('\n');
-    expect(scanFile('packages/core/src/x.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 4, 5, 6]);
-    expect(scanFile('packages/core/src/commands/task-words.ts', text, sig).hits).toEqual([]);
-  });
-
   it("done-copy-read-by-hand: a done copy told by repeat_of's type, in SQL or in code, but not through its owner", () => {
     const sig = SIGNATURES.filter((s) => s.id === 'done-copy-read-by-hand');
     const text = [

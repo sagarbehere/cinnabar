@@ -65,14 +65,4 @@ describe('[AGENT-10] create_task, as served', () => {
     expect(parsed.success).toBe(false);
     expect(JSON.stringify(parsed.error?.issues)).toContain('due');
   });
-
-  it('[AGENT-10] [DATA-69] a reminder (ADR 260): its kind beside a line, answered among what was read; a dry run of it reads the kind; another kind refused', async () => {
-    const { t, call } = await setUp();
-    const dry = dataOf(await call({ line: 'Dentist fri 4pm', kind: 'reminder', dry_run: true }));
-    expect(dry).toMatchObject({ read: { title: 'Dentist', fields: { kind: 'reminder', do_time: '16:00' } } });
-    const made = dataOf(await call({ line: 'Dentist fri 4pm', kind: 'reminder' }));
-    const [id] = (made['changed'] as { tasks: string[] }).tasks;
-    expect(await readTask(t, id!)).toMatchObject({ title: 'Dentist', kind: 'reminder' });
-    expect(CREATE_TASK.definition.input.safeParse({ title: 'A', kind: 'note' }).success).toBe(false);
-  });
 });

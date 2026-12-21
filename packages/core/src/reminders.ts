@@ -14,7 +14,6 @@ import {
   ownColumn,
   type DateWord,
   type IsoDate,
-  type TaskKind,
 } from '@cinnabar/filter';
 import {
   DAY_MS,
@@ -37,7 +36,6 @@ import { NOT_LIVE_WORDS, readTaskWhere, type NotLive } from './task-as-read';
 import { matchingIds } from './into-view';
 import { findView, listNeedsRepair } from './views';
 import { statusIs } from './status';
-import { doneWord, KIND_WORDS } from './commands/task-words';
 import { todayMornings, type Morning, type Mornings, type TodayProblem, type TodayTask } from './morning-summary';
 import type { NativeOs } from './native-os';
 
@@ -417,8 +415,8 @@ export function reminderChanges(
   return { cancel, schedule, next };
 }
 
-/** [UI-110] [UI-122] What a click says on a task done since: "That task is done", a reminder's "That reminder is dismissed". */
-const doneSince = (kind: TaskKind): string => `That ${kind} is ${doneWord(kind)}`;
+/** [UI-110] What a click says on a task done since. */
+const DONE_SINCE = 'That task is done';
 
 const isKind = isDateWord;
 const isIdOrNull = (v: unknown): v is string | null => v === null || (typeof v === 'string' && v !== '');
@@ -486,7 +484,7 @@ export async function clickOutcome(ctx: CoreContext, schema: Schema, opens: Remi
   const where = await readTaskWhere(ctx, schema, opens.taskId); // [UI-124]'s one reading of a task opened from outside
   if (where.kind !== 'task') return { today: false, ...none, say: NOT_LIVE_WORDS[where.kind], kind: where.kind };
   const { task } = where;
-  if (task.status === 'done') return { today: false, ...none, say: doneSince(task.kind), kind: 'done' };
+  if (task.status === 'done') return { today: false, ...none, say: DONE_SINCE, kind: 'done' };
   const today = await todayLists(ctx, schema, task.id);
   const say = await completedSince(ctx, schema, task, opens.occurrence);
   const kind = say ? 'occurrence-done' : today ? 'task-today' : 'task-list';
@@ -528,6 +526,5 @@ async function completedSince(
   const [copy] = await decodedTasksOf(ctx, schema, [doneCopyId(ctx, task.id, occurrence)]);
   if (copy?.status !== 'done') return null;
   const next = ownDate(task, repeat.anchor, ctx.clock.timeZone)?.date;
-  const already = `Already ${KIND_WORDS[task.kind].completed}`; // [UI-122]
-  return next ? `${already} · next ${formatDayDate(next, ctx.clock.today())}` : already;
+  return next ? `Already completed · next ${formatDayDate(next, ctx.clock.today())}` : 'Already completed';
 }

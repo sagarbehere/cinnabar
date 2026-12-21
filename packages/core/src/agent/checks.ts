@@ -40,8 +40,8 @@ export const refused = (
 ): StepRefusal => ({ kind: 'refused', reason, text, ...more });
 
 /**
- * [AGENT-27] Whether a step's result is its refusal, by the refusal's own tag: never by a key being there, as a task read
- * for a step has a `kind` of its own (ADR 260).
+ * [AGENT-27] Whether a step's result is its refusal, by the refusal's own tag: never by a key being there, as other
+ * results carry a `kind` of their own (`{ kind: 'completed' }`).
  */
 export const isRefusal = <T>(x: T | StepRefusal): x is StepRefusal =>
   typeof x === 'object' && x !== null && (x as { kind?: unknown }).kind === 'refused';

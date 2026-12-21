@@ -387,8 +387,7 @@ export function viewProblems(
     ...ruleProblems(schema.filter, view.drop_rules),
   ); // [VIEW-11] [VIEW-18] [DROP-06]
   const branch = viewBranch(schema, view);
-  if (branch?.state === 'gone')
-    problems.push(branchNoticeText({ state: branch.state, title: branch.title, kind: branch.kind })); // [VIEW-17]
+  if (branch?.state === 'gone') problems.push(branchNoticeText({ state: branch.state, title: branch.title })); // [VIEW-17]
   return [...new Set(problems)];
 }
 

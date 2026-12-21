@@ -9,7 +9,6 @@ import { invertCtx, schema, FIXTURE_TODAY } from './testing';
 const task = (over: Partial<TaskRow> = {}): TaskRow => ({
   id: 'tx',
   status: 'open',
-  kind: 'task',
   parent_id: null,
   ancestor_ids: [],
   depth: 0,

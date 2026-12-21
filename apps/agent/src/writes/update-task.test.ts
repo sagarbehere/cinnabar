@@ -36,15 +36,6 @@ describe('[AGENT-23] update_task, as served', () => {
     expect(await readTask(t, id)).toMatchObject({ title: 'Call dad', updated_by: 'agent:Hermes' });
   });
 
-  it('[AGENT-23] [DATA-69] makes a task a reminder against the kind read; another kind refused (ADR 260)', async () => {
-    const { t, call } = await setUp();
-    const id = await t.task({ title: 'Dentist' });
-    const a = await call({ ids: [id], kind: 'reminder', expected: { [id]: { kind: 'task' } } });
-    expect(dataOf(a)).toMatchObject({ label: 'Kind → reminder', changed: { tasks: [id] } });
-    expect((await readTask(t, id)).kind).toBe('reminder');
-    expect(issues({ ids: [id], kind: 'note', expected: { [id]: { kind: 'task' } } })).toContain('kind');
-  });
-
   it('[AGENT-23] a stale edit is a refusal the model can act on: each field’s value now, nothing written', async () => {
     const { t, call, title } = await setUp();
     const id = await t.task({ title: 'Call mum' });

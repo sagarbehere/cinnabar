@@ -1,14 +1,7 @@
 // ADR 250 decision 13: a task as the person reads it in the app, composed once from the owners the detail pane reads
 // (principle 2: the agent calls the app's owners), for the agent's `get_task` ([AGENT-22]). The pane's words (its
 // dates' text, the Repeat row's sentences) stay the app's and ui's; this is the data under them.
-import {
-  DATE_FIELDS,
-  FLAG_FIELDS,
-  type DateField,
-  type FlagField,
-  type IsoDate,
-  type TaskKind,
-} from '@cinnabar/filter';
+import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
 import type { CoreContext } from './context';
 import { taskIs } from './lifecycle';
@@ -115,8 +108,6 @@ export interface TaskAsRead {
   /** [AGENT-23] The notes' digest, which `update_task` echoes as the notes it read (`notesDigest`). */
   notesDigest: string;
   status: 'open' | 'done';
-  /** [DATA-69] What it is: a task, or a reminder (whose completion is its dismissal, ADR 260). */
-  kind: TaskKind;
   /** When it was completed; null while open. */
   completed: string | null;
   /** When it was made and last changed, and by which device or agent ([DATA-09], [AGENT-06]). */
@@ -243,7 +234,6 @@ export function taskAsRead(t: DecodedTask, schema: Schema, clock: Clock): TaskAs
     notes: t.notes,
     notesDigest: notesDigest(t.notes),
     status: t.status,
-    kind: t.kind,
     completed: t.completed_at,
     created: { at: t.created_at, by: signedBy(t.created_by) },
     updated: { at: t.updated_at, by: signedBy(t.updated_by) },

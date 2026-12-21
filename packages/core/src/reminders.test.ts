@@ -494,23 +494,6 @@ describe('[UI-110] a click', () => {
     });
   });
 
-  it('[UI-110] [UI-122] [UI-105] a reminder (ADR 260) is planned as a task is; clicked after it was dismissed, it says so', async () => {
-    const t = createTestCore({ clock });
-    const id = await t.task({ title: 'Standup', do_date: DAY, do_time: '17:00', kind: 'reminder' });
-    await repeatStored(t, id, 'FREQ=DAILY');
-    const [planned] = (await upcomingReminders(t.ctx, await t.schema(), ON)).reminders.filter(
-      (r) => r.opens.kind === 'task',
-    );
-    expect(planned!.opens).toEqual(open(id, DAY)); // regression guard: decision 4, notifications unchanged
-    await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [id] })));
-    expect((await clickOutcome(t.ctx, await t.schema(), planned!.opens)).say).toBe(
-      'Already dismissed · next Tue 17 Nov',
-    );
-    const once = await t.task({ title: 'Dentist', do_date: DAY, do_time: '16:00', kind: 'reminder' });
-    await inTx(t.ctx, async (tx) => void (await completeTasks(tx, t.ctx, await t.schema(), { ids: [once] })));
-    expect((await clickOutcome(t.ctx, await t.schema(), open(once))).say).toBe('That reminder is dismissed');
-  });
-
   it('[UI-110] a reminder’s task opens in Today when Today lists it; else over the open view; with no Today (not yet synced here), over the open view too', async () => {
     const t = createTestCore({ clock });
     const listed = await t.task({ title: 'Do today', do_date: DAY, do_time: '17:00' });

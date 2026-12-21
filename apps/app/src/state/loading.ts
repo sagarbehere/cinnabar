@@ -205,7 +205,6 @@ function rowCache(d: LoadingDeps) {
       out.set(id, {
         title: r.title,
         status: r.status,
-        kind: r.kind,
         chips: rowChips(r, {
           today: state.today,
           timeZone: d.clock.timeZone,

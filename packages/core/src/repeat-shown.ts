@@ -2,17 +2,14 @@
 // can't be read) and on a done occurrence, with the words its tooltip and a screen reader say; and the detail pane's Repeat
 // row. Read from the row, not the `repeats` field: a done occurrence keeps no repeat ([DATA-57]), so its `repeats` is no
 // while it still shows ↻.
-import { builtinName, formatDayDate, type IsoDate, type TaskKind } from '@cinnabar/filter';
+import { builtinName, formatDayDate, type IsoDate } from '@cinnabar/filter';
 import type { Clock } from './clock';
-import { KIND_WORDS } from './commands/task-words';
-import { sentence } from './plural';
 import { ANCHOR_FIELD, hasRepeat, readRecurrence, type StoredRepeat } from './recurrence';
 import { repeatLabel } from './repeat-choices';
 import { formatRepeat, repeatsText } from './repeat-phrase';
 import type { Weekdays } from './repeat-rule';
 import { seriesState, subjectOfView } from './series-state';
 import { statusOf } from './status';
-import { kindOf } from './task-kind';
 import { quotedTitle } from './title-text';
 import { isOwnOccurrence } from './done-copy-read';
 
@@ -40,7 +37,7 @@ export function repeatShown(row: ViewRow, workdays: Weekdays): RepeatShown | nul
   const repeat = readRecurrence(row.recurrence);
   if (repeat === 'unreadable') return { kind: 'unreadable', label: UNREADABLE_REPEAT };
   if (repeat) return { kind: 'repeats', label: repeatsText(formatRepeat(repeat, workdays)) };
-  return isDoneOccurrence(row) ? { kind: 'occurrence', label: occurrenceLabel(kindOf(row.kind), undefined) } : null;
+  return isDoneOccurrence(row) ? { kind: 'occurrence', label: 'Done occurrence of a repeating task' } : null;
 }
 
 /**
@@ -112,14 +109,6 @@ export function repeatAsRead(task: ViewRow, clock: Pick<Clock, 'now' | 'today'>)
     : { kind: 'inert', repeat: state.repeat, done };
 }
 
-/** [UI-103] [UI-122] A done series' note: "Done · repeats again if reopened", a reminder's "Dismissed · … if undismissed". */
-const doneRepeatNote = (kind: TaskKind): string =>
-  `${sentence(KIND_WORDS[kind].done)} · repeats again if ${KIND_WORDS[kind].reopened}`;
-
-/** [UI-103] [UI-122] A done occurrence's words: "Done occurrence of “X”", a reminder's "Dismissed occurrence of …"; a series not known, "of a repeating task". */
-const occurrenceLabel = (kind: TaskKind, title: string | undefined): string =>
-  `${sentence(KIND_WORDS[kind].done)} occurrence of ${title === undefined ? `a repeating ${KIND_WORDS[kind].noun}` : quotedTitle(title)}`;
-
 /**
  * [UI-103] The Repeat row of a task's `tasks_v` row, its dates as of the clock's today, a series' title from `seriesTitle`
  * (undefined: not live); it opens the picker while *Repeat…* is offered for the task (`picks`, the registry's answer, R-425).
@@ -137,19 +126,15 @@ export function repeatRow(
   const { picks } = o;
   if (read.kind === 'occurrence') {
     const title = o.seriesTitle(read.series);
-    return row(occurrenceLabel(kindOf(task.kind), title), {
-      picks: false,
-      series: title === undefined ? null : read.series,
-    });
+    return row(
+      title === undefined ? 'Done occurrence of a repeating task' : `Done occurrence of ${quotedTitle(title)}`,
+      { picks: false, series: title === undefined ? null : read.series },
+    );
   }
   if (read.kind === 'none') return row(read.done ? 'None' : 'Add repeat', { empty: true, picks });
   if (read.kind === 'unreadable') return row(UNREADABLE, { unreadable: true, picks });
   const text = repeatLabel(formatRepeat(read.repeat, o.workdays));
-  if (read.done)
-    return row(text, {
-      picks,
-      note: read.kind === 'last' ? 'Ended' : doneRepeatNote(kindOf(task.kind)),
-    });
+  if (read.done) return row(text, { picks, note: read.kind === 'last' ? 'Ended' : 'Done · repeats again if reopened' });
   if (read.kind === 'last') return row(text, { note: 'This is the last one', picks });
   if (read.kind === 'inert')
     return row(text, {

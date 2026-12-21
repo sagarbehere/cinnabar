@@ -21,22 +21,19 @@ import {
   rankColumn,
   type FieldInfo,
   type Status,
-  type TaskKind,
 } from './fields';
 import { formText, nowForms, nowTests, passes } from './now';
 import { asciiLower, dateBounds, optionRank } from './resolve';
 
 /**
  * One `tasks_v` row with JSON columns decoded: `tags`, `multi_select` properties and `ancestor_ids`
- * are arrays. Booleans may be 0/1 (as SQLite returns them) or true/false. `status` and `kind` are as read
- * (`tasks_v` projects them so, ADR 113, ADR 260): required, so a row built by hand holds them as a task with nothing
- * stored reads them.
+ * are arrays. Booleans may be 0/1 (as SQLite returns them) or true/false. `status` is as read (`tasks_v` projects
+ * it so, ADR 113): required, so a row built by hand holds it as a task with nothing stored reads it.
  */
 export type TaskRow = Record<string, unknown> & {
   id: string;
   ancestor_ids?: readonly string[];
   status: Status;
-  kind: TaskKind;
 };
 
 export function evaluateFilter(filter: Filter, row: TaskRow, ctx: CompileContext): boolean {

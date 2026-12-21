@@ -144,13 +144,4 @@ describe('[UI-10] the tasks below a parent, open and done (ADR 262)', () => {
     expect((await storedRows(t, 'task', { id: copy }))[0]).toMatchObject({ status: 'done', repeat_of: habit });
     expect((await belowOf(t)).Project).toEqual([1, 1]);
   });
-
-  it('[UI-10] [DATA-69] a reminder counts as a task, a dismissed one as done', async () => {
-    const t = await testCore();
-    const trip = await t.task({ title: 'Trip' });
-    await t.task({ title: 'Book hotel', parentId: trip, kind: 'reminder' });
-    const call = await t.task({ title: 'Call Sam', parentId: trip, kind: 'reminder' });
-    await complete(t, call);
-    expect((await belowOf(t)).Trip).toEqual([1, 1]);
-  });
 });

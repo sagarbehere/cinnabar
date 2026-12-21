@@ -65,18 +65,6 @@ export const PROPERTY_SIGNATURES: Signature[] = [
     owner: 'DURATION_EXAMPLE, notAValue, notAValueNote and notAnOption in packages/core/src/values.ts ([PROP-20])',
   },
   {
-    // ADR 260 decision 10: a reminder's words (dismiss, dismissed, undismiss, reminders) are a kind's row of `KIND_WORDS`,
-    // read through task-words.ts' helpers; never written again beside them. The forms: a ternary on the kind, either side;
-    // and the words themselves, a text starting "dismiss" or "undismiss" in any case, however the kind was decided (a
-    // boolean set first, an `if`, a predicate).
-    id: 'kind-words-by-hand',
-    pattern: /[!=]==\s*'reminder'\s*\?|'reminder'\s*[!=]==\s*[\w.()]+\s*\?|['"`](?:un)?dismiss/i,
-    scope: PRODUCT,
-    allowed: ['packages/core/src/task-kind.ts', 'packages/core/src/commands/task-words.ts'],
-    owner:
-      'KIND_WORDS and its helpers (doneWord, countOf, completeVerb, …) in packages/core/src/commands/task-words.ts',
-  },
-  {
     id: 'literal-property-key',
     pattern: /['"]priority['"]/,
     scope: PRODUCT,

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="V extends string">
-// [UI-44] [UI-51] [UI-123] A pane's menu of a few fixed choices (a flag's, a kind's), in the detail pane and the pane for
+// [UI-44] [UI-51] A pane's menu of a few fixed choices (a flag's), in the detail pane and the pane for
 // several tasks: the field's words name it; "Mixed" while the selected tasks differ, until a choice sets all of them.
 import { computed } from 'vue';
 import { paneText } from '../logic/fields';

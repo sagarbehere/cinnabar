@@ -7,7 +7,6 @@ import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
 import { type ExportFile, type ImportResult, notAnExport, unknownFields, unknownTables } from '../export';
 import { copiedValues, newerColumns, SYNCED_TABLES } from '../tables';
-import { withKindAsStored } from '../task-kind';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
@@ -149,12 +148,8 @@ async function importTable(
       tally.skipped++;
       continue;
     }
-    // [DATA-69] a task's kind is written only for a reminder, or over a stored one (ADR 260 decision 14)
     // [DATA-23] a column this version doesn't know, null in every row (`importData` refused one holding a value), left out
-    const values =
-      table === 'task'
-        ? withKindAsStored(copiedValues(ctx.storage, table, r), stored)
-        : copiedValues(ctx.storage, table, r);
+    const values = copiedValues(ctx.storage, table, r);
     tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;

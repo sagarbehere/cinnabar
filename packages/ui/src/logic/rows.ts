@@ -11,7 +11,7 @@ import {
   type GroupSchema,
   type OutlineItem,
 } from '@cinnabar/core';
-import type { Status, TaskKind } from '@cinnabar/filter';
+import type { Status } from '@cinnabar/filter';
 import { countChipLabel, formatGroupDate, type Chip } from './format';
 
 export type ListRow =
@@ -54,8 +54,6 @@ export const isHeading = (r: { kind: string } | undefined): r is HeadingRow =>
 export interface RowData {
   title: string;
   status: Status;
-  /** [DATA-69] A task, or a reminder ([UI-122]). */
-  kind: TaskKind;
   chips: readonly Chip[];
 }
 

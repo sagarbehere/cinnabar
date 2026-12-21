@@ -37,7 +37,6 @@ import {
   wentTo,
 } from './step-events';
 import { stepChangesText } from './step-words';
-import { stepKind } from './task-words';
 import { toastFor, type CommandToast } from './toasts';
 import { toastWordsFor, type ToastWords } from './toast-words';
 import type { UndoEntry } from './undo';
@@ -159,14 +158,8 @@ const KINDS: { [K in AgentStep['kind']]: (step: Kind<K>, r: Reading) => Labelled
   }),
   movedToView,
   completed,
-  reopened: (step, r) => {
-    const label = reopenedLabel(
-      step.titles,
-      stepKind(
-        r.set,
-        step.reopened.map((t) => t.id),
-      ),
-    );
+  reopened: (step) => {
+    const label = reopenedLabel(step.titles);
     return { label, after: series({ step: 'reopened', label, reopened: [...step.reopened] }) };
   },
   skipped: (step) => ({ label: skippedLabel(step.skipped), after: series({ step: 'skipped', skipped: step.skipped }) }),

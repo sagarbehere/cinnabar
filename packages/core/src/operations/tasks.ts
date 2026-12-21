@@ -123,7 +123,7 @@ export async function completeTasks(
   // B-85: the selection read once, its walk below once, its rows read ahead: queries per `IN_CHUNK`, not per task
   const open = (await liveTaskStates(ctx, input.ids))
     .filter((t) => t.status === 'open')
-    .map((t) => ({ id: t.id, title: t.title, kind: t.kind }));
+    .map((t) => ({ id: t.id, title: t.title }));
   const question = await completionQuestion(ctx, open, input.ids);
   if (question && input.subtasks === undefined) return { needsChoice: question };
   const subtasks = input.subtasks ?? 'only-this';
