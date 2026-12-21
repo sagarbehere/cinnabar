@@ -17,7 +17,6 @@ import { knownOptions } from '../query';
 import { knownRecurrence, knownRepeatDone } from '../recurrence';
 import { knownSort } from '../sorting';
 import { knownStatus } from '../status';
-import { knownKind } from '../task-kind';
 import { knownValueShape } from '../task-values';
 import type { ChangeSet } from '../tx';
 import { knownChipsMode } from '../view-chips';
@@ -59,7 +58,6 @@ const instant = present(isInstant);
  */
 export const NEWER_VALUES: Readonly<Record<string, Unreadable>> = {
   'task.status': (v) => !knownStatus(v),
-  'task.kind': (v) => !knownKind(v),
   'task.do_date': date,
   'task.due_date': date,
   'task.deadline': date,

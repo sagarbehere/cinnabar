@@ -85,7 +85,6 @@ export function menuSection(o: AppOptions, b: Below & { edit: EntrySection }) {
     now,
     run,
     allSelectedDone: () => selection.allSelectedDone.value,
-    selectedKind: () => selection.selectedKind.value,
   });
   // [UI-20] [UI-21] [UI-67] (`state/editor.ts`)
   const editor = createEditor({

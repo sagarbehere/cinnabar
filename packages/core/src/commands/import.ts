@@ -1,6 +1,6 @@
 // The `data.import` command's work: one undo step ([EXP-07], ADR 063), labelled with what came in
 // ([EXP-06]); its `imported` event says so even when nothing changed (a merge with nothing newer).
-import { importProblem, importToastText, type ImportResult } from '../export';
+import { importToastText, type ImportResult } from '../export';
 import { fileTaskCount, importData } from '../operations/import';
 import { plural } from '../plural';
 import type { Tx } from '../tx';
@@ -13,9 +13,7 @@ export async function runImport(
 ): Promise<void> {
   let result: ImportResult | undefined;
   const work = async (tx: Tx) => void (result = await importData(tx, ctx.core, { text, mode }));
-  await undoable(ctx, () => importToastText(result as ImportResult), work).catch((e: unknown) =>
-    Promise.reject(importProblem(e)),
-  );
+  await undoable(ctx, () => importToastText(result as ImportResult), work);
   ctx.notify({ type: 'imported', ...(result as ImportResult) });
 }
 

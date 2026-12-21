@@ -1,10 +1,8 @@
 // [AGENT-35] [AGENT-24] ADR 250 decision 5: the words of the agent's answers that no other owner holds: what marks the
 // person's data, paging's, each list's first line, `get_context`'s summary, a write's and an undo's own lines, and how
 // many ids an answer or an audit record lists. `apps/agent` lays them out.
-import type { TaskKind } from '@cinnabar/filter';
 import { grouped, plural } from '../plural';
 import type { CompletionChoice } from '../tasks';
-import { countOf, KIND_WORDS, namedKind } from '../commands/task-words';
 import { quotedTitle } from '../title-text';
 import { HOME_ZONE_NEEDED_TEXT } from '../settings';
 import type { AgentContext } from './reads';
@@ -85,31 +83,22 @@ export const NO_STATUS_TEXT =
 export function subtasksChoiceText(choice: CompletionChoice, tool: 'complete_task' | 'move_to_view'): string {
   const subtasks = plural(choice.openSubtasks.length, 'open subtask', 'open subtasks');
   const [one, ...others] = choice.tasks;
-  const kind = namedKind(choice.tasks.map((t) => t.kind)); // [UI-122] reminders are dismissed
-  const { noun, nouns, complete } = KIND_WORDS[kind];
   const [who, only] =
     one && !others.length
-      ? [`${quotedTitle(one.title)} has ${subtasks}.`, `only this ${noun}`]
-      : [`${countOf(choice.tasks.length, kind)} have ${subtasks}.`, `only these ${nouns}`];
-  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to ${complete} ${only}.`;
+      ? [`${quotedTitle(one.title)} has ${subtasks}.`, 'only this task']
+      : [`${plural(choice.tasks.length, 'task', 'tasks')} have ${subtasks}.`, 'only these tasks'];
+  return `${who} Call ${tool} again with subtasks: "all" to complete them too, or "only-this" to complete ${only}.`;
 }
 
 /** [AGENT-38] A task named twice in one call: which of its occurrences is meant can't be told. */
 export const NAMED_TWICE_TEXT = 'Name each task once.';
 
-/** [AGENT-38] [UI-122] Completing as these words name it for a task's `kind`: a reminder's is dismissing (ADR 260 decision 10). */
-const completing = (kind: TaskKind) => ({ verb: KIND_WORDS[kind].complete, done: KIND_WORDS[kind].completed });
-
 /** [AGENT-38] A repeating task named without the occurrence the call is for. */
-export const occurrenceNeededText = (title: string, kind: TaskKind): string => {
-  const { done } = completing(kind);
-  return `${quotedTitle(title)} repeats: give the occurrence get_task read for it (repeat.occurrence), so an occurrence ${done} on another device isn’t ${done} twice.`;
-};
+export const occurrenceNeededText = (title: string): string =>
+  `${quotedTitle(title)} repeats: give the occurrence get_task read for it (repeat.occurrence), so an occurrence completed on another device isn’t completed twice.`;
 
 /** [AGENT-38] A task whose occurrence isn't the one read: a series moved on, or one with none to complete or skip now. */
-export const occurrenceMovedText = (title: string, kind: TaskKind, read: string, now: string | null): string => {
-  const { verb, done } = completing(kind);
-  return now === null
-    ? `${quotedTitle(title)} has no occurrence to ${verb} or skip now (it doesn’t repeat, or since you read it it was ${done} or its repeat changed): read it again with get_task.`
-    : `${quotedTitle(title)} has moved on from ${read} since you read it (${done}, skipped or its date changed on another device): it is now at ${now}.`;
-};
+export const occurrenceMovedText = (title: string, read: string, now: string | null): string =>
+  now === null
+    ? `${quotedTitle(title)} has no occurrence to complete or skip now (it doesn’t repeat, or since you read it it was completed or its repeat changed): read it again with get_task.`
+    : `${quotedTitle(title)} has moved on from ${read} since you read it (completed, skipped or its date changed on another device): it is now at ${now}.`;

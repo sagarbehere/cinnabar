@@ -25,7 +25,6 @@ describe('pane and Settings names (ADR 068)', () => {
       { id: 'title', name: 'Title', typeText: 'text', key: 'title' },
       { id: 'notes', name: 'Notes', typeText: 'long text', key: 'notes', chip: 'notes' },
       { id: 'status', name: 'Status', typeText: 'open / done', key: 'status' },
-      { id: 'kind', name: 'Kind', typeText: 'task / reminder', key: 'kind' }, // [DATA-69] no marker (ADR 260 decision 8)
       { id: 'do_date', name: 'Do date', typeText: 'date', key: 'do', marker: '/do', field: 'do_date', chip: 'do_date' },
       {
         id: 'due_date',

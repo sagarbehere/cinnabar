@@ -2,7 +2,6 @@
 // (`expected`), checked by core's step; dates as phrases; lists by delta; no status (completing and reopening are their
 // own tools).
 import { NO_STATUS_TEXT, wholeListText } from '@cinnabar/core/agent';
-import { TASK_KINDS } from '@cinnabar/filter';
 import { z } from 'zod';
 import { REQUEST_ID_INPUT, STEP_OUTPUT, stepAnswer, writeHints, stepTool, ONE_LINE_TEXT } from './write-tool';
 
@@ -41,10 +40,6 @@ export const UPDATE_TASK_INPUT = z.strictObject({
   deadline: date('deadline'),
   inbox: flag,
   someday: flag,
-  kind: z
-    .enum(TASK_KINDS)
-    .optional()
-    .describe('“task” or “reminder” (ADR 260): its expected value is the kind get_task read.'),
   tags: delta('tags', 'Tags').optional(),
   props: z
     .record(

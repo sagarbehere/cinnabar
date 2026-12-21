@@ -1,5 +1,5 @@
 // Field catalogue: built-in task fields and custom properties, with their types and text aliases.
-/* eslint max-lines: ["error", { "max": 556, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per field, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
+/* eslint max-lines: ["error", { "max": 533, "skipBlankLines": true, "skipComments": true }] -- a catalogue, data rather than logic: one entry per field, read as one table; splitting it to meet a line count would scatter it (ADR 215). A limit at its formatted count, not a disable, so a line more fails and is judged again */
 import { NAMED_REL_DATES, NAMED_REL_RANGES, type Op } from './ast';
 
 export type FieldType =
@@ -16,7 +16,6 @@ export type FieldType =
   | 'multi_select'
   | 'tags'
   | 'status'
-  | 'kind'
   | 'parent';
 
 export interface SelectOption {
@@ -66,7 +65,6 @@ const TYPE_WORDS: Readonly<Record<FieldType, { name: string; hint: string }>> = 
   multi_select: { name: 'Multi-select', hint: 'multi-select' },
   tags: { name: 'Tags', hint: 'tags' },
   status: { name: 'Status', hint: 'open / done' },
-  kind: { name: 'Kind', hint: 'task / reminder' },
   parent: { name: 'Parent', hint: 'task' },
 };
 
@@ -173,18 +171,6 @@ const CATALOGUE = [
     sortRank: 5,
     patched: true,
   },
-  {
-    name: 'kind',
-    inSettings: true,
-    alias: 'kind',
-    label: 'Kind',
-    shortLabel: 'Kind',
-    word: 'kind',
-    type: 'kind',
-    settable: true,
-    sortRank: 9,
-    patched: true,
-  }, // [DATA-69] ADR 260: never inherited, no quick-entry word (decision 8)
   {
     name: 'completed_at',
     alias: 'completed',
@@ -451,17 +437,11 @@ export const STATUS_VALUES = ['open', 'done'] as const; // ADR 024: no cancelled
 /** [DATA-06] A task's status as read: a stored value other than `done` reads as `open` (core's `status.ts`, ADR 113). */
 export type Status = (typeof STATUS_VALUES)[number];
 
-/** [DATA-69] ADR 260: what a task is, a task (the default) or a reminder; stored only for a reminder (core's `task-kind.ts`). */
-export const TASK_KINDS = ['task', 'reminder'] as const;
-export type TaskKind = (typeof TASK_KINDS)[number];
-
 /**
  * [FILT-17] The built-in types whose values are a fixed set of words, each type with its words: one rule for every such field
  * (its values checked, read in a value box and written as words), not a copy per field.
  */
-const FIXED_WORDS = { status: STATUS_VALUES, kind: TASK_KINDS } as const satisfies Partial<
-  Record<FieldType, readonly string[]>
->;
+const FIXED_WORDS = { status: STATUS_VALUES } as const satisfies Partial<Record<FieldType, readonly string[]>>;
 /** [FILT-17] A type whose values are a fixed set of words. */
 export type FixedWordsType = keyof typeof FIXED_WORDS;
 /** [FILT-17] One of a fixed-words type's words: `FixedWord<'status'>` is `open` or `done`. */
@@ -674,7 +654,6 @@ export const OPS_BY_TYPE: Readonly<Record<FieldType, readonly Op[]>> = {
   multi_select: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
   tags: ['contains', 'has_any', 'has_all', 'has_none', ...COMMON],
   status: ['eq', 'neq', 'in', 'nin'],
-  kind: ['eq', 'neq', 'in', 'nin'],
   parent: COMMON,
 };
 

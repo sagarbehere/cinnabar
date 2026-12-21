@@ -11,12 +11,9 @@ import { isLiveRow } from '../lifecycle';
 import { TASK_ROW_TABLES } from '../tables';
 import { taskOf } from '../undo-rows';
 import { dateValueGroup } from '../date-group';
-import { kindOf } from '../task-kind';
 import { queryTasks } from '../query';
 import { dropChangesText } from './change-words';
 import { toastWordsFor, type ToastWords } from './toast-words';
-import { completedLabel, reopenedLabel } from './step-events';
-import { stepKind } from './task-words';
 import type { RunContext } from './registry';
 import { undoable } from './undoable';
 
@@ -36,8 +33,8 @@ const BESIDE = new Set<string>([
   'completed_at', // a status's (`COLUMN_GROUPS`)
 ]);
 const FLAGS = new Set<string>(FLAG_FIELDS);
-/** A task's columns these words name: its dates, its flags, its status (a drop on the Logbook), its kind and its parent. */
-const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'status', 'kind']);
+/** A task's columns these words name: its dates, its flags, its status (a drop on the Logbook) and its parent. */
+const NAMED = new Set<string>([...DATE_FIELDS, ...FLAG_FIELDS, 'parent_id', 'status']);
 
 const differs = (r: RowChange, column: string) => (r.after[column] ?? null) !== (r.original[column] ?? null);
 const liveAfter = (r: RowChange) => isLiveRow(r.table, { ...r.original, ...r.after });
@@ -50,7 +47,6 @@ function taskColumn(r: RowChange, c: string): Change | 'unnamed' | null {
   const value = r.after[c] ?? null;
   if (FLAGS.has(c) && value === null) return null; // made to follow the parent again, as a task moved under one is: part of the move
   if (!NAMED.has(c)) return 'unnamed';
-  if (c === 'kind') return { field: c, action: 'set', value: kindOf(value) }; // [DATA-69] none is a task's: "Kind → task"
   if (value === null) return { field: c, action: 'clear' };
   return { field: c, action: 'set', value: FLAGS.has(c) ? value === 1 : value };
 }
@@ -160,45 +156,15 @@ export function stepChangesText(
   words: ToastWords,
   held?: HeldValues,
 ): string | null {
-  const byId = withHeld(changesByTask(set, new Set(ids), words), held);
-  const byTask = [...byId.values()].filter((t) => t.changes.length || t.reordered);
+  const byTask = [...withHeld(changesByTask(set, new Set(ids), words), held).values()].filter(
+    (t) => t.changes.length || t.reordered,
+  );
   if (!byTask.length || byTask.some((t) => t.unnamed)) return null;
   const seen = new Map<string, Change>();
   for (const c of byTask.flatMap((t) => t.changes)) seen.set(JSON.stringify(c), c);
   const changes = [...seen.values()];
-  const dismissal = dismissalText(set, statusWritten(byId), changes, words);
-  if (dismissal) return dismissal;
   const text = changes.length ? dropChangesText(changes, words) : 'moved'; // in the one order every list of changes has
   return sentence(byTask.length > 1 ? `${plural(byTask.length, 'task', 'tasks')}: ${text}` : text);
-}
-
-/** [UI-122] The tasks whose own changes in the step hold a status written: those a completion's words name. */
-const statusWritten = (byId: ReadonlyMap<string, TaskChanges>): string[] =>
-  [...byId].flatMap(([id, t]) => (t.changes.some((c) => c.field === 'status') ? [id] : []));
-
-/**
- * [UI-122] ADR 260 decision 10: a step that completed or reopened reminders by writing their status (a drop or a move onto a
- * view whose rules do it, the agent's moves) says it as their completion does, "Dismissed “Dentist”", "Undismissed 2
- * reminders", its other changes after it; a task's, or a selection with a task among it, keeps "Status → done". Null: not so.
- */
-function dismissalText(
-  set: DeepReadonly<ChangeSet>,
-  ids: readonly string[],
-  changes: readonly Change[],
-  words: ToastWords,
-): string | null {
-  // `ids`: the tasks whose status the step wrote, so one left alone (already dismissed) is neither named nor counted
-  const status = changes.find((c) => c.field === 'status' && c.action === 'set');
-  if (!status || !ids.length || stepKind(set, ids) !== 'reminder') return null;
-  const rest = changes.filter((c) => c !== status);
-  const done =
-    status.action === 'set' && status.value === 'done'
-      ? completedLabel(set, ids, words.titleOf)
-      : reopenedLabel(
-          ids.map((id) => words.titleOf(id) ?? ''),
-          'reminder',
-        );
-  return rest.length ? `${done} · ${dropChangesText(rest, words)}` : done;
 }
 
 /**

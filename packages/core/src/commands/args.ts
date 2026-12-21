@@ -1,6 +1,6 @@
 // ADR 138: each command's arguments, by its id: the one list `add`, the registry's `run` and the app's `run`
 // are typed from. `undefined` among them: the command can run without (a key, the palette, a menu; [CMD-31]).
-import type { ChipField, FlagField, InheritableField, PropId, TaskKind } from '@cinnabar/filter';
+import type { ChipField, FlagField, InheritableField, PropId } from '@cinnabar/filter';
 import type { Changed } from '../changed';
 import type { TimeFormat } from '../clock';
 import type { NewProperty, PropertyEdit } from '../operations/properties';
@@ -107,8 +107,6 @@ export interface CommandArgs {
   'task.somedayNo': undefined;
   'task.somedayFollow': undefined;
   'task.setFlag': { field: FlagField; value: boolean | null };
-  'task.toggleKind': undefined;
-  'task.setKind': { kind: TaskKind };
   'task.copyLink': undefined;
   'view.jump.1': undefined;
   'view.jump.2': undefined;

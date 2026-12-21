@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOCAL_SCHEMA, SCHEMA } from './schema';
+import { checkMutation, LOCAL_SCHEMA, SCHEMA, STORAGE_FACTS } from './schema';
 
 /** Every table's columns, synced and local: both append-only ([DATA-23]). */
 const ALL_TABLES: Readonly<Record<string, Readonly<Record<string, string>>>> = { ...SCHEMA, ...LOCAL_SCHEMA };
@@ -42,5 +42,17 @@ describe('schema', () => {
         .map((c) => `${table}.${c}`),
     );
     expect(added, 'new columns: run `npm run schema:snapshot` and commit the snapshot').toEqual([]);
+  });
+
+  it('[DATA-23] knows exactly the columns a write may name: the schema’s, and a row’s id and deletion', () => {
+    for (const [table, columns] of Object.entries(SCHEMA) as [keyof typeof SCHEMA, Record<string, string>][]) {
+      for (const column of [...Object.keys(columns), 'id', 'isDeleted'])
+        expect(STORAGE_FACTS.isKnown(table, column), `${table}.${column}`).toBe(true);
+      for (const column of ['flavour', ...STORAGE_FACTS.columns.managed])
+        expect(STORAGE_FACTS.isKnown(table, column), `${table}.${column}`).toBe(false);
+    }
+    expect(() =>
+      checkMutation([{ type: 'upsert', table: 'task', id: 't', values: { title: 'a', flavour: null } }]),
+    ).toThrow('task.flavour');
   });
 });

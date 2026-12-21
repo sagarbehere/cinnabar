@@ -7,7 +7,6 @@ import { createDefaultRegistry } from './defaults';
 const RUN_BY_A_SCREEN: Record<string, string> = {
   'task.setNotes': 'the detail pane’s notes field (Space opens the pane, Tab reaches the field)',
   'task.setFlag': 'the panes’ Inbox and Someday menus; the palette’s "Inbox: yes / no / as parent" commands',
-  'task.setKind': 'the panes’ Kind rows; by keyboard, `B` (`task.toggleKind`, [CMD-63])',
   'view.save': 'the view editor (⌘Enter)',
   'task.dropOnTask': 'dragging; by keyboard, Move to… (M), indent and outdent, ⌥↑ ⌥↓',
   'task.dropOnGroup':

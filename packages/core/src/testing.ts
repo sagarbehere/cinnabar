@@ -1,5 +1,5 @@
 // Test support for core (not exported from index.ts): an in-memory SQLite adapter with a fixed clock.
-import { isSigned, OTHER_DEVICE, writableValues } from './tables';
+import { copiedValues, isSigned, OTHER_DEVICE } from './tables';
 import { asPropId, asPropKey, type Change, type PropId, type PropertyType } from '@cinnabar/filter';
 import { FIXTURE_PROPERTIES, FIXTURE_TODAY, fixtureOptionId } from '@cinnabar/filter/testing';
 import {
@@ -399,9 +399,9 @@ export async function repeatStored(
 /**
  * [DATA-57] [DATA-56] A done copy of `series`'s occurrence on `date` (a subtask's, with `sub`: its `copy_of`), as another
  * device's step stored it: `copyRow`'s row (`done-copy.ts`): every writable column of the series' (or the subtask's) stored
- * row as it is now, then done, completed and created now, without a repeat, its id made from its columns, under the series'
- * own parent or `parent` (R-451; review F1 of dc50eb3); `values` over it. Its tags and values aren't copied. A copy built
- * another way is a malformed one on purpose, and says so.
+ * row as it is now (by [DATA-23]'s rule for a column this version doesn't know), then done, completed and created now,
+ * without a repeat, its id made from its columns, under the series' own parent or `parent`; `values` over it. Its tags
+ * and values aren't copied. A copy built another way is a malformed one on purpose, and says so.
  */
 export async function doneCopyStored(
   t: TestCore,
@@ -414,7 +414,7 @@ export async function doneCopyStored(
   if (!source) throw new Error(`doneCopyStored: no task ${o.sub ?? series}`);
   const [seriesRow] = o.sub ? await storedRows(t, 'task', { id: series }) : [source];
   const at = t.ctx.clock.now();
-  const { [BOOKKEEPING]: _signer, ...columns } = writableValues(t.storage, source);
+  const { [BOOKKEEPING]: _signer, ...columns } = copiedValues(t.storage, 'task', source);
   await writtenElsewhere(t, 'task', id, {
     ...columns,
     parent_id: o.parent !== undefined ? o.parent : (seriesRow?.parent_id ?? null),

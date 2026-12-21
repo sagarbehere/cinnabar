@@ -24,7 +24,7 @@ import { descendantsOfAll, openTaskTitles } from '../query';
 import { updateSelection } from './selection-update';
 import type { CommandContext } from './registry';
 import { hasSelection, notEditing, ui, viewCommand, type Add } from './kit';
-import { completeSubtasksQuestion, namedKind, reopensAll } from './task-words';
+import { completeSubtasksQuestion, reopensAll } from './task-words';
 import {
   ALREADY_THERE,
   completedLabel,
@@ -128,7 +128,7 @@ function addToggleComplete(add: Add): void {
   add({
     id: 'task.toggleComplete',
     lingers: 'completion', // [CMD-33] ADR 192
-    title: 'Complete or dismiss / reopen', // [UI-122] ADR 260 decision 11: the palette can't see the selection, so names both
+    title: 'Complete / reopen',
     keys: [{ keys: 'X', when: notEditing }, { keys: 'Mod+.' }],
     when: hasSelection,
     run: async (ctx, args) => {
@@ -138,10 +138,7 @@ function addToggleComplete(add: Add): void {
       const titleOf = (id: string) => tasks.find((t) => t.id === id)?.title ?? ''; // as every reader reads it (R-219); asked for one task at most
       // [CMD-26] Complete the open ones if there are any (core leaves the done ones alone); reopen only when all are done.
       if (reopensAll(tasks)) {
-        const label = reopenedLabel(
-          tasks.map((t) => t.title),
-          namedKind(tasks.map((t) => t.kind)),
-        );
+        const label = reopenedLabel(tasks.map((t) => t.title));
         // [UI-104] a done occurrence reopened says its series still repeats, and its date
         return void (await undoableSeries(
           ctx,

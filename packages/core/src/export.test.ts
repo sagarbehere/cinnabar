@@ -223,6 +223,23 @@ describe('export and import', () => {
     expect(await liveTasks(target)).toEqual([]);
   });
 
+  it('[EXP-08] [DATA-23] a field this version doesn’t know, null in every row, holds nothing: left out, and the rest imported', async () => {
+    const file = await exportData((await populated()).ctx);
+    const blank = {
+      ...file,
+      tables: { ...file.tables, task: file.tables.task!.map((r) => ({ ...r, flavour: null })) },
+    };
+    const target = createTestCore();
+    await importData(target.ctx, blank, 'empty');
+    expect(await tasksIn(target.ctx)).toEqual(['Child', 'Project']);
+    const held = { ...blank, tables: { ...blank.tables, task: [{ ...blank.tables.task![0]!, flavour: 'mint' }] } };
+    const other = createTestCore();
+    await expect(importData(other.ctx, held, 'empty')).rejects.toThrow(
+      'This file was exported by a newer version of Cinnabar (it has fields this version doesn’t know: task.flavour). Update the app, then import again.',
+    );
+    expect(await liveTasks(other)).toEqual([]);
+  });
+
   it('[EXP-03] a merge import keeps ids and adds what is missing', async () => {
     const source = await populated();
     const file = await exportData(source.ctx);

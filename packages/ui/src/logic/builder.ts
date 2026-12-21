@@ -81,7 +81,6 @@ const COMPARE_KIND: Record<FieldType, keyof typeof COMPARE_WORDS> = {
   multi_select: 'other',
   tags: 'other',
   status: 'other',
-  kind: 'other',
   parent: 'other',
 };
 /** What `contains` says on a field type: a list of values "has" one, text "contains" it; every type named, as above. */
@@ -99,7 +98,6 @@ const CONTAINS_WORD: Record<FieldType, 'has' | 'contains'> = {
   multi_select: 'has',
   tags: 'has',
   status: 'contains',
-  kind: 'contains',
   parent: 'contains',
 };
 
@@ -138,7 +136,6 @@ const VALUE_PLACEHOLDERS: Record<FieldType, string> = {
   multi_select: 'value',
   tags: 'work, vps',
   status: 'open',
-  kind: 'reminder',
   parent: 'value',
 };
 export const valuePlaceholder = (type: FieldType): string => VALUE_PLACEHOLDERS[type];

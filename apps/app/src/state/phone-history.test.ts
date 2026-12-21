@@ -225,10 +225,9 @@ describe('Back on the phone (ADR 172 decision 3)', () => {
     expect(store.taskScreenMenu.value.map((i) => i.id)).toEqual([
       'task.newSubtask',
       'task.moveTo',
-      'task.toggleKind',
       'task.copyLink',
       'task.delete',
-    ]); // [UI-84] [UI-123] [CMD-64]
+    ]); // [UI-84] [CMD-64]
   });
 
   it('[UI-67] [UI-87] Back over the view editor with changes asks first; Back again keeps editing; with none, it closes to where it was opened', async () => {

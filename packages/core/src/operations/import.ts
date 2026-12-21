@@ -5,9 +5,8 @@ import { isRecord, ordinal } from '@cinnabar/filter';
 import { type Row, type TableName } from '@cinnabar/storage/adapter';
 import { EXPORT_FORMAT } from '../app-info';
 import { CoreError, type CoreContext } from '../context';
-import { type ExportFile, type ImportResult, notAnExport, unknownTables } from '../export';
-import { SYNCED_TABLES, writableValues } from '../tables';
-import { withKindAsStored } from '../task-kind';
+import { type ExportFile, type ImportResult, notAnExport, unknownFields, unknownTables } from '../export';
+import { copiedValues, newerColumns, SYNCED_TABLES } from '../tables';
 import { creationUndone, isLiveRow, revivedCreation, taskIs } from '../lifecycle';
 import { rowsWithIds } from '../chunks';
 import { loadProperties } from '../query';
@@ -149,9 +148,8 @@ async function importTable(
       tally.skipped++;
       continue;
     }
-    // [DATA-69] a task's kind is written only for a reminder, or over a stored one (ADR 260 decision 14)
-    const values =
-      table === 'task' ? withKindAsStored(writableValues(ctx.storage, r), stored) : writableValues(ctx.storage, r);
+    // [DATA-23] a column this version doesn't know, null in every row (`importData` refused one holding a value), left out
+    const values = copiedValues(ctx.storage, table, r);
     tx.upsertKnown(table, id, stored && !current ? { ...revivedCreation(table), ...values } : values, stored);
     if (current) tally.updated++;
     else tally.inserted++;
@@ -166,6 +164,10 @@ async function importTable(
 export async function importData(tx: Tx, ctx: CoreContext, input: { text: string; mode: Mode }): Promise<ImportResult> {
   const { mode } = input;
   const data = exportFile(input.text);
+  // [EXP-08] [DATA-23] a column this version doesn't know is newer data where a row holds a value in it: nothing is
+  // dropped silently; one that is null in every row holds nothing, so it is left out
+  const newer = SYNCED_TABLES.flatMap((t) => (data.tables[t] ?? []).flatMap((r) => newerColumns(ctx.storage, t, r)));
+  if (newer.length) throw unknownFields([...new Set(newer)].sort(ordinal));
   // [EXP-09] Every row through core's checks first; a file with any problem writes nothing (ADR 088).
   const tree = await treeAfter(ctx, data.tables.task ?? [], mode);
   const problems = importProblems(data, await loadProperties(ctx), SYNCED_TABLES, {

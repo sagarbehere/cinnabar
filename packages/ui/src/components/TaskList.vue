@@ -432,7 +432,6 @@ defineExpose({ focus: () => tree.value?.focus(), hitTest, indentPx, ...scrollSur
             :parent-title="r.row.parentTitle"
             :title="data.get(r.row.id)?.title"
             :status="data.get(r.row.id)?.status ?? 'open'"
-            :kind="data.get(r.row.id)?.kind ?? 'task'"
             :depth="r.row.depth"
             :chips="chipsInGroup(data.get(r.row.id)?.chips ?? [], r.row.item.shownInGroup)"
             :has-children="r.row.hasChildren"

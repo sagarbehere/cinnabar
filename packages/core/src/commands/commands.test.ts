@@ -464,7 +464,7 @@ describe('a view of a finished branch (ADR 044)', () => {
     const viewId = await runOp(t, pinTaskAsView, { taskId: trip, groupId: null });
     const branch = async () => viewBranch(await t.schema(), (await getView(t.ctx, viewId))!);
     const repair = async () => viewNeedsRepair(await t.schema(), (await getView(t.ctx, viewId))!);
-    expect(await branch()).toEqual({ id: trip, state: 'open', title: 'Plan trip', kind: 'task' });
+    expect(await branch()).toEqual({ id: trip, state: 'open', title: 'Plan trip' });
 
     await run('task.toggleComplete', { subtasks: 'all' }, { selection: [trip] });
     expect((await branch())?.state).toBe('done');

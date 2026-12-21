@@ -437,7 +437,7 @@ describe('hierarchy', () => {
     const a = await t.task({ title: 'Book', parentId: p });
     const b = await t.task({ title: 'Pack', parentId: p });
     await t.task({ title: 'Done one', parentId: p, status: 'done' });
-    const plan = { id: p, title: 'Plan trip', kind: 'task' as const };
+    const plan = { id: p, title: 'Plan trip' };
     expect(await completionQuestion(t.ctx, [plan], [p])).toEqual({
       tasks: [plan],
       openSubtasks: expect.arrayContaining([a, b]),

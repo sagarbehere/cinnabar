@@ -174,11 +174,6 @@ const CASES = {
     caught: "count(*) FILTER (WHERE ${statusIs('done', 't')} AND typeof(t.repeat_of) IS NOT 'text') AS done",
     passed: "count(*) FILTER (WHERE ${statusIs('done', 't')} AND NOT (${isCopySql('t')})) AS done",
   },
-  'kind-words-by-hand': {
-    file: 'packages/core/src/repeat-shown.ts',
-    caught: "const verb = kind === 'reminder' ? 'Undismissed' : 'Reopened';",
-    passed: 'const verb = sentence(KIND_WORDS[kind].reopened);',
-  },
   'value-words': {
     file: 'apps/app/src/state/editor.ts',
     caught: "placeholder: prop.type === 'duration' ? '15m, 1h 30m…' : prop.name,",

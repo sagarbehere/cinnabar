@@ -142,14 +142,6 @@ const STORED: Record<string, Entry> = {
     fc.string().filter((s) => s !== 'open' && s !== 'done'),
     (task) => expect(task?.status).toBe('open'),
   ),
-  'task.kind': {
-    ...taskField(
-      'kind',
-      fc.string().filter((s) => s !== 'task' && s !== 'reminder'),
-      (task) => expect(task?.kind).toBe('task'), // [DATA-69] another version's or a damaged kind reads as a task
-    ),
-    checks: ['taskFieldProblem'],
-  },
   'task.do_date': taskField('do_date', notADate, notSet('do_date')),
   'task.due_date': taskField('due_date', notADate, notSet('due_date')),
   'task.deadline': taskField('deadline', notADate, notSet('deadline')),
@@ -435,7 +427,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
   depthProblem:
     'a chain deeper than MAX_DEPTH that sync stores is read as [TREE-08] says: tree.test.ts holds the schema’s ancestors equal to tasks_v’s past it',
   blockDepthProblem: 'depthProblem for a block moved together (B-103), the same check: depthProblem’s reason',
-  importProblem: 'a check of a file being imported, not of a stored value',
   undoCountProblem: 'a check of how many steps an undo call takes back, an argument never stored',
   importProblems: 'a check of a file being imported: it asks the checks above of each row',
   dropRuleProblems: 'the view editor’s check of rules against sample tasks; nothing it checks is stored',

@@ -151,7 +151,7 @@ function canonicalValue(v: unknown): unknown {
  * whole entry (its value, where an inherited one comes from, where a date's time was set), as a date and a flag are whole.
  */
 export function taskFieldsAsRead(t: TaskAsRead): Record<string, unknown> {
-  const out: Record<string, unknown> = { title: t.title, notes: t.notesDigest, kind: t.kind };
+  const out: Record<string, unknown> = { title: t.title, notes: t.notesDigest };
   for (const f of DATE_FIELDS) out[f] = t.dates[f];
   for (const f of FLAG_FIELDS) out[f] = { value: t.flags[f].value, own: t.flags[f].own };
   out.repeat = t.repeat && { phrase: t.repeat.phrase, state: t.repeat.state };

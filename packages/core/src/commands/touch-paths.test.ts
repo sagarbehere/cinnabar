@@ -16,7 +16,6 @@ const ON_A_PHONE_CONTROL: Record<string, string> = {
   'tree.collapse': "a row's chevron ([UI-07])",
   'task.setNotes': "the task's screen: its notes ([UI-84])",
   'task.setFlag': "the task's screen: the Inbox and Someday menus ([UI-84])",
-  'task.setKind': "the task's screen: the Kind row ([UI-123])",
   'view.save': "the view editor's Save ([UI-87])",
   'tag.rename': 'Settings → Tags, its panel ([UI-87], [UI-65])',
   'tag.delete': 'Settings → Tags, its panel ([UI-87], [UI-65])',

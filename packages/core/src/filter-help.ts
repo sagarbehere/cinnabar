@@ -37,7 +37,6 @@ export const FILTER_HELP: readonly HelpSection[] = [
       // arch-exception(builtin-field-list): Help's example text, typed by people, not a list of fields
       { codes: ['inbox', 'someday'], meaning: 'In the Inbox, marked Someday' },
       { codes: ['repeats', '!repeats'], meaning: 'Tasks with a repeat, or without' }, // [FILT-24]
-      { codes: ['kind = reminder', 'kind = task'], meaning: 'Reminders, or tasks that aren’t' }, // [FILT-31]
     ],
   },
   {
@@ -138,7 +137,7 @@ export const FILTER_HELP: readonly HelpSection[] = [
   {
     heading: 'SQL, for what the rest can’t say',
     intro:
-      'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `kind`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments. A fragment SQLite might fail to run is refused, and the editor says what to write instead (for example `total()` for `sum()`).',
+      'Write it inside `sql:"…"`, as one condition beside the others. It can name the columns of tasks_v (fields by their full names: `title`, `notes`, `status`, `do_date`, `due_date`, `deadline`, `completed_at`, `created_at`; property keys; `depth`, `child_count`, `open_child_count`), SQLite’s functions, and the dates below. It only reads: no `;`, no statements, no comments. A fragment SQLite might fail to run is refused, and the editor says what to write instead (for example `total()` for `sum()`).',
     rows: [
       { codes: ['open & sql:"length(title) > 40"'], meaning: 'Only that part is SQL; the rest stays a normal filter' },
       {
