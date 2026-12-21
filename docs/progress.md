@@ -15,7 +15,7 @@ _Last updated: 2026-12-21, after ADR 263's build and its review's fixes._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-285, R-743, Q164, OQ-40, ADR 264, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-285, R-743, Q164, OQ-40, ADR 265, UI-125, CMD-65, FILT-32.
 
 **In order:**
 1. **0.12.0 (apps and agent, one pile)** by *Release order* (`docs/runbooks.md`, ADR 254): ADR 261, ADR 262, B-227, the scoped review's fixes; reminders retired (ADR 263). Next: (a) the full run and `perf:sweep` on the final commit; (b) from it, the new TestFlight build and the Mac release built again (no version commit: ADR 263 decision 5); (c) the owner updates his iPhone, expires build 2960, then submits for the App Store; his checks: B-280, a `cinnabar://task/<id>` link on the Mac and iPhone, app closed and open, ⌥C in the Mac app and Safari ([UI-124], [CMD-64]); (d) at home, his account move by the runbook (*Moving the owner's account to a fresh one*); (e) the mark, the Mac's publish, the web app, agent 0.1.1 (an upgrade, not needed to unblock agents: ADR 263 decision 6).

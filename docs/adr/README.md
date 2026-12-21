@@ -194,7 +194,7 @@
 | [190](190-notes-as-a-chip.md) | Notes as a chip: a built-in field a row can show | accepted; amended by ADR 206 (its chip box on the panel) |
 | [191](191-a-finger-drags-a-row.md) | A finger drags a row: hold to lift, move to drag, lift without moving for the menu (amends Q93, ADR 173) | accepted |
 | [192](192-a-completed-task-lingers-briefly.md) | A completed task stays ticked for 2 seconds before it leaves; the phone's toast is 2 seconds | accepted; amended by 241 (superseded); amended by 242 |
-| [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted; amended by 237 |
+| [193](193-the-phone-view-header-is-one-bar.md) | The phone's view header is one bar and a date line, without the filter pill | accepted; amended by 237; amended by 264 |
 | [194](194-up-to-date-since.md) | The sync status says "Up to date since", from Evolu 8.27.1; no sync request when shown | accepted |
 | [195](195-mark-processed-for-inbox-tasks.md) | *Mark processed* is offered only for a selection holding a task in the Inbox | accepted |
 | [196](196-one-agent-for-any-mcp-client.md) | One agent program for any MCP client: Hermes on the VPS, Claude Code and Claude on the Mac | accepted; amended by 199; amended by 202; amended by 250 |
@@ -265,6 +265,7 @@
 | [261](261-the-phones-date-picker-opens-without-the-keyboard.md) | The phone's date picker opens without the keyboard; while typing, the calendar steps aside | accepted; amended 2026-12-21 (decision 4: the keyboard up however far iOS scrolled) |
 | [262](262-progress-on-a-parent-task.md) | Progress on a parent task: how much of the work below it is done | accepted |
 | [263](263-reminders-retired.md) | Reminders retired: a task is the one kind of thing | accepted |
+| [264](264-every-phone-screen-has-a-views-bar.md) | Every phone screen has a view's bar: "‹" beside its title | accepted |
 
 ## Rules
 
