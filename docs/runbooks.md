@@ -31,7 +31,7 @@ Once, at home, at the Mac, about an hour. TestFlight build 2960 wrote one remind
 **First, the release resumes** (decision 5): *Release order* below, from reminders' retirement's last commit after its full run passed, as its "a later commit" case (no new version commit: 0.12.0 was never released):
 1. `npm run testflight` from that commit: the App Store's build, submitted for review in App Store Connect; a line in the *Deploy log*.
 2. Once that build is on TestFlight, **the owner expires build 2960** in App Store Connect (the app → TestFlight → iOS builds → 2960 → *Expire Build*), so no install of it opens again and none joins the new account; a line in the *Deploy log*.
-3. The Mac release built again from the same commit and its data check (*Mac releases* steps 2 and 3, its line naming the new build), published after the mark as always (*Release order* steps 3 and 4).
+3. The Mac release built again from the same commit (*Mac releases* step 2); its data check (step 3, its line naming the new build) only after the account move below, since it installs 0.12.0 over the Mac's 0.11.0, whose export the move needs first; published after the mark as always (*Release order* steps 3 and 4).
 4. The agent 0.1.1 after the apps (decision 6, *Agent releases*). The move doesn't wait for it: 0.1.0 writes normally in the new account, but refuses to change a view whose *Parent shows* is *Progress* (ADR 262).
 
 **The move:**
