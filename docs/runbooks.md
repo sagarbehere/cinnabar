@@ -26,7 +26,7 @@ The generic how-to is `apps/agent/README.md`; this is this deployment's. Each ma
 
 ## Moving the owner's account to a fresh one (ADR 263 decision 3)
 
-Once, at home, at the Mac, about an hour. TestFlight build 2960 wrote one reminder's `kind` into the account's sync history, which nothing can delete one column of; a fresh account imported from an export the Mac's 0.11.0 made never holds it. Until the move is done: no reminder made on build 2960, and the agents stay paused. Each step's check passes before the next; one that doesn't stops the move, and a session looks at it with the owner.
+Once, at home, at the Mac, about an hour. TestFlight build 2960 wrote one reminder's `kind` into the account's sync history, which nothing can delete one column of; a fresh account imported from an export the Mac's 0.11.0 or 0.12.0 made never holds it. Until the move is done: no reminder made on build 2960, and the agents stay paused. Each step's check passes before the next; one that doesn't stops the move, and a session looks at it with the owner.
 
 **First, the release resumes** (decision 5): *Release order* below, from reminders' retirement's last commit after its full run passed, as its "a later commit" case (no new version commit: 0.12.0 was never released):
 1. `npm run testflight` from that commit: the App Store's build, submitted for review in App Store Connect; a line in the *Deploy log*.
@@ -36,8 +36,10 @@ Once, at home, at the Mac, about an hour. TestFlight build 2960 wrote one remind
 
 **The move:**
 1. **The iPhone on the new build:** the TestFlight app installs the build of step 1 above; Help → About names it. It does nothing else yet.
-2. **The export, on the Mac's installed 0.11.0** (Help → About says Version 0.11.0; no reminders build ever opened this Mac's data): Settings → Data → *Export*. Keep the file, and a copy off the Mac (as for the agent's gate 2 above). Note the account's tasks, views and properties as Settings shows them.
-3. **Check the file** for the withdrawn column, and for anything naming it that would import as needing repair: a task row's `kind`; a view's `filter`, `sort`, `group_by`, `chip_props`, `drop_rules` or `layout_opts` naming the field `kind`; a setting naming `task.toggleKind` or `task.setKind`. In Terminal, with the file's path:
+2. **Both devices hold the same, the road's changes on the Mac:** at home, open Cinnabar on the iPhone and leave it open until Settings → Sync says *Synced*, "Up to date since" a time a minute or less ago; then the Mac's Settings → Sync says the same, its time after the iPhone's. On each device, open Today, Upcoming, Anytime, Someday and the Logbook, and the Trash, and write down the count in each header ("· 12 tasks · 8 in Someday"; the Trash's, its rows). The two devices' lists of numbers are the same. If one differs, leave both open a minute and look again; if it still differs, stop: the export would miss what only one device holds.
+3. **From here until the iPhone joins the new account (step 10), change nothing on any device:** no task made, edited, completed, moved or deleted, and no view or setting changed, on the iPhone, the Mac or the web app; the agents stay paused. A change on the iPhone after the export lands only in the old account, and one on the Mac before step 7 the same: neither reaches the new account. If one happens anyway, start again at step 2, with a new export.
+4. **The export, on the Mac's installed 0.11.0, or 0.12.0 once the Mac release is published** (Help → About says Version 0.11.0 or 0.12.0: neither ever stores `kind`, as only a build with reminders did, and no build with reminders ever opened this Mac's data): Settings → Data → *Export*. Keep the file, and a copy off the Mac (as for the agent's gate 2 above).
+5. **Check the file** for the withdrawn column, and for anything naming it that would import as needing repair: a task row's `kind`; a view's `filter`, `sort`, `group_by`, `chip_props`, `drop_rules` or `layout_opts` naming the field `kind`; a setting naming `task.toggleKind` or `task.setKind`. In Terminal, with the file's path:
    ```sh
    node -e '
    const f = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).tables;
@@ -48,20 +50,32 @@ Once, at home, at the Mac, about an hour. TestFlight build 2960 wrote one remind
      }
      return !!v && typeof v === "object" && Object.values(v).some(names);
    };
-   console.log({
+   const cols = ["filter", "sort", "group_by", "chip_props", "drop_rules", "layout_opts"];
+   console.dir({
      tasks: (f.task ?? []).filter((r) => "kind" in r).length,
-     views: (f.view ?? []).filter((v) => ["filter", "sort", "group_by", "chip_props", "drop_rules", "layout_opts"].some((c) => names(v[c]))).map((v) => v.name),
+     views: (f.view ?? []).filter((v) => cols.some((c) => names(v[c]))).map((v) => ({ view: v.name, in: Object.fromEntries(cols.filter((c) => names(v[c])).map((c) => [c, v[c]])) })),
      settings: (f.setting ?? []).filter((s) => /task\.(toggleKind|setKind)/.test(JSON.stringify(s.value))).map((s) => s.key),
-   });' "<the export's path>"
+   }, { depth: null });' "<the export's path>"
    ```
-   It must print `{ tasks: 0, views: [], settings: [] }` (a sort's own `"kind": "manual"` is its form, not the field, and isn't counted). Anything else: stop; the file isn't used.
-4. **The Mac leaves the old account:** Settings → Data → *Erase this device's data…* ([UI-93], [CMD-53]). The Mac reopens on a new, empty account, without sync; the old account stays on the relay and the iPhone.
-5. **The import:** Settings → Data → *Import* the file of step 2 into the empty account ([EXP-02]). Its toast ("Imported N tasks, V views and P properties") matches step 2's counts. Look at Today, a repeating task's next date, a view with rules, and the properties.
-6. **Sync:** Settings → Sync → *Set up sync…* → *Sync this account* ([UI-23]), the relay `wss://sync.cinnabar.app`; the new recovery phrase written down and kept as the old one is; *Start syncing*. Settings → Sync shows the new owner id: the owner admits it on the relay (*The relay on the VPS* above: it joins `CINNABAR_RELAY_OWNERS` in `/etc/cinnabar-relay/env`, then `sudo systemctl restart cinnabar-relay`). Settings → Sync then says it is up to date.
-7. **The iPhone joins** (on the new build, step 1; never from build 2960, which would add the column to the new account's database): Settings → Data → *Erase this device's data…*, then *Set up sync…* → *Join an account I use on another device*, the Mac's code (Settings → Sync on the Mac) or the new phrase and the relay. Its views and tasks are the Mac's; a task made on one shows on the other.
-8. **The agents join with 0.1.0** (decision 6; *The agent on the owner's machines* above). The Mac's: `cinnabar-agent uninstall` (forget: yes), the 0.1.0 download's `install.sh` again, `cinnabar-agent join --name "Mac agent" --relay wss://sync.cinnabar.app` with the new phrase, and Claude Code's and Claude Desktop's tokens made again. The VPS's: `ssh -t sagar@100.80.38.113 'sudo cinnabar-agent uninstall'` (forget: yes), installed and joined again as "VPS agent", started, and Hermes's token made again. Each: `cinnabar-agent status` joined and running, the account not newer; a client reads Today, makes a task and undoes it.
-9. **What is left behind:** the old account on the relay, its history holding the one reminder's `kind`, opened by no device. Its owner id leaves `CINNABAR_RELAY_OWNERS` when the owner says (then the relay's restart). The export of step 2 and the old phrase are kept until the owner has used the new account a while.
-10. A line in the *Deploy log*: the move's date, the counts, the builds each device runs.
+   It must print `tasks: 0, views: [], settings: []` (a sort's own `"kind": "manual"` is its form, not the field, and isn't counted). `tasks` or `settings` anything else: stop; the file isn't used. A view named under `views` is shown with the text that matched; it counts only if `kind` is a field there:
+   - in `filter`, `kind` followed by `=`, `!=`, `in` or `not in` (`kind = reminder`, `kind != task`); in `group_by`, the word `kind` alone; in `sort`, `chip_props`, `drop_rules` or `layout_opts`, `"kind"` as a field's name (`"field":"kind"`, or `"kind"` in a list of fields). Any of these: stop.
+   - the word inside text the view looks for, such as `title contains "kind regards"`, a tag or an option named *kind*, or a key other than a field's: not the field. Write down the view and why in the move's *Deploy log* line, and go on.
+   If unsure, stop: a session reads the view with the owner.
+6. **The old recovery phrase at hand, and checked:** the Mac forgets it in step 7, and it is the only way back to the old account (*The way back* below). Take the written copy from where it is kept; on the Mac, Settings → Sync → *Add a device…* → *Show the code* → *Show the words* (`W`), and compare the 24 words one by one with the copy; then *Done*. One word differs, or there is no copy: write the words from the screen now, check them again, and keep the copy safe. Note where the copy is kept (the place, never the words) for step 13's line.
+7. **The Mac leaves the old account:** Settings → Data → *Erase this device's data…* ([UI-93], [CMD-53]). The Mac reopens on a new, empty account, without sync; the old account stays whole on the relay and the iPhone.
+8. **The import:** Settings → Data → *Import* the file of step 4 into the empty account ([EXP-02]). Note its toast ("Imported N tasks, V views and P properties"). The header counts of step 2 are the same on the Mac now. Look at Today, a repeating task's next date, a view with rules, and the properties. If the import refuses the file, a count differs, or anything looks wrong: stop, and take *The way back* below.
+9. **Sync:** Settings → Sync → *Set up sync…* → *Sync this account* ([UI-23]), the relay `wss://sync.cinnabar.app`; the new recovery phrase written down and kept as the old one is; *Start syncing*. Settings → Sync shows the new owner id: the owner admits it on the relay (*The relay on the VPS* above: it joins `CINNABAR_RELAY_OWNERS` in `/etc/cinnabar-relay/env`, then `sudo systemctl restart cinnabar-relay`). Settings → Sync then says it is up to date.
+10. **The iPhone joins** (on the new build, step 1; never from build 2960, which would add the column to the new account's database): Settings → Data → *Erase this device's data…*, then *Set up sync…* → *Join an account I use on another device*, the Mac's code (Settings → Sync on the Mac) or the new phrase and the relay. Its views and tasks are the Mac's, with step 2's header counts; a task made on one shows on the other. From here, the devices may be used again.
+11. **The agents join with 0.1.0** (decision 6; *The agent on the owner's machines* above). The Mac's: `cinnabar-agent uninstall` (forget: yes), the 0.1.0 download's `install.sh` again, `cinnabar-agent join --name "Mac agent" --relay wss://sync.cinnabar.app` with the new phrase, and Claude Code's and Claude Desktop's tokens made again. The VPS's: `ssh -t sagar@100.80.38.113 'sudo cinnabar-agent uninstall'` (forget: yes), installed and joined again as "VPS agent", started, and Hermes's token made again. Each: `cinnabar-agent status` joined and running, the account not newer; a client reads Today, makes a task and undoes it.
+12. **What is left behind:** the old account on the relay, its history holding the one reminder's `kind`, opened by no device. Its owner id leaves `CINNABAR_RELAY_OWNERS` when the owner says (then the relay's restart). The export of step 4 and the old phrase are kept until the owner has used the new account a while.
+13. A line in the *Deploy log*: the move's date, the counts, the builds each device runs, where the old phrase's copy is kept, and any view step 5 let through, with why.
+
+**The way back**, from any step after 6 until the owner has used the new account a while: nothing is lost, as the old account is whole on the relay and on the iPhone (until it joins, step 10), and the agents are still in it.
+1. On the Mac: Settings → Data → *Erase this device's data…*: it leaves the new account (with its import, if any) and opens an empty one, without sync.
+2. Settings → Sync → *Set up sync…* → *Join an account I use on another device*: the old recovery phrase (step 6) and the relay `wss://sync.cinnabar.app`; *Join*.
+3. Settings → Sync says *Synced*, and step 2's header counts are back.
+4. If the iPhone had joined the new account: the same three steps on it, with the old phrase. The agents, if they had joined it: uninstalled (forget: yes) and joined again with the old phrase, as in step 11.
+5. Stop there: a session looks at what went wrong with the owner before another try, which starts again at step 2.
 
 ## The web app on Cloudflare Pages (this deployment)
 

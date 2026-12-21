@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-19, the hundred-and-fifty-third session._
+_Last updated: 2026-12-21, after ADR 263's build and its review's fixes._
 
 ## Where we are
 
@@ -18,8 +18,8 @@ _Last updated: 2026-12-19, the hundred-and-fifty-third session._
 **Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-284, R-741, Q164, OQ-40, ADR 264, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **0.12.0, one release pile of apps and agent (the owner, 2026-12-18)**, by *Release order* in `docs/runbooks.md` (ADR 254): (a) the full run of the built pile; (b) the scoped review with `perf:sweep` (due: 8+ product commits since 2026-12-17's); (c) the release, agent 0.1.1 right after the mark. Built: ADR 260 (reminders), ADR 261 (the phone's date picker), ADR 262 (progress on a parent), B-227 (links to a task: ADR 250 decision 18, ADR 144's Amendment 1), B-268, B-278, B-279. **Tell the owner** before his first test build: his first reminder, or a view set to *Progress*, stops his agents writing (0.1.0's gate) until the release's agent is installed (ADR 260 decision 15). His checks on that build: B-280, and a `cinnabar://task/<id>` link on the Mac and the iPhone, app closed and open, and ⌥C in the Mac app and Safari ([UI-124], [CMD-64]).
-2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
+1. **0.12.0 (apps and agent, one pile)** by *Release order* (`docs/runbooks.md`, ADR 254): ADR 261, ADR 262, B-227, the scoped review's fixes; reminders retired (ADR 263). Next: (a) the full run and `perf:sweep` on the final commit; (b) from it, the new TestFlight build and the Mac release built again (no version commit: ADR 263 decision 5); (c) the owner updates his iPhone, expires build 2960, then submits for the App Store; his checks: B-280, a `cinnabar://task/<id>` link on the Mac and iPhone, app closed and open, ⌥C in the Mac app and Safari ([UI-124], [CMD-64]); (d) at home, his account move by the runbook (*Moving the owner's account to a fresh one*); (e) the mark, the Mac's publish, the web app, agent 0.1.1 (an upgrade, not needed to unblock agents: ADR 263 decision 6).
+2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; paused until the account move); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
