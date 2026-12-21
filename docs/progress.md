@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-21, after ADR 263's build and its review's fixes._
+_Last updated: 2026-12-21, the session's end._
 
 ## Where we are
 
@@ -18,7 +18,7 @@ _Last updated: 2026-12-21, after ADR 263's build and its review's fixes._
 **Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-285, R-743, Q164, OQ-40, ADR 265, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **0.12.0 (apps and agent, one pile)** by *Release order* (`docs/runbooks.md`, ADR 254): ADR 261, ADR 262, B-227, the scoped review's fixes; reminders retired (ADR 263). Next: (a) the full run and `perf:sweep` on the final commit; (b) from it, the new TestFlight build and the Mac release built again (no version commit: ADR 263 decision 5); (c) the owner updates his iPhone, expires build 2960, then submits for the App Store; his checks: B-280, a `cinnabar://task/<id>` link on the Mac and iPhone, app closed and open, ⌥C in the Mac app and Safari ([UI-124], [CMD-64]); (d) at home, his account move by the runbook (*Moving the owner's account to a fresh one*); (e) the mark, the Mac's publish, the web app, agent 0.1.1 (an upgrade, not needed to unblock agents: ADR 263 decision 6).
+1. **0.12.0** by *Release order* (`docs/runbooks.md`): ADR 261, 262, B-227, reminders retired (ADR 263); since build 2976: the time box above the keyboard (175668b) and ADR 264 (580b4c5). Next: (a) ADR 264 decisions 4–5: the review of 92470b6's F1 (the bare "‹" in the CHANGELOG and a `visual-change:`) and F2 (the Trash's count under its title, `TrashScreen.vue:86` into `PhoneScreenTop`'s `line` slot), reviewed; (b) the full run and `perf:sweep`; (c) TestFlight and the Mac release again; (d) the owner updates his iPhone, expires 2960, checks B-280, the screens' bars, a task link, ⌥C, then submits; (e) at home, his account move (runbook), then the Mac's data check; (f) the mark, the Mac's publish, the web app, agent 0.1.1.
 2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; paused until the account move); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.

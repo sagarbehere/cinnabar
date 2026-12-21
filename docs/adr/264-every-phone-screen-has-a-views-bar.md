@@ -13,7 +13,9 @@ On TestFlight build 2976 the owner found the Trash's "‹" looked unlike a view'
 1. **Every phone screen's top is a view's bar** ([UI-24]): "‹" at the top left, then the screen's icon and its title on the same line, at a view's title size, in place of the Large Title on a line of its own. It holds for Settings and each of its sections, Help and each of its pages, and the Trash; a task's screen has its bar already ([UI-84]).
 2. **The icon is the one the sidebar shows for that screen**, as a view shows its own; a screen the sidebar shows none for (a section, a page) shows its title alone.
 3. **One owner:** the shared screen top (`PhoneScreenTop.vue`) draws the bar as a view's header does (`BarBack`, the same grid), so every screen changes together; no screen draws its own.
-4. **Unchanged:** the desktop and the iPad's desktop arrangement; what "‹" does (Back, [UI-87]); the views screen's own top.
+4. **"‹" is bare on every phone screen** (the owner, 2026-12-21: "bare everywhere"): no words beside it ("‹ Settings", "‹ Help", "‹ About" go), as a view's; its accessible name is "Back". The title says where you are.
+5. **A screen's line under the bar starts under its title**, as a view's date and count line does (the owner, 2026-12-21): the Trash's "2 items" moves from the screen's edge to under "Trash".
+6. **Unchanged:** the desktop and the iPad's desktop arrangement; what "‹" does (Back, [UI-87]); the views screen's own top.
 
 ## Consequences
 
