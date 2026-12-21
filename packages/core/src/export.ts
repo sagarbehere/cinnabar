@@ -1,6 +1,6 @@
 // JSON export of all synced data, and an import's wording (docs/spec/data-model.md → Export and import).
 // The import itself is an operation (`operations/import.ts`, ADR 077).
-import { UnknownColumnError, type Row, type TableName } from '@cinnabar/storage/adapter';
+import type { Row, TableName } from '@cinnabar/storage/adapter';
 import { APP_DISPLAY_NAME, EXPORT_FORMAT } from './app-info';
 import { CoreError, type CoreContext } from './context';
 import { taskIs } from './lifecycle';
@@ -84,14 +84,8 @@ function importedText(r: ImportResult): string {
   return `Imported ${listText(parts)}`;
 }
 
-/**
- * [EXP-08] What an import's failure says: a file with fields this version doesn't know (from a newer
- * version) is refused whole (the storage writes none of it), with a message that says which and what to do.
- */
-export function importProblem(e: unknown): unknown {
-  if (!(e instanceof UnknownColumnError)) return e;
-  return newerVersion('fields', e.columns);
-}
+/** [EXP-08] [DATA-23] A file with fields this version doesn't know holding a value: refused before anything is written. */
+export const unknownFields = (fields: readonly string[]): CoreError => newerVersion('fields', fields);
 
 /** [EXP-08] A file that isn't an export this version reads: not JSON, another app's format, a later format version, or tables of another shape. */
 export const notAnExport = (): CoreError =>

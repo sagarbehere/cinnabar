@@ -144,6 +144,11 @@ export interface StorageAdapter {
   readonly columns: StorageColumns;
   /** Whether a column holds JSON text: two values of it are the same when they parse the same (ADR 126). */
   isJson: (table: TableName, column: string) => boolean;
+  /**
+   * [DATA-23] Whether a write may name the column: this version's schema has it (or it is the row's id or deletion). A
+   * stored row may hold others, a newer build's, which `mutate` refuses.
+   */
+  isKnown: (table: TableName, column: string) => boolean;
   /** [AGENT-45] The bytes synced ops take as sync encodes them, as `mutate`'s size check measures a change ([SYNC-02]). */
   syncBytes: (ops: readonly MutationOp[]) => number;
   /**

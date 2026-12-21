@@ -12,7 +12,7 @@ import { doneCopyId, formulaIdOf } from './ids';
 import { creationUndone, deleted, lifecycleOf, notDeleted, revivedCreation } from './lifecycle';
 import { blocksPositionKeys } from './ordering';
 import { textOrNull } from './query';
-import { TASK_ROW_TABLES, writableValues, type TaskRowTable } from './tables';
+import { copiedValues, TASK_ROW_TABLES, type TaskRowTable } from './tables';
 import { withKindAsStored } from './task-kind';
 import { BOOKKEEPING, type CopyEdits, type StepContext, type Tx } from './tx';
 
@@ -98,9 +98,9 @@ function newPlaces(tx: Tx, ctx: CopyContext, copies: readonly Copy[]): Promise<M
 }
 
 /**
- * [DATA-57] D132: the copy's row: every column of the occurrence's as stored (but its id and the storage's), done, without a
- * repeat, alive, signed by the step; placed when given an `orderKey` (a new copy, or a rule's move, [DROP-13]); its creation a
- * new copy's own, which a live copy keeps (review F1 of ed0eca9).
+ * [DATA-57] The copy's row: every column of the occurrence's as stored (but its id, the storage's, and by [DATA-23]'s
+ * rule a column this version doesn't know), done, without a repeat, alive, signed by the step; placed when given an
+ * `orderKey` (a new copy, or a rule's move, [DROP-13]); its creation a new copy's own, which a live copy keeps.
  */
 function copyRow(
   tx: Tx,
@@ -111,7 +111,7 @@ function copyRow(
   const placed: Row = { parent_id: parent, order_key: orderKey ?? null };
   const created: Row = { created_at: tx.time(), created_by: ctx.device };
   const values: Row & NamedRow = {};
-  for (const [c, v] of Object.entries(writableValues(ctx.storage, row)))
+  for (const [c, v] of Object.entries(copiedValues(ctx.storage, 'task', row)))
     if (c === 'title')
       values.title = storedName(v); // [DATA-68]
     else if (!(c in placed) && !(c in created) && c !== BOOKKEEPING) values[c] = v;
@@ -153,7 +153,7 @@ async function writeOwnRowsTx(tx: Tx, ctx: CopyContext, copies: readonly Copy[])
     for (const r of rows) {
       const copy = copyOf.get(String(r.task_id));
       if (copy === undefined || editedOut(table, r, editsOf.get(copy))) continue;
-      const values: Row = { ...writableValues(ctx.storage, r), task_id: copy, ...revivedCreation(table) };
+      const values: Row = { ...copiedValues(ctx.storage, table, r), task_id: copy, ...revivedCreation(table) };
       const id = formulaIdOf(ctx, table, values) as string; // every table of a task's rows has a formula
       if (!wanted.has(id)) wanted.set(id, values);
     }

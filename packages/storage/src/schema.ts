@@ -28,8 +28,21 @@ const STORAGE_COLUMNS: StorageColumns = {
 const isJsonColumn = (table: TableName, column: string): boolean =>
   (SCHEMA[table] as Record<string, ColumnType | undefined>)[column] === 'json';
 
-/** What both adapters tell core about their storage, from this schema: their own columns (ADR 057), and the JSON ones (ADR 126). */
-export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn, syncBytes };
+/** The columns every synced row has beside its table's own: its id and its deletion, which a write may name. */
+const SYNCED_SYSTEM = ['id', 'isDeleted'];
+
+/**
+ * [DATA-23] Whether a write may name a synced table's column: one this version's schema has, or its id or deletion. A
+ * column a newer build added (stored on a database it opened, or arriving by sync) is not.
+ */
+const isKnownColumn = (table: TableName, column: string): boolean =>
+  SYNCED_SYSTEM.includes(column) || column in SCHEMA[table];
+
+/**
+ * What both adapters tell core about their storage, from this schema: their own columns (ADR 057), the JSON ones
+ * (ADR 126), and the ones this version knows ([DATA-23]).
+ */
+export const STORAGE_FACTS = { columns: STORAGE_COLUMNS, isJson: isJsonColumn, isKnown: isKnownColumn, syncBytes };
 
 export const SCHEMA: Readonly<Record<TableName, Readonly<Record<string, ColumnType>>>> = {
   task: {
@@ -152,10 +165,11 @@ export const LOCAL_SCHEMA: Readonly<Record<LocalTableName, Readonly<Record<strin
 /** The columns `op` names that its table doesn't have, as `table.column`; a local op may not name `isDeleted` (it deletes by `type`). */
 function unknownColumns(op: MutationOp | LocalMutation): string[] {
   if (op.type === 'delete') return [];
-  const columns: Readonly<Record<string, ColumnType>> = isLocalMutation(op) ? LOCAL_SCHEMA[op.table] : SCHEMA[op.table];
-  const system = isLocalMutation(op) ? ['id'] : ['id', 'isDeleted'];
+  const known = isLocalMutation(op)
+    ? (c: string) => c === 'id' || c in LOCAL_SCHEMA[op.table]
+    : (c: string) => isKnownColumn(op.table, c);
   return Object.keys(op.values)
-    .filter((c) => !system.includes(c) && !(c in columns))
+    .filter((c) => !known(c))
     .map((c) => `${op.table}.${c}`);
 }
 
