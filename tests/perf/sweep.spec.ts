@@ -46,8 +46,9 @@ const IDLE_MS = 2_000;
 /**
  * B-94: the steps that write every task, over IDLE_MS by Evolu's own write (about 1 ms a row, the import's rate; our
  * queries 0.7–1.7 s of it: B-85, D92), excused by name with their undo and redo, at scale only; their times still printed.
- * B-101 (the owner, 2026-11-03: "excuse them by name"): their longest main-thread task (240–600 ms at 4 times slower,
- * 60–120 ms unslowed) and their jobs' ceilings (about 80–110 and 200–210 queries: their reads per IN_CHUNK) are excused with them.
+ * B-101 (the owner, 2026-11-03: "excuse them by name"): their longest main-thread task (240–535 ms at 4 times slower on
+ * a quiet machine, 2026-12-20, Someday: yes the longest; more under load; 60–120 ms unslowed) and their jobs' ceilings
+ * (about 80–110 and 200–210 queries: their reads per IN_CHUNK) are excused with them.
  */
 const WRITES_EVERY_TASK: ReadonlySet<BareCommandId> = new Set<BareCommandId>([
   'task.toggleComplete',
