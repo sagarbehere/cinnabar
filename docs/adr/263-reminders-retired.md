@@ -16,7 +16,7 @@ The owner's account holds one reminder, made on build 2960, so its `kind` is in 
 2. **No dormant column and no retired name.** The code ends as if `kind` had never been written. The spec's IDs ADR 260 added are withdrawn and not reused.
 3. **The owner's account moves to a fresh one**, at home, from an export of the Mac app on 0.11.0, which set the column aside and never stored it: the file checked for `kind` before it is used; the Mac leaves the old account, starts a new one and imports it ([EXP-02]); the iPhone and the agents join it. The steps go in `docs/runbooks.md` before they are done. Until then the owner makes no reminders on build 2960.
 4. **A build without reminders opens a database a reminders build wrote** (the iPhone, moving from build 2960 by TestFlight): an extra column is no fault to the app, only newer data to an agent; a test holds it.
-5. **The version stays 0.12.0**, never released: its CHANGELOG section loses the reminders entry, and the release starts again from a new version commit (a new TestFlight build, the Mac release built again).
+5. **The version stays 0.12.0**, never released: its CHANGELOG section loses the reminders entry, and the release starts again with no new version commit (the owner's answer to the plan's question 5, 2026-12-21): a new TestFlight build and the Mac release built again.
 6. **The agent 0.1.1 is no longer needed to unblock agents**: in the new account 0.1.0 writes normally, but for a view whose *Parent shows* is *Progress* (ADR 262), which it refuses to change. 0.1.1 follows the apps' release as an upgrade (task addresses, progress), its changelog without reminders.
 
 ## Sync impact

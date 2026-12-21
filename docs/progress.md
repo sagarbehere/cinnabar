@@ -22,13 +22,14 @@ _Last updated: 2026-12-21, after ADR 263's build and its review's fixes._
 2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; paused until the account move); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
-5. **The owner:** tries build 2758; *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
+5. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 6. **The quickstart video's narration (B-235)**, the website, the "Why" video.
 
 **Later:** background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; desktop apps for Windows and Linux (B-226), not alongside Phase 8; the rest in `docs/backlog.md`.
 
 ## Waiting on the owner
 
+- [DATA-23]'s refusal words for a done copy: kept unless he changes them.
 - Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
 - ADR 247 (proposed): whether and when.
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
