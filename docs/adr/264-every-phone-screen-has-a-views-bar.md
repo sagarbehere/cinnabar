@@ -18,7 +18,7 @@ On TestFlight build 2976 the owner found the Trash's "‹" looked unlike a view'
 ## Consequences
 
 - The phone has one look for "where am I, and back": the same bar on every screen.
-- The Large Title ([UI-118]) remains for the views screen alone on the phone; the spec's [UI-24], [UI-63], [UI-87] and [UI-118] say so, and the phone's screen snapshots are recorded again.
+- No phone screen keeps the Large Title ([UI-118]: the desktop's; the views screen had none); the spec's [UI-24], [UI-63], [UI-87], [UI-117] and [UI-118] say so, and the phone's screen snapshots are recorded again.
 
 ## Revisit if
 
