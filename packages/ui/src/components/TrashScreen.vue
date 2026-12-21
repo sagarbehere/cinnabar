@@ -82,12 +82,14 @@ watch(
 <template>
   <section class="trash" aria-label="Trash">
     <template v-if="phone">
-      <PhoneScreenTop title="Trash" :icon="SCREEN_ICONS.trash" />
-      <div class="phone-under">
-        <p class="phone-count subtitle-text">{{ trashCountText(rows.length) }}</p>
-        <CommandButton v-if="rows.length" v-slot="{ label }" command="trash.empty" class="button button-small">{{
-          label
-        }}</CommandButton>
+      <!-- [UI-63] ADR 264 decision 5: the count in the bar's line, starting under "Trash" as a view's date and count does -->
+      <PhoneScreenTop title="Trash" :icon="SCREEN_ICONS.trash">
+        <template #line>
+          <p class="phone-count subtitle-text">{{ trashCountText(rows.length) }}</p>
+        </template>
+      </PhoneScreenTop>
+      <div v-if="rows.length" class="phone-under">
+        <CommandButton v-slot="{ label }" command="trash.empty" class="button button-small">{{ label }}</CommandButton>
       </div>
     </template>
     <ScreenHeader v-else title="Trash" :subtitle="trashCountText(rows.length)" :icon="SCREEN_ICONS.trash">
@@ -159,11 +161,7 @@ watch(
 }
 
 .phone-under {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: 0 var(--margin-screen);
+  padding: 0 var(--margin-screen); /* "Empty trash", on its own line at the screen's edge */
 }
 
 .phone-count {

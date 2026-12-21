@@ -90,12 +90,20 @@ test('@phone [UI-87] by keyboard, a Help screen that comes up takes the focus: a
 });
 
 // [UI-63] [UI-87] The Trash on the phone has a view's bar: its "‹" goes back to the screen it was opened over, as a swipe does.
-test('@phone [UI-63] [UI-87] the Trash’s “‹” goes back to the views screen it was opened from', async ({
+test('@phone [UI-63] [UI-87] the Trash’s “‹” goes back to the views screen it was opened from; its count starts under its title', async ({
   app: page,
 }) => {
   await SCREENS.trash.open(page);
   const trash = page.locator(SCREENS.trash.within);
   await expect(screenTitle(trash)).toHaveText('Trash');
+  // ADR 264 decision 5: its count starts under "Trash", as a view's date and count line starts under the view's name
+  const [title, count] = await Promise.all([
+    screenTitle(trash).boundingBox(),
+    trash.getByText(/^\d+ items?$/).boundingBox(),
+  ]);
+  if (!title || !count) throw new Error('the Trash’s title or count is not drawn');
+  expect(Math.abs(count.x - title.x), 'the count starts where the title starts').toBeLessThan(1);
+  expect(count.y, 'the count is under the title').toBeGreaterThanOrEqual(title.y + title.height - 1);
   await trash.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(trash).toHaveCount(0);
   await expect(page.locator(SCREENS.views.within)).toBeInViewport();
