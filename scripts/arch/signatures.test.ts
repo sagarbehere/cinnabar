@@ -793,6 +793,7 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
     ],
     ['packages/core/src/testing.ts', 'export const MANY_WRITES_MS = 30_000;'],
     ['apps/app/src/state/testing.ts', 'export const SETTLE_MS = 2_000;'],
+    ['tests/sync/agent-join.test.ts', 'expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toEqual({'],
   ])('catches %s: %s', (file, line) => {
     expect(scanFile(file, line, signature('test-timeout-literal')).hits).not.toEqual([]);
   });
@@ -808,6 +809,7 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
       expect(scanFile('tests/chaos/browsers.spec.ts', text, sig).hits, text).toEqual([]);
     for (const text of [
       'export const MANY_WRITES_MS = scaledTimeout(30_000);',
+      'await opened.whenCaughtUp(replicaTimeoutMs() / 2);',
       'export const FIXTURE_TODAY = 20;',
       'const rows = [\n  {},\n  3,\n];',
       'expect(sum(\n  1,\n  2,\n)).toBe(3);',

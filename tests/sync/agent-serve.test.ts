@@ -10,7 +10,7 @@ import { runCommand } from '../../apps/agent/src/commands';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
 import { NOT_RUNNING_TEXT } from '../../packages/core/src/agent/words';
 import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
-import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
+import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { testDirWithin } from '../setup/test-dir';
 import { connectedClient, onFreePort, serveProcess } from './agent-process';
 import { replicas, type Replicas } from './harness';
@@ -47,7 +47,7 @@ describe('[AGENT-09] the agent served as its own process', () => {
     const options = { uid: process.getuid!(), clock: fixedClock(), logger: quiet };
     await joinAccount(
       { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' },
-      { ...options, waitMs: REPLICA_TEST_MS / 2, isolated: true },
+      { ...options, waitMs: replicaTimeoutMs() / 2, isolated: true },
     );
     const files = installationFiles(dir);
     await onFreePort(dir);

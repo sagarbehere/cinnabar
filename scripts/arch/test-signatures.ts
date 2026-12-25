@@ -32,6 +32,8 @@ const BOUND_NAME = /\btimeout:\s*([A-Z][A-Z\d_]*)\s*[,}]|\b(?:test|it)\.setTimeo
 const BOUND_ALONE = /^\s*(?:\d[\d_]*|[A-Z][A-Z\d_]*)\s*,?\s*$/;
 /** …and a test helper's exported bound written as a number (`export const MANY_WRITES_MS = 30_000;`): a test imports it. */
 const BOUND_EXPORTED = /^export const [A-Z][A-Z\d_]*_MS\s*=\s*\d/;
+/** …and a replica test's limit as written (`REPLICA_TEST_MS`, a fixed 30 s), where `replicaTimeoutMs()` stretches it. */
+const RAW_REPLICA = /\bREPLICA_TEST_MS\b/;
 /** The functions that stretch a bound (`load-limits.ts`, `hangMs` in the end-to-end timing). */
 const STRETCHES = /\b(?:hangMs|hangBoundMs|scaledTimeout|replicaTimeoutMs)\(/;
 
@@ -58,7 +60,7 @@ function boundName(lines: readonly string[], i: number): string | undefined {
  */
 function unstretchedBound(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
-  if (BOUND_NUMBER.test(line) || BOUND_EXPORTED.test(line)) return true;
+  if (BOUND_NUMBER.test(line) || BOUND_EXPORTED.test(line) || RAW_REPLICA.test(line)) return true;
   if (lastArgumentAlone(lines, i) && /^\s*\d/.test(line)) return true;
   const name = boundName(lines, i);
   if (!name) return false;
@@ -134,7 +136,9 @@ export const TEST_SIGNATURES: Signature[] = [
     // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
     // poll or a test overrides the config's stretched default and stays as written.
     id: 'test-timeout-literal',
-    pattern: new RegExp(`${BOUND_NUMBER.source}|${BOUND_NAME.source}|${BOUND_ALONE.source}|${BOUND_EXPORTED.source}`),
+    pattern: new RegExp(
+      `${BOUND_NUMBER.source}|${BOUND_NAME.source}|${BOUND_ALONE.source}|${BOUND_EXPORTED.source}|${RAW_REPLICA.source}`,
+    ),
     context: unstretchedBound,
     scope: [TESTS_TS, ...UNIT_TEST_GLOBS, ...TEST_SUPPORT],
     allowed: ['tests/e2e/support/timing.ts', ...CHECKER],

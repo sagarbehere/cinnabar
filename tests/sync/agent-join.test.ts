@@ -9,7 +9,7 @@ import { DATABASE_FILE_SUFFIXES } from '../../packages/storage/src/evolu/node';
 import { takeLock } from '../../apps/agent/src/lock';
 import { installationFiles, joinAccount } from '../../apps/agent/src/installation';
 import { openReplica, type Replica } from '../../apps/agent/src/replica';
-import { REPLICA_TEST_MS } from '../../scripts/lib/paths';
+import { replicaTimeoutMs } from '../../scripts/lib/load-limits';
 import { testDir } from '../setup/test-dir';
 import { replicas, type Replicas } from './harness';
 
@@ -60,7 +60,7 @@ describe('the agent joining an account', () => {
     const before = await everything(made.mac);
     const dir = testDir('agent-join');
     const asked = { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' };
-    expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toEqual({
+    expect(await joinAccount(asked, options(replicaTimeoutMs() / 2))).toEqual({
       caughtUp: true,
       lines: ['Joined the account. This installation is “Studio agent”.'],
     });
@@ -83,7 +83,7 @@ describe('the agent joining an account', () => {
     sync = made.sync;
     const dir = testDir('agent-join');
     const asked = { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' };
-    expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toEqual({
+    expect(await joinAccount(asked, options(replicaTimeoutMs() / 2))).toEqual({
       caughtUp: true,
       lines: [
         'Joined the account. This installation is “Studio agent”.',
@@ -99,14 +99,14 @@ describe('the agent joining an account', () => {
     // the first account's join opens its replica (its files made) and catches up, then fails before its mark is written
     const failing: typeof openReplica = async (o) => {
       const opened = await openReplica(o);
-      await opened.whenCaughtUp(REPLICA_TEST_MS / 2);
+      await opened.whenCaughtUp(replicaTimeoutMs() / 2);
       await opened.close();
       throw new Error('The connection went away.');
     };
     await expect(
       joinAccount(
         { dir, phrase: sync.mnemonic, relay: sync.relay.url, name: 'Studio agent' },
-        { ...options(REPLICA_TEST_MS / 2), open: failing },
+        { ...options(replicaTimeoutMs() / 2), open: failing },
       ),
     ).rejects.toThrow('The connection went away.');
     const left = readdirSync(dir).filter((name) => DATABASE_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix)));
@@ -118,7 +118,7 @@ describe('the agent joining an account', () => {
     await phone.task({ title: 'Water the plants' });
     await other.settled();
     const asked = { dir, phrase: other.mnemonic, relay: other.relay.url, name: 'Studio agent' };
-    expect(await joinAccount(asked, options(REPLICA_TEST_MS / 2))).toMatchObject({ caughtUp: true });
+    expect(await joinAccount(asked, options(replicaTimeoutMs() / 2))).toMatchObject({ caughtUp: true });
     agent = await openReplica({ ...asked, logger: quiet, clock: fixedClock(), isolated: true });
     expect(await agent.runner.read((ctx) => heldTaskCount(ctx), 'Count the tasks')).toBe(1);
   });
