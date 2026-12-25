@@ -31,7 +31,6 @@ _Last updated: 2026-12-25, the session's end._
 
 - [DATA-23]'s refusal words for a done copy: kept unless he changes them.
 - Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
-- Whether core's two fixed test limits (`testing.ts`) stretch in the full run as other waits do (amending ADR 217 decision 1): [CMD-44]'s property test, now 30 s alone, hit its 90 s under load; recommended yes.
 - ADR 247 (proposed): whether and when.
 - OQ-36 (raised by the owner, 2026-12-07): whether a task holding a value this version can't read says it needs attention; recommended (b), designed with rendered options before an ADR.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
