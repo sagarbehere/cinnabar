@@ -28,8 +28,8 @@ function waitLiteral(lines: readonly string[], i: number): boolean {
 const BOUND_NUMBER = /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/;
 /** …and with a constant's name alone: `{ timeout: AGREE_MS }`, `test.setTimeout(LONG_MS)`. */
 const BOUND_NAME = /\btimeout:\s*([A-Z][A-Z\d_]*)\s*[,}]|\b(?:test|it)\.setTimeout\(\s*([A-Z][A-Z\d_]*)\s*\)/;
-/** …given to a test on a line of its own, as the formatter splits `}, 30_000);`: a number, or a constant's name. */
-const BOUND_ALONE = /^\s*(?:\d[\d_]*|[A-Z][A-Z\d_]*)\s*,?\s*$/;
+/** …given to a test on a line of its own, as the formatter splits `}, 30_000);`: a number, a constant's name or a sum of them. */
+const BOUND_ALONE = /^\s*(?:\d|[A-Z(])[\w\s*+/()-]*,?\s*$/;
 /** …and a test helper's exported bound written as a number (`export const MANY_WRITES_MS = 30_000;`): a test imports it. */
 const BOUND_EXPORTED = /^export const [A-Z][A-Z\d_]*_MS\s*=\s*\d/;
 /** …and a replica test's limit as written (`REPLICA_TEST_MS`, a fixed 30 s), where `replicaTimeoutMs()` stretches it. */
@@ -49,19 +49,20 @@ function boundName(lines: readonly string[], i: number): string | undefined {
   const named = BOUND_NAME.exec(line);
   if (named) return named[1] ?? named[2];
   const alone = lastArgumentAlone(lines, i) ? line.trim().replace(/,$/, '') : undefined;
-  return alone && /^[A-Z]/.test(alone) ? alone : undefined;
+  return alone && /^[A-Z][A-Z\d_]*$/.test(alone) ? alone : undefined;
 }
 
 /**
  * `test-timeout-literal`: a bound written as a number, or as a constant this file defines (on its line or the next)
  * without a stretch, which passes the full run's and the slow machine's factors by unseen. A name imported is its
  * module's to answer for, and a test helper's module is read too (ADR 217's amendment); an expression (`LINGER / 2`,
- * `pastCountdown(…)`) is a promptness bound or a helper's.
+ * `pastCountdown(…)`) is a promptness bound or a helper's, but never as a test's own limit.
  */
 function unstretchedBound(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
   if (BOUND_NUMBER.test(line) || BOUND_EXPORTED.test(line) || RAW_REPLICA.test(line)) return true;
-  if (lastArgumentAlone(lines, i) && /^\s*\d/.test(line)) return true;
+  // a test's own limit is never a promptness bound: a number or a sum (`3 * LOCK_WAIT_MS + 5_000`) unless stretched
+  if (lastArgumentAlone(lines, i) && !boundName(lines, i) && !STRETCHES.test(line)) return true;
   const name = boundName(lines, i);
   if (!name) return false;
   const at = lines.findIndex((l) => new RegExp(`\\b(?:const|let)\\s+${name}\\s*=`).test(l));

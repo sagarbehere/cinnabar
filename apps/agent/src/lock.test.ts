@@ -1,4 +1,5 @@
 import { readdirSync } from 'node:fs';
+import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { LockFile } from '@cinnabar/storage/process-lock';
 import { tempDir } from '../../../scripts/lib/temp-dir';
@@ -30,7 +31,7 @@ describe('[AGENT-33] one process holds the replica (ADR 256)', () => {
       expect(lockProblem(lock)).toBeNull();
       takeLock(lock)();
     },
-    3 * LOCK_WAIT_MS + 5_000,
+    scaledTimeout(3 * LOCK_WAIT_MS + 5_000),
   ); // two refusals, each after its wait
 
   it('[AGENT-33] asking whether the service holds the replica never makes the lock’s file; it is never removed', () => {

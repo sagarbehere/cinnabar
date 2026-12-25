@@ -1,5 +1,6 @@
 // [AGENT-31] [AGENT-32] [AGENT-33] [AGENT-19] The command line's commands, each on a test's folder.
 import { fixedClock, movableClock } from '@cinnabar/core/testing';
+import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -259,7 +260,7 @@ describe('[AGENT-31] two commands changing the settings at once', () => {
       await run(add('second')); // once it has let go
       expect(settings(dir).read.tokens.map((t) => t.name)).toEqual(['first', 'second']);
     },
-    10 * LOCK_WAIT_MS + 5_000,
+    scaledTimeout(10 * LOCK_WAIT_MS + 5_000),
   ); // each of six refusals waits for the lock first
 });
 
