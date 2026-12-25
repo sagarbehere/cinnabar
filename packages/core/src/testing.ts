@@ -15,6 +15,7 @@ import {
 } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { openTestEvolu } from '@cinnabar/storage/testing';
+import { scaledTimeout } from '../../../scripts/lib/load-limits';
 import { createSqliteAdapter, type SqliteAdapter } from '@cinnabar/storage/sqlite';
 import { dayStartIn, zonedInstant, type Clock } from './clock';
 import type { CoreContext } from './context';
@@ -302,16 +303,16 @@ export function windowsLocalState(initial: Record<string, unknown> = {}, o: { un
 
 /**
  * A property test's timeout when each case writes and reads through the storage ([CMD-44]'s 100 edits, [DATA-43]'s 300
- * reads): on Evolu about 170 ms a case, 17–18 s alone, and twice that beside the full run's other steps (2026-10-31,
- * 2026-11-01). Each such test passes it, rather than the project's timeout raised for all (R-312, B-65).
+ * reads): on Evolu about 300 ms a case, 30 s alone (2026-12-25), twice that beside the full run's other steps, which
+ * stretches it as every wait (ADR 217's amendment). Each such test passes it, rather than the project's timeout raised for all.
  */
-export const PROPERTY_ON_STORAGE_MS = 90_000;
+export const PROPERTY_ON_STORAGE_MS = scaledTimeout(90_000);
 
 /**
- * B-73: a test that writes many rows one at a time through the storage before it reads (a chain past `MAX_DEPTH`): about
- * 0.5 s alone, past the project's 5 s beside the full run's other steps on a loaded Mac (two full runs, 2026-11-20).
+ * A test that writes many rows one at a time through the storage before it reads (a chain past `MAX_DEPTH`): about
+ * 0.5 s alone, past the project's 5 s beside the full run's other steps on a loaded Mac; stretched there too.
  */
-export const MANY_WRITES_MS = 30_000;
+export const MANY_WRITES_MS = scaledTimeout(30_000);
 
 // Writing rows as they arrive from elsewhere (ADR 120): the one way tests write rows; `storedRows` reads them.
 

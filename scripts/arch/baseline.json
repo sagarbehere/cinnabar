@@ -313,7 +313,7 @@
     "packages/core/src/tasks.test.ts": 17,
     "packages/core/src/tasks.ts": 19,
     "packages/core/src/testing.test.ts": 2,
-    "packages/core/src/testing.ts": 16,
+    "packages/core/src/testing.ts": 13,
     "packages/core/src/time-section.test.ts": 13,
     "packages/core/src/timestamps-read.test.ts": 5,
     "packages/core/src/title-text.test.ts": 3,

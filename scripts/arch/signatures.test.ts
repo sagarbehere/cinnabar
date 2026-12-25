@@ -785,6 +785,14 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
       'const AGREE_MS = 90_000;\nawait expect(green).toBeVisible({ timeout: AGREE_MS });',
     ],
     ['tests/e2e/x.spec.ts', 'const LONG_MS =\n  240_000;\ntest.setTimeout(LONG_MS);'],
+    // ADR 217's amendment: a bound on a line of its own, as the formatter splits a long test; a helper's exported bound
+    ['packages/core/src/x.test.ts', "it('slow', async () => {\n  await run();\n},\n30_000,\n);"],
+    [
+      'packages/core/src/x.test.ts',
+      "const SLOW_MS = 30_000;\nit('slow', async () => {\n  await run();\n},\nSLOW_MS,\n);",
+    ],
+    ['packages/core/src/testing.ts', 'export const MANY_WRITES_MS = 30_000;'],
+    ['apps/app/src/state/testing.ts', 'export const SETTLE_MS = 2_000;'],
   ])('catches %s: %s', (file, line) => {
     expect(scanFile(file, line, signature('test-timeout-literal')).hits).not.toEqual([]);
   });
@@ -794,8 +802,17 @@ describe('test-timeout-literal: a number bounding a wait, in every tier', () => 
       'const AGREE_MS = hangMs(90_000);\nawait expect(green).toBeVisible({ timeout: AGREE_MS });',
       'const SETTLE_MS =\n  scaledTimeout(30_000);\nawait settled({ timeout: SETTLE_MS });',
       "import { START_OVER_MS } from './support/timing';\nawait expect(tree).toBeFocused({ timeout: START_OVER_MS });",
+      "import { MANY_WRITES_MS } from './testing';\nit('slow', async () => {\n  await run();\n},\nMANY_WRITES_MS,\n);",
+      "const SLOW_MS = scaledTimeout(30_000);\nit('slow', async () => {\n  await run();\n},\nSLOW_MS,\n);",
     ])
       expect(scanFile('tests/chaos/browsers.spec.ts', text, sig).hits, text).toEqual([]);
+    for (const text of [
+      'export const MANY_WRITES_MS = scaledTimeout(30_000);',
+      'export const FIXTURE_TODAY = 20;',
+      'const rows = [\n  {},\n  3,\n];',
+      'expect(sum(\n  1,\n  2,\n)).toBe(3);',
+    ])
+      expect(scanFile('packages/core/src/testing.ts', text, sig).hits, text).toEqual([]);
   });
   it('lets a bound through its owner, a named promptness bound, and the owner itself through', () => {
     const sig = signature('test-timeout-literal');

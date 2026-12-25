@@ -45,3 +45,12 @@ A run leaves budgets unmeasured more than now and then (the machine is never qui
 
 - **Unit 1** (2026-11-22): `scripts/lib/load-limits.ts` holds the three settings and their variables (`TIMEOUT_FACTOR`, `LOAD_BUSY_FRACTION`, `LOAD_QUIET_WAIT_MIN`; anything but a positive number refused); `fullRunEnv` passes `TIMEOUT_FACTOR` to every step, which `vitest.config.ts` (the default 5 s test and 10 s hook timeouts), `REPLICA_TEST_MS` (through `replicaTimeoutMs`) and `playwright.config.ts` (test and expect) multiply by; a timeout a test passes itself stays as written. `scripts/test-impact/load-judge.ts` judges a run by the load (`judgedByLoad`, tested on a fake clock); the full run runs `BUDGET_STEPS` through `runJudgedStep` (`perf:browser`'s retry with `--last-failed`, `retryOf`), the retry's output after the first try's in the step's log, an unmeasured step named `<step> (unmeasured, load N)` among the failures; `npm run perf:sweep` runs through `scripts/judged-by-load.ts` (exit 2 when unmeasured). `test:report` lists the unmeasured budgets of its period.
 
+
+## Amendment (2026-12-25): a test's own limit stretches too
+
+Accepted (by owner, 2026-12-25, in conversation: "Yes", to stretching the two fixed limits in the full run as every other wait, as put to him).
+
+Decision 1 kept B-156's per-test limits as written, being past the stretched default. They no longer are: the Evolu tests' default is now a replica test's (`replicaTimeoutMs`, 150 s in the full run), past `PROPERTY_ON_STORAGE_MS`'s 90 s, and [CMD-44]'s property test on Evolu has grown from 17–18 s alone (2026-10-31) to 30 s (2026-12-25): aab42c6's full run, under a load of up to 150 after a restart (Spotlight re-indexing, finzytrack beside), timed it out at 90 s; alone it passed twice.
+
+1. **Core's two named limits** (`PROPERTY_ON_STORAGE_MS`, `MANY_WRITES_MS`, core's `testing.ts`) are stretched where they are defined, by `scaledTimeout`: the full run's factor, as the Evolu project's own limit and the agent's tests' are; as written elsewhere.
+2. **The guard holds the form it missed:** `test-timeout-literal` let an imported name through as its module's to answer for, but never read the module: it now also reads the test helpers (`TEST_SUPPORT`), where an exported `…_MS` bound written as a number is caught; and a bound given to a test on a line of its own (the formatter's split of `}, 30_000);`), a number or a name this file defines unstretched.

@@ -7,6 +7,7 @@ import {
   REPO_ROOT,
   TEST_CODE,
   TEST_FILES,
+  TEST_SUPPORT,
   TESTS_TS,
   UNIT_TEST_GLOBS,
 } from '../lib/paths';
@@ -27,19 +28,39 @@ function waitLiteral(lines: readonly string[], i: number): boolean {
 const BOUND_NUMBER = /\btimeout:\s*\d|\b(?:test|it)\.setTimeout\(\s*\d|^\s*\}\s*,\s*\d[\d_]*\s*\)\s*;?\s*$/;
 /** …and with a constant's name alone: `{ timeout: AGREE_MS }`, `test.setTimeout(LONG_MS)`. */
 const BOUND_NAME = /\btimeout:\s*([A-Z][A-Z\d_]*)\s*[,}]|\b(?:test|it)\.setTimeout\(\s*([A-Z][A-Z\d_]*)\s*\)/;
+/** …given to a test on a line of its own, as the formatter splits `}, 30_000);`: a number, or a constant's name. */
+const BOUND_ALONE = /^\s*(?:\d[\d_]*|[A-Z][A-Z\d_]*)\s*,?\s*$/;
+/** …and a test helper's exported bound written as a number (`export const MANY_WRITES_MS = 30_000;`): a test imports it. */
+const BOUND_EXPORTED = /^export const [A-Z][A-Z\d_]*_MS\s*=\s*\d/;
 /** The functions that stretch a bound (`load-limits.ts`, `hangMs` in the end-to-end timing). */
 const STRETCHES = /\b(?:hangMs|hangBoundMs|scaledTimeout|replicaTimeoutMs)\(/;
+
+/** A bound alone on its line as a test's last argument: after the test's closing `},`, before its `)`. */
+const lastArgumentAlone = (lines: readonly string[], i: number): boolean =>
+  BOUND_ALONE.test(lines[i] as string) &&
+  /^\s*\}\s*,\s*$/.test(lines[i - 1] ?? '') &&
+  /^\s*\)/.test(lines[i + 1] ?? '');
+
+/** The constant's name a bound gives (`{ timeout: NAME }`, `setTimeout(NAME)`, a last argument alone), if a name. */
+function boundName(lines: readonly string[], i: number): string | undefined {
+  const line = lines[i] as string;
+  const named = BOUND_NAME.exec(line);
+  if (named) return named[1] ?? named[2];
+  const alone = lastArgumentAlone(lines, i) ? line.trim().replace(/,$/, '') : undefined;
+  return alone && /^[A-Z]/.test(alone) ? alone : undefined;
+}
 
 /**
  * `test-timeout-literal`: a bound written as a number, or as a constant this file defines (on its line or the next)
  * without a stretch, which passes the full run's and the slow machine's factors by unseen. A name imported is its
- * module's to answer for; an expression (`LINGER / 2`, `pastCountdown(…)`) is a promptness bound or a helper's.
+ * module's to answer for, and a test helper's module is read too (ADR 217's amendment); an expression (`LINGER / 2`,
+ * `pastCountdown(…)`) is a promptness bound or a helper's.
  */
 function unstretchedBound(lines: readonly string[], i: number): boolean {
   const line = lines[i] as string;
-  if (BOUND_NUMBER.test(line)) return true;
-  const named = BOUND_NAME.exec(line);
-  const name = named?.[1] ?? named?.[2];
+  if (BOUND_NUMBER.test(line) || BOUND_EXPORTED.test(line)) return true;
+  if (lastArgumentAlone(lines, i) && /^\s*\d/.test(line)) return true;
+  const name = boundName(lines, i);
   if (!name) return false;
   const at = lines.findIndex((l) => new RegExp(`\\b(?:const|let)\\s+${name}\\s*=`).test(l));
   return at >= 0 && !STRETCHES.test(`${lines[at]}\n${lines[at + 1] ?? ''}`);
@@ -113,9 +134,9 @@ export const TEST_SIGNATURES: Signature[] = [
     // ADR 217: a bound on waiting only catches a hang, so the full run stretches it; a number written on an expect, a
     // poll or a test overrides the config's stretched default and stays as written.
     id: 'test-timeout-literal',
-    pattern: new RegExp(`${BOUND_NUMBER.source}|${BOUND_NAME.source}`),
+    pattern: new RegExp(`${BOUND_NUMBER.source}|${BOUND_NAME.source}|${BOUND_ALONE.source}|${BOUND_EXPORTED.source}`),
     context: unstretchedBound,
-    scope: [TESTS_TS, ...UNIT_TEST_GLOBS],
+    scope: [TESTS_TS, ...UNIT_TEST_GLOBS, ...TEST_SUPPORT],
     allowed: ['tests/e2e/support/timing.ts', ...CHECKER],
     includeTests: true,
     owner:
