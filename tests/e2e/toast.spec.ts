@@ -79,9 +79,11 @@ test.describe('toasts', () => {
     await page.clock.runFor(60_000);
     await expect(toast(page)).toContainText('Completed “Call electrician about the…”');
     await page.mouse.move(0, 0);
-    await page.clock.runFor(5_900);
+    // Playwright's clock also runs on in real time between steps: a full second of margin, as above, so a busy machine
+    // doesn't take the toast before the check
+    await page.clock.runFor(5_000);
     await expect(toast(page)).not.toBeEmpty(); // a fresh 6 s from leaving
-    await page.clock.runFor(100);
+    await page.clock.runFor(1_000);
     await expect(toast(page)).toBeEmpty();
 
     // Keyboard focus inside it holds it too.
