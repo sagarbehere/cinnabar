@@ -136,8 +136,8 @@ One row per (task, multi-select property, chosen option).
 | createdAt, updatedAt | timestamp \| null | the storage's times of the row's first and latest change, as on `task` | internal |
 | key | text | its name in filters, `[a-z][a-z0-9_]*`; can be renamed | stable |
 | name | text | its name as shown | stable |
-| type | text | its type, one of those *Known values* lists; another is a newer version's, its values to be ignored | stable |
-| options | JSON \| null | a select's or multi-select's options in order, `[{ "id", "label", "color" }]`; `color` may be absent, drawn grey: `red`, `star` (amber), `acc` (blue), `ok` (green), `mute` (grey) | stable |
+| type | text | its type, one of the types under *Known values*; another is a newer version's, its values to be ignored | stable |
+| options | JSON \| null | a select's or multi-select's options in order, `[{ "id", "label", "color" }]`; `color` is one of `red`, `star` (amber), `acc` (blue), `ok` (green), `mute` (grey), or absent (drawn grey) | stable |
 | default_value | JSON \| null | not used: always null | internal |
 | show_as_chip | 0 \| 1 \| null | one of the default chips | internal |
 | inherited | 0 \| 1 \| null | 1: subtasks inherit its value | stable |
