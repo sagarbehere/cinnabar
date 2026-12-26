@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-25, the session's end._
+_Last updated: 2026-12-26, the session's end._
 
 ## Where we are
 
@@ -15,10 +15,10 @@ _Last updated: 2026-12-25, the session's end._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-286, R-743, Q164, OQ-40, ADR 265, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-286, R-743, Q164, OQ-40, ADR 266, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **0.12.0** by *Release order* (`docs/runbooks.md`): ADR 261, 262, B-227, reminders retired (ADR 263); since build 2976: the time box above the keyboard and ADR 264: TestFlight build 2987 and the Mac release built from ca269a0 (2026-12-25). Next: (d) the owner updates his iPhone, expires 2960, checks B-280, the screens' bars, a task link, ⌥C, then submits; (e) at home, his account move (runbook), then the Mac's data check; (f) the mark, the Mac's publish, the web app, agent 0.1.1.
+1. **0.12.0** by *Release order* (`docs/runbooks.md`): ADR 261, 262, B-227, reminders retired (ADR 263); since build 2976: the time box above the keyboard and ADR 264: TestFlight build 2987 and the Mac release built from ca269a0 (2026-12-25). Next: (d) the owner updates his iPhone, expires 2960, checks B-280, the screens' bars, a task link, ⌥C, then submits; (e) at home, his account move (runbook), then the Mac's data check; (f) the mark, the Mac's publish, the web app with the website's `export-format` branch (the export format's page, ADR 265; `npm run sync-app-docs` again first, then merge and push), agent 0.1.1.
 2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; paused until the account move); left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
