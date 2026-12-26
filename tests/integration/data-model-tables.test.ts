@@ -6,13 +6,12 @@ import { SCHEMA } from '../../packages/storage/src/schema';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // docs/spec/data-model.md describes each synced table's columns in a table, and the setting keys in one of their own;
-// SCHEMA is what is stored. The two must name the same columns: the spec's are SCHEMA's, with `id`, `isDeleted` and
-// Evolu's `updatedAt`. Each is stable or internal, as the export format's reference says (ADR 265).
+// SCHEMA is what is stored. The two must name the same columns: the spec's are SCHEMA's, with the storage's own (`id`,
+// `isDeleted`, `createdAt`, `updatedAt`). Each is stable or internal, as the export format's reference says (ADR 265).
 
 const SPEC = readFileSync(join(REPO_ROOT, 'docs/spec/data-model.md'), 'utf8');
-/** Evolu's own columns the spec may name: every row has `id` and `isDeleted`; `updatedAt` is optional. */
-const ALWAYS = ['id', 'isDeleted'];
-const OPTIONAL = ['updatedAt'];
+/** The storage's own columns, which every row in an export holds and the spec describes in each table (ADR 265). */
+const ALWAYS = ['id', 'isDeleted', 'createdAt', 'updatedAt'];
 const STABILITY = ['stable', 'internal'];
 
 /** The body of the spec's section `## <heading>`, without the heading; none when there is no such section. */
@@ -35,11 +34,7 @@ const specColumns = (table: string): string[] =>
 describe('docs/spec/data-model.md’s tables are SCHEMA’s', () => {
   it.each(Object.keys(SCHEMA))('%s', (table) => {
     const stored = Object.keys(SCHEMA[table as keyof typeof SCHEMA]);
-    expect(
-      specColumns(table)
-        .filter((c) => !OPTIONAL.includes(c))
-        .sort(),
-    ).toEqual([...ALWAYS, ...stored].sort());
+    expect(specColumns(table).sort()).toEqual([...ALWAYS, ...stored].sort());
   });
 });
 

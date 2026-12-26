@@ -15,7 +15,7 @@ _Last updated: 2026-12-25, the session's end._
 
 ## Next
 
-**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-285, R-743, Q164, OQ-40, ADR 265, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.11.0 at 10d7e3e (the Mac app on GitHub; TestFlight build 2758, for the App Store, 2026-12-09); the web app at f80842d (2026-12-10); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-286, R-743, Q164, OQ-40, ADR 265, UI-125, CMD-65, FILT-32.
 
 **In order:**
 1. **0.12.0** by *Release order* (`docs/runbooks.md`): ADR 261, 262, B-227, reminders retired (ADR 263); since build 2976: the time box above the keyboard and ADR 264: TestFlight build 2987 and the Mac release built from ca269a0 (2026-12-25). Next: (d) the owner updates his iPhone, expires 2960, checks B-280, the screens' bars, a task link, ⌥C, then submits; (e) at home, his account move (runbook), then the Mac's data check; (f) the mark, the Mac's publish, the web app, agent 0.1.1.

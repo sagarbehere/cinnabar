@@ -3,7 +3,7 @@
 // reader outside the project: the spec's ids, ADR numbers and links into the spec are taken out.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DATE_WORDS, fixedWords, OPTION_COLORS, PROPERTY_TYPES } from '../../packages/filter/src/index';
+import { DATE_WORDS, OPTION_COLORS, PROPERTY_TYPES, STATUS_VALUES } from '../../packages/filter/src/index';
 import { APP_VERSION, EXPORT_FORMAT } from '../../packages/core/src/app-info';
 import { REPEAT_FROMS } from '../../packages/core/src/recurrence';
 import { SYNCED_TABLES } from '../../packages/core/src/tables';
@@ -25,7 +25,8 @@ function specSection(spec: string, heading: string, level = 2): string {
  * finding goes, with the parentheses or commas it leaves empty; a link into the spec keeps its words.
  */
 export function forReaders(text: string): string {
-  const ref = String.raw`(?:\[[A-Z]+-\d+\]|ADR \d+(?:'s)?(?: (?:decision|section) [\w.]+)?|[A-Z]-?\d+|OQ-\d+|phase \d+|Phase \d+)`;
+  // a spec id, an ADR (and its decision), a decision, review, question or backlog number, a phase: each a whole word
+  const ref = String.raw`(?:\[[A-Z]+-\d+\]|\bADR \d+(?:'s)?(?: (?:decision|section) [\w.]+)?|\b(?:[DRQB]-?|OQ-)\d+\b|\b[Pp]hase \d+\b)`;
   return text
     .replace(/\s*Behaviour[^.]* is specified in \[[^\]]+\]\([^)]+\)\.\s*/g, ' ') // a pointer to the spec's behaviour
     .replace(/\s*\(\[[\w-]+\.md\]\([^)]+\)\)/g, '') // a link to another spec file, in parentheses
@@ -40,16 +41,22 @@ export function forReaders(text: string): string {
     .replace(/ +$/gm, '');
 }
 
-/** A table's section for a reader: what it is and its columns, without the spec's rules about the app (`- **[ID]**`). */
-const tableSection = (spec: string, table: string): string =>
-  forReaders(
-    specSection(spec, `\`${table}\``)
-      .split('\n')
-      .filter((line) => !line.startsWith('- **['))
+/**
+ * A table's section for a reader: the lines that say what it is, and its columns' table; what follows the table is the
+ * spec's about the app (its rules, their history) and stays out.
+ */
+function tableSection(spec: string, table: string): string {
+  const lines = specSection(spec, `\`${table}\``).split('\n');
+  const start = lines.findIndex((l) => l.startsWith('|'));
+  if (start < 0) throw new Error(`docs/spec/data-model.md's \`${table}\` has no table`);
+  const end = lines.findIndex((l, i) => i > start && !l.startsWith('|'));
+  return forReaders(
+    lines
+      .slice(0, end < 0 ? undefined : end)
       .join('\n')
-      .replace(/\n{3,}/g, '\n\n')
       .trim(),
   );
+}
 
 /** The tables in a reader's order: tasks and what hangs on them, then properties, views, groups and settings. */
 const READING_ORDER = [
@@ -69,14 +76,34 @@ const inReadingOrder = (tables: readonly string[]): string[] => {
 
 /** The values a stable column holds that this version reads, from the code that reads them. */
 const KNOWN_VALUES: readonly [string, readonly string[]][] = [
-  ['`task.status`', fixedWords('status') ?? []],
+  ['`task.status`', STATUS_VALUES],
   ['`property_def.type`', PROPERTY_TYPES],
   ['an option\u2019s `color` in `property_def.options`', OPTION_COLORS],
   ['`task.recurrence`\u2019s `from`', REPEAT_FROMS],
   ['`task.recurrence`\u2019s `anchor`', DATE_WORDS],
 ];
 
-function generateExportFormatDoc(spec: string): string {
+/**
+ * The example file (`docs/spec/export-example.json`, an export the app made, tested to import) as the page shows it: one
+ * view of the built-in ones, whose filters would fill the page, the others said to be left out.
+ */
+function exampleSection(text: string): string[] {
+  const file = JSON.parse(text) as { tables: Record<string, unknown[]> };
+  const views = file.tables.view ?? [];
+  const shown = { ...file, tables: { ...file.tables, view: views.slice(0, 1) } };
+  return [
+    '## An example',
+    '',
+    `A small account\u2019s export: a task in Someday with a fixed due time (17:00 in New York, so its instant is 22:00 UTC) and a subtask that inherits both and has two options of a multi-select; a task with a tag taken off; a task in the Trash; a property deleted, with its values; a weekly repeat with the done copy of Monday\u2019s occurrence, the series moved on to Wednesday; \`do_date\` made an inherited field; a sidebar group. ${views.length - 1} of the ${views.length} built-in views are left out here.`,
+    '',
+    '```json',
+    JSON.stringify(shown, null, 2),
+    '```',
+    '',
+  ];
+}
+
+function generateExportFormatDoc(spec: string, example: string): string {
   const tables = inReadingOrder(SYNCED_TABLES).map((t) => [`## \`${t}\``, '', tableSection(spec, t), ''].join('\n'));
   return [
     `What an export from Cinnabar ${APP_VERSION} holds, and how to read it without Cinnabar: for a person, a script, or an AI assistant turning it into another app's import.`,
@@ -107,8 +134,12 @@ function generateExportFormatDoc(spec: string): string {
     forReaders(specSection(spec, 'Setting keys')),
     '',
     ...tables,
+    ...exampleSection(example),
   ].join('\n');
 }
 
 export const generateExportFormat = (): string =>
-  generateExportFormatDoc(readFileSync(join(REPO_ROOT, 'docs/spec/data-model.md'), 'utf8'));
+  generateExportFormatDoc(
+    readFileSync(join(REPO_ROOT, 'docs/spec/data-model.md'), 'utf8'),
+    readFileSync(join(REPO_ROOT, 'docs/spec/export-example.json'), 'utf8'),
+  );
