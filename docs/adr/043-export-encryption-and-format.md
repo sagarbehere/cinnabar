@@ -3,6 +3,7 @@
 - Status: proposed (implementation deferred by the owner, 2026-10-01)
 - Date: 2026-10-01
 - Amends: [EXP-01] (what an export can be), [EXP-02] and [EXP-03] (import reads an encrypted file)
+- Decision 4 replaced by ADR 265 (proposed), if accepted
 
 ## Context
 
