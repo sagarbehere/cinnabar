@@ -59,3 +59,7 @@ None: nothing written or read changes. This describes the export and promises wh
 ## Revisit if
 
 A stable column has to change its meaning (then version 2), or the website reference is never read (then the test comparing spec and schema is the part worth keeping).
+
+## As built
+
+- **2026-12-26** (b85749e, cfe7a65 and the review fixes after them): the spec's tables carry a stability column, `createdAt` and `updatedAt` described in each; *Setting keys* and *Reading an export* in `data-model.md`; `SETTING_KEY_FORMS` from `settings.ts`, compared with the spec both ways by `data-model-tables.test.ts`; `docs/generated/export-format.md` written for readers outside the project, its prose and cells checked for references, internal names and words left hanging. Decision 4's known values come from the lists the app's own readers use (`STATUS_VALUES`, `PROPERTY_TYPES`, `OPTION_COLORS` as `optionColor` reads them, `REPEAT_FROMS`, `DATE_WORDS`), not from `agent/gate.ts`, whose catalogue holds checks, not lists. The example (`docs/spec/export-example.json`) was exported once from an account made with the app's operations and is kept as a file; its test says which column a row lacks when the schema grows. The website's page is on its repository's `export-format` branch, to go out with 0.12.0's web deploy. The older-files promise has no test yet (B-285).

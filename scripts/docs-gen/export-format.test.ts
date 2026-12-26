@@ -39,4 +39,18 @@ describe('the export format reference, for readers outside the project (ADR 265)
       ),
     ).toBeNull();
   });
+
+  it('no table cell on the page ends on a word left hanging when a reference was taken out', () => {
+    const cells = generateExportFormat()
+      .split('\n')
+      .filter((l) => l.startsWith('|') && !l.startsWith('|---'))
+      .flatMap((l) =>
+        l
+          .slice(1, -1)
+          .split(/(?<!\\)\|/)
+          .map((c) => c.trim()),
+      );
+    const hanging = /\b(?:since|of|in|by|and|or|the|a|an|to|with|for|from|as|see|per)$|[.,;:(]$/;
+    expect(cells.filter((c) => hanging.test(c))).toEqual([]);
+  });
 });

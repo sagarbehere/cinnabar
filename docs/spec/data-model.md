@@ -32,12 +32,12 @@ Every synced row also has the storage's own columns: `id`, `isDeleted` (1: remov
 | due_date | date \| null | soft target | stable |
 | deadline | date \| null | hard; shown in red | stable |
 | due_time, deadline_time | `HH:MM` \| null | a fixed time of day, with its zone and instant ([DATA-45]) | stable |
-| due_zone, deadline_zone | text \| null | the IANA zone the time was set in ([DATA-45]) | stable |
+| due_zone, deadline_zone | text \| null | the IANA zone where the time was set ([DATA-45]) | stable |
 | due_at, deadline_at | timestamp \| null | the time's instant, ISO 8601 in UTC ([DATA-45], [DATA-50]) | stable |
 | recurrence | JSON \| null | a series' rule: `{ "v": 1, "rule", "from", "anchor" }` (ADR 200 decision 19): an RFC 5545 RRULE, what the next occurrence counts from, and the date that repeats | stable |
-| repeat_done | integer \| null | a series' occurrences completed or skipped (ADR 200 decision 19). Phase 6 | stable |
-| repeat_of, repeat_date, copy_of | text \| null | on a done copy: its series' task id, the occurrence's anchor date, and for a subtask's copy the subtask's id (ADR 200 decision 25). Phase 6 | stable |
-| created_at | timestamp | set at creation; its own column since [DATA-35] (ADR 028) | stable |
+| repeat_done | integer \| null | a series' occurrences completed or skipped (ADR 200 decision 19) | stable |
+| repeat_of, repeat_date, copy_of | text \| null | on a done copy: its series' task id, the occurrence's anchor date, and for a subtask's copy the subtask's id (ADR 200 decision 25) | stable |
+| created_at | timestamp | when the task was created ([DATA-35], ADR 028) | stable |
 | createdAt, updatedAt | timestamp \| null | the storage's times of the row's first and latest change (`updatedAt` null until its second); a task's creation is `created_at` | internal |
 | created_by, updated_by | text | device label ([DATA-09]), e.g. `Mac`, `iPhone`, `agent:Hermes` ([AGENT-06]) | stable |
 | inbox | bool \| null | not dealt with yet (ADR 019). Inherited: null = take the parent's value; a top-level null = no | stable |
@@ -81,12 +81,12 @@ DATA-69 (a task's kind, ADR 260) was withdrawn by ADR 263; its ID is not reused.
 
 | column | type | notes | stability |
 |---|---|---|---|
-| id | id | what values and views name the property by ([DATA-22]) | stable |
+| id | id | its id, which values and views use to name it ([DATA-22]) | stable |
 | createdAt, updatedAt | timestamp \| null | the storage's times of the row's first and latest change, as on `task` | internal |
 | key | text | its name in filters, `[a-z][a-z0-9_]*` ([DATA-11]); can be renamed | stable |
 | name | text | its name as shown | stable |
-| type | text | its type, one of the reference's known values; another is a newer version's, its values to be ignored (ADR 265) | stable |
-| options | JSON \| null | a select's or multi-select's options in order, `[{ "id", "label", "color" }]` ([DATA-12]) | stable |
+| type | text | its type, one of those *Known values* lists; another is a newer version's, its values to be ignored (ADR 265) | stable |
+| options | JSON \| null | a select's or multi-select's options in order, `[{ "id", "label", "color" }]`; `color` may be absent, drawn grey: `red`, `star` (amber), `acc` (blue), `ok` (green), `mute` (grey) ([DATA-12]) | stable |
 | default_value | JSON \| null | not used: always null | internal |
 | show_as_chip | 0 \| 1 \| null | one of the default chips ([PROP-13]) | internal |
 | inherited | 0 \| 1 \| null | 1: subtasks inherit its value ([DATA-31], [PROP-17]) | stable |

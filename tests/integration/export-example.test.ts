@@ -10,8 +10,9 @@ import { inTx } from '../../packages/core/src/tx';
 import { REPO_ROOT } from '../../scripts/lib/paths';
 
 // ADR 265 decision 1: the export format's reference shows an example file with a row for every trap a reader meets. It
-// is an export the app made (its ids, order keys and instants are the app's), so it must stay one this version imports,
-// and hold every column a row has, so a column added to the schema can't be missing from it.
+// was exported once from an account made with the app's own operations (its ids, order keys and instants the app's); it
+// is kept as a file, not made again. It must stay one this version imports, and hold every column a row has: when the
+// schema grows, the test names the column each row lacks, to be added to the file (null, or a value the app would write).
 
 const TEXT = readFileSync(join(REPO_ROOT, 'docs/spec/export-example.json'), 'utf8');
 const FILE = JSON.parse(TEXT) as { tables: Record<TableName, Row[]> };
@@ -40,7 +41,8 @@ describe('[EXP-01] the export format’s example file', () => {
       trash: tasks.some((r) => r.isDeleted === 1),
       inheritsFromParent: tasks.some((r) => r.parent_id !== null && r.someday === null),
       fixedTime: tasks.some((r) => r.due_zone !== null && r.due_at !== null),
-      doneCopy: tasks.some((r) => series && r.repeat_of === series.id),
+      doneCopy: tasks.some((r) => series && r.repeat_of === series.id && r.copy_of === null),
+      subtaskDoneCopy: tasks.some((r) => series && r.repeat_of === series.id && r.copy_of !== null),
       tagTakenOff: rows('task_tag').some((r) => r.isDeleted === 1),
       multiSelect: rows('task_option').length > 0,
       removedProperty: rows('property_def').some((r) => r.isDeleted === 1),
@@ -50,6 +52,7 @@ describe('[EXP-01] the export format’s example file', () => {
       inheritsFromParent: true,
       fixedTime: true,
       doneCopy: true,
+      subtaskDoneCopy: true,
       tagTakenOff: true,
       multiSelect: true,
       removedProperty: true,

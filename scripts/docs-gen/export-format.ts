@@ -89,12 +89,12 @@ const KNOWN_VALUES: readonly [string, readonly string[]][] = [
  */
 function exampleSection(text: string): string[] {
   const file = JSON.parse(text) as { tables: Record<string, unknown[]> };
-  const views = file.tables.view ?? [];
+  const views = file.tables.view!; // the example's test: every table has rows
   const shown = { ...file, tables: { ...file.tables, view: views.slice(0, 1) } };
   return [
     '## An example',
     '',
-    `A small account\u2019s export: a task in Someday with a fixed due time (17:00 in New York, so its instant is 22:00 UTC) and a subtask that inherits both and has two options of a multi-select; a task with a tag taken off; a task in the Trash; a property deleted, with its values; a weekly repeat with the done copy of Monday\u2019s occurrence, the series moved on to Wednesday; \`do_date\` made an inherited field; a sidebar group. ${views.length - 1} of the ${views.length} built-in views are left out here.`,
+    `A small account\u2019s export: a task in Someday with a fixed due time (17:00 in New York, so its instant is 22:00 UTC) and a subtask that inherits both and has two options of a multi-select; a task with a tag taken off; a task in the Trash; a property deleted, with its values; a weekly repeat with a subtask, and the done copies of Monday\u2019s occurrence (the series\u2019 and, under it, its subtask\u2019s), the series moved on to Wednesday; \`do_date\` made an inherited field; a sidebar group. ${views.length - 1} of the ${views.length} built-in views are left out here.`,
     '',
     '```json',
     JSON.stringify(shown, null, 2),
