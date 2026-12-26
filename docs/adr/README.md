@@ -44,7 +44,7 @@
 | [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
 | [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122, 161; superseded by 134; amended by 205 |
-| [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred; decision 4 replaced by 265 if accepted |
+| [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred; decision 4 replaced by 265 |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077, amended by 131 |
 | [045](045-no-total-time-budget-for-the-full-run.md) | No total time budget for the full run; tests that get slower are reported instead | accepted; amended by 066, 122; superseded by 134 |
 | [046](046-architecture-rules-guard-rails-and-review.md) | Architecture rules, mechanical guard rails with a ratchet, and a review of every commit | accepted; decision 4 amended by 047, decision 5 by 065, 122, 123, 170; amended by 133; superseded by 134 |
@@ -266,7 +266,7 @@
 | [262](262-progress-on-a-parent-task.md) | Progress on a parent task: how much of the work below it is done | accepted |
 | [263](263-reminders-retired.md) | Reminders retired: a task is the one kind of thing | accepted |
 | [264](264-every-phone-screen-has-a-views-bar.md) | Every phone screen has a view's bar: "‹" beside its title | accepted |
-| [265](265-the-export-format-documented-and-promised.md) | The export format, documented and promised | proposed |
+| [265](265-the-export-format-documented-and-promised.md) | The export format, documented and promised | accepted |
 
 ## Rules
 

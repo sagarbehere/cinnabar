@@ -87,17 +87,47 @@ export type SettingValueOf<K extends SettingKey> = K extends OwnKey
   ? NonNullable<ReturnType<(typeof SETTINGS)[K]['read']>>
   : boolean;
 
+/**
+ * The settings whose key ends in a name, each with its form as the spec's *Setting keys* writes it (ADR 265) and the
+ * reader of a key in it; `codecOf` asks them, so a family it reads is one the list names.
+ */
+const KEY_FAMILIES: readonly { form: string; codec: (key: string) => SettingCodec<boolean> | undefined }[] = [
+  {
+    form: 'inherited:<field>',
+    codec: (key) => {
+      const field = INHERITABLE_FIELDS.find((f) => inheritedKey(f) === key);
+      return field && yesNo(`Whether ${field} is inherited is yes or no.`);
+    },
+  },
+  {
+    form: 'chip:<field>',
+    codec: (key) => {
+      const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
+      return chip && yesNo(`Whether ${chip.name} is a default chip is yes or no.`);
+    },
+  },
+  {
+    form: 'workday:<day>',
+    codec: (key) =>
+      WEEKDAYS.some((d) => workdayKey(d) === key) ? yesNo('Whether a day is a workday is yes or no.') : undefined,
+  },
+  {
+    form: 'chips_dates_added:<view id>',
+    codec: (key) =>
+      key.startsWith(CHIP_DATES_PREFIX) ? yesNo('Whether a view’s chips had the dates added is yes or no.') : undefined,
+  },
+];
+/** [EXP-01] Every setting key this version reads: its own keys, and each family's form (ADR 265). */
+export const SETTING_KEY_FORMS: readonly string[] = [...OWN_SETTING_KEYS, ...KEY_FAMILIES.map((f) => f.form)];
+
 /** The reader of a stored setting `key`; none for a key this version doesn't know (no reader reads it). */
 function codecOf(key: string): SettingCodec<string | number | boolean> | undefined {
   if (Object.hasOwn(SETTINGS, key)) return SETTINGS[key as OwnKey];
-  const field = INHERITABLE_FIELDS.find((f) => inheritedKey(f) === key);
-  if (field) return yesNo(`Whether ${field} is inherited is yes or no.`);
-  const chip = CHIP_FIELDS.find((f) => chipKey(f.name) === key);
-  if (chip) return yesNo(`Whether ${chip.name} is a default chip is yes or no.`);
-  if (WEEKDAYS.some((d) => workdayKey(d) === key)) return yesNo('Whether a day is a workday is yes or no.');
-  return key.startsWith(CHIP_DATES_PREFIX)
-    ? yesNo('Whether a view’s chips had the dates added is yes or no.')
-    : undefined;
+  for (const family of KEY_FAMILIES) {
+    const codec = family.codec(key);
+    if (codec) return codec;
+  }
+  return undefined;
 }
 
 /**

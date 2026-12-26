@@ -19,7 +19,8 @@ export type RepeatAnchor = DateWord;
 
 /** [DATA-53] The task's own date each anchor names. */
 export const ANCHOR_FIELD: Readonly<Record<RepeatAnchor, DateField>> = DATE_FIELD_OF_WORD;
-const FROMS: readonly RepeatFrom[] = ['schedule', 'completion'];
+/** [DATA-51] What a repeat may count from, as stored. */
+export const REPEAT_FROMS: readonly RepeatFrom[] = ['schedule', 'completion'];
 const isAnchor = isDateWord;
 
 /** [DATA-51] A repeat that reads: its rule, what it counts from, and the date it repeats. */
@@ -51,7 +52,7 @@ export function readRecurrence(stored: unknown): StoredRepeat | null | 'unreadab
   const value = typeof stored === 'string' ? parsedJson(stored)?.value : stored;
   if (!isRecord(value) || value.v !== 1) return 'unreadable';
   const rule = readRule(value.rule);
-  const from = FROMS.find((f) => f === value.from);
+  const from = REPEAT_FROMS.find((f) => f === value.from);
   return rule && from && isAnchor(value.anchor) ? { rule, from, anchor: value.anchor } : 'unreadable';
 }
 

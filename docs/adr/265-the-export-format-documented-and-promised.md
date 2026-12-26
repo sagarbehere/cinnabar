@@ -1,6 +1,6 @@
 # 265. The export format, documented and promised
 
-- Status: **proposed** (the owner asked for it, 2026-12-19, B-283; the four open points below are his)
+- Status: **accepted (by owner, 2026-12-26, in conversation: "Yes", to the four open points' recommended answers as put to him: `order_key` stable as a sort key; every version 1 file a released Cinnabar exported, from 0.9.0 on; the spec as the meanings' source; `recurrence` stable, a view's configuration internal)**
 - Date: 2026-12-26
 - Replaces: ADR 043 decision 4 (a documented format, never built); ADR 043's other decisions (encryption, the save dialog) stay as they are
 - Amends: [EXP-01] (what the file promises a reader), [EXP-08] (the version's meaning)
@@ -32,7 +32,7 @@ ADR 043 decision 4 proposed documenting the format with a test that every column
 4. **The spec is the source of the meanings** (open point 3): each synced table's section in `docs/spec/data-model.md` is a table of its columns, `id` and `isDeleted` with their meaning for that table, each row with its meaning, encoding and stability; the setting keys likewise, by family. The reading rules are a section of the spec that cites the rule each summarises, with no ID of its own. The known values come from the agent's catalogue of what the app reads (`agent/gate.ts`), not written again. The existing guard that compares the spec's tables with the schema (`data-model-tables.test.ts`) is extended to the stability column and the setting keys, both ways.
 5. **Published with the version it describes:** the page goes to the website with a release's web deploy, never ahead of the apps people can download. The first is 0.12.0's (the owner, 2026-12-26): the reference describes 0.12.0's export in full, a view's *Parent shows* (`layout_opts`, [VIEW-22]) included, and is published with 0.12.0's web deploy.
 
-## Open points (for the owner, before this is accepted)
+## Open points (decided by the owner, 2026-12-26: each recommended answer)
 
 1. **`order_key`.** Recommended: **stable as a sort key, its form internal**: the promise is only "sort by `order_key` as plain text by character code, then by `id`", how the app orders them ([TREE-05], `compareOrder`). Internal would leave a reader no way to rebuild a list's order.
 2. **Older files.** Does a newer app import every version 1 file an older one wrote? ADR 090 (2026-10-12, no users then) kept no code only for older files, and import already refuses some old files (no `created_at`). Recommended: **every version 1 file a released Cinnabar exported, from 0.9.0 on** (its first public release, 2026-11-28): the schema only grows ([DATA-23]), so such a file is a newer one with columns missing, which import reads as empty; a later check that would refuse one (B-146's timestamps) must accept what a released app wrote.
