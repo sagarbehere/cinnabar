@@ -156,6 +156,7 @@ Every app on (the mark, ADR 254 decision 2): the version every native app is on,
 
 - Every native app on 0.11.0 (build 2758): 2026-12-10, the App Store's live, by the owner
 - Stored forms checked through f80842d: since v0.11.0: _agent_done.bytes is local, never synced; names flattened to one line, a form 0.11.0 reads; Check for updates is device-local; no synced column or setting added
+- Every native app on 0.12.0 (build 2987): 2026-12-27, the App Store's live (its public lookup: 0.12.0, released 2026-12-27T03:25Z), by the owner
 
 ## Mac releases (ADR 219 decision 9, amendment 2)
 
