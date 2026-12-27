@@ -12,6 +12,10 @@ export interface DevServer extends AsyncDisposable {
 
 /** Starts `npm run dev` on `port` in its own process group and resolves once it answers. */
 export async function startDevServer(port: number = VIDEO_PORT): Promise<DevServer> {
+  // a server already answering there (one a failed take left running) would be taken for this one, and outlive it
+  const before = await askPage(`http://localhost:${port}`);
+  if ('status' in before)
+    throw new Error(`something already answers on port ${port}: stop it first (lsof -i :${port})`);
   const child = spawn('npm', ['run', 'dev', '-w', '@cinnabar/app', '--', '--port', String(port), '--strictPort'], {
     cwd: REPO_ROOT,
     detached: true,

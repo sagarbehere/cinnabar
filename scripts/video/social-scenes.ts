@@ -40,6 +40,11 @@ const REQUESTS = {
   add: 'Add “Book the cleaners” to Move house, with a deadline in three days.',
   undo: 'Undo the task you just added.',
 } as const;
+/**
+ * The agent's tool each request must have been done with, or the take is refused: the captions say what it did (an
+ * undo done as a delete would show `delete_task` under "It can undo its own change").
+ */
+const DONE_WITH = { add: 'mcp__cinnabar__create_task', undo: 'mcp__cinnabar__undo' } as const;
 /** The task the first request adds: its deadline lands it in the view just made. */
 const ADDED = 'Book the cleaners';
 /** A request is sent once its beat's caption has been read a moment, so two new texts never arrive together. */
@@ -52,7 +57,10 @@ const HOLD_ANSWER = { add: PACING.hold, undo: null } as const;
 
 /** What a beat asks of the assistant: its answer; the conversation continued when `resume`, each tool call told. */
 export interface Asking {
-  ask: (prompt: string, o?: { resume?: boolean; onTool?: (name: string, input: unknown) => void }) => Promise<string>;
+  ask: (
+    prompt: string,
+    o?: { onTool?: (name: string, input: unknown) => void },
+  ) => Promise<{ text: string; tools: readonly string[] }>;
 }
 
 const sidebar = (page: Page, view: string) =>
@@ -67,19 +75,20 @@ const wait = (page: Page, sec: number) => page.waitForTimeout(Math.max(0, sec) *
 type Stage = Parameters<NonNullable<BeatScript['act']>>[0];
 
 /**
- * Sends request `name` to `assistant` once its caption has been read a moment, marking it, each tool call and the answer
- * for the window (chat.ts); `then` runs while Claude works (the change arriving in the list); resolves once the answer
- * has been on screen long enough to read.
+ * Sends request `name` to `assistant` (one conversation) once its caption has been read a moment, marking it, each tool
+ * call and the answer for the window (chat.ts); `then` runs while Claude works (the change arriving in the list);
+ * resolves once the answer has been on screen long enough to read.
  */
 async function asked(assistant: Asking, s: Stage, name: keyof typeof REQUESTS, then: () => Promise<void>) {
   await s.until(SEND_AFTER_SEC);
   s.mark(`ask:${name}`, REQUESTS[name]);
-  const answer = assistant.ask(REQUESTS[name], {
-    resume: name !== 'add',
-    onTool: (tool, input) => s.mark(`tool:${name}`, toolLine(tool, input)),
-  });
-  await then();
-  const text = await answer;
+  // awaited together: a failed request rejects at once, not after the change it never made was waited for
+  const [, { text, tools }] = await Promise.all([
+    then(),
+    assistant.ask(REQUESTS[name], { onTool: (tool, input) => s.mark(`tool:${name}`, toolLine(tool, input)) }),
+  ]);
+  if (!tools.includes(DONE_WITH[name]))
+    throw new Error(`Claude did “${REQUESTS[name]}” without ${DONE_WITH[name]} (${tools.join(', ')}): record again`);
   s.mark(`answer:${name}`, text);
   // the beat holds its last change PACING.hold anyway: the answer's own hold is what it needs beyond that
   await wait(s.page, (HOLD_ANSWER[name] ?? text.length / CAPTIONS.cps) - PACING.hold);

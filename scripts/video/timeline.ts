@@ -42,11 +42,15 @@ export function sentenceAt(v: Voiced, i: number): number {
 const voiceEnd = (v: Voiced): number =>
   v.clips.length === 0 ? 0 : sentenceAt(v, v.clips.length - 1) + (v.clips.at(-1) as number);
 
-/** A beat's planned length, from its kind and its sentences (pacing.ts). */
-export function plannedLength(kind: Beat['kind'], v: Voiced): number {
-  if (kind === 'opening') return PACING.opening - PACING.lead; // the next beat's lead completes the opening
-  if (kind === 'chapter') return PACING.chapter;
-  return voiceEnd(v) + (kind === 'end' ? PACING.endHold : PACING.breath);
+/** A beat's planned length, from its kind and its sentences (pacing.ts), and at least its own `minSec`. */
+export function plannedLength(kind: Beat['kind'], v: Voiced, minSec = 0): number {
+  const byKind =
+    kind === 'opening'
+      ? PACING.opening - PACING.lead // the next beat's lead completes the opening
+      : kind === 'chapter'
+        ? PACING.chapter
+        : voiceEnd(v) + (kind === 'end' ? PACING.endHold : PACING.breath);
+  return Math.max(byKind, minSec);
 }
 
 /** A beat's length as recorded: its planned length, or its last change on screen and the hold after it, if later. */

@@ -98,7 +98,6 @@ try {
   const beats = socialBeats(asking);
   console.log('social: recording');
   const taken = await recordTake(browser, {
-    url: server.url,
     view: VIEW,
     scale: SCALE,
     dir: work.path,
@@ -110,6 +109,9 @@ try {
     failShot: join(out, 'failed.png'),
   });
   const { frames, placed, start, marks } = taken;
+  // the relay's errors during the take (the agent's and the page's sync): a take that hid one isn't kept
+  const relayErrors = relay.takeErrors();
+  if (relayErrors.length > 0) throw new Error(`the relay failed during the take:\n${relayErrors.join('\n')}`);
   const total = (placed.at(-1) as Placed).end;
   for (const p of placed)
     console.log(
@@ -168,9 +170,10 @@ try {
     CANVAS.size,
   );
   // one caption a beat, held until its beat ends: a beat's action often outlasts its reading time
-  const spoken = placed.filter((p) => p.lines.length > 0);
+  // (cuesOf gives one cue a sentence, in order: each paired with its own sentence's beat)
+  const beatOfCue = placed.flatMap((p) => p.lines.map(() => p));
   const { cues: read, problems } = cuesOf(placed);
-  const cues = read.map((c, i) => ({ ...c, end: Math.max(c.end, (spoken[i] as Placed).end - 0.1) }));
+  const cues = read.map((c, i) => ({ ...c, end: Math.max(c.end, (beatOfCue[i] as Placed).end - 0.1) }));
   for (const p of problems) console.log(`social: caption read too fast: ${p}`);
   const bands = [];
   for (const [i, cue] of cues.entries())

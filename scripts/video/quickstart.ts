@@ -120,7 +120,6 @@ const still = (browser: Browser, html: string, file: string) => stillAt(browser,
 /** One take of `beats`: its frames and the beats placed on the timeline. */
 const record = (browser: Browser, url: string, beats: readonly BeatScript[], take: number) =>
   recordTake(browser, {
-    url,
     view: VIEW,
     scale: SCALE,
     dir: work.path,

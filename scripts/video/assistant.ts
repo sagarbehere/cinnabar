@@ -28,19 +28,20 @@ const SHORT_ANSWER = 'Answer in one short sentence of at most fifteen words, in 
 const ANSWER_MAX = 120;
 
 /**
- * The arguments of `claude` for one request: print mode, its events streamed as they happen (each tool call, then the
- * answer), this agent's MCP server alone (`--strict-mcp-config`), no built-in tool (`--tools ""`), only the agent's
- * tools allowed without asking; with `resume`, the conversation before it continued (`--continue`, in the same folder).
+ * The arguments of `claude` for the clip's session: print mode, each message read from its input and each event written
+ * as it happens (each tool call, then the answer), nothing kept on disk (`--no-session-persistence`: one process holds
+ * the conversation); this agent's MCP server alone (`--strict-mcp-config`, and no Chrome, which is a built-in server
+ * the user's settings may turn on), no built-in tool (`--tools ""`), only the agent's tools allowed, and anything else
+ * refused rather than asked (`dontAsk`), whatever the user's own settings say.
  */
-export function claudeArgs(o: { prompt: string; mcpConfig: string; model: string; resume?: boolean }): string[] {
+export function claudeArgs(o: { mcpConfig: string; model: string }): string[] {
   return [
     '-p',
-    o.prompt,
-    ...(o.resume ? ['--continue'] : []),
-    ...['--output-format', 'stream-json', '--verbose'],
-    ...['--mcp-config', o.mcpConfig, '--strict-mcp-config'],
+    ...['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
+    '--no-session-persistence',
+    ...['--mcp-config', o.mcpConfig, '--strict-mcp-config', '--no-chrome'],
     ...['--tools', ''],
-    ...['--allowedTools', 'mcp__cinnabar__*'],
+    ...['--allowedTools', 'mcp__cinnabar__*', '--permission-mode', 'dontAsk'],
     ...['--model', o.model],
     ...['--append-system-prompt', SHORT_ANSWER],
   ];
@@ -79,55 +80,87 @@ export function streamEvents(line: string): StreamEvent[] {
 
 /** How a request is sent: the conversation before it continued, and told of each tool call as Claude makes it. */
 interface AskOptions {
-  resume?: boolean;
   onTool?: (name: string, input: unknown) => void;
+}
+
+/** Claude's answer to a request, and the tools it called for it, by name. */
+interface Answer {
+  text: string;
+  tools: string[];
 }
 
 /** The assistant running: a request to it (resolves with its answer once Claude is done), and how to stop it all. */
 export interface Assistant extends AsyncDisposable {
-  ask: (prompt: string, o?: AskOptions) => Promise<string>;
+  ask: (prompt: string, o?: AskOptions) => Promise<Answer>;
   /** The limits its key was given: its preset's name and its hourly ceiling (the agent's default). */
   key: { preset: string; ceiling: number };
 }
 
-/** Claude asked `prompt` once, in the empty folder `cwd`, through the MCP config `mcpConfig`: resolves with its answer. */
-function askClaude(prompt: string, a: AskOptions, where: { mcpConfig: string; cwd: string }): Promise<string> {
-  return new Promise<string>((resolve, reject) => {
-    // not spawnSync: the screencast's frames arrive on this process's event loop while Claude works
-    const args = claudeArgs({
-      prompt,
-      mcpConfig: where.mcpConfig,
-      model: ASSISTANT_MODEL,
-      ...(a.resume ? { resume: true } : {}),
-    });
-    const child = spawn('claude', args, { cwd: where.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    let pending = '';
-    let answer: string | null = null;
-    let failed: Error | null = null;
-    let err = '';
-    child.stdout.on('data', (d: Buffer) => {
-      pending += d.toString();
-      const lines = pending.split('\n');
-      pending = lines.pop() ?? '';
-      for (const line of lines) {
-        if (failed) return;
-        try {
-          for (const e of streamEvents(line))
-            if (e.kind === 'tool') a.onTool?.(e.name, e.input);
-            else answer = answerText(e.text);
-        } catch (e) {
-          failed = e instanceof Error ? e : new Error(String(e));
-        }
-      }
-    });
-    child.stderr.on('data', (d: Buffer) => (err += d.toString()));
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (failed) reject(failed);
-      else if (code === 0 && answer !== null) resolve(answer);
-      else reject(new Error(`claude ended ${code} without an answer: ${err}`));
-    });
+/** A message to Claude on its input, as `--input-format stream-json` reads one. */
+export const userMessage = (text: string): string =>
+  `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } })}\n`;
+
+/** One Claude session for the clip: requests asked in turn, one conversation, nothing kept on disk. */
+interface ClaudeSession {
+  ask: (prompt: string, a: AskOptions) => Promise<Answer>;
+  close: () => Promise<void>;
+}
+
+/** Starts Claude in the empty folder `cwd` with the MCP config `mcpConfig`, waiting for requests. */
+function claudeSession(where: { mcpConfig: string; cwd: string }): ClaudeSession {
+  // not spawnSync: the screencast's frames arrive on this process's event loop while Claude works
+  const child = spawn('claude', claudeArgs({ mcpConfig: where.mcpConfig, model: ASSISTANT_MODEL }), {
+    cwd: where.cwd,
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
+  let err = '';
+  child.stderr.on('data', (d: Buffer) => (err += d.toString()));
+  /** The request waiting for its answer: what it is told, and how it ends. */
+  let waiting: { a: AskOptions; tools: string[]; done: (r: Answer) => void; fail: (e: Error) => void } | null = null;
+  const fail = (e: Error) => {
+    waiting?.fail(e);
+    waiting = null;
+  };
+  let pending = '';
+  child.stdout.on('data', (d: Buffer) => {
+    pending += d.toString();
+    const lines = pending.split('\n');
+    pending = lines.pop() ?? '';
+    for (const line of lines)
+      try {
+        for (const e of streamEvents(line)) {
+          if (!waiting) throw new Error(`claude said something nobody asked for: ${line}`);
+          if (e.kind === 'tool') {
+            waiting.tools.push(e.name);
+            waiting.a.onTool?.(e.name, e.input);
+          } else {
+            waiting.done({ text: answerText(e.text), tools: waiting.tools });
+            waiting = null;
+          }
+        }
+      } catch (e) {
+        fail(e instanceof Error ? e : new Error(String(e)));
+      }
+  });
+  const closed = new Promise<void>((resolve) =>
+    child.on('close', (code) => {
+      fail(new Error(`claude ended ${code} before answering: ${err}`));
+      resolve();
+    }),
+  );
+  child.on('error', (e) => fail(e));
+  return {
+    ask: (prompt, a) =>
+      new Promise<Answer>((done, reject) => {
+        if (waiting) return reject(new Error('a request is still waiting for its answer'));
+        waiting = { a, tools: [], done, fail: reject };
+        child.stdin.write(userMessage(prompt));
+      }),
+    close: async () => {
+      child.stdin.end();
+      await closed;
+    },
+  };
 }
 
 /** How the agent's commands run here: as this user, on the real clock, quietly. */
@@ -176,11 +209,13 @@ function writeMcpConfig(dir: string, address: string, token: string): string {
   return mcpConfig;
 }
 
-/** Joins an agent to the account of `phrase` through `relay`, serves it, and readies Claude to ask it. */
+/** Joins an agent to the account of `phrase` through `relay`, serves it, and starts Claude to ask it. */
 export async function startAssistant(o: { phrase: string; relay: string }): Promise<Assistant> {
+  // both folders removed if starting fails partway; once it has started, they live as long as the assistant
+  using stack = new DisposableStack();
   // its control socket's path has a hard limit
-  const agentDir = tempDirWithin('video-agent', CONTROL_PATH_MAX_BYTES - '/control.sock'.length);
-  const empty = tempDir('video-claude'); // Claude's working folder: nothing in it
+  const agentDir = stack.use(tempDirWithin('video-agent', CONTROL_PATH_MAX_BYTES - '/control.sock'.length));
+  const empty = stack.use(tempDir('video-claude')); // Claude's working folder: nothing in it
   const dir = agentDir.path;
   await joinAccount(
     { dir, phrase: o.phrase, relay: o.relay, name: 'Mac agent' },
@@ -195,14 +230,15 @@ export async function startAssistant(o: { phrase: string; relay: string }): Prom
     '--dir',
     dir,
   ]);
-  const where = { mcpConfig: writeMcpConfig(dir, served.address, token), cwd: empty.path };
+  const claude = claudeSession({ mcpConfig: writeMcpConfig(dir, served.address, token), cwd: empty.path });
+  const folders = stack.move();
   return {
-    ask: (prompt, a = {}) => askClaude(prompt, a, where),
+    ask: (prompt, a = {}) => claude.ask(prompt, a),
     key: { preset: PRESET_NAMES.assistant, ceiling: DEFAULT_CEILING },
     [Symbol.asyncDispose]: async () => {
+      await claude.close();
       await served.stop();
-      agentDir[Symbol.dispose]();
-      empty[Symbol.dispose]();
+      folders.dispose();
     },
   };
 }

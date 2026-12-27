@@ -380,9 +380,10 @@ function stageFor(page: Page, state: StageState, beat: Voiced & { start: number 
     zoom: (target, scale, o = {}) => zoomTo(page, state, target, { ...o, scale }),
     clearSpotlight: async () => void (await call(page, HOOKS.spot, null)),
     ring: async (target, at) => {
-      // set off early, to land on its word: by its glide when one is on screen, else by its fade in
-      if (at !== undefined) await until(at - (state.ringOn ? PACING.ringSec : RING_FADE_SEC));
+      // its target still first, then set off early, to land on its word: by its glide when one is on screen, else by
+      // its fade in (waiting for stillness after would make every ring late)
       if (target !== null && !('width' in target)) await stillArea(target);
+      if (at !== undefined) await until(at - (state.ringOn ? PACING.ringSec : RING_FADE_SEC));
       state.ringOn = target !== null;
       await call(page, HOOKS.ring, target === null ? null : 'width' in target ? target : await textArea(target));
     },
@@ -415,7 +416,7 @@ export async function playBeats(
   for (const [i, b] of beats.entries()) {
     if (b.kind === 'card' || b.kind === 'end') break;
     const voiced = { lines: b.lines, clips: clips[i] as readonly number[] };
-    const planned = Math.max(plannedLength(b.kind, voiced), b.minSec ?? 0);
+    const planned = plannedLength(b.kind, voiced, b.minSec);
     // the opening's act (its zoom, at once) before its clock starts, so its first frame is already framed
     if (b.kind === 'opening') {
       await b.act?.(stageFor(page, state, { ...voiced, start: nowSec() }));

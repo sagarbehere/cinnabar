@@ -65,9 +65,8 @@ export async function overlaysOf(
   return overlays;
 }
 
-/** One take to record: the app's address, its window, the account made ready before the capture, and the beats. */
+/** One take to record: its window, the account made ready before the capture (at the app's address), and the beats. */
 export interface TakeSetup {
-  url: string;
   /** The app's window in CSS pixels, and its pixel density: the frames are `scale` times its size. */
   view: Size;
   scale: number;
@@ -140,7 +139,7 @@ export async function recordTake(browser: Browser, setup: TakeSetup): Promise<Ta
       beats.map((b, i) => ({
         ...b,
         clips: clipsOf(b),
-        lengthSec: takes[i]?.lengthSec ?? plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }),
+        lengthSec: takes[i]?.lengthSec ?? plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }, b.minSec),
         ...(takes[i] ? { stillSec: takes[i].stillSec } : {}),
       })),
       FPS,

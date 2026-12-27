@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { answerText, claudeArgs, streamEvents } from './assistant';
+import { answerText, claudeArgs, streamEvents, userMessage } from './assistant';
 
 describe('the social cut’s assistant', () => {
-  it('asks Claude with this agent as its only server, no built-in tool, and only the agent’s tools allowed', () => {
-    const args = claudeArgs({ prompt: 'Add a task', mcpConfig: '/tmp/x/mcp.json', model: 'sonnet' });
+  it('runs Claude with this agent as its only server, no built-in tool, nothing asked, nothing kept on disk', () => {
+    const args = claudeArgs({ mcpConfig: '/tmp/x/mcp.json', model: 'sonnet' });
     const after = (flag: string) => args[args.indexOf(flag) + 1];
-    expect(args.slice(0, 2)).toEqual(['-p', 'Add a task']);
     expect(after('--mcp-config')).toBe('/tmp/x/mcp.json');
     expect(args).toContain('--strict-mcp-config'); // the user's own servers (a real account's agent) left out
+    expect(args).toContain('--no-chrome'); // a built-in server --strict-mcp-config keeps
     expect(after('--tools')).toBe(''); // no shell, no file edits: the repository and the machine out of reach
     expect(after('--allowedTools')).toBe('mcp__cinnabar__*');
+    expect(after('--permission-mode')).toBe('dontAsk'); // anything else refused, whatever the user's settings say
+    expect(args).toContain('--no-session-persistence'); // no transcript left under ~/.claude
+    expect(after('--input-format')).toBe('stream-json'); // one process holds the conversation
     expect(after('--output-format')).toBe('stream-json'); // each tool call shown as it happens
     expect(args).not.toContain('--dangerously-skip-permissions');
     expect(args).not.toContain('--continue');
-    expect(claudeArgs({ prompt: 'Undo it', mcpConfig: 'm', model: 'sonnet', resume: true })).toContain('--continue');
+  });
+
+  it('writes a request as stream-json reads a user message, one line', () => {
+    expect(JSON.parse(userMessage('Add “X”.'))).toEqual({
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'text', text: 'Add “X”.' }] },
+    });
+    expect(userMessage('a\nb').trimEnd()).not.toContain('\n');
   });
 
   it('reads the stream: each tool call by name, the answer; a failed run refused', () => {
