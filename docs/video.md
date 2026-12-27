@@ -159,8 +159,8 @@ otherwise.
 - **The assistant is real:** the clip's own relay; an agent (`apps/agent`) joined to the demo account with an Assistant
   token; Claude Code (Sonnet), one print-mode session for both requests (each sent on its input, nothing kept on
   disk), with that agent as its only MCP server, no Chrome, no built-in tool, anything else refused rather than asked,
-  in an empty folder, so it can reach nothing but the demo account (`claudeArgs`, tested); a request done without its
-  tool (an undo done as a delete) refuses the take. Its own window, a terminal over the app's lower right (never drawn as part of Cinnabar, which
+  in an empty folder, so it can reach nothing but the demo account (`claudeArgs`, tested); a request whose writes
+  aren't exactly the tool its caption names (an undo done as a delete, `writesOf`) refuses the take. Its own window, a terminal over the app's lower right (never drawn as part of Cinnabar, which
   has no AI in it), shows under its title, muted, how Claude was run (the window is drawn from Claude Code's event
   stream, not captured from its screen) and the limits its key was given (its preset and hourly ceiling, from the key
   the clip makes: the hook's "within limits you set", shown); then, in whole lines only, each request as sent, each tool call as Claude makes it with its first

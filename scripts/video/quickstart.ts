@@ -110,7 +110,7 @@ const clips = narrationClips(said, read, (s, i) => speak(s, `s${i}`, work.path, 
 const voices = new Map(said.map((s, i) => [s, clips[i] as { file: string; seconds: number }]));
 const clipsOf = (b: BeatScript) => b.lines.map((l) => (voices.get(sayOf(l)) as { seconds: number }).seconds);
 const estimate = (beats: readonly BeatScript[]) =>
-  beats.reduce((t, b) => t + plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }), 0);
+  beats.reduce((t, b) => t + plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }, b.minSec), 0);
 
 const look = videoLook();
 

@@ -13,7 +13,7 @@ import { runCommand } from '../../apps/agent/src/commands';
 import { CONTROL_PATH_MAX_BYTES } from '../../apps/agent/src/control';
 import { writePrivateFile } from '../../apps/agent/src/folder';
 import { joinAccount } from '../../apps/agent/src/installation';
-import { DEFAULT_CEILING, PRESET_NAMES } from '../../packages/core/src/agent';
+import { AGENT_TOOLS, DEFAULT_CEILING, PRESET_NAMES } from '../../packages/core/src/agent';
 import { systemClock } from '../../packages/core/src/clock';
 import { onFreePort, serveProcess } from '../../tests/sync/agent-process';
 import { tempDir, tempDirWithin } from '../lib/temp-dir';
@@ -78,9 +78,20 @@ export function streamEvents(line: string): StreamEvent[] {
   return [{ kind: 'answer', text: event.result }];
 }
 
-/** How a request is sent: the conversation before it continued, and told of each tool call as Claude makes it. */
+/** How a request is sent (one conversation, in turn): told of each tool call as Claude makes it. */
 interface AskOptions {
   onTool?: (name: string, input: unknown) => void;
+}
+
+/**
+ * The agent's tools that write, of those Claude called (by Claude Code's name, `mcp__cinnabar__undo`): every tool but
+ * the Look preset's, `undo` among them, by the agent's own definitions. A request is refused unless what it wrote with
+ * is exactly the tool its caption describes (social-scenes.ts).
+ */
+export function writesOf(called: readonly string[]): string[] {
+  return called
+    .map((name) => /^mcp__cinnabar__(.+)$/.exec(name)?.[1] ?? name)
+    .filter((name) => AGENT_TOOLS.find((t) => t.name === name)?.preset !== 'look');
 }
 
 /** Claude's answer to a request, and the tools it called for it, by name. */
@@ -117,7 +128,10 @@ function claudeSession(where: { mcpConfig: string; cwd: string }): ClaudeSession
   child.stderr.on('data', (d: Buffer) => (err += d.toString()));
   /** The request waiting for its answer: what it is told, and how it ends. */
   let waiting: { a: AskOptions; tools: string[]; done: (r: Answer) => void; fail: (e: Error) => void } | null = null;
+  /** Why the session can't answer any more (it ended, or said what nobody asked), once it can't: later requests fail with it. */
+  let broken: Error | null = null;
   const fail = (e: Error) => {
+    broken ??= e;
     waiting?.fail(e);
     waiting = null;
   };
@@ -148,10 +162,12 @@ function claudeSession(where: { mcpConfig: string; cwd: string }): ClaudeSession
       resolve();
     }),
   );
-  child.on('error', (e) => fail(e));
+  child.on('error', (e) => fail(e)); // claude not found, or not started
+  child.stdin.on('error', (e) => fail(e)); // written to after it ended: otherwise lost
   return {
     ask: (prompt, a) =>
       new Promise<Answer>((done, reject) => {
+        if (broken) return reject(broken);
         if (waiting) return reject(new Error('a request is still waiting for its answer'));
         waiting = { a, tools: [], done, fail: reject };
         child.stdin.write(userMessage(prompt));
@@ -211,8 +227,9 @@ function writeMcpConfig(dir: string, address: string, token: string): string {
 
 /** Joins an agent to the account of `phrase` through `relay`, serves it, and starts Claude to ask it. */
 export async function startAssistant(o: { phrase: string; relay: string }): Promise<Assistant> {
-  // both folders removed if starting fails partway; once it has started, they live as long as the assistant
-  using stack = new DisposableStack();
+  // the folders and the agent's service ended if starting fails partway; once it has started, they live as long as
+  // the assistant
+  await using stack = new AsyncDisposableStack();
   // its control socket's path has a hard limit
   const agentDir = stack.use(tempDirWithin('video-agent', CONTROL_PATH_MAX_BYTES - '/control.sock'.length));
   const empty = stack.use(tempDir('video-claude')); // Claude's working folder: nothing in it
@@ -230,15 +247,15 @@ export async function startAssistant(o: { phrase: string; relay: string }): Prom
     '--dir',
     dir,
   ]);
+  stack.defer(async () => void (await served.stop())); // before its folder goes: the stack ends in reverse
   const claude = claudeSession({ mcpConfig: writeMcpConfig(dir, served.address, token), cwd: empty.path });
-  const folders = stack.move();
+  const started = stack.move();
   return {
     ask: (prompt, a = {}) => claude.ask(prompt, a),
     key: { preset: PRESET_NAMES.assistant, ceiling: DEFAULT_CEILING },
     [Symbol.asyncDispose]: async () => {
       await claude.close();
-      await served.stop();
-      folders.dispose();
+      await started.disposeAsync();
     },
   };
 }

@@ -9,6 +9,7 @@ import type { Locator, Page } from '@playwright/test';
 import { projectLinks } from '../lib/build-info';
 import { siteHost } from './cards';
 import { CAPTIONS, PACING } from './pacing';
+import { writesOf } from './assistant';
 import { toolLine } from './chat';
 import type { BeatScript } from './record';
 
@@ -44,7 +45,7 @@ const REQUESTS = {
  * The agent's tool each request must have been done with, or the take is refused: the captions say what it did (an
  * undo done as a delete would show `delete_task` under "It can undo its own change").
  */
-const DONE_WITH = { add: 'mcp__cinnabar__create_task', undo: 'mcp__cinnabar__undo' } as const;
+const DONE_WITH = { add: 'create_task', undo: 'undo' } as const;
 /** The task the first request adds: its deadline lands it in the view just made. */
 const ADDED = 'Book the cleaners';
 /** A request is sent once its beat's caption has been read a moment, so two new texts never arrive together. */
@@ -55,7 +56,7 @@ const SEND_AFTER_SEC = 1.2;
  */
 const HOLD_ANSWER = { add: PACING.hold, undo: null } as const;
 
-/** What a beat asks of the assistant: its answer; the conversation continued when `resume`, each tool call told. */
+/** What a beat asks of the assistant (one conversation, in turn): its answer and the tools it called, each call told. */
 export interface Asking {
   ask: (
     prompt: string,
@@ -87,8 +88,12 @@ async function asked(assistant: Asking, s: Stage, name: keyof typeof REQUESTS, t
     then(),
     assistant.ask(REQUESTS[name], { onTool: (tool, input) => s.mark(`tool:${name}`, toolLine(tool, input)) }),
   ]);
-  if (!tools.includes(DONE_WITH[name]))
-    throw new Error(`Claude did “${REQUESTS[name]}” without ${DONE_WITH[name]} (${tools.join(', ')}): record again`);
+  // exactly the write its caption describes: a failed undo followed by a delete would remove the row all the same
+  const wrote = writesOf(tools);
+  if (wrote.length !== 1 || wrote[0] !== DONE_WITH[name])
+    throw new Error(
+      `Claude did “${REQUESTS[name]}” writing with ${wrote.join(', ') || 'nothing'}, not ${DONE_WITH[name]} alone: record again`,
+    );
   s.mark(`answer:${name}`, text);
   // the beat holds its last change PACING.hold anyway: the answer's own hold is what it needs beyond that
   await wait(s.page, (HOLD_ANSWER[name] ?? text.length / CAPTIONS.cps) - PACING.hold);

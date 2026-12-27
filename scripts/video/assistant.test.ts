@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerText, claudeArgs, streamEvents, userMessage } from './assistant';
+import { answerText, claudeArgs, streamEvents, userMessage, writesOf } from './assistant';
 
 describe('the social cut’s assistant', () => {
   it('runs Claude with this agent as its only server, no built-in tool, nothing asked, nothing kept on disk', () => {
@@ -43,5 +43,13 @@ describe('the social cut’s assistant', () => {
       'I added Renew passport, due Friday.',
     );
     expect(answerText(`I added it. ${'More words follow here. '.repeat(6)}`)).toBe('I added it.');
+  });
+
+  it('names the agent’s tools that wrote, from its own definitions: reads left out, undo and an unknown tool kept', () => {
+    expect(writesOf(['mcp__cinnabar__get_context', 'mcp__cinnabar__query', 'mcp__cinnabar__create_task'])).toEqual([
+      'create_task',
+    ]);
+    expect(writesOf(['mcp__cinnabar__undo', 'mcp__cinnabar__delete_task'])).toEqual(['undo', 'delete_task']);
+    expect(writesOf(['mcp__cinnabar__something_new'])).toEqual(['something_new']); // not known as a read: a write
   });
 });
