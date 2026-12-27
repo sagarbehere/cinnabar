@@ -2,19 +2,28 @@
 
 **Everything to do. Nothing to give up.**
 
-Cinnabar is a local-first, open-source todo app with end-to-end encrypted sync that is self-hostable.
+Cinnabar is a local-first, open-source to-do app with end-to-end encrypted sync that you can host yourself.
+
+**[Open the web app](https://app.cinnabar.app)** (no account needed) · [iPhone and iPad](https://apps.apple.com/app/id6836605379) · [Mac](https://cinnabar.app/download/mac) · [Website and docs](https://cinnabar.app)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://cinnabar.app/screenshots/nesting-dark.webp">
+  <img alt="Cinnabar: a list of tasks nested three levels deep, with priorities, durations and deadlines, and saved views in the sidebar" src="https://cinnabar.app/screenshots/nesting-light.webp">
+</picture>
 
 - **Your data lives on your device.** Every device holds all your data and works offline; nothing to sign up for.
 - **Custom task properties.** Text, numbers, durations, dates, yes/no, selects and more, on any task.
 - **Deeply nestable subtasks**, with dates, repeats and reminders.
 - **Powerful filtering and views.** A filter language, saved views, grouping and sorting, and rules for tasks dropped into a view.
+- **AI assistants can use it, within limits you set.** A small service ([`apps/agent`](apps/agent/README.md)) lets Claude, or another assistant that speaks MCP, read and change your tasks. Each assistant has its own token and a limit on how much it may change before it must ask you, and every change it makes is signed with its name and can be undone. Released on its own (`agent-v…` releases).
+- **End-to-end encrypted sync**, off until you turn it on: your devices exchange changes through a relay that only ever sees encrypted data. You can [run the relay yourself](https://cinnabar.app/docs/self-host-relay) on any small Linux server.
 - **Keyboard-first.** Everything can be done without a mouse, and on the phone by touch.
-- **End-to-end encrypted sync**, off until you turn it on: your devices exchange changes through a relay that only ever sees encrypted data. You can run the open-source relay yourself.
 - **No lock-in.** Export everything to one file of plain JSON at any time.
 - **Mac, iPhone and iPad apps, and a web app** for any browser.
-- **An agent for AI assistants** (`apps/agent`): a service on a Mac or a Linux server that lets an assistant such as Claude read and change your tasks as one more device of your account, within the limits you give it, every change signed and undoable. Released on its own (`agent-v…` releases); how to install it is in [its README](apps/agent/README.md).
 
-More, and the apps themselves, at **[cinnabar.app](https://cinnabar.app)**.
+## How it's made
+
+Cinnabar is a one-person project. I write it with Claude Code, Anthropic's coding agent, working to a written process: every behaviour is specified in [`docs/spec`](docs/spec) before it is built, every design decision is recorded in [`docs/adr`](docs/adr), the rules that keep synced data safe are enforced by automated checks, and every change to the code is reviewed independently before it is pushed. Sync is tested on two replicas for every way data can be written, and by long randomized "chaos" runs. Start at [`docs/README.md`](docs/README.md).
 
 ## Contributing
 
