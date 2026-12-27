@@ -13,7 +13,7 @@ export const APP_DISPLAY_NAME = 'Cinnabar';
 export const APP_VERSION = '0.12.0';
 
 /** [AGENT-42] ADR 253 decision 1: the agent's own version, released on its own (`release:agent`), apart from the app's. */
-export const AGENT_VERSION = '0.1.0';
+export const AGENT_VERSION = '0.1.1';
 
 // Permanent identifiers, renamed once before sync started (ADR 029). Never rename them again.
 export const BUNDLE_ID = 'com.codemastery.cinnabar';
