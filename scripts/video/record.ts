@@ -118,6 +118,8 @@ interface Stage {
   hideToast: () => Promise<void>;
   /** Fades the pointer out now, where it is (left at a zoomed edge after a click), until it next moves. */
   restPointer: () => Promise<void>;
+  /** Notes that `name` happened now (an answer arriving, its `text`), for a drawing timed to it (the social cut's chat). */
+  mark: (name: string, text?: string) => void;
 }
 
 /** A beat and what happens on screen; the end card is drawn, not recorded. */
@@ -133,6 +135,13 @@ export interface Press {
   at: number;
 }
 
+/** Something a beat noted as it happened (`Stage.mark`): its name, what it carries, and when (seconds, the frames' clock). */
+export interface Mark {
+  name: string;
+  text?: string;
+  at: number;
+}
+
 /**
  * The stage's state kept across beats: where the pointer is, the zoom, when the last zoom settles (seconds, the frames'
  * clock: a zoom's end is a change on screen, held like any other), and the keys pressed so far.
@@ -143,6 +152,7 @@ export interface StageState {
   settles: number;
   view: Size;
   presses: Press[];
+  marks: Mark[];
   /** A ring is on screen (the next one glides there; none, it fades in). */
   ringOn: boolean;
 }
@@ -161,6 +171,26 @@ async function areaOf(target: Elements): Promise<Rect> {
   const right = Math.max(...boxes.map((b) => b.x + b.width));
   const bottom = Math.max(...boxes.map((b) => b.y + b.height));
   return { x, y, width: right - x, height: bottom - y };
+}
+
+/** How long a target must hold still before a ring is placed on it, and the longest it is waited for. */
+const STILL = { stepMs: 80, maxMs: 2000 } as const;
+
+/**
+ * Waits until the elements' area holds still (the same twice, STILL.stepMs apart): a row just added or moved may still
+ * be settling, and a ring measured then landed two rows off and stayed there. Past STILL.maxMs it throws.
+ */
+async function stillArea(target: Elements): Promise<void> {
+  const same = (a: Rect, b: Rect) => (['x', 'y', 'width', 'height'] as const).every((k) => Math.abs(a[k] - b[k]) < 0.5);
+  const deadline = Date.now() + STILL.maxMs;
+  let last = await areaOf(target);
+  for (;;) {
+    await sleep(STILL.stepMs);
+    const now = await areaOf(target);
+    if (same(last, now)) return;
+    if (Date.now() > deadline) throw new Error(`a ring's target kept moving: ${String(target)}`);
+    last = now;
+  }
 }
 
 /** The area the elements' text covers, as drawn (an element's box when it holds no text): a ring frames the words. */
@@ -285,15 +315,32 @@ async function zoomTo(
   if (spotlight && target !== null) await call(page, HOOKS.spot, zoomed(area, to));
 }
 
+/**
+ * The pointer glides from `from` to `to` over PACING.glideSec, timed by the clock, not by counting steps: a move on a
+ * heavy page (the view editor) is slow, and a glide that waited a step after each move ran twice its length; behind
+ * time, it skips ahead along its path. A glide still over 1.3 times its length is logged.
+ */
+async function glideTo(page: Page, from: Point, to: Point): Promise<void> {
+  const path = glide(from, to, Math.round((PACING.glideSec * 1000) / STEP_MS));
+  const started = Date.now();
+  for (let i = 0; i < path.length - 1;) {
+    const p = path[i] as Point;
+    await page.mouse.move(p.x, p.y);
+    await sleep(started + (i + 1) * STEP_MS - Date.now());
+    i = Math.max(i + 1, Math.floor((Date.now() - started) / STEP_MS));
+  }
+  await page.mouse.move(to.x, to.y);
+  const took = (Date.now() - started) / 1000;
+  if (took > PACING.glideSec * 1.3)
+    console.log(`video: a glide took ${took.toFixed(2)} s, set to ${PACING.glideSec} s`);
+}
+
 function stageFor(page: Page, state: StageState, beat: Voiced & { start: number }): Stage {
   const until = (sec: number) => sleep((sec - (nowSec() - beat.start)) * 1000);
   const point = async (target: Target, at?: number, aim: Aim = 'middle') => {
     if (at !== undefined) await until(at - PACING.glideSec);
     const to = await targetPoint(target, aim); // where it is now: a row may have moved since the beat began
-    for (const p of glide(state.pointer, to, Math.round((PACING.glideSec * 1000) / STEP_MS))) {
-      await page.mouse.move(p.x, p.y);
-      await sleep(STEP_MS);
-    }
+    await glideTo(page, state.pointer, to);
     state.pointer = to;
   };
   return {
@@ -335,11 +382,13 @@ function stageFor(page: Page, state: StageState, beat: Voiced & { start: number 
     ring: async (target, at) => {
       // set off early, to land on its word: by its glide when one is on screen, else by its fade in
       if (at !== undefined) await until(at - (state.ringOn ? PACING.ringSec : RING_FADE_SEC));
+      if (target !== null && !('width' in target)) await stillArea(target);
       state.ringOn = target !== null;
       await call(page, HOOKS.ring, target === null ? null : 'width' in target ? target : await textArea(target));
     },
     hideToast: async () => void (await call(page, HOOKS.hideToast)),
     restPointer: async () => void (await call(page, HOOKS.restPointer)),
+    mark: (name, text) => void state.marks.push({ name, ...(text === undefined ? {} : { text }), at: nowSec() }),
   };
 }
 
@@ -366,7 +415,7 @@ export async function playBeats(
   for (const [i, b] of beats.entries()) {
     if (b.kind === 'card' || b.kind === 'end') break;
     const voiced = { lines: b.lines, clips: clips[i] as readonly number[] };
-    const planned = plannedLength(b.kind, voiced);
+    const planned = Math.max(plannedLength(b.kind, voiced), b.minSec ?? 0);
     // the opening's act (its zoom, at once) before its clock starts, so its first frame is already framed
     if (b.kind === 'opening') {
       await b.act?.(stageFor(page, state, { ...voiced, start: nowSec() }));
@@ -387,14 +436,20 @@ export async function playBeats(
 /**
  * Opens the app at `url` on a fresh account, imports `file` through Settings → Data as a person would ([EXP-02]), sets
  * the text size `steps` points larger with the palette's *Larger text* ([CMD-54]), and reloads, so the recording opens
- * on the account settled: its rows drawn, no toast, nothing selected.
+ * on the account settled: its rows drawn (`shown`, a task Today lists, drawn), no toast, nothing selected.
  */
-export async function prepareAccount(page: Page, url: string, file: ExportFile, steps: number): Promise<void> {
+export async function prepareAccount(
+  page: Page,
+  url: string,
+  file: ExportFile,
+  o: { steps: number; shown: string },
+): Promise<void> {
+  const { steps, shown } = o;
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible({ timeout: 30_000 });
   await importFile(page, file); // the end-to-end tests' import, as a person makes it (Settings → Data)
   const settled = () =>
-    expect(page.getByRole('treeitem', { name: /Complete Water the plants/ })).toBeVisible({ timeout: 30_000 });
+    expect(page.getByRole('treeitem', { name: new RegExp(`Complete ${shown}`) })).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await settled();
   for (let i = 0; i < steps; i++) {

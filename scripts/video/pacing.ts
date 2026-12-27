@@ -70,3 +70,9 @@ export const LIMITS = {
    */
   toleratedSec: 143,
 } as const;
+
+/**
+ * The social cut's length (docs/video.md, "The social cut"): about 45 s, up to 60 s (the owner, 2026-12-27, over
+ * "Versions"' 30–40 s: its assistant's waits are Claude's own, never sped up); past that the build fails.
+ */
+export const SOCIAL = { lengthSec: 45, toleratedSec: 60 } as const;

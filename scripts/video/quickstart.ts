@@ -11,7 +11,7 @@
  * takes a person's reading of the first sentences, in order, a pause between them (the script's numbered lines are in
  * lines.txt in the folder), cut into one clip a sentence; the sentences after it are spoken by the voice.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser } from '@playwright/test';
@@ -23,7 +23,6 @@ import { tempDir } from '../lib/temp-dir';
 import {
   burnedArgs,
   CARD_FADE,
-  FPS,
   levelArgs,
   measureArgs,
   narrationArgs,
@@ -31,7 +30,6 @@ import {
   pictureArgs,
   posterArgs,
   softArgs,
-  type Overlay,
 } from './assembly';
 import { narrationClips, speak, splitReading } from './audio';
 import {
@@ -40,25 +38,22 @@ import {
   chapterHtml,
   chipsHtml,
   endCardHtml,
-  fontFace,
   matHtml,
   siteHost,
   titleHtml,
   veilHtml,
-  type Look,
 } from './cards';
 import { demoExport } from './demo-account';
 import { startDevServer } from './dev-server';
 import { concatList } from './frames';
 import { badgesOf, labelsOf, type Label } from './labels';
-import { overlayScript } from './overlay';
 import { LIMITS } from './pacing';
-import { playBeats, prepareAccount, startCapture, type BeatScript, type Press } from './record';
+import { ffmpeg, overlaysOf, recordTake, still as stillAt, videoLook } from './production';
+import { prepareAccount, type BeatScript } from './record';
 import { BADGES_FROM, BEATS, CHIPS, CUTS, END_CARD, POSTER_BEATS, TAGLINE } from './scenes';
 import {
   cuesOf,
   fitToLimit,
-  layOut,
   lengthProblems,
   plannedLength,
   toVtt,
@@ -95,8 +90,6 @@ const musicArg = arg('--music', process.argv, { needs: 'Name the music file: --m
 const voiceArg = arg('--voice', process.argv, { needs: 'Name the voice: --voice "Tom (Enhanced)"' });
 const readingArg = arg('--reading', process.argv, { needs: 'Name the recording: --reading <file>' });
 mkdirSync(out, { recursive: true });
-const ffmpeg = (args: string[]) =>
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
 
 using work = tempDir('video');
 
@@ -119,76 +112,28 @@ const clipsOf = (b: BeatScript) => b.lines.map((l) => (voices.get(sayOf(l)) as {
 const estimate = (beats: readonly BeatScript[]) =>
   beats.reduce((t, b) => t + plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }), 0);
 
-const font = (pkg: string, file: string) =>
-  readFileSync(join(REPO_ROOT, 'node_modules/@fontsource', pkg, 'files', file)).toString('base64');
-const look: Look = {
-  tokensCss: readFileSync(join(REPO_ROOT, 'packages/ui/tokens.css'), 'utf8'),
-  fontFaces: [
-    fontFace('Instrument Sans', 400, font('instrument-sans', 'instrument-sans-latin-400-normal.woff2')),
-    fontFace('Instrument Sans', 500, font('instrument-sans', 'instrument-sans-latin-500-normal.woff2')),
-    fontFace('Newsreader', 500, font('newsreader', 'newsreader-latin-500-normal.woff2')),
-  ].join('\n'),
-};
+const look = videoLook();
 
 /** A page drawn to a PNG at the canvas's size. */
-async function still(browser: Browser, html: string, file: string): Promise<string> {
-  const page = await browser.newPage({ viewport: CANVAS.size, deviceScaleFactor: 1, colorScheme: 'light' });
-  await page.setContent(html);
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: file, omitBackground: true });
-  await page.close();
-  return file;
-}
+const still = (browser: Browser, html: string, file: string) => stillAt(browser, html, file, CANVAS.size);
 
 /** One take of `beats`: its frames and the beats placed on the timeline. */
-async function record(browser: Browser, url: string, beats: readonly BeatScript[], take: number) {
-  const context = await browser.newContext({
-    viewport: VIEW,
-    deviceScaleFactor: SCALE,
-    colorScheme: 'light',
-    serviceWorkers: 'block',
-    // The app takes its keys from the user agent: a Mac's, so the video shows ⌘ wherever it's recorded.
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+const record = (browser: Browser, url: string, beats: readonly BeatScript[], take: number) =>
+  recordTake(browser, {
+    url,
+    view: VIEW,
+    scale: SCALE,
+    dir: work.path,
+    take,
+    prepare: async (page) =>
+      prepareAccount(page, `${url}/?today=${today}`, await demoExport(today), {
+        steps: TEXT_STEPS,
+        shown: 'Water the plants',
+      }),
+    beats,
+    clipsOf,
+    pointer: { x: 1150, y: 760 },
   });
-  try {
-    await context.addInitScript({ content: overlayScript() });
-    const page = await context.newPage();
-    await prepareAccount(page, `${url}/?today=${today}`, await demoExport(today), TEXT_STEPS);
-    const framesDir = join(work.path, `frames-${take}`);
-    mkdirSync(framesDir);
-    const capture = await startCapture(page, framesDir, { width: VIEW.width * SCALE, height: VIEW.height * SCALE });
-    await page.waitForTimeout(500); // the first frame
-    const state = {
-      pointer: { x: 1150, y: 760 },
-      zoom: { scale: 1, x: 0, y: 0 },
-      settles: 0,
-      view: VIEW,
-      presses: [] as Press[],
-      ringOn: false,
-    };
-    // a reload (the development server's, when a source file is saved mid-take) drops the zoom and the overlay
-    let reloaded = false;
-    page.on('load', () => (reloaded = true));
-    const takes = await playBeats(page, beats, beats.map(clipsOf), state);
-    if (reloaded) throw new Error('the page reloaded during the take (a source file saved?): record again');
-    await page.waitForTimeout(CARD_FADE * 1000 + 200); // frames under the fade into the end card
-    const frames = await capture.stop();
-    const placed = layOut(
-      beats.map((b, i) => ({
-        ...b,
-        clips: clipsOf(b),
-        lengthSec: takes[i]?.lengthSec ?? plannedLength(b.kind, { lines: b.lines, clips: clipsOf(b) }),
-        ...(takes[i] ? { stillSec: takes[i].stillSec } : {}),
-      })),
-      FPS,
-    );
-    const start = (takes[0] as { start: number }).start;
-    return { frames, placed, start, presses: state.presses.map((p) => ({ label: p.label, at: p.at - start })) };
-  } finally {
-    await context.close();
-  }
-}
 
 const labelHtml = (l: Label) =>
   l.kind === 'title'
@@ -244,15 +189,18 @@ try {
     join(work.path, 'card.png'),
   );
   const mat = await still(browser, matHtml(look, CANVAS, APP_DISPLAY_NAME), join(work.path, 'mat.png'));
-  const overlays: Overlay[] = [];
   const badgesFrom = (placed.find((p) => p.id === BADGES_FROM) as Placed).start;
-  for (const [i, l] of [...labelsOf(placed, CHIPS), ...badgesOf(presses, badgesFrom)].entries())
-    overlays.push({
-      file: await still(browser, labelHtml(l), join(work.path, `label-${i}.png`)),
+  const overlays = await overlaysOf(
+    browser,
+    [...labelsOf(placed, CHIPS), ...badgesOf(presses, badgesFrom)].map((l) => ({
+      html: labelHtml(l),
       start: l.start,
       end: l.end,
       ...(l.kind === 'badge' ? { fade: BADGE_FADE } : {}),
-    });
+    })),
+    work.path,
+    CANVAS.size,
+  );
   const { cues, problems: reading } = cuesOf(placed);
   for (const p of reading) console.log(`quickstart: caption read too fast: ${p}`);
   const bands = [];

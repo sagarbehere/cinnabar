@@ -139,6 +139,26 @@ describe('the quickstart’s parts', () => {
     expect(args.join(' ')).toContain('-t 7.000 -i c.png');
   });
 
+  it('draws a side of 0 as a cut, with no fade filter, so no frame at the cut is left blank', () => {
+    const args = pictureArgs({
+      frames: 'f',
+      canvas,
+      mat: 'mat.png',
+      overlays: [
+        { file: 'a.png', start: 0, end: 3, fade: { in: 0, out: 0 } },
+        { file: 'b.png', start: 3, end: 5, fade: { in: 0, out: 0.25 } },
+      ],
+      card: 'c.png',
+      cardAt: 8,
+      totalSec: 10,
+      out: 'p.mp4',
+    });
+    const graph = args[args.indexOf('-filter_complex') + 1] as string;
+    expect(graph).toContain("[3:v]format=rgba[l0];[s0][l0]overlay=0:0:enable='between(t,0.000,3.000)'");
+    expect(graph).toContain('[4:v]format=rgba,fade=t=out:st=4.750:d=0.25:alpha=1[l1]');
+    expect(graph).not.toContain('d=0:');
+  });
+
   it('levels the sound in two passes: measures it, then levels it linearly by what was measured', () => {
     expect(measureArgs('raw.wav').join(' ')).toContain('loudnorm=I=-16:TP=-2:LRA=11:print_format=json');
     const report =

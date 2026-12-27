@@ -135,5 +135,39 @@ together.
 |---|---|
 | Website | the full cut, 16:9, soft captions, a poster of the quick-entry line; never autoplay with sound. A silent 15–20 s loop for the home page |
 | YouTube | the full cut, chapters in the description from the chapter beats, the VTT uploaded, a custom thumbnail |
-| Social | 30–40 s, 1:1 or 4:5, captions burned in, a text hook on the first frame |
+| Social | 30–40 s, 1:1 or 4:5, captions burned in, a text hook on the first frame: the social cut, below |
 | App Store previews | separate captures on the devices, to Apple's current specs, 15–30 s |
+
+## The social cut
+
+A silent clip for a launch post (the owner, 2026-12-27): `npx tsx scripts/video/social.ts --out <folder>` records
+`social-scenes.ts` and writes `social.mp4` and a poster, `social.jpg`. The rules above hold, except where this says
+otherwise.
+
+- **Frame:** 4:5, 1080×1350, the app an 800×1000 window (recorded at 2×, wide enough for the sidebar beside the list),
+  framed as the quickstart's, its text at the largest size (24px titles) for a phone's screen. *(`social.ts` `CANVAS`,
+  `TEXT_STEPS`.)*
+- **Length:** about 45 s, up to 60 s (the owner, 2026-12-27, over the 30–40 s above: the assistant's waits are
+  Claude's own, never sped up); past 60 s the build fails, but no beat is stretched toward it. *(`SOCIAL`.)*
+- **The opening:** 4 s still, as long as the name and the hook take to read; the hook whole from the first frame (no
+  fade in), broken where its phrase breaks, and gone before anything moves. *(the opening beat's `minSec`, `HOOK`.)*
+- **Typing is zoomed** (the subtask, the filter, the view's name): on a phone the app's text is small even at its
+  largest size.
+- **Silent:** no voice and no music. Each beat has one caption, held as long as it takes to read (17 characters a
+  second, at least 1.6 s), and its action is timed from the beat's start. The voice's rules (words a minute, the
+  pauses around a sentence) don't apply; the captions' rules do. By mouse, with no key badges.
+- **The assistant is real:** the clip's own relay; an agent (`apps/agent`) joined to the demo account with an Assistant
+  token; Claude Code (Sonnet) asked in print mode with that agent as its only MCP server, no built-in tool, in an empty
+  folder, so it can reach nothing but the demo account (`claudeArgs`, tested), the second request continuing the
+  first's conversation. Its own window, a terminal over the app's lower right (never drawn as part of Cinnabar, which
+  has no AI in it), shows under its title, muted, how Claude was run (the window is drawn from Claude Code's event
+  stream, not captured from its screen) and the limits its key was given (its preset and hourly ceiling, from the key
+  the clip makes: the hook's "within limits you set", shown); then, in whole lines only, each request as sent, each tool call as Claude makes it with its first
+  arguments (`toolLine`: the request's words seen to become values), a count of the seconds while it works (never a
+  still frame), and its answer as given (its first paragraph, without Markdown, `answerText`). The change appears in
+  the list when the agent makes it, ringed as it arrives; a ring on a row the agent will remove clears when the request
+  is sent (the agent removes it faster than a ring fades, and a ring left behind sat on the row that moved up). A request is sent 1.2 s after its
+  beat's caption appears, so two new texts never arrive together. Nothing is sped up or staged. *(`assistant.ts`,
+  `chat.ts`, `terminalHtml`.)*
+- **Today's date:** the agent reads the real clock, so the app isn't given a `?today=`, and the demo account's dates
+  are relative to the recording day (`MOVE_HOUSE_TASKS`).

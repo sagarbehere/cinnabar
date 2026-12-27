@@ -11,6 +11,19 @@ describe('the framing', () => {
     expect(c.band).toEqual({ x: 0, y: 970, width: 1920, height: 110 });
   });
 
+  it('places the window on even pixels, whatever the canvas, since ffmpeg draws an odd place a pixel off', () => {
+    const c = canvasFor(
+      { width: 1080, height: 1350 },
+      { width: 760, height: 950 },
+      { share: 0.88, top: 20, titleBar: 40 },
+    );
+    expect(c.window).toEqual({ x: 82, y: 60, width: 918, height: 1148 }); // centred at 81, rounded to even
+    for (const v of Object.values(c.window)) expect(v % 2).toBe(0);
+    expect(() => canvasFor({ width: 1080, height: 1350 }, view, { share: 0.88, top: 21, titleBar: 40 })).toThrow(
+      'even',
+    );
+  });
+
   it('centres the area of interest at the scale asked', () => {
     const z = zoomOnto({ x: 540, y: 300, width: 200, height: 200 }, 2, view);
     expect(z).toEqual({ scale: 2, x: 640 - 2 * 640, y: 400 - 2 * 400 });

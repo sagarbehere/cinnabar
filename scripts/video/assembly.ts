@@ -11,7 +11,7 @@ export const FPS = 30;
 /** The cross-fade into the end card, from its first beat's start (so the beat before holds its result whole). */
 export const CARD_FADE = 0.5;
 /** A label's fade in and out, unless it gives its own. */
-const LABEL_FADE = 0.25;
+export const LABEL_FADE = 0.25;
 
 /** Music under the voice (docs/video.md, "Audio"): its level alone, and how far it dips while the voice speaks. */
 const MUSIC = { bedDb: -12, underDb: -18, downSec: 0.15, upSec: 0.4 } as const;
@@ -134,7 +134,7 @@ export interface Overlay {
   file: string;
   start: number;
   end: number;
-  /** Its fade in and out (LABEL_FADE when not given). */
+  /** Its fade in and out (LABEL_FADE when not given); 0 for a cut. */
   fade?: { in: number; out: number };
 }
 
@@ -169,8 +169,12 @@ export function pictureArgs(o: {
   ]);
   const labels = o.overlays.map((l, i) => {
     const { in: fin, out: fout } = l.fade ?? { in: LABEL_FADE, out: LABEL_FADE };
-    const out = (l.end - fout).toFixed(3);
-    return `[${i + 3}:v]format=rgba,fade=t=in:st=${l.start.toFixed(3)}:d=${fin}:alpha=1,fade=t=out:st=${out}:d=${fout}:alpha=1[l${i}];[s${i}][l${i}]overlay=0:0:enable='between(t,${l.start.toFixed(3)},${l.end.toFixed(3)})'[s${i + 1}]`;
+    // a side of 0 is a cut: no fade filter at all (a fade of a sliver left a frame landing in it blank)
+    const fades = [
+      ...(fin > 0 ? [`fade=t=in:st=${l.start.toFixed(3)}:d=${fin}:alpha=1`] : []),
+      ...(fout > 0 ? [`fade=t=out:st=${(l.end - fout).toFixed(3)}:d=${fout}:alpha=1`] : []),
+    ];
+    return `[${i + 3}:v]${['format=rgba', ...fades].join(',')}[l${i}];[s${i}][l${i}]overlay=0:0:enable='between(t,${l.start.toFixed(3)},${l.end.toFixed(3)})'[s${i + 1}]`;
   });
   const n = o.overlays.length;
   const graph = [

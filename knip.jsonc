@@ -22,6 +22,8 @@
         "scripts/review/guard-hook.mjs",
         // The quickstart video's recording, run by hand (`npx tsx scripts/video/quickstart.ts`).
         "scripts/video/quickstart.ts",
+        // The social cut's recording, run by hand (`npx tsx scripts/video/social.ts`).
+        "scripts/video/social.ts",
       ],
       "project": ["scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
     },

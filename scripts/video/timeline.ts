@@ -16,6 +16,8 @@ export interface Beat {
   lines: readonly Line[];
   /** A chapter beat's label (`2 · Break it down`). */
   chapter?: string;
+  /** The least it lasts, whatever its sentences: a silent video's opening, long enough to read its hook. */
+  minSec?: number;
 }
 
 /** A beat's sentences and their clips' lengths: what places its voice. */

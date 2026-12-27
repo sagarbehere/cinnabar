@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_TASKS, demoDate, demoExport } from './demo-account';
+import { DEMO_TASKS, MOVE_HOUSE_TASKS, demoDate, demoExport } from './demo-account';
 
 describe('the quickstart’s demo account', () => {
   it('reads its date words against the recording day as the app’s pickers do', () => {
@@ -26,6 +26,16 @@ describe('the quickstart’s demo account', () => {
     expect((file.tables.property_def ?? []).map((p) => p.name)).toEqual(['Energy']);
     expect(new Set((file.tables.task_tag ?? []).map((t) => t.tag))).toEqual(new Set(['calls', 'errands']));
     expect((file.tables.view ?? []).length).toBeGreaterThan(0); // a new account's views come with it
+  });
+
+  it('pins a task as a view named after it, open tasks under it; refuses to pin one it doesn’t hold', async () => {
+    const file = await demoExport('2026-12-02', MOVE_HOUSE_TASKS, ['Move house']);
+    const view = (file.tables.view ?? []).find((v) => v.name === 'Move house');
+    expect(view?.pinned).toBe(1);
+    expect(String(view?.filter)).toContain('under');
+    const byTitle = (t: string) => (file.tables.task ?? []).find((r) => r.title === t);
+    expect(byTitle('Move the internet contract')?.deadline).toBe('2026-12-04');
+    await expect(demoExport('2026-12-02', MOVE_HOUSE_TASKS, ['Nowhere'])).rejects.toThrow('no task');
   });
 
   it('refuses a subtask listed before its parent', async () => {

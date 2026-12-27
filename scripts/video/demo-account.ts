@@ -8,6 +8,7 @@ import { parseDateInput } from '../../packages/core/src/dates';
 import { exportData, type ExportFile } from '../../packages/core/src/export';
 import { createProperty } from '../../packages/core/src/operations/properties';
 import { createTask } from '../../packages/core/src/operations/tasks';
+import { pinTaskAsView } from '../../packages/core/src/operations/views';
 import { findPropertyByKey, loadSchema } from '../../packages/core/src/query';
 import { createTestCore, fixedClock } from '../../packages/core/src/testing';
 import { inTx } from '../../packages/core/src/tx';
@@ -59,6 +60,27 @@ export const DEMO_TASKS: readonly DemoTask[] = [
   { title: 'Build a herb garden', parent: 'Home', someday: true },
 ];
 
+/**
+ * The social cut's account (docs/video.md, "The social cut"): moving house, as the website's screenshots show it, with
+ * a home and finances beside it; three tasks with a deadline this week in three places, each on the task itself (a
+ * deadline is inherited: on a parent it would match every subtask), for the filter it saves as a view. Its dates are relative to the recording day, since the assistant it asks reads the real clock.
+ */
+export const MOVE_HOUSE_TASKS: readonly DemoTask[] = [
+  { title: 'Move house' },
+  { title: 'Before moving day', parent: 'Move house' },
+  { title: 'Book the moving van', parent: 'Before moving day', do: 'today', deadline: 'saturday', energy: 'medium' },
+  { title: 'Pack the kitchen', parent: 'Before moving day' },
+  { title: 'Buy boxes and tape', parent: 'Pack the kitchen', do: 'today', tags: ['errands'], energy: 'low' },
+  { title: 'Wrap the glasses', parent: 'Pack the kitchen', energy: 'medium' },
+  { title: 'Move the internet contract', parent: 'Move house', deadline: 'friday', tags: ['calls'] },
+  { title: 'Change address at the bank', parent: 'Move house', energy: 'low' },
+  { title: 'Home' },
+  { title: 'Water the plants', parent: 'Home', do: 'today', repeat: 'every 3 days', energy: 'low' },
+  { title: 'Fix the dripping tap', parent: 'Home', energy: 'high' },
+  { title: 'Finances' },
+  { title: 'File the tax return', parent: 'Finances', deadline: 'thursday', energy: 'high' },
+];
+
 /** A date word read against `today` as the app reads it in a date picker ([CMD-21]); a word it can't read throws. */
 export function demoDate(word: string, today: IsoDate): IsoDate {
   const date = parseDateInput(word, today, DEFAULT_WEEK_START);
@@ -66,8 +88,15 @@ export function demoDate(word: string, today: IsoDate): IsoDate {
   return date;
 }
 
-/** The export file of a new account holding the demo tasks, as made on `today` (the recording day, `?today=`). */
-export async function demoExport(today: IsoDate, tasks: readonly DemoTask[] = DEMO_TASKS): Promise<ExportFile> {
+/**
+ * The export file of a new account holding the demo tasks, as made on `today` (the recording day, `?today=`), each task
+ * of `pinned` pinned as a view in the sidebar ([VIEW-05], ungrouped).
+ */
+export async function demoExport(
+  today: IsoDate,
+  tasks: readonly DemoTask[] = DEMO_TASKS,
+  pinned: readonly string[] = [],
+): Promise<ExportFile> {
   const { ctx } = createTestCore({ device: 'demo', clock: fixedClock(today) });
   await seedNewAccount(ctx);
   await inTx(ctx, async (tx) => void (await createProperty(tx, ctx, await loadSchema(ctx), ENERGY)));
@@ -94,6 +123,14 @@ export async function demoExport(today: IsoDate, tasks: readonly DemoTask[] = DE
       });
       ids.set(t.title, made.id);
     });
+  }
+  for (const title of pinned) {
+    const taskId = ids.get(title);
+    if (taskId === undefined) throw new Error(`demo account: no task “${title}” to pin`);
+    await inTx(
+      ctx,
+      async (tx) => void (await pinTaskAsView(tx, ctx, await loadSchema(ctx), { taskId, groupId: null })),
+    );
   }
   return exportData(ctx);
 }

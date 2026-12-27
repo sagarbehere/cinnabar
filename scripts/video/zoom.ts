@@ -82,14 +82,20 @@ export interface Canvas {
   band: Rect;
 }
 
+/** `v` rounded to an even number of pixels. */
+const even = (v: number) => 2 * Math.round(v / 2);
+
 /**
  * The window placed on a canvas of `size`: `share` of its height with its title bar (`titleBar` pixels), the app in its
  * proportions (`app`) under the bar, centred across, `top` pixels from the top; the band is what is left below it.
+ * The window's place and size are even numbers of pixels: the video's colour comes in 2×2 blocks (yuv420), so ffmpeg
+ * draws a window at an odd place a pixel off, and a column of the black under it showed at its edge.
  */
 export function canvasFor(size: Size, app: Size, o: { share: number; top: number; titleBar: number }): Canvas {
-  const height = Math.round(size.height * o.share) - o.titleBar;
-  const width = Math.round((height * app.width) / app.height);
-  const x = Math.round((size.width - width) / 2);
+  const height = even(size.height * o.share - o.titleBar);
+  const width = even((height * app.width) / app.height);
+  const x = even((size.width - width) / 2);
+  if ((o.top + o.titleBar) % 2 !== 0) throw new Error('the window’s top must be an even number of pixels');
   const window = { x, y: o.top + o.titleBar, width, height };
   const bandTop = window.y + window.height;
   return {

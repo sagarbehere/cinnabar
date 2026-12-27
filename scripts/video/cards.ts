@@ -4,6 +4,7 @@
  * tokens (packages/ui/tokens.css, inlined: its fonts and colours). Layout as docs/video.md, "Framing" and "Captions"; the
  * sizes, radii and shadows are the 1080p canvas's, which no app screen has: docs/video.md's exception to tokens.css.
  */
+import type { TermLine } from './chat';
 import type { Canvas, Rect } from './zoom';
 
 /** A site's address as written (`cinnabar.app`): the project's website (project-links.json); a fork without one has no end card. */
@@ -44,6 +45,8 @@ const TYPE = {
   line: '400 34px/1.2 var(--font-body)',
   badge: '600 34px/1.1 var(--font-body)',
   caption: '500 32px/1.3 var(--font-body)',
+  terminal: '400 22px/1.4 var(--font-mono)',
+  terminalCommand: '400 18px/1.2 var(--font-mono)',
   chip: '500 32px/1 var(--font-body)',
   windowTitle: '500 19px/1 var(--font-body)',
 } as const;
@@ -158,7 +161,8 @@ export function titleHtml(look: Look, o: { name: string; tagline: string }, canv
 div.c{padding:40px 64px 44px;border-radius:${RADIUS.card};background:var(--pane);box-shadow:${SHADOW};text-align:center}
 h1{font:${TYPE.title};margin:0 0 18px;color:var(--ink)}
 p{font:${TYPE.line};margin:0;color:var(--mute)}`,
-    `<div class="w"><div class="c"><h1>${escape(o.name)}</h1><p>${escape(o.tagline)}</p></div></div>`,
+    // a tagline's line breaks kept: a long one breaks where its phrase does, never leaving a word or two alone
+    `<div class="w"><div class="c"><h1>${escape(o.name)}</h1><p>${o.tagline.split('\n').map(escape).join('<br>')}</p></div></div>`,
   );
 }
 
@@ -180,6 +184,51 @@ span{padding:12px 24px 14px;border-radius:${RADIUS.pill};background:var(--pane);
 font:${TYPE.chip}}
 span::before{content:'✓';color:var(--ok);margin-right:12px}`,
     `<div>${spans}</div>`,
+  );
+}
+
+/**
+ * The Claude Code window (docs/video.md, "The social cut"): a terminal of its own over the lower right of the app's
+ * window, so it reads as the person's own assistant beside Cinnabar, not part of it, and the list's titles on the left
+ * stay in view. Under its title, muted, how Claude was run (`command`: the window is drawn from Claude Code's event
+ * stream, not a capture of its screen, and the limits its key was given); then its session's lines, newest at the
+ * bottom, the oldest scrolled away whole when they don't fit: a request after the prompt's `>`, each tool call after `⏺`, the counter while Claude
+ * works, the answer.
+ */
+export function terminalHtml(
+  look: Look,
+  lines: readonly TermLine[],
+  canvas: Canvas,
+  o: { title: string; command: readonly string[] },
+): string {
+  const w = canvas.window;
+  const MARK = { prompt: '>', tool: '⏺', working: '✻', answer: '⏺' } as const;
+  const line = (l: TermLine) => `<p class="${l.kind}"><i>${MARK[l.kind]}</i><span>${escape(l.text)}</span></p>`;
+  return page(
+    look,
+    `.term{position:absolute;left:${w.x + Math.round(w.width * 0.27)}px;width:${Math.round(w.width * 0.71)}px;
+top:${w.y + Math.round(w.height * 0.57)}px;height:${Math.round(w.height * 0.39)}px;border-radius:${RADIUS.label};overflow:hidden;
+background:var(--toast);color:var(--toast-ink);box-shadow:${WINDOW_SHADOW};display:flex;flex-direction:column}
+.bar{flex:none;height:40px;display:flex;align-items:center;justify-content:center;position:relative;
+background:color-mix(in srgb,var(--toast-ink) 10%,var(--toast));font:${TYPE.windowTitle};color:color-mix(in srgb,var(--toast-ink) 70%,transparent)}
+.lights{position:absolute;left:16px;display:flex;gap:9px}
+.lights b{width:13px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--toast-ink) 30%,transparent)}
+.cmd{flex:none;padding:14px 24px 0;display:flex;flex-direction:column;gap:6px;font:${TYPE.terminalCommand};color:color-mix(in srgb,var(--toast-ink) 45%,transparent)}
+.body{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:16px 24px 24px;overflow:hidden}
+p{margin:0;display:flex;gap:14px;font:${TYPE.terminal}}
+i{font-style:normal;flex:none}
+.prompt{color:var(--toast-ink)}
+.tool,.working{color:color-mix(in srgb,var(--toast-ink) 62%,transparent)}
+.tool i{color:var(--sync-ok)}
+.working{font-style:italic}
+.answer{color:var(--toast-ink)}`,
+    `<div class="term"><div class="bar"><div class="lights"><b></b><b></b><b></b></div>${escape(o.title)}</div><div class="cmd">${o.command.map((c) => `<span>${escape(c)}</span>`).join('')}</div><div class="body">${lines.map(line).join('')}</div></div>
+<script>document.fonts.ready.then(() => {
+  // whole lines only: the oldest go while the session overflows (a line cut in half read as a glitch)
+  const body = document.querySelector('.body');
+  while (body.firstElementChild && body.firstElementChild.getBoundingClientRect().top < body.getBoundingClientRect().top + 16)
+    body.firstElementChild.remove();
+});</script>`,
   );
 }
 
