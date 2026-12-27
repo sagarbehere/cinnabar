@@ -117,7 +117,7 @@ On the Mac the service starts by itself once the join has finished. On Linux, st
 sudo systemctl start cinnabar-agent
 ```
 
-`cinnabar-agent status` says how it stands: the folder, whether it has joined, whether the service runs, its address,
+`cinnabar-agent status` says how it stands: the agent's version and build, the folder, whether it has joined, whether the service runs, its address,
 how many tokens it has, and whether a newer agent is out.
 
 Once a day the running service asks the project's website for the newest agent's version
@@ -320,7 +320,7 @@ that client needs, and remove it when you stop using it.
 |---|---|
 | `install`, `uninstall` (`install.sh`, `--dry-run`) | Install, update or remove the service |
 | `join` (`--name`, `--relay`, `--phrase-stdin`) | Join your account |
-| `status` (`--json`), `help` | How it stands (for a program: joined, running, address); every command and the version |
+| `status` (`--json`), `help` | How it stands, its version first (for a program: joined, running, address, version); every command and the version |
 | `connect claude-code`, `connect claude-desktop` (`--preset`, `--name`, `--ceiling`, `--replace`, `--dry-run`) | Connect an assistant |
 | `token add <name>` (`--preset`, `--ceiling`, `--out`, `--remote`, `--keychain`, `--replace`) | A new token, or one replacing that name's |
 | `token list`, `token set <name>` (`--preset`, `--ceiling`, `--remote`, `--local`), `token remove <name>` | The tokens |

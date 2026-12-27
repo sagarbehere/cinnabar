@@ -6,6 +6,9 @@ version, apart from the Cinnabar app (whose changes are in `docs/CHANGELOG.md`).
 
 ## [Unreleased]
 
+### Changed
+- `cinnabar-agent status` says which agent it is first, as `help` does ("Version 0.1.2 · Build … (…)"), and `status --json` gives it as `version`.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

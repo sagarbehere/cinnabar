@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { tempDir } from '../../../scripts/lib/temp-dir';
 import type { Command } from './args';
+import { AGENT_VERSION } from '@cinnabar/core/app-info';
+import { AGENT_VERSION_TEXT } from './build';
 import { NameTaken, runCommand, type CommandContext } from './commands';
 import { installationFiles } from './installation';
 import { LOCK_WAIT_MS, takeLock } from './lock';
@@ -191,6 +193,7 @@ describe('[AGENT-33] status and forget', () => {
     await run(add('claude'));
     said.length = 0;
     await run({ kind: 'status', json: false });
+    expect(said[0]).toBe(AGENT_VERSION_TEXT); // first, in help's words: which agent this is
     expect(said).toContain('Account: not joined: cinnabar-agent join');
     expect(said).toContain('Service: not running');
     expect(said).toContain('Tokens: 1 (cinnabar-agent token list names them)');
@@ -218,20 +221,27 @@ describe('[AGENT-33] status and forget', () => {
 });
 
 describe('[AGENT-31] status for a program', () => {
-  it('[AGENT-31] status --json: one line of JSON, whether it has joined and its service runs, and the settings’ address', async () => {
+  it('[AGENT-31] status --json: one line of JSON, whether it has joined and its service runs, the settings’ address and the agent’s version', async () => {
     const dir = folder();
     const { said, run } = cli(dir);
     await run({ kind: 'port', value: '4800' });
     said.length = 0;
     await run({ kind: 'status', json: true });
-    expect(said).toEqual(['{"joined":false,"running":false,"address":"http://127.0.0.1:4800/mcp"}']);
+    expect(said).toEqual([
+      `{"joined":false,"running":false,"address":"http://127.0.0.1:4800/mcp","version":"${AGENT_VERSION}"}`,
+    ]);
     writeFileSync(installationFiles(dir).phrase, 'a phrase\n'); // a join that finished
     writeFileSync(installationFiles(dir).joined, '');
     const release = takeLock(installationFiles(dir).lock); // a live service holds the lock
     onTestFinished(release);
     said.length = 0;
     await run({ kind: 'status', json: true });
-    expect(JSON.parse(said[0]!)).toEqual({ joined: true, running: true, address: 'http://127.0.0.1:4800/mcp' });
+    expect(JSON.parse(said[0]!)).toEqual({
+      joined: true,
+      running: true,
+      address: 'http://127.0.0.1:4800/mcp',
+      version: AGENT_VERSION,
+    });
   });
 });
 

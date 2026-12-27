@@ -11,7 +11,7 @@ import {
   undoCountProblem,
   agentUpdateText,
 } from '@cinnabar/core/agent';
-import { AGENT_COMMAND, type ProjectLinks } from '@cinnabar/core/app-info';
+import { AGENT_COMMAND, AGENT_VERSION, type ProjectLinks } from '@cinnabar/core/app-info';
 import { agentCommand } from './command-text';
 import { hostProblem } from './access';
 import { COMMAND_USAGE, GLOBAL_FLAGS, type Command } from './args';
@@ -271,18 +271,24 @@ const addressLine = (port: number, listening: number | null): string =>
     ? `Address: ${mcpAddress(port)}`
     : `Address: ${mcpAddress(port)} once the service restarts; it answers on ${mcpAddress(listening)} until then`;
 
-/** [AGENT-31] `status --json`: whether the installation has joined and its service runs, and its address, for a program. */
-export function statusJson(dir: string): { joined: boolean; running: boolean; address: string } {
+/** [AGENT-31] `status --json`: whether the installation has joined and its service runs, its address and the agent's version, for a program. */
+export function statusJson(dir: string): { joined: boolean; running: boolean; address: string; version: string } {
   const { port } = settingsOf(dir).read;
-  return { joined: joinState(dir) === 'joined', running: serviceRuns(dir), address: mcpAddress(port) };
+  return {
+    joined: joinState(dir) === 'joined',
+    running: serviceRuns(dir),
+    address: mcpAddress(port),
+    version: AGENT_VERSION,
+  };
 }
 
-/** `status`: the installation as it stands, and whether its service runs. */
+/** [AGENT-33] `status`: which agent this is (in `help`'s words), the installation as it stands, and whether its service runs. */
 function statusLines(dir: string, links: ProjectLinks | null): string[] {
   const files = installationFiles(dir);
   const file = loadSettings(dir);
   const running = serviceRuns(dir);
   const lines = [
+    AGENT_VERSION_TEXT,
     `Folder: ${dir}`,
     `Account: ${ACCOUNT_WORDS[joinState(dir)]}`,
     `Service: ${running ? 'running' : 'not running'}`,

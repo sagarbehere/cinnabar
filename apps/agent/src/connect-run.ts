@@ -133,7 +133,10 @@ export function macHalf(context: () => CommandContext): AgentHalf {
   });
   return {
     tokenStep: (c) => `token: ${commandLine([AGENT_COMMAND, ...tokenAddArgs(c)])} (in this process)`,
-    status: async () => statusJson(x().dir),
+    status: async () => {
+      const { joined, running, address } = statusJson(x().dir); // what connect reads of it, as Linux's half does (`readStatus`)
+      return { joined, running, address };
+    },
     addToken: async (c) => {
       const added = addedToken(c, x());
       return { secret: c.keychain ? null : added.secret, replaced: added.replaced !== null };
