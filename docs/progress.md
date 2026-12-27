@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-27, Phase 8's exit._
+_Last updated: 2026-12-27, the relay's two fixes._
 
 ## Where we are
 
@@ -18,12 +18,10 @@ _Last updated: 2026-12-27, Phase 8's exit._
 **Deployed:** 0.12.0 at ca269a0 (the App Store's build 2987, live 2026-12-27; the Mac app on GitHub); the web app at 85fb253 (2026-12-27); the relay on Evolu 8.27.2; the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-287, R-743, Q164, OQ-40, ADR 266, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **The full run** on the last commit that changed more than docs (the social cut's, d9aa032), owed before the session ends, alone on a quiet Mac.
-2. **The launch** (option B of 2026-12-27; Show HN after r/selfhosted): the README, the tested relay page and the social cut (`~/cinnabar-launch/video/social/social-r22.mp4`, approved) are done; the r/selfhosted draft and the subreddit plan are in `~/cinnabar-launch/posts/r-selfhosted-draft-1.md`. Before posting, the owner: the live rules (Cinnabar's first commit 2026-09-27: a three-month rule may mean the megathread), the success threshold (hosted-sync sign-ups), a fresh-browser pre-flight.
-3. **Two small relay fixes** (one unit, reviewed): the settings file's comment says the relay listens "on 127.0.0.1 only" (it listens on all, the service blocks the rest); npm's "new major version" notice during staging (`update-notifier=false` in `infra/relay/.npmrc`).
-4. **B-237:** the owner decides on the teardown fault.
-5. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
-6. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
+1. **The launch** (option B of 2026-12-27; Show HN after r/selfhosted): the README, the tested relay page and the social cut (`~/cinnabar-launch/video/social/social-r22.mp4`, approved) are done; the r/selfhosted draft and the subreddit plan are in `~/cinnabar-launch/posts/r-selfhosted-draft-1.md`. Before posting, the owner: the live rules (Cinnabar's first commit 2026-09-27: a three-month rule may mean the megathread), the success threshold (hosted-sync sign-ups), a fresh-browser pre-flight.
+2. **B-237:** the owner decides on the teardown fault.
+3. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
+4. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
 **Later:** background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
 
