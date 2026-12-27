@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-26, the session's end._
+_Last updated: 2026-12-27, the session's end._
 
 ## Where we are
 
@@ -19,7 +19,7 @@ _Last updated: 2026-12-26, the session's end._
 
 **In order:**
 1. **0.12.0:** out everywhere 2026-12-27 (the App Store, the Mac, the web app, the website's export format page), and the agent 0.1.1; the account move done 2026-12-26 and settled 2026-12-27.
-2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; back in use in the new account 2026-12-26); its exit (the owner, 2026-12-27): Claude Code's and Hermes's `run_view`/`create_task`/`move_task` passed on 0.1.1 (runbook); left: `npm run test:chaos` on the current commit, alone, in a break from finzytrack's work (it loads most cores ~30 min); then the exit recorded in ADR 250's *As built*, `docs/status.json` as the owner decides (no Phase 9 yet).
+2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; back in use in the new account 2026-12-26); its exit (the owner, 2026-12-27): Claude Code's and Hermes's `run_view`/`create_task`/`move_task` passed on 0.1.1 (runbook); left: `npm run test:chaos` on the current commit, alone, in a break from finzytrack's work (it loads most cores ~30 min), then `npm run verify:commit` (owed since f03cb29, the agent's `status` naming its version, for the next agent release); then the exit recorded in ADR 250's *As built*, `docs/status.json` as the owner decides (no Phase 9 yet).
 3. **The announcement** (the owner, 2026-12-04, then of 0.11.0; now of 0.12.0), if he still wants one.
 4. **B-237:** the owner decides on the teardown fault.
 5. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
