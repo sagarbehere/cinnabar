@@ -24,8 +24,8 @@ const SITE = WEBSITE === null ? null : siteHost(WEBSITE);
 export const HOOK = 'A local-first to-do app for nested lists.\nYour AI assistant can use it too.';
 /** The end card's line and closing words (the caption over it calls to action): no platforms, which date a video. */
 export const END_CARD = {
-  // the hook's "local-first", made specific: sync, encrypted, through a relay of your own (the site's own claims)
-  line: 'Free and open source.\nSyncs end-to-end encrypted, through a relay you can run yourself.',
+  // evergreen: true with or without a hosted sync (the owner, 2026-12-27: self-hosting goes in the post's text)
+  line: 'Free and open source.\nEnd-to-end encrypted sync.',
   action: 'Everything to do. Nothing to give up.',
 };
 /** The opening's length: the name and the hook read, at the captions' pace, before anything moves. */
