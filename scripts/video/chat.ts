@@ -40,7 +40,7 @@ export function toolLine(name: string, input: unknown): string {
     .slice(0, ARGS.count)
     .map(([k, v]) => {
       const text = JSON.stringify(v);
-      return `${k}: ${text.length > ARGS.chars ? `${text.slice(0, ARGS.chars - 2)}…"` : text}`;
+      return `${k}: ${text.length > ARGS.chars ? `${text.slice(0, ARGS.chars - 2)}"…` : text}`; // cut outside its quotes
     });
   return `${toolLabel(name)}(${plain.join(', ')})`;
 }

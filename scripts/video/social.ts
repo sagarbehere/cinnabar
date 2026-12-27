@@ -146,7 +146,7 @@ try {
   // the hook's "within limits you set", shown: the key's own preset and hourly ceiling, as the clip made it
   const terminal = {
     title: TERMINAL_TITLE,
-    command: [CLAUDE_RUN, `limits: ${assistant.key.preset} preset, ≤ ${assistant.key.ceiling} tasks changed an hour`],
+    command: [CLAUDE_RUN, `limits: ${assistant.key.preset} preset · at most ${assistant.key.ceiling} tasks an hour`],
   };
   const overlays = await overlaysOf(
     browser,

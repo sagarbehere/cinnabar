@@ -21,7 +21,7 @@ describe('the social cut’s Claude Code window', () => {
       notes: 'n'.repeat(40),
     };
     expect(toolLine('mcp__cinnabar__create_task', input)).toBe(
-      `cinnabar · create_task(title: "Book the cleaners", deadline: "2026-12-30", notes: "${'n'.repeat(25)}…")`,
+      `cinnabar · create_task(title: "Book the cleaners", deadline: "2026-12-30", notes: "${'n'.repeat(25)}"…)`,
     );
     expect(toolLine('mcp__cinnabar__undo', {})).toBe('cinnabar · undo()');
   });

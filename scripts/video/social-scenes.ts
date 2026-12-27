@@ -21,14 +21,14 @@ const SITE = WEBSITE === null ? null : siteHost(WEBSITE);
  * The text hook on the first frame, under the name: the website's own words for the agent ("within limits you set"),
  * broken where its phrase breaks.
  */
-export const HOOK = 'A to-do app your AI assistant can use,\nwithin limits you set.';
+export const HOOK = 'A local-first to-do app for nested lists.\nYour AI assistant can use it too.';
 /** The end card's line and closing words (the caption over it calls to action): no platforms, which date a video. */
 export const END_CARD = {
   line: 'Free and open source, with end-to-end encrypted sync',
   action: 'Everything to do. Nothing to give up.',
 };
 /** The opening's length: the name and the hook read, at the captions' pace, before anything moves. */
-const OPENING_SEC = 4.0;
+const OPENING_SEC = 5.0;
 
 /** The view the clip opens on (the demo account pins it). */
 export const OPENING_VIEW = 'Move house';
@@ -189,10 +189,12 @@ export function socialBeats(assistant: Asking): readonly BeatScript[] {
     // the hook: the Move house view, still, under the name and the hook's line, from the first frame
     { id: 'open', kind: 'opening', lines: [], minSec: OPENING_SEC },
     { id: 'nest', kind: 'voice', lines: ['Break any task down, as deep as you need.'], act: nest },
-    { id: 'filter', kind: 'voice', lines: ['Type any filter.'], act: filter },
+    { id: 'filter', kind: 'voice', lines: ['Filter with a small query language.'], act: filter },
     { id: 'save', kind: 'voice', lines: ['Keep it as a view in your sidebar.'], act: save },
-    { id: 'ask', kind: 'voice', lines: ['Ask your own AI assistant, through Cinnabar’s agent.'], act: ask(assistant) },
-    { id: 'undo', kind: 'voice', lines: ['Changed your mind? It can undo its own change.'], act: undo(assistant) },
+    { id: 'ask', kind: 'voice', lines: ['Your own AI assistant can change it too, over MCP.'], act: ask(assistant) },
+    { id: 'undo', kind: 'voice', lines: ['It can undo its own changes.'], act: undo(assistant) },
   ];
-  return SITE === null ? beats : [...beats, { id: 'end', kind: 'end', lines: [`Try it at ${SITE}.`] }];
+  return SITE === null
+    ? beats
+    : [...beats, { id: 'end', kind: 'end', lines: ['Open it in your browser. Nothing to sign up for.'] }];
 }

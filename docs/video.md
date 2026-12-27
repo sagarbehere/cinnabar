@@ -149,7 +149,7 @@ otherwise.
   `TEXT_STEPS`.)*
 - **Length:** about 45 s, up to 60 s (the owner, 2026-12-27, over the 30–40 s above: the assistant's waits are
   Claude's own, never sped up); past 60 s the build fails, but no beat is stretched toward it. *(`SOCIAL`.)*
-- **The opening:** 4 s still, as long as the name and the hook take to read; the hook whole from the first frame (no
+- **The opening:** 5 s still, as long as the name and the hook take to read; the hook whole from the first frame (no
   fade in), broken where its phrase breaks, and gone before anything moves. *(the opening beat's `minSec`, `HOOK`.)*
 - **Typing is zoomed** (the subtask, the filter, the view's name): on a phone the app's text is small even at its
   largest size.
