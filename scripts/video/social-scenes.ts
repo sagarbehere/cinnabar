@@ -52,6 +52,11 @@ const ADDED = 'Book the cleaners';
 /** A request is sent once its beat's caption has been read a moment, so two new texts never arrive together. */
 const SEND_AFTER_SEC = 1.2;
 /**
+ * A moment between one action and the next (a field opened, then typed in; a name typed, then the page scrolled): the
+ * zooms once gave it, and without it the cuts felt abrupt (the owner, 2026-12-27). As long as a zoom's glide.
+ */
+const BETWEEN = PACING.zoomSec;
+/**
  * How long an answer is held before the next beat: the last long enough to read; an earlier one briefly, as the window
  * keeps it in view while the next beat's caption is read.
  */
@@ -131,6 +136,7 @@ async function nest(s: Stage) {
   await s.hideToast(); // quick entry's "New subtask"
   await s.click(title(s.page, 'Pack the kitchen'), 0.6, 'after', { button: 'right' });
   await s.click(s.page.getByRole('menuitem', { name: /New subtask/ }), 1.4, 'start');
+  await wait(s.page, BETWEEN);
   await s.type('Label the boxes');
   await s.press('Enter');
   await s.restPointer();
@@ -143,6 +149,7 @@ async function filter(s: Stage) {
   await s.ring(null);
   await s.click(sidebar(s.page, 'All tasks'), 0.4, 'start');
   await s.click(header(s.page).getByRole('button', { name: 'Quick filter', exact: true }), 1.2);
+  await wait(s.page, BETWEEN);
   await s.type(FILTER, PACING.typeCps * 1.25);
   await bar(s.page)
     .getByText(/ shown/)
@@ -161,6 +168,7 @@ async function save(s: Stage) {
   await s.press('Backspace');
   await s.restPointer(); // not over the name while it is typed
   await s.type(VIEW_NAME);
+  await wait(s.page, BETWEEN);
   // below the editor's fold: scrolled to as a person would, then clicked
   const button = editor.getByRole('button', { name: 'Save view' });
   await button.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
