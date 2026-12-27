@@ -112,15 +112,15 @@ export const userMessage = (text: string): string =>
   `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } })}\n`;
 
 /** One Claude session for the clip: requests asked in turn, one conversation, nothing kept on disk. */
-interface ClaudeSession {
+export interface ClaudeSession {
   ask: (prompt: string, a: AskOptions) => Promise<Answer>;
   close: () => Promise<void>;
 }
 
-/** Starts Claude in the empty folder `cwd` with the MCP config `mcpConfig`, waiting for requests. */
-function claudeSession(where: { mcpConfig: string; cwd: string }): ClaudeSession {
+/** Starts Claude (`command`, `claude` but in a test) in the empty folder `cwd` with the MCP config `mcpConfig`, waiting for requests. */
+export function claudeSession(where: { mcpConfig: string; cwd: string }, command = 'claude'): ClaudeSession {
   // not spawnSync: the screencast's frames arrive on this process's event loop while Claude works
-  const child = spawn('claude', claudeArgs({ mcpConfig: where.mcpConfig, model: ASSISTANT_MODEL }), {
+  const child = spawn(command, claudeArgs({ mcpConfig: where.mcpConfig, model: ASSISTANT_MODEL }), {
     cwd: where.cwd,
     stdio: ['pipe', 'pipe', 'pipe'],
   });

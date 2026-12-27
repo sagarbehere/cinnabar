@@ -1,5 +1,8 @@
+import { chmodSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerText, claudeArgs, streamEvents, userMessage, writesOf } from './assistant';
+import { tempDir } from '../lib/temp-dir';
+import { answerText, claudeArgs, claudeSession, streamEvents, userMessage, writesOf } from './assistant';
 
 describe('the social cut’s assistant', () => {
   it('runs Claude with this agent as its only server, no built-in tool, nothing asked, nothing kept on disk', () => {
@@ -51,5 +54,19 @@ describe('the social cut’s assistant', () => {
     ]);
     expect(writesOf(['mcp__cinnabar__undo', 'mcp__cinnabar__delete_task'])).toEqual(['undo', 'delete_task']);
     expect(writesOf(['mcp__cinnabar__something_new'])).toEqual(['something_new']); // not known as a read: a write
+  });
+
+  it('fails every request at once, with what Claude said, once the session has ended; and when Claude can’t start', async () => {
+    using dir = tempDir('claude-stub');
+    const stub = join(dir.path, 'claude');
+    writeFileSync(stub, '#!/bin/sh\necho "no such model" >&2\nexit 3\n');
+    chmodSync(stub, 0o755);
+    const session = claudeSession({ mcpConfig: 'm', cwd: dir.path }, stub);
+    await expect(session.ask('Add a task.', {})).rejects.toThrow('no such model');
+    await expect(session.ask('Undo it.', {})).rejects.toThrow('no such model'); // at once, not a wait for a row
+    await session.close();
+    const missing = claudeSession({ mcpConfig: 'm', cwd: dir.path }, join(dir.path, 'nowhere'));
+    await expect(missing.ask('Add a task.', {})).rejects.toThrow('ENOENT');
+    await missing.close();
   });
 });
