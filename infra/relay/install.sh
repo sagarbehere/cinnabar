@@ -44,7 +44,8 @@ if [ ! -e /etc/cinnabar-relay/env ]; then
 CINNABAR_RELAY_OWNERS=
 # The most one owner may store, in bytes (default 100 MB).
 CINNABAR_RELAY_MAX_OWNER_BYTES=104857600
-# The port it listens on, on 127.0.0.1 only (default 4000); a tunnel or proxy in front of it names the same.
+# The port it listens on (default 4000), on every interface, the service admitting only this machine's own
+# connections; a tunnel or proxy in front of it names the same.
 CINNABAR_RELAY_PORT=4000
 EOF
 fi

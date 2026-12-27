@@ -7,7 +7,7 @@ Cinnabar's devices sync through an [Evolu](https://evolu.dev) relay, which store
 | Node 24 and the relay (root-owned, read-only to the service) | `/opt/cinnabar-relay/node`, `/opt/cinnabar-relay/app` |
 | The relay's database (0700, user `cinnabar-relay`) | `/var/lib/cinnabar-relay` |
 | Settings: the admitted owners, the quota, the port | `/etc/cinnabar-relay/env` (0600, root) |
-| The service | `cinnabar-relay.service`, on `127.0.0.1:4000` |
+| The service | `cinnabar-relay.service`, on port 4000, reached from this machine only (the service blocks every other address) |
 
 ## Install or update
 
