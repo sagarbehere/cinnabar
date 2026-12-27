@@ -24,11 +24,12 @@ const SITE = WEBSITE === null ? null : siteHost(WEBSITE);
 export const HOOK = 'A local-first to-do app for nested lists.\nYour AI assistant can use it too.';
 /** The end card's line and closing words (the caption over it calls to action): no platforms, which date a video. */
 export const END_CARD = {
-  line: 'Free and open source, with end-to-end encrypted sync',
+  // the hook's "local-first", made specific: sync, encrypted, through a relay of your own (the site's own claims)
+  line: 'Free and open source.\nSyncs end-to-end encrypted, through a relay you can run yourself.',
   action: 'Everything to do. Nothing to give up.',
 };
 /** The opening's length: the name and the hook read, at the captions' pace, before anything moves. */
-const OPENING_SEC = 5.0;
+const OPENING_SEC = 3.0;
 
 /** The view the clip opens on (the demo account pins it). */
 export const OPENING_VIEW = 'Move house';
@@ -99,8 +100,32 @@ async function asked(assistant: Asking, s: Stage, name: keyof typeof REQUESTS, t
   await wait(s.page, (HOLD_ANSWER[name] ?? text.length / CAPTIONS.cps) - PACING.hold);
 }
 
+/** The task typed in quick entry, as a person would say it: what the app reads from it shown before it is made. */
+const SAID = 'Return the keys friday 5pm #errands ';
+
+/** A task typed the way it would be said, zoomed while it is typed, its reading ringed, then made. */
+async function quickEntry(s: Stage) {
+  await s.click(main(s.page).getByRole('button', { name: 'New task', exact: true }).first(), 0.5);
+  await s.restPointer(); // not over the line while it is typed close up
+  // the entry row opens under Move house's last subtask: that row and the room below it, where the line is typed
+  const last = await title(s.page, 'Change address at the bank').boundingBox();
+  const list = await main(s.page).boundingBox();
+  if (!last || !list) throw new Error('Move house’s last subtask isn’t on screen');
+  // narrow enough for 1.5× to show it whole: a wider area made the zoom fall back and take in the sidebar's edge
+  const x = Math.max(list.x + 8, last.x - 40);
+  await s.zoom({ x, y: last.y - 10, width: 470, height: 200 }, 1.5, { within: main(s.page) });
+  await s.type(SAID);
+  await s.ring(s.page.getByText(/^Creates/)); // what the app read: the date, the time, the tag
+  await wait(s.page, 1.6);
+  await s.ring(null);
+  await s.press('Enter');
+  await s.press('Escape'); // the entry closed: the next beat starts on the list
+  await s.zoom(null, 1);
+}
+
 /** A subtask typed under Pack the kitchen, three levels down, zoomed while it is typed. */
 async function nest(s: Stage) {
+  await s.hideToast(); // quick entry's "New subtask"
   await s.click(title(s.page, 'Pack the kitchen'), 0.6, 'after', { button: 'right' });
   await s.click(s.page.getByRole('menuitem', { name: /New subtask/ }), 1.4, 'start');
   // the entry row opens under the task's subtasks: the three levels and the typing, close enough to read
@@ -188,6 +213,7 @@ export function socialBeats(assistant: Asking): readonly BeatScript[] {
   const beats: BeatScript[] = [
     // the hook: the Move house view, still, under the name and the hook's line, from the first frame
     { id: 'open', kind: 'opening', lines: [], minSec: OPENING_SEC },
+    { id: 'quick', kind: 'voice', lines: ['Type a task the way you’d say it.'], act: quickEntry },
     { id: 'nest', kind: 'voice', lines: ['Break any task down, as deep as you need.'], act: nest },
     { id: 'filter', kind: 'voice', lines: ['Filter with a small query language.'], act: filter },
     { id: 'save', kind: 'voice', lines: ['Keep it as a view in your sidebar.'], act: save },

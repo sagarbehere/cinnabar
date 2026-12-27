@@ -243,11 +243,11 @@ export function endCardHtml(
 .brand{display:flex;align-items:center;gap:24px;margin-bottom:18px}
 img{width:96px;height:96px}
 h1{font:${TYPE.brand};margin:0}
-.line{font:${TYPE.line};color:var(--mute);margin:0 0 56px}
+.line{font:${TYPE.line};color:var(--mute);margin:0 0 56px;text-align:center}
 .site{font:${TYPE.site};margin:0 0 30px;color:var(--red)}
 .act{font:${TYPE.action};margin:0}`,
     `<div class="brand"><img src="${o.iconSrc}" alt=""><h1>${escape(o.name)}</h1></div>
-<p class="line">${escape(o.line)}</p>${o.site === null ? '' : `<p class="site">${escape(o.site)}</p>`}
+<p class="line">${o.line.split('\n').map(escape).join('<br>')}</p>${o.site === null ? '' : `<p class="site">${escape(o.site)}</p>`}
 <p class="act">${escape(o.action)}</p>`,
   );
 }
