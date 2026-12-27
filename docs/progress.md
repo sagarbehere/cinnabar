@@ -15,10 +15,10 @@ _Last updated: 2026-12-26, the session's end._
 
 ## Next
 
-**Deployed:** 0.12.0 at ca269a0 (the App Store's build 2987, live 2026-12-27; the Mac app on GitHub); the web app at 85fb253 (2026-12-27); the relay on Evolu 8.27.2; the agent 0.1.0 (`agent-v0.1.0`, built at 243b9ad, 2026-12-18), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-286, R-743, Q164, OQ-40, ADR 266, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.12.0 at ca269a0 (the App Store's build 2987, live 2026-12-27; the Mac app on GitHub); the web app at 85fb253 (2026-12-27); the relay on Evolu 8.27.2; the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-286, R-743, Q164, OQ-40, ADR 266, UI-125, CMD-65, FILT-32.
 
 **In order:**
-1. **0.12.0** by *Release order* (`docs/runbooks.md`): ADR 261, 262, B-227, reminders retired (ADR 263); since build 2976: the time box above the keyboard and ADR 264: TestFlight build 2987 and the Mac release built from ca269a0 (2026-12-25). Build 2987 submitted for the App Store's review (released manually by the owner once approved), 2960 expired, the account moved and the Mac's data check passed (2026-12-26). Next: (f), once the App Store has 0.12.0 live: the mark, the Mac's publish, the web app with the website's `export-format` branch (the export format's page, ADR 265; `npm run sync-app-docs` again first, then merge and push), agent 0.1.1.
+1. **0.12.0:** out everywhere 2026-12-27 (the App Store, the Mac, the web app, the website's export format page), and the agent 0.1.1; the account move done 2026-12-26. Next: settling the move (the old owner id leaves the relay) when the owner decides to keep the new account.
 2. **Phase 8:** the agent in normal use (its gates in `docs/runbooks.md`; back in use in the new account 2026-12-26); the move is settled, and the old owner id leaves the relay, when the owner decides to keep the new account; left: B-249's logging out and in on the Mac, when the owner says; the phase's exit when the owner calls it.
 3. **0.11.0:** out everywhere; next, the announcement (the owner, 2026-12-04).
 4. **B-237:** the owner decides on the teardown fault.
