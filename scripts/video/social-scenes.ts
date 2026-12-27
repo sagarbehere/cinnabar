@@ -5,7 +5,7 @@
  * requests are sent to Claude as written here, in one conversation, and its tool calls and answers shown as they came
  * (assistant.ts, chat.ts); its waits are real.
  */
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { projectLinks } from '../lib/build-info';
 import { siteHost } from './cards';
 import { CAPTIONS, PACING } from './pacing';
@@ -123,43 +123,31 @@ async function quickEntry(s: Stage) {
   await s.zoom(null, 1);
 }
 
-/** A subtask typed under Pack the kitchen, three levels down, zoomed while it is typed. */
+/**
+ * A subtask typed under Pack the kitchen, three levels down. Not zoomed: at the largest text size it reads on a phone,
+ * and the owner found the zooms gratuitous (2026-12-27); quick entry keeps its zoom, for its small preview line.
+ */
 async function nest(s: Stage) {
   await s.hideToast(); // quick entry's "New subtask"
   await s.click(title(s.page, 'Pack the kitchen'), 0.6, 'after', { button: 'right' });
   await s.click(s.page.getByRole('menuitem', { name: /New subtask/ }), 1.4, 'start');
-  // the entry row opens under the task's subtasks: the three levels and the typing, close enough to read
-  await s.zoom([title(s.page, 'Before moving day'), title(s.page, 'Wrap the glasses')], 1.4, {
-    within: main(s.page),
-  });
   await s.type('Label the boxes');
   await s.press('Enter');
   await s.restPointer();
   await s.ring(title(s.page, 'Label the boxes'));
 }
 
-/** All tasks, narrowed by a filter typed in the quick filter, zoomed while it is typed. */
+/** All tasks, narrowed by a filter typed in the quick filter (not zoomed, as the subtask isn't). */
 async function filter(s: Stage) {
   await s.hideToast();
   await s.ring(null);
-  await s.zoom(null, 1);
   await s.click(sidebar(s.page, 'All tasks'), 0.4, 'start');
   await s.click(header(s.page).getByRole('button', { name: 'Quick filter', exact: true }), 1.2);
-  await s.zoom(bar(s.page), 1.6, { within: main(s.page) });
   await s.type(FILTER, PACING.typeCps * 1.25);
   await bar(s.page)
     .getByText(/ shown/)
     .waitFor();
-  await wait(s.page, PACING.hold); // the shorter list seen before the zoom out
-  await s.zoom(null, 1);
-}
-
-/** The editor's left column up to the view's name: its label and the field, no word cut at the edge. */
-async function nameArea(editor: Locator, name: Locator) {
-  const form = await editor.boundingBox();
-  const field = await name.boundingBox();
-  if (!form || !field) throw new Error('the view editor isn’t on screen');
-  return { x: form.x, y: field.y - 60, width: field.x + field.width - form.x + 24, height: field.height + 100 };
+  await wait(s.page, PACING.hold); // the shorter list seen
 }
 
 /** The filter saved as a view, named, and ringed in the sidebar. */
@@ -168,13 +156,11 @@ async function save(s: Stage) {
   const editor = s.page.getByRole('form', { name: 'New view' });
   const name = editor.getByRole('textbox', { name: 'View name' });
   await s.click(name, 1.0);
-  // cleared, then zoomed inside the editor, so the zoom shows the name being typed, not the long default
+  // the long default name cleared, then the view's own typed
   await s.press('Mod+A');
   await s.press('Backspace');
-  await s.restPointer(); // not over the name while it is typed close up
-  await s.zoom(await nameArea(editor, name), 1.5, { within: editor });
+  await s.restPointer(); // not over the name while it is typed
   await s.type(VIEW_NAME);
-  await s.zoom(null, 1);
   // below the editor's fold: scrolled to as a person would, then clicked
   const button = editor.getByRole('button', { name: 'Save view' });
   await button.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
