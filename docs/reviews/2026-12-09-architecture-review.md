@@ -1125,7 +1125,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Reviewer's severity:** minor.
 - **Evidence:** `infra/relay/README.md:55` ("(B-15: a 5xx means the relay answered a refusal incompletely, or is down)"): B-15 is a closed backlog entry a stranger can't look up. Comments: `infra/relay/settings.ts:5` ("review F1 of 62fa687"), `:63` ("B-15"); `infra/relay/refusals.ts:1` ("B-15"); `infra/relay/relay.ts:8,23` ("B-15"); `infra/relay/version.ts:10,18` ("R-190", "B-105"); `infra/relay/install.sh:11` ("review F7 of 62fa687"); `infra/relay/stage.sh:5,8` ("review F3 of 62fa687", "review F1 of a727586"); `infra/relay/tunnel.sh:15,43,56` (three more). `docs/architecture.md:63` forbids these in comments ("never review findings, commit hashes, or backlog … numbers"); the rule's check counts `.ts` per file against a baseline, and shell scripts and READMEs are "the reviewer's".
 - **Steps:** drop the numbers, keep each reason, when `infra/relay` is next touched (the README's first). **Guard:** the existing `history-reference` rule for the `.ts`; reviewer for the rest.
-- **Status:** open
+- **Status:** done (2026-12-28: the comments earlier, the README's B-15 last)
 
 #### R-704 Three ways to set a timer in the app
 - **Reviewers:** AU-3
@@ -1409,6 +1409,6 @@ Each with its options marked as the owner asks (Cheapest: the least work and ris
 - Tests and tooling: R-671 (the test folder's owner moves; depends on nothing), R-672, R-670 (the agent's core tests on Evolu), R-674, R-673 (after Q159), with the minor R-694, R-696, R-697, R-698, R-699.
 - The app: ~~R-677 (the store's surface, before B-238 turns the click guard on)~~ done, R-678 (the diagnostic log's names, one unit by the type checker), with the minor R-704, R-706, R-707, R-708, R-709, R-711.
 - ui: R-679 (the menu's close counter; closes B-69), R-680 (one component a unit, the time box first), with the minor R-712 to R-718; R-717's shared reader before any signature for it.
-- Docs and `infra/`: R-703 when `infra/relay` is next touched.
+- Docs and `infra/`: ~~R-703 when `infra/relay` is next touched~~ done.
 
 **Phase 8's exit** depends on: R-651's test passing with the agent as a third replica; Hermes and Claude Code running Today, `create_task` and `move_task` end to end on an account with a home time zone ([AGENT-09], R-649); a full run on the last commit; and Q158's answer on whether this report is the exit's review, with a scoped review of what came after it.
