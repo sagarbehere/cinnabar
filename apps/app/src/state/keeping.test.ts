@@ -21,7 +21,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
     store.sync.actions.choose('sync');
     store.sync.actions.checkRelay('wss://sync.example.com');
     await store.sync.actions.start('wss://sync.example.com');
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.sync.relay, store.state.keep, store.settings.keep.value]).toEqual([
       'wss://sync.example.com',
       null,
@@ -45,7 +45,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
     const { store } = await createTestStore({ keeping });
     expect([store.state.keep, browser.asks]).toEqual(['unprotected', 0]); // read at start, never asked on launch
     await store.run('data.protect');
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.keep, browser.asks]).toEqual(['protected', 1]);
     await store.openSettings('data');
     expect(store.state.keep).toBe('protected');
@@ -55,11 +55,11 @@ describe('keeping the data in a browser (ADR 148)', () => {
     const refused = testKeeping({ grant: false });
     const { store } = await createTestStore({ keeping: refused.keeping });
     await store.run('data.protect');
-    await store.idle();
+    await store.testing.idle();
     await store.openSettings('data');
     expect(store.state.keep).toBe('refused');
     await store.run('data.protect');
-    await store.idle();
+    await store.testing.idle();
     expect(refused.browser.asks).toBe(2);
 
     const denied = await createTestStore({ keeping: testKeeping({ denied: true }).keeping });
@@ -73,7 +73,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
     store.sync.actions.choose('sync');
     store.sync.actions.checkRelay('wss://sync.example.com');
     await store.sync.actions.start('wss://sync.example.com');
-    await store.idle(); // the queue is free while the browser waits
+    await store.testing.idle(); // the queue is free while the browser waits
     expect([browser.asks, store.state.keep, store.state.sync.relay]).toEqual([
       1,
       'unprotected',
@@ -81,7 +81,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
     ]);
     browser.answer(true);
     await new Promise((resolve) => setTimeout(resolve));
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.keep).toBe('protected');
   });
 
@@ -105,7 +105,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
       const browser = testKeeping({ grant: true, host, ...o });
       const { store } = await createTestStore({ keeping: browser.keeping });
       await new Promise((resolve) => setTimeout(resolve));
-      await store.idle();
+      await store.testing.idle();
       return [browser.browser.asks, store.state.keep];
     };
     expect(await launch({ iosSafari: true, ios: true, installed: true })).toEqual([1, 'protected']); // the iPhone's Home Screen app
@@ -121,7 +121,7 @@ describe('keeping the data in a browser (ADR 148)', () => {
     for (const launches of [1, 2]) {
       const { store } = await createTestStore({ keeping: refusing.keeping });
       await new Promise((resolve) => setTimeout(resolve));
-      await store.idle();
+      await store.testing.idle();
       expect([refusing.browser.asks, store.state.keep]).toEqual([launches, 'refused']);
     }
   });

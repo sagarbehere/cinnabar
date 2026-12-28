@@ -20,7 +20,7 @@ describe('the list first (ADR 181)', () => {
   it('[DATA-50] [VIEW-15] a start shows the list before it repairs, and a refresh lays out the view before it counts', async () => {
     const first = await createTestStore();
     await seedFixture(first.core.storage);
-    await first.store.idle();
+    await first.store.testing.idle();
     const [task] = await storedRows(first.core, 'task');
     await writtenElsewhere(first.core, [
       {
@@ -37,7 +37,7 @@ describe('the list first (ADR 181)', () => {
       device: first.core.ctx.device,
       clock: first.core.ctx.clock,
     });
-    await again.store.idle();
+    await again.store.testing.idle();
     expect((await storedRows(first.core, 'task')).find((r) => r.id === task!.id)?.due_at).not.toBeNull(); // repaired, in the job after the start
     const outline = reads.findIndex((sql) => sql.includes('marked AS MATERIALIZED'));
     const repair = reads.findIndex((sql) => sql.includes('due_at IS NULL'));
@@ -52,7 +52,7 @@ describe('the list first (ADR 181)', () => {
     expect(store.state.views.length).toBeGreaterThan(0);
     expect(store.state.counts).toEqual({});
     expect(store.header.value?.count).toEqual(['0 tasks']); // the list's own count meanwhile
-    await store.idle();
+    await store.testing.idle();
     expect(Object.keys(store.state.counts).length).toBeGreaterThan(0);
   });
 
@@ -70,7 +70,7 @@ describe('the list first (ADR 181)', () => {
       device: core.ctx.device,
       clock: core.ctx.clock,
     });
-    await again.store.idle();
+    await again.store.testing.idle();
     expect(again.store.state.toast?.message).toMatch(/^Moved “.*” to the top level/);
   });
 });

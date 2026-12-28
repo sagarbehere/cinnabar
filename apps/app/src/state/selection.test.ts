@@ -31,19 +31,19 @@ describe('the selection (ADR 112)', () => {
 
   it('[UI-55] a ⌘-click adds or removes one task, a ⇧-click selects the range from the anchor, and with none yet acts as a plain click', async () => {
     const { store, shown } = await inboxShown('Plan trip', 'Book hotel', 'Pack');
-    store.select(shown[1]!, 'extend'); // no anchor in a view just opened
-    await store.idle();
+    store.testing.select(shown[1]!, 'extend'); // no anchor in a view just opened
+    await store.testing.idle();
     expect([store.state.selection, store.state.anchor]).toEqual([[shown[1]], shown[1]]);
-    store.select(shown[2]!, 'replace');
-    store.select(shown[0]!, 'toggle');
-    await store.idle();
+    store.testing.select(shown[2]!, 'replace');
+    store.testing.select(shown[0]!, 'toggle');
+    await store.testing.idle();
     expect(store.state.selection).toEqual([shown[2], shown[0]]);
-    store.select(shown[2]!, 'toggle');
-    await store.idle();
+    store.testing.select(shown[2]!, 'toggle');
+    await store.testing.idle();
     expect(store.state.selection).toEqual([shown[0]]);
 
-    store.select(shown[0]!, 'extend'); // a ⌘-click doesn't move the anchor
-    await store.idle();
+    store.testing.select(shown[0]!, 'extend'); // a ⌘-click doesn't move the anchor
+    await store.testing.idle();
     expect(store.state.selection).toEqual([shown[0], shown[1], shown[2]]);
   });
 
@@ -51,7 +51,7 @@ describe('the selection (ADR 112)', () => {
     const { store, shown } = await inboxShown('Plan trip', 'Book hotel');
     await store.run('selection.all');
     store.onRowContext(shown[1]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual(shown);
     expect(store.state.activeId).toBe(shown[1]);
   });
@@ -59,8 +59,8 @@ describe('the selection (ADR 112)', () => {
   it('[UI-51] a double-click opens the pane for one task; with several selected the pane is for them all', async () => {
     const { store, shown } = await inboxShown('Plan trip', 'Book hotel');
     await store.rowsInView(shown); // as the list does for the rows it draws
-    store.openRow(shown[1]!);
-    await store.idle();
+    store.testing.openRow(shown[1]!);
+    await store.testing.idle();
     expect(store.state.detailOpen).toBe(true);
     expect(detailShown(store)?.task.title).toBe('Book hotel');
     expect(bulkShown(store)).toBeNull();
@@ -72,14 +72,14 @@ describe('the selection (ADR 112)', () => {
 
   it('[UI-59] [UI-17] opening another view starts it with nothing selected, no quick filter and no countdowns, and remembers it on this device', async () => {
     const { store, localState, shown } = await inboxShown('Plan trip', 'Book hotel');
-    await store.run('task.markProcessed', undefined, store.on([shown[1]!])); // [UI-46] filed out of the Inbox: it lingers
+    await store.run('task.markProcessed', undefined, store.testing.on([shown[1]!])); // [UI-46] filed out of the Inbox: it lingers
     expect([...store.state.lingering.keys()]).toEqual([shown[1]]);
     await store.run('selection.down');
     await store.run('view.quickFilter');
     expect(store.state.quick).not.toBeNull();
 
     await store.onViewContext(store.state.views.find((v) => v.name === 'Anytime')!.id);
-    await store.idle();
+    await store.testing.idle();
     expect(store.testing.view.value?.name).toBe('Anytime');
     expect([store.state.selection, store.state.activeId, store.state.anchor, store.state.quick]).toEqual([
       [],
@@ -100,12 +100,12 @@ describe('the selection (ADR 112)', () => {
     const copies = store.listRows.value.flatMap((r) => (r.kind === 'task' && r.id === parent ? [r.key] : []));
     expect(copies).toHaveLength(2);
 
-    store.select(parent, 'replace');
-    await store.idle();
+    store.testing.select(parent, 'replace');
+    await store.testing.idle();
     expect(store.state.activeId).toBe(copies[0]);
-    store.select(copies[1]!, 'replace');
-    store.select(parent, 'replace');
-    await store.idle();
+    store.testing.select(copies[1]!, 'replace');
+    store.testing.select(parent, 'replace');
+    await store.testing.idle();
     expect(store.state.activeId).toBe(copies[1]);
     expect(store.state.selection).toEqual([parent]);
   });
@@ -121,36 +121,36 @@ describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11
 
   it('[UI-54] a click, a ⌘-click and a ⇧ range each keep the row they chose the task on', async () => {
     const t = await copies();
-    t.store.select(t.at('P2'), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.at('P2'), 'replace');
+    await t.store.testing.idle();
     expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P2'));
-    t.store.select(`${t.book}@${t.p('P2')}`, 'replace');
-    t.store.select(t.at('P1'), 'toggle');
-    await t.store.idle();
+    t.store.testing.select(`${t.book}@${t.p('P2')}`, 'replace');
+    t.store.testing.select(t.at('P1'), 'toggle');
+    await t.store.testing.idle();
     expect([t.store.state.selection, t.store.state.chosen.get(t.trip)]).toEqual([[t.book, t.trip], t.at('P1')]);
-    t.store.select(`${t.pack}@${t.p('P1')}`, 'replace'); // the anchor: Pack, under Trip's copy in P1
-    t.store.select(t.at('P2'), 'extend'); // to Trip's copy in P2: the only copy of Trip in the range
-    await t.store.idle();
+    t.store.testing.select(`${t.pack}@${t.p('P1')}`, 'replace'); // the anchor: Pack, under Trip's copy in P1
+    t.store.testing.select(t.at('P2'), 'extend'); // to Trip's copy in P2: the only copy of Trip in the range
+    await t.store.testing.idle();
     expect(t.store.state.chosen.get(t.trip)).toBe(t.at('P2'));
   });
 
   it('[UI-54] ⌘-click on a selected task’s untinted copy moves its tint there and keeps it selected; on its tinted row, unselects it', async () => {
     const t = await copies();
-    t.store.select(t.at('P1'), 'replace');
-    t.store.select(t.at('P2'), 'toggle');
-    await t.store.idle();
+    t.store.testing.select(t.at('P1'), 'replace');
+    t.store.testing.select(t.at('P2'), 'toggle');
+    await t.store.testing.idle();
     expect([t.store.state.selection, t.store.state.chosen.get(t.trip)]).toEqual([[t.trip], t.at('P2')]);
-    t.store.select(t.at('P2'), 'toggle');
-    await t.store.idle();
+    t.store.testing.select(t.at('P2'), 'toggle');
+    await t.store.testing.idle();
     expect(t.store.state.selection).toEqual([]);
   });
 
   it('[UI-54] [UI-50] a right-click on a selected task’s untinted copy moves its tint there, the task kept selected', async () => {
     const t = await copies();
-    t.store.select(t.at('P1'), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.at('P1'), 'replace');
+    await t.store.testing.idle();
     t.store.onRowContext(t.at('P2'));
-    await t.store.idle();
+    await t.store.testing.idle();
     expect([t.store.state.selection, t.store.state.activeId, t.store.state.chosen.get(t.trip)]).toEqual([
       [t.trip],
       t.at('P2'),
@@ -160,8 +160,8 @@ describe('the row a selected task is tinted in (ADR 212’s amendment of 2026-11
 
   it('[UI-54] Select all chooses no row: what was chosen before is forgotten', async () => {
     const t = await copies();
-    t.store.select(t.at('P2'), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.at('P2'), 'replace');
+    await t.store.testing.idle();
     await t.store.run('selection.all');
     expect(t.store.state.chosen.size).toBe(0);
   });

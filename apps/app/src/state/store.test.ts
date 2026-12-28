@@ -27,16 +27,16 @@ describe('the whole store in Vitest (ADR 112)', () => {
     expect(store.testing.view.value?.name).toBe('Inbox');
 
     const id = await core.task({ title: 'Buy milk', inbox: true });
-    await store.idle(); // the refresh the change posted
+    await store.testing.idle(); // the refresh the change posted
     expect(store.state.outline.map((i) => i.id)).toEqual([id]);
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      await store.run('task.toggleComplete', undefined, store.on([id]));
+      await store.run('task.toggleComplete', undefined, store.testing.on([id]));
       expect(store.state.toast?.message).toBe('Completed “Buy milk”');
       await vi.waitFor(() => expect(store.state.lingering.get(id)?.startedAt).not.toBeNull()); // ADR 192: it stays a moment
       vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-      await store.idle();
+      await store.testing.idle();
       expect(store.state.outline).toEqual([]);
     } finally {
       vi.useRealTimers();
@@ -66,7 +66,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
       device: core.ctx.device,
       keeping,
     });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast).toBeNull();
     await store.run('view.jump.1'); // the Inbox
     expect(store.state.outline.map((i) => i.id).sort()).toEqual([before, during].sort());
@@ -110,7 +110,7 @@ describe('the whole store in Vitest (ADR 112)', () => {
 
     now = '2026-09-28T09:00:00.000Z';
     newDay();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.today).toBe('2026-09-28');
     expect(faults).toEqual([]);
   });
@@ -174,7 +174,7 @@ describe('the surface waits its turn (ADR 127 decision 3, R-78)', () => {
     const made = [store.run('property.create', { type: 'text' }), store.run('property.create', { type: 'text' })];
     release();
     await Promise.all(made);
-    await store.idle();
+    await store.testing.idle();
     const added = store.settings.editableProperties.value.filter((p) => !before.includes(p.id));
     expect(added).toHaveLength(2);
     expect(new Set(added.map((p) => p.key)).size).toBe(2);
@@ -197,16 +197,16 @@ describe("the minute's turn (R-453, D156)", () => {
     let moved = (): void => undefined;
     const clock = zonedClock('UTC', () => at);
     const { store, faults } = await createTestStore({ clock, watchMinute: (f) => (moved = f) });
-    await store.idle();
+    await store.testing.idle();
     at = '2026-09-28T00:00:00.000Z';
     moved();
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.today, store.schema.value?.compile.today]).toEqual(['2026-09-28', '2026-09-28']);
     const views = store.state.views;
     const schema = store.schema.value;
     at = '2026-09-28T03:00:00.000Z'; // three hours on: a wake
     moved();
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.views === views, store.schema.value === schema, faults]).toEqual([true, false, []]); // the minute moved (`schemaAt`); views not read again
     expect(store.schema.value?.compile.now).toBe(Date.parse(at));
   });
@@ -221,11 +221,11 @@ describe("the minute's turn (R-453, D156)", () => {
       ),
       watchMinute: (f) => (moved = f),
     });
-    await store.idle();
+    await store.testing.idle();
     const views = store.state.views;
     zone = 'Europe/Paris';
     moved();
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.today, store.state.views === views, faults]).toEqual([FIXTURE_TODAY, false, []]); // refreshed, though the date is the same
   });
 });

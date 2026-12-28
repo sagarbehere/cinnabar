@@ -15,7 +15,7 @@ async function inboxWithPinned() {
   await t.store.run('view.save', {
     view: { name: 'Calls', filter: { field: 'title', op: 'contains', value: 'call' } },
   });
-  await t.store.run('task.pinAsView', { groupId: null }, t.store.on([ids[0]!]));
+  await t.store.run('task.pinAsView', { groupId: null }, t.store.testing.on([ids[0]!]));
   await t.store.run('view.jump.1');
   await t.store.rowsInView(ids);
   return { ...t, ids };
@@ -33,20 +33,20 @@ describe('dragging in a view grouped by a choice property (ADR 212 (a))', () => 
     });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     const [trip, mum] = t.ids as [string, string];
-    await t.store.run('task.setProperty', { id: priority.id, value: p2! }, t.store.on([trip]));
-    await t.store.idle();
+    await t.store.run('task.setProperty', { id: priority.id, value: p2! }, t.store.testing.on([trip]));
+    await t.store.testing.idle();
     await t.store.rowsInView([trip, mum]);
     const headings = () => t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [r.title] : []));
     expect(headings()).toEqual(['P2', 'No value']);
-    t.store.select(mum, 'replace');
-    await t.store.idle();
+    t.store.testing.select(mum, 'replace');
+    await t.store.testing.idle();
     t.store.startDrag(mum, 0, 0);
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(headings()).toEqual(['P1', 'P2', 'P3', 'No value']);
     const p3At = t.store.listRows.value.findIndex((r) => r.kind === 'group' && r.group === p3);
     t.store.dragOver(0, 0, { gap: p3At, hovered: p3At, indent: 20 });
     await t.store.endDrag();
-    await t.store.idle();
+    await t.store.testing.idle();
     expect((await readTask(t.core, mum)).priority).toBe(p3);
     expect(headings()).toEqual(['P2', 'P3']); // the empty ones gone with the drag
   });
@@ -62,13 +62,13 @@ describe('ADR 229 decision 3: the hint says beforehand what the toast will say',
     });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
     const [trip, mum] = t.ids as [string, string];
-    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([trip]));
-    await t.store.idle();
+    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.testing.on([trip]));
+    await t.store.testing.idle();
     await t.store.rowsInView([trip, mum]);
-    t.store.select(mum, 'replace');
-    await t.store.idle();
+    t.store.testing.select(mum, 'replace');
+    await t.store.testing.idle();
     t.store.startDrag(mum, 0, 0);
-    await t.store.idle();
+    await t.store.testing.idle();
     const hint = () => t.store.dragView.value!.hint.map((h) => h.text);
     const at = (id: string) => t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === id);
     t.store.dragOver(0, 0, { gap: at(trip), hovered: at(trip), indent: 20 }); // above Plan trip, in P2's rows
@@ -83,18 +83,18 @@ describe('ADR 229 decision 3: the hint says beforehand what the toast will say',
     const p1 = priority.options[0]!.id;
     await t.store.run('property.update', { id: priority.id, edit: { inherited: true } });
     const [parent, kid, other] = t.ids as [string, string, string];
-    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.on([parent]));
-    await t.store.run('task.indent', undefined, t.store.on([kid])); // under Parent: inherits P1
+    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.testing.on([parent]));
+    await t.store.run('task.indent', undefined, t.store.testing.on([kid])); // under Parent: inherits P1
     await t.store.run('view.save', {
       view: { name: 'By priority', filter: { all: [] }, group_by: { by: 'field', field: priority.key } },
     });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
-    await t.store.idle();
+    await t.store.testing.idle();
     await t.store.rowsInView([parent, kid, other]);
-    t.store.select(kid, 'replace');
-    await t.store.idle();
+    t.store.testing.select(kid, 'replace');
+    await t.store.testing.idle();
     t.store.startDrag(kid, 0, 0);
-    await t.store.idle();
+    await t.store.testing.idle();
     const at = (id: string) => t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === id);
     t.store.dragOver(0, 0, { gap: at(other), hovered: at(other), indent: 20 }); // into “No value”, at the top level
     expect(t.store.dragView.value!.hint.map((h) => h.text)).toContain('Priority cleared');
@@ -108,10 +108,10 @@ describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)
     const priority = await priorityProperty(t);
     const [p1, p2, p3] = priority.options.map((o) => o.id) as [string, string, string];
     const [project, pay, dev] = t.ids as [string, string, string];
-    await t.store.run('task.indent', undefined, t.store.on([pay])); // under Project
-    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.on([project]));
-    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.on([pay]));
-    await t.store.run('task.setProperty', { id: priority.id, value: p3 }, t.store.on([dev]));
+    await t.store.run('task.indent', undefined, t.store.testing.on([pay])); // under Project
+    await t.store.run('task.setProperty', { id: priority.id, value: p2 }, t.store.testing.on([project]));
+    await t.store.run('task.setProperty', { id: priority.id, value: p1 }, t.store.testing.on([pay]));
+    await t.store.run('task.setProperty', { id: priority.id, value: p3 }, t.store.testing.on([dev]));
     await t.store.run('view.save', {
       view: {
         name: 'By priority',
@@ -121,18 +121,18 @@ describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)
       },
     });
     await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By priority')!.id);
-    await t.store.idle();
+    await t.store.testing.idle();
     await t.store.rowsInView([project, pay, dev]);
     expect((await readTask(t.core, pay)).parent_id).toBe(project);
-    t.store.select(pay, 'replace');
-    await t.store.idle();
+    t.store.testing.select(pay, 'replace');
+    await t.store.testing.idle();
     t.store.startDrag(pay, 0, 0);
-    await t.store.idle();
+    await t.store.testing.idle();
     const devAt = t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === dev);
     t.store.dragOver(0, 0, { gap: devAt, hovered: devAt, indent: 20 });
     expect(t.store.dragView.value!.hint.map((h) => h.text).join(' ')).toContain('only its value changes');
     await t.store.endDrag();
-    await t.store.idle();
+    await t.store.testing.idle();
     const after = await readTask(t.core, pay);
     expect([after.priority, after.parent_id]).toEqual([p3, project]); // not nested under Dev task
   });
@@ -141,14 +141,14 @@ describe('dragging in a grouped view sorted by a field (ADR 212 point 13, B-176)
 describe('dragging onto the sidebar (ADR 112)', () => {
   it('[UI-19] review F1 of 1508bd9: with the selection’s first task scrolled away, the views still judge it, loaded for the drag', async () => {
     const { store, core, ids } = await inboxWithPinned();
-    store.select(ids[1]!, 'replace'); // Call mum first, so the refresh keeps its row, not Plan trip's
-    store.select(ids[0]!, 'toggle');
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace'); // Call mum first, so the refresh keeps its row, not Plan trip's
+    store.testing.select(ids[0]!, 'toggle');
+    await store.testing.idle();
     await store.rowsInView([ids[1]!]); // Plan trip scrolled out of view
     await core.task({ title: 'Elsewhere' }); // a refresh, which drops the rows out of view
-    await store.idle();
+    await store.testing.idle();
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.drag!.ids).toEqual(ids); // both dragged
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' }); // judged on Plan trip, onto its own view (no targets at all before)
     expect(targetsByName(store).Today).toEqual({
@@ -160,7 +160,7 @@ describe('dragging onto the sidebar (ADR 112)', () => {
   it('[UI-19] [DROP-05] each view says what a drop there would change; one that can’t take tasks, or this task, fades', async () => {
     const { store, ids } = await inboxWithPinned();
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle(); // what it drags is decided in its turn
+    await store.testing.idle(); // what it drags is decided in its turn
     expect(targetsByName(store)).toMatchObject({
       Inbox: { ok: true, text: 'Already in Inbox: nothing changes.' },
       Today: { ok: true, text: 'Do date → Sun 27 Sep · out of the Inbox' }, // [DROP-05] an Inbox task dropped on a view leaves the Inbox
@@ -172,17 +172,17 @@ describe('dragging onto the sidebar (ADR 112)', () => {
     store.cancelDrag();
 
     store.startDrag(ids[0]!, 0, 0); // its own view: under itself is no change that makes it match
-    await store.idle(); // what it drags is decided in its turn
+    await store.testing.idle(); // what it drags is decided in its turn
     expect(targetsByName(store)['Plan trip']).toEqual({ ok: false, text: '' });
   });
 
   it('[UI-19] [DROP-05] several dragged tasks: the change is for each of them', async () => {
     const { store, ids } = await inboxWithPinned();
-    store.select(ids[0]!, 'replace');
-    store.select(ids[1]!, 'toggle');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    store.testing.select(ids[1]!, 'toggle');
+    await store.testing.idle();
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle(); // what it drags is decided in its turn
+    await store.testing.idle(); // what it drags is decided in its turn
     expect(targetsByName(store).Today).toEqual({
       ok: true,
       text: 'Do date → Sun 27 Sep · out of the Inbox (for each of 2 tasks)',
@@ -207,7 +207,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     expect(store.state.drag).toBeNull(); // the keys are the list's again at once
     release();
     await dropped;
-    await store.idle();
+    await store.testing.idle();
     expect((await readTask(core, ids[0]!)).do_date).toBe(store.state.today);
   });
 
@@ -216,9 +216,9 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     const { store, core, ids } = await inboxWith(['A', 'B', 'C'], { exposeQueue: (p) => (post = p) });
     const [a, b] = ids as [string, string, string];
     await store.rowsInView(ids);
-    await store.select(a, 'replace');
-    await store.select(b, 'toggle');
-    await store.idle();
+    await store.testing.select(a, 'replace');
+    await store.testing.select(b, 'toggle');
+    await store.testing.idle();
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     post(() => held, 'Hold the queue');
@@ -227,7 +227,7 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
     const dropped = store.endDrag();
     release();
     await dropped;
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message ?? '').not.toMatch(/onto itself/);
     expect([(await readTask(core, a)).parent_id, (await readTask(core, b)).parent_id]).not.toContain(b);
   });
@@ -235,22 +235,22 @@ describe('the drag as a gesture, its tasks decided in their turn (ADR 055, R-153
   it('[UI-18] Esc before the decision leaves the selection as it was', async () => {
     let post: Runner['post'] = () => undefined;
     const { store, ids } = await inboxWith(['A', 'B'], { exposeQueue: (p) => (post = p) });
-    await store.select(ids[0]!, 'replace');
-    await store.idle();
+    await store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     post(() => held, 'Hold the queue');
     store.startDrag(ids[1]!, 0, 0); // a row outside the selection: the decision would select it
     store.cancelDrag(); // Esc
     release();
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.drag, store.state.selection]).toEqual([null, [ids[0]]]);
   });
 
   it('[UI-18] a drag from a row that is gone by its turn drags nothing', async () => {
     const { store } = await inboxWith(['Call mum']);
     store.startDrag('gone', 0, 0);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.drag).toBeNull();
   });
 });
@@ -261,7 +261,7 @@ describe('[UI-86] the drag’s hint after a touch (D78)', () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Call mum'], { keyGlyphs: () => glyphs.value });
     await store.rowsInView(ids);
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle();
+    await store.testing.idle();
     const texts = () => store.dragView.value!.hint.map((h) => h.text);
     expect(texts()).toEqual([
       'Drop on a view to make the task match it',
@@ -281,7 +281,7 @@ describe('a finger’s drag on the phone (ADR 191)', () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Call mum'], phone);
     await store.rowsInView(ids);
     store.startDrag(ids[1]!, 0, 0);
-    await store.idle();
+    await store.testing.idle();
     expect(store.dragView.value!.hint.map((h) => h.text)).toEqual(['Drop on the list to move the task', 'Esc cancels']);
     store.cancelDrag();
   });
@@ -290,12 +290,12 @@ describe('a finger’s drag on the phone (ADR 191)', () => {
     const { store, core, ids } = await inboxWith(['Plan trip', 'Call mum', 'Pack'], phone);
     await store.rowsInView(ids);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
-    await store.idle();
+    store.testing.select(ids[0]!, 'toggle');
+    await store.testing.idle();
     store.startDrag(ids[2]!, 0, 0); // Pack, not selected, dragged under Plan trip
     store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 });
     await store.endDrag();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[0]]);
     expect(store.state.selecting).toBe(true);
     expect((await readTask(core, ids[2]!)).parent_id).toBe(ids[0]);
@@ -310,7 +310,7 @@ describe('the drag’s hint names a task as text does ([CMD-30])', () => {
     await store.rowsInView(ids);
     store.startDrag(ids[1]!, 0, 0);
     store.dragOver(20, 0, { gap: 1, hovered: 0, indent: 20 }); // one level in, below the long one: nested under it
-    await store.idle();
+    await store.testing.idle();
     expect(store.dragView.value!.hint.map((h) => h.text)).toContain(quotedTitle(long));
     expect(quotedTitle(long)).not.toBe(`“${long}”`); // cut
     store.cancelDrag();

@@ -22,10 +22,10 @@ describe('[UI-124] a task’s address opened', () => {
   it('[UI-124] one that launched the app opens its task once the app has started, selected with its details, as quick find does', async () => {
     const first = await createTestStore();
     const id = await first.core.task({ title: 'Call the bank', inbox: false });
-    await first.store.idle();
+    await first.store.testing.idle();
     const { linker } = testLinker(`cinnabar://task/${id}`);
     const t = await createTestStore({ linker, storage: first.core.storage });
-    await t.store.idle();
+    await t.store.testing.idle();
     expect([t.store.state.viewId, t.store.state.selection, t.store.state.detailOpen]).toEqual([
       builtinViewId(t.core.ctx, 'all'),
       [id],
@@ -43,20 +43,20 @@ describe('[UI-124] a task’s address opened', () => {
     });
     expect(os.listening()).toBe(true);
     const done = await core.task({ title: 'Renew passport', status: 'done' }); // the Inbox doesn't list it
-    await store.idle();
+    await store.testing.idle();
     os.open(`cinnabar://task/${done}`);
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.viewId, store.state.selection]).toEqual([builtinViewId(core.ctx, 'all'), [done]]);
     await trashed(core, ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     os.open(`cinnabar://task/${ids[0]}`);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message).toBe('That task is in the Trash');
     os.open('cinnabar://task/not-synced-here-yet000');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message).toBe('That task isn’t on this device: deleted for good, or not synced here yet');
     os.open('cinnabar://settings');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([done]); // nothing changed
     expect(logged.filter((l) => l.startsWith('link '))).toEqual([
       'link A task’s address opened: its task opened',
@@ -71,17 +71,17 @@ describe('[UI-124] a task’s address opened', () => {
   it('[UI-124] in the web app: the page’s own address opens its task, and the address bar reads `/` at once', async () => {
     const first = await createTestStore();
     const id = await first.core.task({ title: 'Call the bank', inbox: false });
-    await first.store.idle();
+    await first.store.testing.idle();
     const history = memoryHistory(`https://tasks.example.com/task/${id}`);
     const t = await createTestStore({ history: history.host, storage: first.core.storage });
-    await t.store.idle();
+    await t.store.testing.idle();
     expect([history.address(), t.store.state.selection, t.store.state.detailOpen]).toEqual([
       'https://tasks.example.com/',
       [id],
       true,
     ]);
     const plain = memoryHistory('https://tasks.example.com/?seed=x');
-    await (await createTestStore({ history: plain.host, storage: first.core.storage })).store.idle();
+    await (await createTestStore({ history: plain.host, storage: first.core.storage })).store.testing.idle();
     expect(plain.address()).toBe('https://tasks.example.com/?seed=x'); // not a task's address: left as it is
   });
 
@@ -93,11 +93,11 @@ describe('[UI-124] a task’s address opened', () => {
       history: memoryHistory().host,
     });
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
-    store.select(ids[1]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
+    store.testing.select(ids[1]!, 'toggle');
     expect(store.state.selecting).toBe(true);
     os.open(`cinnabar://task/${ids[1]}`);
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.selecting, store.state.selection]).toEqual([false, [ids[1]]]);
   });
 });

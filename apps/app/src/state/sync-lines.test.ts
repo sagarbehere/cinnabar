@@ -34,7 +34,7 @@ async function logged(
     },
     ...(o.life ? { life: o.life } : {}),
   });
-  await t.store.idle();
+  await t.store.testing.idle();
   const lines = async (step: WakeEntry['step']) =>
     readWakeLog(await wakes.read())
       .filter((e) => e.step === step)
@@ -75,7 +75,7 @@ describe('sync, the start and the account in the diagnostic log (ADR 243)', () =
     await fresh.store.run('sync.setUp');
     fresh.store.sync.actions.choose('sync');
     fresh.store.sync.actions.checkRelay(RELAY);
-    await fresh.store.idle();
+    await fresh.store.testing.idle();
     await fresh.store.sync.actions.start(RELAY);
     expect([await t.lines('connection'), await fresh.lines('connection')]).toEqual([
       ['Sync: paused', 'Sync: resumed', 'Sync: paused', 'Sync: resumed', 'Sync: stopped'],

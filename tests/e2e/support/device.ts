@@ -67,7 +67,7 @@ export async function syncedChange(
           values: { ...signed, ...(parent ? { parent_id: parent.id } : (values ?? { notes: `synced ${Date.now()}` })) },
         },
       ]);
-      await todos.idle(); // the refresh the change signal posted (ADR 057), never one started here
+      await todos.testing.idle(); // the refresh the change signal posted (ADR 057), never one started here
     },
     {
       title: o.title ?? 'Book dentist',

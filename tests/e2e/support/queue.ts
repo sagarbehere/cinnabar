@@ -20,5 +20,5 @@ export async function releaseQueue(page: Page) {
  * queues before Playwright's press or click resolves. It doesn't cover a change another page or device makes later.
  */
 export async function queueIdle(page: Page) {
-  await withHooks(page, (h) => h.__cinnabar.idle());
+  await withHooks(page, (h) => h.__cinnabar.testing.idle());
 }

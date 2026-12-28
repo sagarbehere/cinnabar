@@ -4,7 +4,7 @@ import { addDays } from '@cinnabar/filter';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 import type { PickerItem, PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
-import { inboxWith, type TestStore } from './testing';
+import { inboxWith, selectTasks, type TestStore } from './testing';
 
 type Store = TestStore['store'];
 type Shown = {
@@ -17,12 +17,6 @@ const rows = (store: Store, q = '') =>
   shown(store)
     .search(q)
     .map((i) => ('pick' in i ? [i.label, i.hint ?? ''] : [`(${i.label})`, '']));
-
-async function selectTasks(store: Store, ids: string[]) {
-  await store.rowsInView(ids);
-  ids.forEach((id, i) => store.select(id, i === 0 ? 'replace' : 'toggle'));
-  await store.idle();
-}
 
 describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
   it('[UI-102] while its tasks load it names none: the command’s title, no rows, no line (review F4 of 0ae67ff)', async () => {
@@ -41,7 +35,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     held = null;
     release();
     await opened;
-    await store.idle();
+    await store.testing.idle();
     expect(shown(store).title).toBe('Repeat “Water plants”');
   });
 
@@ -49,7 +43,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     const { store, core, ids } = await inboxWith(['Water plants'], { task: { do_date: FIXTURE_TODAY } }); // Sun 27 Sep
     const [id] = ids as [string];
     await repeatStored(core, id, 'FREQ=WEEKLY;WKST=MO;BYDAY=SU');
-    await store.idle();
+    await store.testing.idle();
     await selectTasks(store, [id]);
     const version = store.testing.undoVersion();
     await store.runKey('R');
@@ -68,7 +62,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     ]);
     await store.onPick({ kind: 'keep-repeat' }); // the current one: closes, writing nothing
     expect(store.state.picker).toBeNull();
-    await store.idle();
+    await store.testing.idle();
     expect(store.testing.undoVersion()).toBe(version);
   });
 
@@ -76,7 +70,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     const { store, core, ids } = await inboxWith(['Old import']);
     const [id] = ids as [string];
     await repeatStored(core, id, 'FREQ=FORTNIGHTLY');
-    await store.idle();
+    await store.testing.idle();
     await selectTasks(store, [id]);
     await store.runKey('R');
     const [note] = rows(store);
@@ -103,7 +97,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
     });
     expect(rows(store, 'whenever')).toEqual([['Custom…', '']]); // the builder, on it
     await store.onPick({ kind: 'repeat', phrase: 'every 2 weeks on tue' });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.picker).toBeNull();
     expect(await readTask(core, id)).toMatchObject({ do_date: addDays(FIXTURE_TODAY, 2) });
     expect(store.state.toast?.message).toBe('Repeats every 2 weeks on Tue · Do date → Tue 29 Sep');
@@ -112,7 +106,7 @@ describe('the repeat picker (ADR 204 decisions 12 and 13)', () => {
   it('[UI-102] several tasks: the suggestions that name no day; Skip only while every one can be skipped', async () => {
     const { store, core, ids } = await inboxWith(['A', 'B'], { task: { do_date: FIXTURE_TODAY } });
     await repeatStored(core, ids[0] as string, 'FREQ=DAILY');
-    await store.idle();
+    await store.testing.idle();
     await selectTasks(store, ids);
     await store.run('task.setRepeat');
     expect(shown(store).title).toBe('Repeat 2 tasks');
@@ -162,7 +156,7 @@ describe('the repeat builder (ADR 204 decision 14)', () => {
     expect(props(b)).toMatchObject({ ready: false, preview: { reads: false } });
     b.setText('every month on the last day');
     await b.submit();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.repeatBuilder).toBeNull();
     expect(await readTask(core, id)).toMatchObject({ do_date: '2026-09-30' });
     expect(store.state.toast?.message).toBe('Repeats every month on the last day · Do date → Wed 30 Sep');

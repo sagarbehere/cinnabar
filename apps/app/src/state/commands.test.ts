@@ -13,8 +13,8 @@ type Options = Parameters<typeof inboxWith>[1];
 /** The Inbox with these tasks (`inboxWith`), the first selected. */
 async function inboxSelected(titles: string[], options: Options = {}) {
   const t = await inboxWith(titles, options);
-  t.store.select(t.ids[0]!, 'replace');
-  await t.store.idle();
+  t.store.testing.select(t.ids[0]!, 'replace');
+  await t.store.testing.idle();
   return t;
 }
 /** Whether the palette offers a command now. */
@@ -30,10 +30,10 @@ describe('the command runner (ADR 112)', () => {
     const { store, core, ids } = await inboxWith(['A', 'B', 'C']);
     for (const [i, id] of ids.entries())
       await writtenElsewhere(core, 'task', id, { created_at: `${FIXTURE_TODAY}T0${i + 1}:00:00.000Z` }); // made one after another
-    await store.idle();
+    await store.testing.idle();
     const drawn = store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.id] : []));
     expect(drawn).toEqual([ids[2], ids[1], ids[0]]); // C, B, A: stored A, B, C
-    store.select(ids[1]!, 'replace');
+    store.testing.select(ids[1]!, 'replace');
     await store.runKey('Tab');
     expect((await readTask(core, ids[1]!)).parent_id).toBe(ids[2]);
   });
@@ -261,7 +261,7 @@ describe('the command runner (ADR 112)', () => {
     expect(store.testing.view.value?.name).toBe('Plan trip'); // a view it created is opened
     expect(await offers(store, 'view.restoreTask')).toBe(false);
     await store.run('view.jump.1');
-    await store.run('task.delete', undefined, store.on([ids[0]!]));
+    await store.run('task.delete', undefined, store.testing.on([ids[0]!]));
     await store.run(jumpCommand(store.sidebar.value.builtin.length + 1));
     expect(store.testing.view.value?.id).toBe(pinned);
     expect(await offers(store, 'view.restoreTask')).toBe(true);
@@ -364,16 +364,16 @@ describe('the command runner (ADR 112)', () => {
   it('[CMD-19] [CMD-27] a new task is selected, a collapsed parent opens to show it; one typed in the entry row isn’t selected', async () => {
     const { store, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     await store.run('task.newSubtask', { title: 'Book train' });
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     await store.run('tree.collapse');
     expect(isFolded(foldOf(store.state.folds, store.state.viewId), ids[0]!)).toBe(true);
     await store.run('task.newSubtask', { title: 'Book hotel' });
     expect(isFolded(foldOf(store.state.folds, store.state.viewId), ids[0]!)).toBe(false);
     expect(store.state.rows.get(store.state.selection[0]!)?.title).toBe('Book hotel');
 
-    store.select(ids[1]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace');
+    await store.testing.idle();
     await store.run('task.new'); // the entry row
     await store.entry.submit('Pack');
     expect(store.state.selection).toEqual([ids[1]]);
@@ -390,8 +390,8 @@ describe('the command runner (ADR 112)', () => {
 
   it('[CMD-44] the row editor’s change goes to its task, whatever is selected when it runs', async () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
-    store.select(ids[1]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace');
+    await store.testing.idle();
     await store.runControl('task.rename', { args: asChanged({ title: 'Plan the trip' }), tasks: [ids[0]!] }); // as the list runs it (ADR 164)
     expect([(await readTask(core, ids[0]!)).title, (await readTask(core, ids[1]!)).title]).toEqual([
       'Plan the trip',
@@ -402,15 +402,15 @@ describe('the command runner (ADR 112)', () => {
   it('[TREE-11] completing a task with open subtasks asks; no answer does nothing, an answer completes the task asked about', async () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
-    await store.idle();
+    await store.testing.idle();
     await store.run('task.toggleComplete');
     expect(store.state.ask).not.toBeNull();
     await store.answerAsk(null);
     expect([store.state.ask, (await readTask(core, ids[0]!)).status]).toEqual([null, 'open']);
 
     await store.run('task.toggleComplete');
-    store.select(ids[1]!, 'replace'); // selected by the time the answer runs
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace'); // selected by the time the answer runs
+    await store.testing.idle();
     await store.answerAsk('all');
     expect([
       store.state.ask,
@@ -422,13 +422,13 @@ describe('the command runner (ADR 112)', () => {
   it('[TREE-11] [DROP-01] a drop onto the Logbook asks the same question, and the answer drops the same tasks again (ADR 131)', async () => {
     const { store, core, ids } = await inboxSelected(['Plan trip', 'Call mum']);
     const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
-    await store.idle();
+    await store.testing.idle();
     const logbook = store.state.views.find((v) => v.name === 'Logbook')!.id;
-    await store.run('task.moveTo', { view: logbook }, store.on([ids[0]!])); // as a drag runs it
+    await store.run('task.moveTo', { view: logbook }, store.testing.on([ids[0]!])); // as a drag runs it
     expect(store.state.ask).toMatchObject({ again: { command: 'task.moveTo', args: { view: logbook } } });
     expect((await readTask(core, ids[0]!)).status).toBe('open');
-    store.select(ids[1]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace');
+    await store.testing.idle();
     await store.answerAsk('all');
     expect([
       (await readTask(core, ids[0]!)).status,
@@ -458,17 +458,17 @@ describe('the schema a command reads (R-112)', () => {
       },
     });
     await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
-    await store.idle();
+    await store.testing.idle();
     const zone = (await core.schema()).properties.find((p) => p.key === 'zone')!.id;
     const task = await core.task({ title: 'Survey the north', inbox: true });
-    await store.idle();
+    await store.testing.idle();
     rename = () => writtenElsewhere(core, 'property_def', zone, { key: 'region' });
     const first = store.run('property.create', { key: 'area', name: 'Area', type: 'text' }); // writes, then catches up
     // Queued before the rename arrives, naming the property by its id, as a person picks it (ADR 125 decision 5).
-    const named = store.run('task.setProperty', { id: zone, value: 'north' }, store.on([task]));
+    const named = store.run('task.setProperty', { id: zone, value: 'north' }, store.testing.on([task]));
     await first;
     await named;
-    await store.idle();
+    await store.testing.idle();
     expect(rename).toBeNull(); // it landed
     expect(await readTask(core, task)).toMatchObject({ region: 'north' });
     expect(faults).toEqual([]);

@@ -13,7 +13,7 @@ async function phoneInbox(titles: string[]) {
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
-      await made.store.idle();
+      await made.store.testing.idle();
     }
   };
   await settle();
@@ -23,12 +23,12 @@ async function phoneInbox(titles: string[]) {
 describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] Select starts with nothing selected; More keeps the mode, and Back closes its screen, then the mode, emptying the selection', async () => {
     const { store, ids, history, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
-    store.select(ids[0]!, 'replace');
+    store.testing.select(ids[0]!, 'replace');
     await store.run('selection.start');
     expect([store.state.selecting, store.state.selection]).toEqual([true, []]);
-    store.select(ids[0]!, 'toggle');
-    store.select(ids[1]!, 'toggle');
-    await store.idle(); // a tap's select is queued (ADR 055)
+    store.testing.select(ids[0]!, 'toggle');
+    store.testing.select(ids[1]!, 'toggle');
+    await store.testing.idle(); // a tap's select is queued (ADR 055)
     await store.runSelectionBar('detail.open');
     await settle();
     expect([store.phoneTop.value, store.state.selecting]).toEqual(['detail', true]);
@@ -43,7 +43,7 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] [UI-87] Done ends the mode, emptying the selection, and takes its history entry with it', async () => {
     const { store, ids, history, settle } = await phoneInbox(['Plan trip']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
     await settle();
     const depth = history.depth();
     await store.run('selection.done');
@@ -54,9 +54,9 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] Complete acts on the selection and ends the mode in its job; opening another view ends it too', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
-    store.select(ids[1]!, 'toggle');
-    await store.idle();
+    store.testing.select(ids[0]!, 'toggle');
+    store.testing.select(ids[1]!, 'toggle');
+    await store.testing.idle();
     await store.runSelectionBar('task.toggleComplete');
     await settle();
     expect([store.state.selecting, store.state.selection, store.state.toast?.message]).toEqual([
@@ -86,9 +86,9 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] [UI-48] a command run from elsewhere (the palette, a row’s menu) keeps the mode, and selects nothing in place of what left (review F1 of b0510f9)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
-    store.select(ids[1]!, 'toggle');
-    await store.idle();
+    store.testing.select(ids[0]!, 'toggle');
+    store.testing.select(ids[1]!, 'toggle');
+    await store.testing.idle();
     await store.run('task.toggleComplete');
     await settle();
     expect([store.state.selecting, store.state.selection]).toEqual([true, []]);
@@ -115,7 +115,7 @@ describe('the selection mode on the phone (D80)', () => {
     const { store, ids, settle, arrangementChanged } = await phoneInbox(['Plan trip']);
     const selectOne = async () => {
       await store.run('selection.start');
-      store.select(ids[0]!, 'toggle');
+      store.testing.select(ids[0]!, 'toggle');
       await settle();
       expect([store.state.selecting, store.state.selection]).toEqual([true, ids.slice(0, 1)]);
     };
@@ -131,7 +131,7 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] only a tap, a right-click or Select all changes the selection in the mode: ↓ ⇧↓, a row’s chevron and a task made keep what was chosen (R-287)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel', 'Pack']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
     await settle();
     await store.runKey('ArrowDown');
     await settle();
@@ -156,7 +156,7 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] a task picked in the palette ends the mode and opens alone (R-287, D81)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
     await settle();
     await store.run('palette.open');
     await store.onPick({ kind: 'task', id: ids[1]! });
@@ -173,8 +173,8 @@ describe('the selection mode on the phone (D80)', () => {
     await store.onPick({ kind: 'view', id: store.state.views.find((v) => v.name === 'All tasks')!.id }); // lists done tasks too
     await settle();
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
-    store.select(ids[1]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
+    store.testing.select(ids[1]!, 'toggle');
     await settle();
     const label = () => store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label;
     expect(label()).toBe('Complete');
@@ -187,7 +187,7 @@ describe('the selection mode on the phone (D80)', () => {
   it('[UI-85] Move to… cancelled keeps the mode and its selection; picked, it moves them and ends the mode (R-290)', async () => {
     const { store, ids, settle } = await phoneInbox(['Plan trip', 'Book hotel']);
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
     await settle();
     await store.runSelectionBar('task.moveTo');
     await settle();
@@ -212,7 +212,7 @@ describe('the selection mode on the phone (D80)', () => {
     await core.task({ title: 'Book hotel', parentId: ids[0]! });
     await settle();
     await store.run('selection.start');
-    store.select(ids[0]!, 'toggle');
+    store.testing.select(ids[0]!, 'toggle');
     await settle();
     await store.runSelectionBar('task.toggleComplete');
     await settle();

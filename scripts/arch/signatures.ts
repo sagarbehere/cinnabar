@@ -792,7 +792,8 @@ export const SIGNATURES: Signature[] = [
     // product code reads the rest of the surface. Forms: `store.testing`, `store!.testing`. Not seen: a destructured `testing`, or the
     // store reached under another name (the end-to-end helpers' `__cinnabar`, which read none of these).
     id: 'store-testing-in-product',
-    pattern: /\bstore!?\.testing\b/,
+    // Every form the app reaches its store by: `store`, `store!`, `store.value`, `store.value?`, `store()?`, `s` (App.vue's).
+    pattern: /\b(?:store|s)(?:\(\))?[!?]?(?:\.value)?[!?]?\.testing\b/,
     scope: ['apps/*/src/**/*.{ts,vue}'],
     allowed: [],
     owner:

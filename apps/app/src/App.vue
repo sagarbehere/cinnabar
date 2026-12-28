@@ -258,7 +258,8 @@ onMounted(async () => {
     });
     await opened.keep(); // ADR 083: the account is set up (seeded if new), so this device keeps it
     exposeStore(store.value);
-    exposeTestReads(opened.adapter, store.value.core);
+    // arch-exception(store-testing-in-product): the dev build's hook for the end-to-end tests' reads, a no-op in a release
+    exposeTestReads(opened.adapter, store.value.testing.core);
     followPage(store.value);
     await focusList();
   } catch (e) {

@@ -10,9 +10,9 @@ async function twoGroups(o: { keyGlyphs?: () => boolean } = {}) {
   for (const [i, name] of ['Home', 'Work'].entries()) {
     await t.store.run('group.create', { name });
     const group = t.store.state.groups.find((g) => g.name === name)!.id;
-    await t.store.run('task.pinAsView', { groupId: group }, t.store.on([t.ids[i]!]));
+    await t.store.run('task.pinAsView', { groupId: group }, t.store.testing.on([t.ids[i]!]));
   }
-  await t.store.idle();
+  await t.store.testing.idle();
   const id = (name: string) => t.store.state.views.find((v) => v.name === name)!.id;
   const group = (name: string) => t.store.state.groups.find((g) => g.name === name)!.id;
   return { ...t, id, group };
@@ -30,7 +30,7 @@ describe('[UI-115] a drag in the sidebar', () => {
     expect(drawn.hint.map((h) => h.text)).toEqual(['Drop between views to move it', expect.stringMatching(/cancels$/)]);
     expect(drawn.mark).toEqual({ view: t.id('Call mum'), edge: 'top' });
     await s.endSidebarDrag();
-    await s.idle();
+    await s.testing.idle();
     expect(s.state.sidebarDrag).toBeNull();
     expect(s.sidebar.value.groups.map((g) => [g.name, g.views.map((v) => v.name)])).toEqual([
       ['Work', ['Plan trip', 'Call mum']],
@@ -47,7 +47,7 @@ describe('[UI-115] a drag in the sidebar', () => {
     expect(s.sidebarDragView.value?.mark).toBeNull();
     s.sidebarDragOver(0, 0, null);
     await s.endSidebarDrag();
-    await s.idle();
+    await s.testing.idle();
     expect(s.state.toast).toBe(before); // no step
     s.startSidebarDrag({ group: t.group('Home') }, 0, 0);
     s.sidebarDragOver(0, 0, { on: { view: t.id('Call mum') }, upper: false, sectionUpper: false });
@@ -66,7 +66,7 @@ describe('[UI-115] a drag in the sidebar', () => {
     expect(s.sidebarDragView.value?.hint).toEqual([{ text: 'Drop between groups to move it' }]);
     s.sidebarDragOver(0, 0, { on: { view: t.id('Plan trip') }, upper: true, sectionUpper: true });
     await s.endSidebarDrag();
-    await s.idle();
+    await s.testing.idle();
     expect(s.state.groups.map((g) => g.name)).toEqual(['Work', 'Home']);
     expect(s.state.toast?.message).toBe('Moved sidebar group “Work” up');
   });

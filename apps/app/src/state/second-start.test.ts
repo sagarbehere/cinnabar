@@ -21,7 +21,7 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
   it('[VIEW-02] a second start of an existing account, its screens and a new day’s refresh, write nothing', async () => {
     const first = await createTestStore(); // a new account: its built-in views written once, here
     await seedFixture(first.core.storage);
-    await first.store.idle();
+    await first.store.testing.idle();
 
     const { storage, writes } = watchingWrites(first.core.storage);
     let newDay = (): void => undefined;
@@ -34,7 +34,7 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
       clock: zonedClock('UTC', () => now),
       watchMinute: (f) => (newDay = f),
     });
-    await again.store.idle();
+    await again.store.testing.idle();
     for (const command of [
       'view.jump.1',
       'view.jump.2',
@@ -45,13 +45,13 @@ describe('nothing writes synced data at start-up or on refresh (docs/architectur
       'view.jump.1',
     ] as const) {
       await again.store.run(command);
-      await again.store.idle();
+      await again.store.testing.idle();
     }
     const views = again.store.state.views;
     day = addDays(day, 1);
     now = `${day}T09:00:00.000Z`; // R-472: the day turns with the clock's now, not its today alone
     newDay(); // [DATA-03] the minute's turn finds a new day, and refreshes everything (review F1 of 759dd94)
-    await again.store.idle();
+    await again.store.testing.idle();
     expect([again.store.state.today, again.store.state.views === views]).toEqual([day, false]); // a refresh ran
 
     expect(again.store.state.outline.length).toBeGreaterThan(0); // it read the fixture

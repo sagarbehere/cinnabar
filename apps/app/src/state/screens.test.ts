@@ -6,7 +6,7 @@ import { createTestStore, inboxWith } from './testing';
 /** A store with these tasks deleted, one at a time (each its own row in the Trash). */
 async function trashWith(...titles: string[]) {
   const t = await inboxWith(titles);
-  for (const id of t.ids) await t.store.run('task.delete', undefined, t.store.on([id]));
+  for (const id of t.ids) await t.store.run('task.delete', undefined, t.store.testing.on([id]));
   return t;
 }
 
@@ -14,9 +14,9 @@ describe('the screens in the list’s place (ADR 112)', () => {
   it('[UI-63] the Trash takes the list’s place: the pane and the entry row go, and its rows say when', async () => {
     const { store, core, faults } = await trashWith('Plan trip');
     await core.task({ title: 'Book train', inbox: true });
-    await store.idle();
-    store.select(store.state.outline[0]!.id, 'replace');
-    await store.idle();
+    await store.testing.idle();
+    store.testing.select(store.state.outline[0]!.id, 'replace');
+    await store.testing.idle();
     await store.run('detail.open');
     await store.run('task.new'); // the entry row opens
     expect([store.state.detailOpen, store.state.entry === null]).toEqual([true, false]);
@@ -52,7 +52,7 @@ describe('the screens in the list’s place (ADR 112)', () => {
     await store.run('trash.open');
     const last = store.state.trash.items.at(-1)!.id;
     store.trashActions.select(last);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.trash.selected).toBe(last);
     await store.runControl('trash.empty', {});
     expect([store.state.trash.items, store.state.trash.selected]).toEqual([[], null]);
@@ -94,7 +94,7 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
     const { store, ids, faults } = await inboxWith(['Plan trip']);
     const busy = async () => {
       await store.run('task.new'); // the entry row
-      await store.run('task.setTags', undefined, store.on([ids[0]!])); // a picker
+      await store.run('task.setTags', undefined, store.testing.on([ids[0]!])); // a picker
       Object.assign(store.state, { editingId: ids[0], detailOpen: true, helpPane: 'syntax' as const });
     };
     const listOpen = () => ({
@@ -115,7 +115,7 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
       expect(store.state.entry, screen).not.toBeNull();
       expect(store.state.picker, screen).not.toBeNull();
       await open();
-      await store.idle();
+      await store.testing.idle();
       expect(store.state.screen, screen).toBe(screen);
       expect(listOpen(), screen).toEqual({
         entry: null,
@@ -125,7 +125,7 @@ describe('every screen ends what belongs to the list (Q49, ADR 127, R-77)', () =
         picker: null,
       });
       await store.closeScreen();
-      await store.idle();
+      await store.testing.idle();
     }
     expect(faults).toEqual([]);
   });
@@ -136,7 +136,7 @@ describe('back from a screen (ADR 127, R-77)', () => {
     const { store, core, faults } = await createTestStore();
     await store.openSettings('views');
     await store.runControl('view.edit', { view: store.state.views[1]!.id }); // Edit view… on a view that isn't open: it opens first ([UI-58])
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.screen, store.state.viewId, store.state.editor?.viewId]).toEqual([
       'editor',
       store.state.views[1]!.id,
@@ -145,11 +145,11 @@ describe('back from a screen (ADR 127, R-77)', () => {
     await store.closeScreen();
     expect([store.state.screen, store.state.settings.section]).toEqual(['settings', 'views']);
     const ids = [await core.task({ title: 'Old plan', inbox: true })];
-    await store.idle();
-    await store.run('task.delete', undefined, store.on(ids));
+    await store.testing.idle();
+    await store.run('task.delete', undefined, store.testing.on(ids));
     await store.run('trash.open');
     await store.trashActions.select(ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.trash.selected).toBe(ids[0]);
     await store.closeScreen();
     expect([store.state.screen, store.state.trash.selected]).toEqual(['list', null]);

@@ -29,10 +29,11 @@ import type { AppStore } from './store';
  */
 export interface DevHooks {
   /**
-   * The store (App.vue): its queue's `idle()`, its rows. Not its core: its storage is measured, so a test's own read through
-   * it, made while a job runs, would be charged to that job (ADR 186); a test reads and writes through `__reads`.
+   * The store (App.vue): its rows, and what only tests read (`testing`: the queue's `idle()`, …). Not its core: its storage is
+   * measured, so a test's own read through it, made while a job runs, would be charged to that job (ADR 186); a test reads
+   * and writes through `__reads`.
    */
-  __cinnabar: Omit<AppStore, 'core'>;
+  __cinnabar: Omit<AppStore, 'testing'> & { testing: Omit<AppStore['testing'], 'core'> };
   /** Raises (or clears) a storage fault ([UI-73]). */
   __fault: (kind: StorageFault['kind'] | null) => void;
   /** Holds the serial queue until `__releaseQueue` (ADR 055). */

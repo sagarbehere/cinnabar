@@ -16,7 +16,7 @@ async function inbox(o: { phone?: boolean } = {}) {
   const trip = await t.core.task({ title: 'Plan trip', inbox: true });
   const pack = await t.core.task({ title: 'Pack', parentId: trip });
   const adapter = await t.core.task({ title: 'Buy adapter', parentId: pack });
-  await t.store.idle();
+  await t.store.testing.idle();
   const shown = async () => {
     await t.store.rowsInView(t.store.state.outline.map((i) => i.id));
     return t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [t.store.state.rows.get(r.id)?.title] : []));
@@ -27,8 +27,8 @@ async function inbox(o: { phone?: boolean } = {}) {
 describe('Collapse all and Expand all (ADR 188)', () => {
   it('[CMD-55] Collapse all hides every subtask of the open view, a selected one giving its place to its nearest parent shown; Expand all shows them again', async () => {
     const { store, adapter, trip, shown } = await inbox();
-    store.select(adapter, 'replace');
-    await store.idle();
+    store.testing.select(adapter, 'replace');
+    await store.testing.idle();
     await store.run('view.collapseAll');
     expect(await shown()).toEqual(['Call mum', 'Plan trip']);
     expect(store.state.selection).toEqual([trip]);
@@ -39,8 +39,8 @@ describe('Collapse all and Expand all (ADR 188)', () => {
   it('[CMD-55] [DATA-13] a chevron after Collapse all opens one task, kept as the view’s exception; another view keeps its own', async () => {
     const { store, localState, trip, pack, shown } = await inbox();
     await store.run('view.collapseAll');
-    store.select(trip, 'replace');
-    await store.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle();
     await store.run('tree.expand');
     expect(await shown()).toEqual(['Call mum', 'Plan trip', 'Pack']); // Pack stays collapsed
     const inboxId = store.state.viewId;
@@ -62,10 +62,10 @@ describe('Collapse all and Expand all (ADR 188)', () => {
 
   it('[CMD-55] every selected task Collapse all hides gives its place to its nearest parent shown, once; a shown one stays (review F1 of 1e84525)', async () => {
     const { store, ids, trip, pack, adapter } = await inbox();
-    store.select(adapter, 'replace');
-    store.select(pack, 'toggle');
-    store.select(ids[0]!, 'toggle'); // Call mum: top level, stays shown
-    await store.idle();
+    store.testing.select(adapter, 'replace');
+    store.testing.select(pack, 'toggle');
+    store.testing.select(ids[0]!, 'toggle'); // Call mum: top level, stays shown
+    await store.testing.idle();
     await store.run('view.collapseAll');
     expect([...store.state.selection].sort()).toEqual([ids[0], trip].sort());
   });
@@ -90,14 +90,14 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     await core.task({ title: 'Book train', parentId: trip, do_date: day });
     const hotel = await core.task({ title: 'Book hotel', parentId: trip, do_date: day });
     await store.run('view.jump.3'); // Upcoming: grouped by do date
-    await store.idle();
-    store.select(hotel, 'replace');
-    await store.idle();
+    await store.testing.idle();
+    store.testing.select(hotel, 'replace');
+    await store.testing.idle();
     await store.run('view.collapseAll'); // ADR 212's amendment (b): every group folds too, so nothing is left to select
     expect([store.testing.navigable.value, store.state.activeId]).toEqual([[], null]);
     await store.run('view.unfoldGroup', { group: day }); // the day's heading clicked: its group drawn, its tasks collapsed
-    store.select(trip, 'replace');
-    await store.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle();
     expect(store.testing.navigable.value).toContain(store.state.activeId);
     expect(store.testing.navigable.value.some((k) => k.includes('@'))).toBe(true); // the view is grouped: its keys are `id@group`
   });
@@ -112,9 +112,9 @@ describe('Collapse all and Expand all (ADR 188)', () => {
         [t.trip, days[1]!],
         [t.pack, days[2]!],
       ] as const)
-        await t.store.run('task.setDoDate', { date: day }, t.store.on([id]));
+        await t.store.run('task.setDoDate', { date: day }, t.store.testing.on([id]));
       await t.store.run('view.jump.3');
-      await t.store.idle();
+      await t.store.testing.idle();
       await t.shown();
       const headings = () =>
         t.store.listRows.value.flatMap((r) => (r.kind === 'group' ? [`${r.group}${r.folded ? ' folded' : ''}`] : []));
@@ -123,14 +123,14 @@ describe('Collapse all and Expand all (ADR 188)', () => {
 
     it('[CMD-55] [DATA-13] ⌥⇧← folds the selected task’s group, the selection moving to the task below it; ⌥⇧→ unfolds it; kept on this device', async () => {
       const { store, trip, days, headings, localState, viewId } = await upcoming();
-      store.select(trip, 'replace');
-      await store.idle();
+      store.testing.select(trip, 'replace');
+      await store.testing.idle();
       await store.runKey('Shift+Alt+ArrowLeft'); // Fold group
       expect(headings()).toEqual([days[0], `${days[1]} folded`, days[2]]);
       expect(store.state.activeId?.endsWith(`@${days[2]}`)).toBe(true); // the first task drawn below the folded day
       expect(isGroupFolded(foldOf(await readFolds(localState), viewId), days[1]!)).toBe(true);
-      store.select(trip, 'replace');
-      await store.idle();
+      store.testing.select(trip, 'replace');
+      await store.testing.idle();
       await store.run('view.unfoldGroup', { group: days[1]! }); // its heading clicked
       expect(headings()).toEqual(days);
     });
@@ -143,8 +143,8 @@ describe('Collapse all and Expand all (ADR 188)', () => {
         [days[1], 1],
         [days[2], 1],
       ]);
-      await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
-      await store.idle();
+      await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
+      await store.testing.idle();
       expect(store.listRows.value.some((r) => r.kind === 'task' && r.id === ids[0])).toBe(true); // [UI-17] still drawn
       expect(counts()).toEqual([
         [days[0], 0],
@@ -173,15 +173,15 @@ describe('Collapse all and Expand all (ADR 188)', () => {
         'selection.previousGroup',
       ]);
       await writtenElsewhere(core, 'view', viewId!, { group_by: JSON.stringify({ by: 'field', field: 'title' }) }); // a grouping core reads as none
-      await store.idle();
+      await store.testing.idle();
       expect(store.listRows.value.some((r) => r.kind === 'group')).toBe(false);
       expect(await offered()).toEqual([]);
     });
 
     it('[CMD-55] ADR 212 point 12 (B-175): ⌥⇧← then ⌥⇧→ puts the list back, the unfold taking the nearest folded group above', async () => {
       const { store, trip, days, headings } = await upcoming();
-      store.select(trip, 'replace');
-      await store.idle();
+      store.testing.select(trip, 'replace');
+      await store.testing.idle();
       await store.runKey('Shift+Alt+ArrowLeft'); // the selection moves into the next day's group
       expect(headings()).toEqual([days[0], `${days[1]} folded`, days[2]]);
       await store.runKey('Shift+Alt+ArrowRight');
@@ -205,9 +205,9 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     it('[CMD-55] review F2 of aa39520: a fold drops only what it hides from a selection across groups, the rest kept', async () => {
       const { store, pack, ids, days } = await upcoming();
       const mum = ids[0]!; // tomorrow's alone; Pack in 5 days, alone in its group
-      store.select(pack, 'replace');
-      store.select(mum, 'toggle'); // the cursor on Call mum
-      await store.idle();
+      store.testing.select(pack, 'replace');
+      store.testing.select(mum, 'toggle'); // the cursor on Call mum
+      await store.testing.idle();
       await store.run('view.foldGroup'); // the cursor's group: tomorrow
       expect(store.state.selection).toEqual([pack]); // Pack, in another group, stays
       expect(store.state.activeId?.endsWith(`@${days[1]}`)).toBe(true); // the cursor on the first task below the folded day
@@ -217,9 +217,9 @@ describe('Collapse all and Expand all (ADR 188)', () => {
       const { store, pack, ids, days } = await upcoming({ phone: true });
       const mum = ids[0]!;
       await store.run('selection.start');
-      store.select(pack, 'toggle');
-      store.select(mum, 'toggle');
-      await store.idle();
+      store.testing.select(pack, 'toggle');
+      store.testing.select(mum, 'toggle');
+      await store.testing.idle();
       await store.runKey('Shift+Alt+ArrowDown');
       expect([store.state.selecting, store.state.selection.slice().sort()]).toEqual([true, [mum, pack].sort()]); // the cursor moved, the picks kept
       await store.run('view.foldGroup', { group: days[0]! });
@@ -244,20 +244,20 @@ describe('Collapse all and Expand all (ADR 188)', () => {
     });
     const trip = await t.core.task({ title: 'Plan trip', inbox: true });
     const pack = await t.core.task({ title: 'Pack', parentId: trip });
-    await t.store.idle();
+    await t.store.testing.idle();
     await t.store.run('selection.start');
-    t.store.select(pack, 'toggle');
-    t.store.select(t.ids[0]!, 'toggle');
-    await t.store.idle();
+    t.store.testing.select(pack, 'toggle');
+    t.store.testing.select(t.ids[0]!, 'toggle');
+    await t.store.testing.idle();
     await t.store.run('view.collapseAll');
     expect([t.store.state.selecting, [...t.store.state.selection].sort()]).toEqual([true, [t.ids[0], trip].sort()]);
   });
 
   it('[CMD-55] the cursor on a task not selected (a ⌘-click took it out) moves to its parent shown, as a selected one does (review F1 of 9c172f3)', async () => {
     const { store, pack, trip } = await inbox();
-    store.select(pack, 'replace');
-    store.select(pack, 'toggle'); // out of the selection; the cursor stays on it
-    await store.idle();
+    store.testing.select(pack, 'replace');
+    store.testing.select(pack, 'toggle'); // out of the selection; the cursor stays on it
+    await store.testing.idle();
     expect([store.state.selection, store.state.activeId]).toEqual([[], pack]);
     await store.run('view.collapseAll');
     expect(store.state.activeId).toBe(trip);
@@ -265,9 +265,9 @@ describe('Collapse all and Expand all (ADR 188)', () => {
 
   it('[CMD-55] a shown active row keeps its place: Collapse all hides other selected tasks only', async () => {
     const { store, ids, adapter } = await inbox();
-    store.select(adapter, 'replace');
-    store.select(ids[0]!, 'toggle'); // Call mum, active and shown
-    await store.idle();
+    store.testing.select(adapter, 'replace');
+    store.testing.select(ids[0]!, 'toggle'); // Call mum, active and shown
+    await store.testing.idle();
     await store.run('view.collapseAll');
     expect(store.state.activeId).toBe(ids[0]);
   });
@@ -290,8 +290,8 @@ describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 
     const t = await trip();
     const copy = `${t.trip}@${t.p('P1')}`;
     expect(t.shown()).toContain(copy);
-    t.store.select(copy, 'replace');
-    await t.store.idle();
+    t.store.testing.select(copy, 'replace');
+    await t.store.testing.idle();
     await t.store.run('tree.collapse');
     expect(t.shown()).not.toContain(`${t.pack}@${t.p('P1')}`);
     expect(t.shown()).toContain(`${t.book}@${t.p('P2')}`); // the copy in P2 still open
@@ -301,8 +301,8 @@ describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 
 
   it('[CMD-55] the task’s own row folds by the task, so its fold follows it to another group', async () => {
     const t = await trip();
-    t.store.select(`${t.trip}@${t.p('P3')}`, 'replace');
-    await t.store.idle();
+    t.store.testing.select(`${t.trip}@${t.p('P3')}`, 'replace');
+    await t.store.testing.idle();
     await t.store.run('tree.collapse');
     expect(isFolded(t.fold(), t.trip)).toBe(true); // kept by its id, not by its group
     expect(t.shown()).not.toContain(`${t.notes}@${t.p('P3')}`);
@@ -323,13 +323,13 @@ describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 
     const t = await trip();
     const folds = [t.trip, `${t.trip}@${t.p('P1')}`, `${t.trip}@${t.p('P2')}`];
     for (const row of [`${t.trip}@${t.p('P3')}`, folds[1]!, folds[2]!]) {
-      t.store.select(row, 'replace');
-      await t.store.idle();
+      t.store.testing.select(row, 'replace');
+      await t.store.testing.idle();
       await t.store.run('tree.collapse');
     }
     expect(folds.map((f) => isFolded(t.fold(), f))).toEqual([true, true, true]);
-    t.store.select(t.trip, 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.trip, 'replace');
+    await t.store.testing.idle();
     await t.store.run('task.newSubtask', { title: 'Map' }); // as the palette or the agent makes it, with its title
     expect(folds.map((f) => isFolded(t.fold(), f))).toEqual([false, false, false]);
   });
@@ -338,12 +338,12 @@ describe('a fold is the copy’s (ADR 212’s amendment of 2026-11-23, decision 
     const t = await trip();
     const [inP1, inP2] = [`${t.trip}@${t.p('P1')}`, `${t.trip}@${t.p('P2')}`];
     for (const copy of [inP1, inP2]) {
-      t.store.select(copy, 'replace');
-      await t.store.idle();
+      t.store.testing.select(copy, 'replace');
+      await t.store.testing.idle();
       await t.store.run('tree.collapse');
     }
-    t.store.select(inP1, 'replace');
-    await t.store.idle();
+    t.store.testing.select(inP1, 'replace');
+    await t.store.testing.idle();
     await t.store.run('task.newSubtask');
     expect([isFolded(t.fold(), inP1), isFolded(t.fold(), inP2)]).toEqual([false, true]);
   });

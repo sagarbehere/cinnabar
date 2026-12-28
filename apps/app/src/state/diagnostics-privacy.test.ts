@@ -50,7 +50,7 @@ describe('no user text in the diagnostic log (ADR 232 decision 7)', () => {
     });
     await store.run('view.save', { view: { name: MARKED.view, filter: { all: [] } } });
     await core.task({ title: MARKED.title, notes: MARKED.notes, inbox: true, tags: [MARKED.tag] });
-    await store.idle();
+    await store.testing.idle();
 
     const ids = createDefaultRegistry()
       .all()
@@ -61,16 +61,16 @@ describe('no user text in the diagnostic log (ADR 232 decision 7)', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined); // each refusal's raw error, the console's
     for (const id of ids) {
       const first = store.state.outline[0]?.id;
-      if (first) store.select(first, 'replace');
+      if (first) store.testing.select(first, 'replace');
       await runAny(id).catch(() => undefined); // one that needs what isn't there fails; its job is still written
-      await store.idle();
+      await store.testing.idle();
       now += 1_000;
     }
     quiet.mockRestore();
     await store.run('settings.detailedTimingOn'); // the commands turned it off again on their way
     await store.openHelp('diagnostics');
     store.copyWakeLog();
-    await store.idle();
+    await store.testing.idle();
 
     const log = await wakes.read();
     const copied = account.calls.filter((c) => c.startsWith('copy ')).join('\n');

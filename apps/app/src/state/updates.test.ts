@@ -47,7 +47,7 @@ describe('a new version that waits', () => {
     const { store } = await createTestStore({ updates: u.updates });
     expect(store.state.update).toBeNull();
     u.arrive();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update).toEqual(RELOAD);
     await store.run('app.update');
     expect(u.calls).toEqual(['apply']);
@@ -57,11 +57,11 @@ describe('a new version that waits', () => {
     const u = testUpdates();
     const { store } = await createTestStore({ updates: u.updates });
     u.arrive();
-    await store.idle();
+    await store.testing.idle();
     await store.run('app.hideUpdate');
     expect(store.state.update).toEqual({ ...RELOAD, banner: 'hidden' });
     u.arrive();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update).toEqual({ ...RELOAD, banner: 'hidden' });
     await store.run('app.update');
     expect(u.calls).toEqual(['apply']);
@@ -93,7 +93,7 @@ describe('a new version that waits', () => {
     const u = testUpdates();
     const { store } = await createTestStore({ updates: u.updates });
     u.arrive({ kind: 'download', version: '0.9.1' });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update).toEqual({ banner: 'waiting', next: { kind: 'download', version: '0.9.1' } });
     await store.run('view.edit');
     store.editorSession.value!.setName('Capture');
@@ -101,7 +101,7 @@ describe('a new version that waits', () => {
     expect([u.calls, store.state.editor?.leaving]).toEqual([['apply'], undefined]);
     await store.run('app.hideUpdate');
     u.arrive({ kind: 'download', version: '0.9.2' });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update).toEqual({ banner: 'hidden', next: { kind: 'download', version: '0.9.2' } });
   });
 
@@ -109,15 +109,15 @@ describe('a new version that waits', () => {
     const u = macUpdates();
     const localState = createMemoryLocalState();
     const { store } = await createTestStore({ updates: u.updates, localState });
-    await store.idle();
+    await store.testing.idle();
     expect([u.switched, store.state.macUpdates]).toEqual([[true], true]);
     await store.run('settings.macUpdatesOff');
-    await store.idle(); // the command's own write is heard too: the check isn't told twice
+    await store.testing.idle(); // the command's own write is heard too: the check isn't told twice
     expect([u.switched, store.state.macUpdates]).toEqual([[true, false], false]);
     // off, then a restart: never switched on, so the check asks nothing, not even at launch
     const again = macUpdates();
     const restarted = await createTestStore({ updates: again.updates, localState });
-    await restarted.store.idle();
+    await restarted.store.testing.idle();
     expect([again.switched, restarted.store.state.macUpdates]).toEqual([[false], false]);
     await restarted.store.run('settings.macUpdatesOn');
     expect(again.switched).toEqual([false, true]);
@@ -127,10 +127,10 @@ describe('a new version that waits', () => {
     const u = macUpdates();
     const localState = createMemoryLocalState();
     const { store } = await createTestStore({ updates: u.updates, localState });
-    await store.idle();
+    await store.testing.idle();
     await localState.set('lastView', 'a view'); // as opening a view writes, in this window or another
     await localState.set('theme', 'dark');
-    await store.idle();
+    await store.testing.idle();
     expect(u.switched).toEqual([true]);
   });
 
@@ -138,17 +138,17 @@ describe('a new version that waits', () => {
     const u = macUpdates();
     const { store } = await createTestStore({ updates: u.updates });
     u.arrive({ kind: 'download', version: '99.0.0' });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update?.next).toEqual({ kind: 'download', version: '99.0.0' });
     u.tellGone();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.update).toBeNull();
   });
 
   it('[UI-81] where the app checks for none of its own (the web app’s worker), no switch is read or offered', async () => {
     const u = testUpdates();
     const { store } = await createTestStore({ updates: u.updates });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.macUpdates).toBeNull(); // so Settings shows no row to run its commands
   });
 });

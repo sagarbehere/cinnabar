@@ -13,7 +13,7 @@ async function branch() {
   const trip = await t.core.task({ title: 'Plan trip' });
   const pack = await t.core.task({ title: 'Pack', parentId: trip });
   const call = await t.core.task({ title: 'Call mum', do_date: FIXTURE_TODAY });
-  await t.store.idle();
+  await t.store.testing.idle();
   await t.store.run('view.collapseAll');
   await jumpTo(t.store, 'Today');
   return { ...t, trip, pack, call };
@@ -23,7 +23,7 @@ async function branch() {
 async function pick(store: Store, id: string) {
   await store.run('palette.open');
   await store.onPick({ kind: 'task', id });
-  await store.idle();
+  await store.testing.idle();
 }
 
 const drawn = (store: Store, id: string) => store.listRows.value.some((r) => r.kind === 'task' && r.id === id);
@@ -52,15 +52,15 @@ describe('a task chosen in the palette (ADR 238)', () => {
 
   it('[UI-103] ADR 239 decision 4: Open its series opens the series as a pick does: in All tasks when the open view (the Logbook) doesn’t hold it, placed as a jump', async () => {
     const { store, core, call } = await branch();
-    await store.run('task.setRepeat', { phrase: 'every sun' }, store.on([call]));
-    await store.run('task.toggleComplete', undefined, store.on([call]));
+    await store.run('task.setRepeat', { phrase: 'every sun' }, store.testing.on([call]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([call]));
     const copy = (await queryTasks(core.ctx, await core.schema())).find((r) => r.repeat_of === call)!;
     await jumpTo(store, 'Logbook');
     await store.rowsInView([copy.id]); // as the list does for the rows it draws
-    store.select(copy.id, 'replace'); // as a click selects the done occurrence there
-    await store.idle();
+    store.testing.select(copy.id, 'replace'); // as a click selects the done occurrence there
+    await store.testing.idle();
     await store.run('task.openSeries');
-    await store.idle();
+    await store.testing.idle();
     expect([...shown(store), store.state.listJump.to]).toEqual(['All tasks', [call], true, call]);
   });
 
@@ -68,7 +68,7 @@ describe('a task chosen in the palette (ADR 238)', () => {
     const { store, call } = await branch(); // Today holds Call mum
     await store.run('view.quickFilter');
     await store.quick.type('Pack'); // a title filter that hides it
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.outline.some((i) => i.id === call)).toBe(false);
     await pick(store, call);
     expect([...shown(store), store.state.quick, drawn(store, call)]).toEqual(['All tasks', [call], true, null, true]);
@@ -78,7 +78,7 @@ describe('a task chosen in the palette (ADR 238)', () => {
     const { store, core, pack } = await branch();
     const all = store.state.views.find((v) => v.name === 'All tasks')!;
     await writtenElsewhere(core, 'view', all.id, { isDeleted: 1 });
-    await store.idle();
+    await store.testing.idle();
     await pick(store, pack);
     expect(shown(store)).toEqual(['Today', [pack], true]);
   });

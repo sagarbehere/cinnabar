@@ -16,12 +16,12 @@ async function copying(titles: readonly string[], refuse?: Error) {
 describe('[CMD-64] Copy link', () => {
   it('[CMD-64] by its key: the copy starts as the key is handled, the app’s address of the selected task; the toast follows in turn', async () => {
     const { store, ids, copies } = await copying(['Plan trip']);
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     const ran = store.runKey('Alt+C');
     expect(copies()).toEqual([`copy cinnabar://task/${ids[0]}`]); // before the queue ran anything
     await ran;
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message).toBe('Link copied');
     expect(store.state.toast?.undoVersion ?? null).toBeNull(); // it changed nothing: no Undo
   });
@@ -29,13 +29,13 @@ describe('[CMD-64] Copy link', () => {
   it('[CMD-64] the selection as it is when the key is pressed, not as keys queued before it leave it', async () => {
     const { store, ids, copies } = await copying(['Plan trip', 'Book train']);
     await store.rowsInView(ids);
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     const down = store.runKey('ArrowDown'); // queued: it selects the next row in its turn
     const ran = store.runKey('Alt+C');
     expect(copies()).toEqual([`copy cinnabar://task/${ids[0]}`]);
     await Promise.all([down, ran]);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[1]]);
     expect(copies()).toHaveLength(1); // never again in its turn
   });
@@ -44,7 +44,7 @@ describe('[CMD-64] Copy link', () => {
     const { store, ids, copies } = await copying(['Plan trip']);
     await store.rowsInView(ids);
     store.onRowContext(ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Copy link');
     const fromMenu = store.run('task.copyLink');
     expect(copies()).toHaveLength(1);
@@ -53,16 +53,16 @@ describe('[CMD-64] Copy link', () => {
     const fromPalette = store.onPick({ kind: 'command', id: 'task.copyLink' });
     expect(copies()).toEqual([`copy cinnabar://task/${ids[0]}`, `copy cinnabar://task/${ids[0]}`]);
     await fromPalette;
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.picker, store.state.toast?.message]).toEqual([null, 'Link copied']);
   });
 
   it('[CMD-64] behind keys typed ahead, ⌥C copies nothing, and in its turn says so with its key', async () => {
     const { store, ids, copies } = await copying(['Plan trip']);
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     await Promise.all([store.runKey('Q', 'q'), store.runKey('Alt+C')]); // q, bound to nothing, still waits as ⌥C is pressed
-    await store.idle();
+    await store.testing.idle();
     expect(copies()).toEqual([]);
     expect(store.state.toast?.message).toBe(`Not copied: press ${store.keyOf('task.copyLink')} again`);
   });
@@ -70,7 +70,7 @@ describe('[CMD-64] Copy link', () => {
   it('[CMD-64] behind keys typed ahead with no task selected, ⌥C is no command there: it says nothing', async () => {
     const { store, copies } = await copying(['Plan trip']);
     await Promise.all([store.runKey('Q', 'q'), store.runKey('Alt+C')]);
-    await store.idle();
+    await store.testing.idle();
     expect(copies()).toEqual([]);
     expect(store.state.toast).toBeNull();
   });
@@ -80,21 +80,21 @@ describe('[CMD-64] Copy link', () => {
       ['Plan trip'],
       new DOMException('Write permission denied.', 'NotAllowedError'),
     );
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     await store.runKey('Alt+C');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message).toBe('Couldn’t finish “Copy link”.'); // the queue's report of the job's error
   });
 
   it('[CMD-64] with no task, or several, selected it isn’t offered: the key copies nothing', async () => {
     const { store, ids, copies } = await copying(['Plan trip', 'Book train']);
     await store.runKey('Alt+C');
-    store.select(ids[0]!, 'replace');
-    store.select(ids[1]!, 'extend');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    store.testing.select(ids[1]!, 'extend');
+    await store.testing.idle();
     await store.runKey('Alt+C');
-    await store.idle();
+    await store.testing.idle();
     expect(copies()).toEqual([]);
   });
 });

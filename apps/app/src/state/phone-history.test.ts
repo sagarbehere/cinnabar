@@ -14,7 +14,7 @@ async function backStore(o: { phone?: boolean; depth?: number } = {}) {
   const settle = async () => {
     for (let i = 0; i < 10; i++) {
       await Promise.resolve();
-      await store.idle();
+      await store.testing.idle();
     }
   };
   await settle();

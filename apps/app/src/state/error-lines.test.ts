@@ -30,11 +30,11 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
     const failing = { on: false };
     const t = await logged({ failing });
     await t.store.run('view.save', { view: { name: MARKED.view, filter: { all: [] } } });
-    await t.store.idle();
+    await t.store.testing.idle();
     failing.on = true;
     await t.store.run('view.save', { view: { name: `${MARKED.view} 2`, filter: { all: [] } } });
     failing.on = false;
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(t.store.state.toast?.message).toMatch(/^Couldn’t finish/);
     const errors = await t.lines('error');
     expect(errors.filter((d) => d?.startsWith('view.save'))).toEqual(['view.save (Error)']); // one, not the job's too
@@ -46,10 +46,10 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
     const failing = { on: false };
     const t = await logged({ failing });
     const id = await t.core.task({ title: 'Plan the trip', inbox: true });
-    await t.store.idle();
+    await t.store.testing.idle();
     failing.on = true;
     await writtenElsewhere(t.core, 'task', id, { title: 'Renamed elsewhere' }); // the refresh's job reads, and fails
-    await t.store.idle();
+    await t.store.testing.idle();
     failing.on = false;
     const errors = await t.lines('error');
     expect(errors.length).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
   it('[UI-113] [UI-73] an error the person is told in the app’s words writes no line', async () => {
     const t = await logged();
     await t.store.run('view.save', { view: { name: '', filter: { all: [] } } });
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(t.store.state.toast?.message).not.toMatch(/^Couldn’t finish/);
     expect(await t.lines('error')).toEqual([]);
   });
@@ -68,7 +68,7 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
   it('[UI-113] a failure shown outside a job, its message the person’s text, writes its place and type alone', async () => {
     const t = await logged();
     t.store.showProblem(new TypeError(MARKED.title), 'A key');
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(await t.lines('error')).toEqual(['A key (TypeError)']);
     expect(markedLines(await t.wakes.read())).toEqual([]);
   });
@@ -78,10 +78,10 @@ describe('errors and repairs in the diagnostic log (ADR 243)', () => {
     const key = `${LOG_MARKER}key`;
     await t.store.run('property.create', { key, name: MARKED.property, type: 'text' });
     await t.store.run('property.create', { key: 'other', name: 'Other', type: 'text' });
-    await t.store.idle();
+    await t.store.testing.idle();
     const other = (await t.core.schema()).properties.find((p) => p.key === 'other')!.id;
     await writtenElsewhere(t.core, 'property_def', other, { key }); // two devices gave two properties one key
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(await t.lines('repaired')).toEqual(['Repaired: duplicate property keys ×1']);
     expect(markedLines(await t.wakes.read())).toEqual([]);
   });

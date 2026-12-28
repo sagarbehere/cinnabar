@@ -41,11 +41,11 @@ describe('loading what the list shows (ADR 112)', () => {
     async (_, remove) => {
       const t = await northView({ open: true });
       const [task] = t.store.state.outline.map((i) => i.id) as [string];
-      t.store.select(task, 'replace');
-      await t.store.idle();
+      t.store.testing.select(task, 'replace');
+      await t.store.testing.idle();
       expect([t.store.state.viewId, t.store.state.selection, t.store.state.activeId]).toEqual([t.north, [task], task]);
       await remove(t);
-      await t.store.idle();
+      await t.store.testing.idle();
       expect(t.store.state.viewId).not.toBe(t.north);
       expect(t.store.listRows.value.some((r) => r.kind === 'task' && r.key === task)).toBe(false); // the next view doesn't show it
       expect([t.store.state.selection, t.store.state.activeId]).toEqual([[], null]);
@@ -58,7 +58,7 @@ describe('loading what the list shows (ADR 112)', () => {
     while (store.state.views.length) {
       // each deletes the open view, and the next opens
       await store.run('view.delete');
-      await store.idle();
+      await store.testing.idle();
     }
     expect([store.state.views, store.listRows.value, store.listPending.value]).toEqual([[], [], false]);
     expect(faults).toEqual([]);
@@ -68,12 +68,12 @@ describe('loading what the list shows (ADR 112)', () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book hotel', 'Pack']);
     const shown = store.state.outline.map((i) => i.id);
     const middle = shown[1]!;
-    store.select(middle, 'replace');
-    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    store.testing.select(middle, 'replace');
+    await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('detail.open');
     expect(store.state.detailOpen).toBe(true);
 
-    await store.run('task.toggleComplete', undefined, store.on([middle]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([middle]));
     expect(store.state.outline.map((i) => i.id)).toEqual(shown); // it stays, ADR 192
     expect(store.state.selection).toEqual([shown[2]]); // the next row
     expect(store.state.detailOpen).toBe(false);
@@ -88,8 +88,8 @@ describe('loading what the list shows (ADR 112)', () => {
     await store.rowsInView([a, b]); // the list's first screen
     await store.rowsInView([c, d]); // scrolled: the first two are cached, out of view
     expect([...store.state.rows.keys()].sort()).toEqual([a, b, c, d].sort());
-    store.select(a, 'replace');
-    await store.run('task.rename', { title: 'Plan the trip' }, store.on([d])); // a change: the refresh after it
+    store.testing.select(a, 'replace');
+    await store.run('task.rename', { title: 'Plan the trip' }, store.testing.on([d])); // a change: the refresh after it
     expect([...store.state.rows.keys()].sort()).toEqual([a, c, d].sort()); // in view, and selected; b dropped
     expect(store.state.rows.get(d)?.title).toBe('Plan the trip'); // reloaded
     await store.rowsInView([b, c]); // scrolled back: loaded again
@@ -102,10 +102,10 @@ describe('loading what the list shows (ADR 112)', () => {
     await store.run('view.jump.2');
     expect(store.testing.ignored('select', inputNow())).toBe(false); // the Inbox's rows weren't this view's
     await store.run('view.jump.1');
-    await store.run('task.toggleComplete', undefined, store.on(ids));
+    await store.run('task.toggleComplete', undefined, store.testing.on(ids));
     expect(store.testing.ignored('select', inputNow())).toBe(false); // ADR 192: it stays, so nothing has slid up yet
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle();
+    await store.testing.idle();
     expect(store.testing.ignored('select', inputNow())).toBe(true);
   });
 
@@ -160,7 +160,7 @@ describe('loading what the list shows (ADR 112)', () => {
   it('[VIEW-18] [TREE-06] ADR 229 decision 4: each group’s heading and a drop on it that changes nothing name the group alike', async () => {
     const { store, core, p, trip, pack, book } = await tripByPriority();
     const loose = await core.task({ title: 'Loose' });
-    await store.idle();
+    await store.testing.idle();
     const own = new Map([
       [p('P1'), pack],
       [p('P2'), book],

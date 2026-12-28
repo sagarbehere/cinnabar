@@ -10,7 +10,7 @@ async function onZone() {
   await t.store.openSettings('properties');
   const zone = await propertyIdOf(t.core, 'zone');
   await t.store.settings.actions.select(zone);
-  await t.store.idle();
+  await t.store.testing.idle();
   return { ...t, zone };
 }
 
@@ -19,7 +19,7 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     const { store, faults, zone } = await onZone();
     expect(selectedKeyOf(store)).toBe('zone');
     await store.settings.actions.rename(zone, 'region');
-    await store.idle();
+    await store.testing.idle();
     expect(selectedKeyOf(store)).toBe('region');
     expect(faults).toEqual([]);
   });
@@ -28,9 +28,9 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     const { store, core, faults } = await onZone();
     const area = await propertyIdOf(core, 'area');
     await store.settings.actions.select(area);
-    await store.idle();
+    await store.testing.idle();
     await writtenElsewhere(core, 'property_def', area, { isDeleted: 1 });
-    await store.idle();
+    await store.testing.idle();
     expect(selectedKeyOf(store)).toBe('zone');
     expect(store.state.settings.usage).toMatchObject({ tasks: 0 });
     expect(faults).toEqual([]);
@@ -39,7 +39,7 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-19] ADR 206: with no property of your own, the tab opens on the first built-in field, so its panel is never empty', async () => {
     const { store, faults } = await createTestStore();
     await store.openSettings('properties');
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.settings.selectedProperty, store.state.settings.selectedBuiltin]).toEqual([null, 'title']);
     expect(faults).toEqual([]);
   });
@@ -55,15 +55,15 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     await store.run('selection.down');
     expect(store.state.settings.selectedBuiltin).toBe('notes');
     await store.settings.actions.selectBuiltin('deadline');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.selectedBuiltin).toBe('deadline');
     await store.run('selection.up');
     expect(store.state.settings.selectedBuiltin).toBe('due_date');
     await store.settings.actions.select(await propertyIdOf(core, 'zone'));
-    await store.idle();
+    await store.testing.idle();
     expect([selectedKeyOf(store), store.state.settings.selectedBuiltin]).toEqual(['zone', null]); // one or the other
     await writtenElsewhere(core, 'property_def', await propertyIdOf(core, 'zone'), { isDeleted: 1 });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.selectedBuiltin).toBe('title'); // [UI-74] the next row
     expect(faults).toEqual([]);
   });
@@ -71,11 +71,11 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
   it('[PROP-09] [PROP-11] a type-change question goes once the type has changed', async () => {
     const { store, core, faults, zone } = await onZone();
     await core.task({ title: 'Survey the north', props: { zone: '3' } });
-    await store.idle();
+    await store.testing.idle();
     await store.settings.actions.previewType(zone, 'number');
     expect(store.state.settings.preview).not.toBeNull();
     await store.run('property.changeType', { id: zone, type: 'number', convert: true });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.preview).toBeNull(); // the refresh asks again; the type is number now, so nothing is left to ask
     expect(faults).toEqual([]);
   });
@@ -84,10 +84,10 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     const { store, faults } = await createTestStore();
     await store.openSettings('properties');
     await store.run('property.create', { type: 'text' });
-    await store.idle();
+    await store.testing.idle();
     const first = selectedKeyOf(store);
     await store.run('property.create', { type: 'text' });
-    await store.idle();
+    await store.testing.idle();
     const second = selectedKeyOf(store);
     expect(first).not.toBeNull();
     expect(second).not.toBe(first);
@@ -101,7 +101,7 @@ describe('Settings → Properties (R-122, ADR 112)', () => {
     await writtenElsewhere(core, 'property_def', zone, { key: 'zone_old' }); // renamed on another device…
     await writtenElsewhere(core, 'property_def', area, { key: 'zone' }); // …and its old key taken by another property
     await store.run('property.delete', { id: zone }); // what the panel's Delete sends, for the property it shows
-    await store.idle();
+    await store.testing.idle();
     expect((await core.schema()).properties.map((p) => p.id)).toEqual([area]);
     expect(faults).toEqual([]);
   });

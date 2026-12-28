@@ -23,12 +23,12 @@ async function storeAt(start: string) {
     watchMinute: (m) => void (moved = m),
     onStorage: (e) => void (e === 'query' && at.queries++),
   });
-  await store.idle(); // the start's jobs (the counts, the repairs) done before the minute moves
+  await store.testing.idle(); // the start's jobs (the counts, the repairs) done before the minute moves
   const minute = async (now: string) => {
     at.now = now;
     at.queries = 0;
     moved();
-    await store.idle();
+    await store.testing.idle();
   };
   return { store, core, faults, at, minute };
 }

@@ -294,8 +294,15 @@ export async function inboxWith(
   await t.store.run('view.jump.1'); // the Inbox
   const ids: string[] = [];
   for (const title of titles) ids.push(await t.core.task({ ...task, title, inbox: true }));
-  await t.store.idle(); // the refresh the writes posted
+  await t.store.testing.idle(); // the refresh the writes posted
   return { ...t, ids };
+}
+
+/** Selects these tasks as a click and ⌘-clicks do, with their rows loaded as the list loads them. */
+export async function selectTasks(store: TestStore['store'], ids: string[]): Promise<void> {
+  await store.rowsInView(ids);
+  ids.forEach((id, i) => store.testing.select(id, i === 0 ? 'replace' : 'toggle'));
+  await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
 }
 
 /** A select property Priority with the options P1, P2 and P3, created as Settings does; returns it as the schema holds it. */
@@ -319,11 +326,11 @@ export async function northView(options: { open?: boolean } = {}): Promise<TestS
   await t.store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
   await t.core.task({ title: 'Survey the north', props: { zone: 'north' } });
   await t.store.run('view.save', { view: { name: 'North', filter: { field: 'zone', op: 'eq', value: 'north' } } });
-  await t.store.idle();
+  await t.store.testing.idle();
   const north = t.store.state.views.find((v) => v.name === 'North')!.id;
   if (options.open) {
     await t.store.onViewContext(north);
-    await t.store.idle();
+    await t.store.testing.idle();
   }
   return { ...t, north };
 }
@@ -353,7 +360,7 @@ export async function tripByPriority() {
   const trip = await t.core.task({ title: 'Trip', props: { priority: p('P3') } });
   const sub = (title: string, label: string) => t.core.task({ title, parentId: trip, props: { priority: p(label) } });
   const [notes, pack, book] = [await sub('Notes', 'P3'), await sub('Pack', 'P1'), await sub('Book', 'P2')];
-  await t.store.idle();
+  await t.store.testing.idle();
   await t.store.rowsInView([trip, notes, pack, book]);
   const shown = () => t.store.listRows.value.flatMap((r) => (r.kind === 'task' ? [r.key] : []));
   return { ...t, p, trip, notes, pack, book, shown };

@@ -15,7 +15,7 @@ export const timedViewOpen = (page: Page, key: string): Promise<number> =>
       window.dispatchEvent(
         new KeyboardEvent('keydown', { key: a.key, metaKey: a.mac, ctrlKey: !a.mac, bubbles: true }),
       );
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
       await new Promise((r) => requestAnimationFrame(() => r(undefined)));
       return performance.now() - start;
     },
@@ -89,9 +89,9 @@ export const selectFirstOrNone = (page: Page, first: boolean): Promise<void> =>
     page,
     async (h, one) => {
       const id = h.__cinnabar.listRows.value.find((r) => r.kind === 'task')?.id;
-      if (one && id) h.__cinnabar.select(id, 'replace');
-      if (!one) h.__cinnabar.state.selection.forEach((selected) => h.__cinnabar.select(selected, 'toggle'));
-      await h.__cinnabar.idle();
+      if (one && id) h.__cinnabar.testing.select(id, 'replace');
+      if (!one) h.__cinnabar.state.selection.forEach((selected) => h.__cinnabar.testing.select(selected, 'toggle'));
+      await h.__cinnabar.testing.idle();
     },
     first,
   );
@@ -118,7 +118,7 @@ export const runToIdle = (page: Page, step: SweepStep): Promise<number> =>
       else if (s.kind === 'undo')
         await h.__cinnabar.run('edit.undo', { version: h.__cinnabar.testing.undoVersion() }); // as a toast's Undo, for the history now: the phone's toast may be gone (R-364)
       else await h.__cinnabar.run('edit.redo');
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
       return performance.now() - started;
     },
     step,
@@ -144,7 +144,7 @@ export const runCommands = (
     page,
     async (h, all) => {
       for (const id of all) await h.__cinnabar.run(id);
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
     },
     ids,
   );
@@ -158,14 +158,14 @@ export const middleGroupView = (page: Page): Promise<void> =>
     const s = h.__cinnabar;
     for (const name of ['Sweep A', 'Sweep B', 'Sweep C']) {
       if (!s.state.groups.some((g) => g.name === name)) await s.run('group.create', { name });
-      await s.idle();
+      await s.testing.idle();
       const group = s.state.groups.find((g) => g.name === name)!.id;
       if (!s.state.views.some((v) => v.name === `${name} view`))
         await s.run('view.save', { view: { name: `${name} view`, filter: { all: [] }, sidebar_group_id: group } });
-      await s.idle();
+      await s.testing.idle();
     }
     await s.openFromSidebar(s.state.views.find((v) => v.name === 'Sweep B view')!.id);
-    await s.idle();
+    await s.testing.idle();
   });
 
 /** [UI-59] Types `text` into the quick filter's field (open), and waits for the queue. */
@@ -174,7 +174,7 @@ export const typeQuickFilter = (page: Page, text: string): Promise<void> =>
     page,
     async (h, t) => {
       await h.__cinnabar.quick.type(t);
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
     },
     text,
   );
@@ -185,7 +185,7 @@ export const selectFirstInTrash = (page: Page): Promise<void> =>
     const first = h.__cinnabar.state.trash.items[0]?.id;
     if (!first) throw new Error('the Trash is empty'); // review note N1 of 48fec02
     h.__cinnabar.trashActions.select(first);
-    await h.__cinnabar.idle();
+    await h.__cinnabar.testing.idle();
   });
 
 /** The open list narrowed by the open quick filter to `text`, then Select all; how many tasks are selected. */
@@ -194,9 +194,9 @@ export const selectAllNarrowed = (page: Page, text: string): Promise<number> =>
     page,
     async (h, t) => {
       await h.__cinnabar.quick.type(t);
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
       await h.__cinnabar.run('selection.all');
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
       return h.__cinnabar.state.selection.length;
     },
     text,
@@ -213,7 +213,7 @@ export const commandToIdle = (page: Page, id: BareCommandId): Promise<number> =>
     async (h, c) => {
       const started = performance.now();
       await h.__cinnabar.run(c);
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
       return performance.now() - started;
     },
     id,
@@ -226,7 +226,7 @@ export const repeatSelection = (page: Page, phrase: string | null): Promise<void
     async (h, p) => {
       if (p === null) await h.__cinnabar.run('task.removeRepeat');
       else await h.__cinnabar.run('task.setRepeat', { phrase: p });
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle();
     },
     phrase,
   );
@@ -254,9 +254,9 @@ export const doneOccurrence = (page: Page, made: boolean): Promise<void> =>
       await storage.mutate([
         { type: 'update', table: 'task', id: copy!.id, values: { ...values, updated_by: otherDevice } },
       ]);
-      await h.__cinnabar.idle(); // the refresh the change posted
-      if (on) h.__cinnabar.select(copy!.id, 'replace');
-      await h.__cinnabar.idle();
+      await h.__cinnabar.testing.idle(); // the refresh the change posted
+      if (on) h.__cinnabar.testing.select(copy!.id, 'replace');
+      await h.__cinnabar.testing.idle();
     },
     { on: made, otherDevice: OTHER_DEVICE },
   );

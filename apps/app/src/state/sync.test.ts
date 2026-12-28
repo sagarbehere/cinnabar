@@ -28,16 +28,16 @@ describe('the sync dialog (ADR 139)', () => {
     const a = store.sync.actions;
     a.choose('sync');
     a.checkRelay('wss://sync.example.com');
-    await store.idle();
+    await store.testing.idle();
     expect(page()).toBe('phrase');
     for (const expected of ['relay', 'choose', 'closed']) {
       a.back();
-      await store.idle();
+      await store.testing.idle();
       expect(page()).toBe(expected);
     }
     await store.run('sync.setUp');
     a.choose('join');
-    await store.idle();
+    await store.testing.idle();
     expect(page()).toBe('join');
   });
 
@@ -46,10 +46,10 @@ describe('the sync dialog (ADR 139)', () => {
     await store.run('sync.setUp');
     store.sync.actions.choose('sync');
     store.sync.actions.checkRelay('sync.example.com');
-    await store.idle();
+    await store.testing.idle();
     expect([page(), error()]).toEqual(['relay', 'A relay is an address such as wss://sync.example.com.']);
     store.sync.actions.checkRelay(' wss://sync.example.com ');
-    await store.idle();
+    await store.testing.idle();
     expect(page()).toBe('phrase');
 
     await store.sync.actions.start(' wss://sync.example.com ');
@@ -66,7 +66,7 @@ describe('the sync dialog (ADR 139)', () => {
   it('[UI-23] Copy puts the phrase on the clipboard and says so', async () => {
     const { store, account } = await dialogStore();
     store.sync.actions.copyPhrase();
-    await store.idle();
+    await store.testing.idle();
     expect([account.calls, store.state.toast?.message]).toEqual([['copy test words'], 'Recovery phrase copied.']);
   });
 
@@ -93,7 +93,7 @@ describe('the sync dialog (ADR 139)', () => {
     const { store, core } = await dialogStore();
     expect(store.state.sync.holdsTasks).toBe(false);
     await core.task({ title: 'Buy milk' });
-    await store.idle(); // the change's refresh
+    await store.testing.idle(); // the change's refresh
     expect(store.state.sync.holdsTasks).toBe(true);
     await store.run('sync.setUp');
     expect(store.state.sync.dialog?.tasks).toBe(1);
@@ -121,7 +121,7 @@ describe('the sync status (ADR 143)', () => {
     expect(shown()).toMatchObject({ words: 'Synced.', upToDate: 'Up to date since 09:14.' });
     now = '2026-09-28T09:20:00.000Z';
     newDay();
-    await store.idle();
+    await store.testing.idle();
     expect(shown().upToDate).toBe('Up to date since Sun 09:14.');
 
     account.report({ state: 'lost', since: Date.now() });
@@ -149,7 +149,7 @@ describe('the sync status (ADR 143)', () => {
   it('[UI-77] Copy puts the owner id on the clipboard and says so', async () => {
     const { store, account } = await dialogStore({ relay: 'wss://sync.example.com' });
     store.sync.actions.copyOwnerId(); // the button's click, or ⌘C: the copy starts in that handler
-    await store.idle();
+    await store.testing.idle();
     expect([account.calls, store.state.toast?.message]).toEqual([['copy test-owner-id'], 'Owner id copied.']);
   });
 });
@@ -184,7 +184,7 @@ describe('pausing and removing sync (ADR 145)', () => {
     await store.run('sync.remove');
     expect(store.state.sync.removeAsk).toBe(true);
     store.sync.actions.keepSyncing();
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.sync.removeAsk, store.state.sync.relay, account.calls]).toEqual([
       false,
       'wss://sync.example.com',
@@ -212,18 +212,18 @@ describe('pausing and removing sync (ADR 145)', () => {
 describe('the shell’s mark (ADR 211)', () => {
   it('[UI-111] is told this device’s relay once after the start, then whenever it is set, paused (kept) or removed (told again as each window follows: the phrase store writes only a difference)', async () => {
     const { store, account } = await dialogStore();
-    await store.idle();
+    await store.testing.idle();
     expect(account.marks).toEqual([null]); // local-only: an install from before the relay was in the mark gets one
     await store.run('sync.setUp');
     store.sync.actions.choose('sync');
     store.sync.actions.checkRelay('wss://sync.example.com');
     await store.sync.actions.start('wss://sync.example.com');
     await store.runControl('sync.pause', {});
-    await store.idle();
+    await store.testing.idle();
     expect(account.marks.at(-1)).toBe('wss://sync.example.com'); // a pause keeps the relay
     await store.run('sync.remove');
     await store.sync.actions.removeSync();
-    await store.idle();
+    await store.testing.idle();
     const changes = account.marks.filter((relay, i) => i === 0 || relay !== account.marks[i - 1]);
     expect([changes, account.marks.at(-1)]).toEqual([[null, 'wss://sync.example.com', null], null]);
   });
@@ -244,18 +244,18 @@ describe('two windows on one device (ADR 167)', () => {
   it('[UI-78] [DATA-13] a pause, a resume or a removal in one window: the other’s connection and Settings → Sync follow', async () => {
     const { one, other, otherCalls } = await twoWindows();
     await one.runControl('sync.pause', {});
-    await other.idle();
+    await other.testing.idle();
     expect([other.state.sync.paused, otherCalls, other.sync.shown.value.tone]).toEqual([
       true,
       ['disconnect'],
       'paused',
     ]);
     await one.runControl('sync.resume', {});
-    await other.idle();
+    await other.testing.idle();
     expect([other.state.sync.paused, otherCalls]).toEqual([false, ['disconnect', `sync ${RELAY}`]]);
     await one.run('sync.remove');
     await one.sync.actions.removeSync();
-    await other.idle();
+    await other.testing.idle();
     expect([other.state.sync.relay, otherCalls, other.sync.shown.value.tone]).toEqual([
       null,
       ['disconnect', `sync ${RELAY}`, 'disconnect'],
@@ -285,7 +285,7 @@ describe('two windows on one device (ADR 167)', () => {
     open();
     await pausing;
     expect([other.state.sync.relay, other.state.sync.paused]).toEqual([null, false]); // the pause's own job follows what is kept (before the follow job runs)
-    await other.idle();
+    await other.testing.idle();
     expect(await readSync(localState)).toBeNull();
     expect([other.state.sync.relay, other.state.sync.paused, b.calls.at(-1)]).toEqual([null, false, 'disconnect']);
   });
@@ -293,8 +293,8 @@ describe('two windows on one device (ADR 167)', () => {
   it('[DATA-13] [CMD-48] the device’s name given in one window signs the other’s writes from then on', async () => {
     const { one, other } = await twoWindows();
     await one.run('settings.renameDevice', { label: 'Desk' });
-    await other.idle();
-    expect([other.state.settings.device, other.core.device]).toEqual(['Desk', 'Desk']);
+    await other.testing.idle();
+    expect([other.state.settings.device, other.testing.core.device]).toEqual(['Desk', 'Desk']);
   });
 
   it('[UI-94] [CMD-54] [DATA-13] a text size chosen in one window: the other draws at it', async () => {
@@ -312,14 +312,14 @@ describe('two windows on one device (ADR 167)', () => {
       ),
     );
     await one!.run('settings.largerText');
-    await other!.idle();
+    await other!.testing.idle();
     expect(drawn.map((sizes) => sizes.at(-1))).toEqual([TEXT_SIZES.default + 1, TEXT_SIZES.default + 1]);
   });
 
   it('[UI-02] [DATA-13] a theme chosen in one window: the other shows it', async () => {
     const { one, other } = await twoWindows();
     await one.run('settings.setTheme', { theme: 'dark' });
-    await other.idle();
+    await other.testing.idle();
     expect(other.themePreference.value).toBe('dark');
   });
 });
@@ -338,7 +338,7 @@ describe('adding a device (ADR 146)', () => {
       [a.closeAddDevice, null],
     ] as const) {
       act();
-      await store.idle();
+      await store.testing.idle();
       expect(page()).toBe(expected);
     }
     expect(store.sync.deviceCode.value).toBe('cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com&phrase=test+words');
@@ -349,7 +349,7 @@ describe('adding a device (ADR 146)', () => {
     await store.run('sync.addDevice');
     store.sync.actions.showCode();
     store.sync.actions.copyJoinText();
-    await store.idle();
+    await store.testing.idle();
     expect(account.calls).toContain('copy cinnabar-join:1?relay=wss%3A%2F%2Fsync.example.com&phrase=test+words');
     expect(store.state.toast?.message).toBe('Copied: paste it into Join on the other device.');
   });
@@ -365,7 +365,7 @@ describe('adding a device (ADR 146)', () => {
     await store.run('sync.addDevice');
     a.closeAddDevice(); // Esc, then Enter, both still waiting in the queue
     a.showCode();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.sync.addDevice).toBeNull();
 
     await store.run('sync.remove');
@@ -380,7 +380,7 @@ describe('adding a device (ADR 146)', () => {
     await store.run('sync.setUp');
     a.choose('sync');
     a.checkRelay('wss://sync.example.com');
-    await store.idle();
+    await store.testing.idle();
     a.back(); // Esc on the phrase page, then Enter, both still waiting
     await a.start('wss://sync.example.com'); // queued after Back, so it runs on the page Back left
     expect([store.state.sync.dialog?.page, store.state.sync.relay, await readSync(localState)]).toEqual([
@@ -391,7 +391,7 @@ describe('adding a device (ADR 146)', () => {
 
     a.back();
     a.choose('join');
-    await store.idle();
+    await store.testing.idle();
     a.back(); // Esc on the join page, then Enter
     await a.join('some words', 'wss://sync.example.com');
     expect([store.state.sync.dialog?.page, account.calls]).toEqual(['choose', []]);

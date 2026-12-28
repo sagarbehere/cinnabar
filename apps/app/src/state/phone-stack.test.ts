@@ -55,11 +55,11 @@ describe('the phone’s stack (ADR 172)', () => {
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'All tasks')!.id);
     const task = store.state.outline[0]!.id;
     held = true;
-    store.openRow(task); // a tap on the row
+    store.testing.openRow(task); // a tap on the row
     await new Promise((r) => setTimeout(r, 0));
     expect([store.state.selection, store.phoneTop.value]).toEqual([[task], 'main']); // selected, its screen not yet over it
     paint();
-    await store.idle();
+    await store.testing.idle();
     expect(store.phoneTop.value).toBe('detail');
   });
 
@@ -72,17 +72,17 @@ describe('the phone’s stack (ADR 172)', () => {
     });
     await store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
     await store.openSettings('properties');
-    await store.idle();
+    await store.testing.idle();
     held = true;
     store.settings.actions.selectBuiltin('due_date');
     await new Promise((r) => setTimeout(r, 0));
     expect([store.state.settings.selectedBuiltin, store.state.settings.phoneScreen]).toEqual(['due_date', 'section']); // marked, still painting
     paint();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.phoneScreen).toBe('panel');
     held = false;
     await store.run('app.back');
-    await store.idle();
+    await store.testing.idle();
     held = true;
     store.settings.actions.select(
       store.state.settings.selectedProperty ?? store.settings.editableProperties.value[0]!.id,
@@ -90,7 +90,7 @@ describe('the phone’s stack (ADR 172)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(store.state.settings.phoneScreen).toBe('section');
     paint();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.phoneScreen).toBe('panel');
   });
 
@@ -102,14 +102,14 @@ describe('the phone’s stack (ADR 172)', () => {
       painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
     });
     await store.openSettings('properties');
-    await store.idle();
+    await store.testing.idle();
     held = true;
     const made = store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
     await new Promise((r) => setTimeout(r, 20));
     expect([selectedKeyOf(store), store.state.settings.phoneScreen]).toEqual(['area', 'section']); // marked, still painting
     paint();
     await made;
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.phoneScreen).toBe('panel');
   });
 
@@ -120,8 +120,8 @@ describe('the phone’s stack (ADR 172)', () => {
       arrangement: { phone: () => true, follow: () => undefined },
       painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
     });
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     held = true;
     const started = store.run('selection.start');
     await new Promise((r) => setTimeout(r, 20));
@@ -139,8 +139,8 @@ describe('the phone’s stack (ADR 172)', () => {
       arrangement: { phone: () => true, follow: () => undefined },
       painted: () => (paints++, held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
     });
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     held = true;
     let ready = false;
     const menu = store.rowMenuReady(ids[1]!).then(() => (ready = true));
@@ -161,7 +161,7 @@ describe('the phone’s stack (ADR 172)', () => {
       arrangement: { phone: () => true, follow: () => undefined },
       painted: () => (held ? new Promise<void>((r) => (paint = r)) : Promise.resolve()),
     });
-    for (const id of ids) await store.run('task.delete', undefined, store.on([id]));
+    for (const id of ids) await store.run('task.delete', undefined, store.testing.on([id]));
     await store.run('trash.open');
     await store.trashActions.menuReady(ids[0]!);
     held = true;
@@ -191,7 +191,7 @@ describe('the phone’s stack (ADR 172)', () => {
     const view = store.state.views.find((v) => v.id !== store.state.viewId)!;
     calls.length = 0;
     await store.onPick({ kind: 'view', id: view.id });
-    await store.idle();
+    await store.testing.idle();
     expect(calls).toEqual(['go -1', 'painted', 'push 1']); // the list's entry is added after the views screen is painted with the view marked
     expect([store.state.viewId, store.phoneTop.value]).toEqual([view.id, 'main']);
   });

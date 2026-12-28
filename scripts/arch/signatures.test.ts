@@ -489,7 +489,7 @@ const CASES = {
   },
   'e2e-app-handle': {
     file: 'tests/e2e/queue.spec.ts',
-    caught: 'await withHooks(page, (h) => h.__cinnabar.idle());',
+    caught: 'await withHooks(page, (h) => h.__cinnabar.testing.idle());',
     passed: 'await queueIdle(page);',
   },
   'dev-hook-by-cast': {

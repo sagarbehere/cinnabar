@@ -15,14 +15,13 @@ type Started = StoreSections & { typing: Awaited<ReturnType<typeof startStore>> 
 
 /** The list, what it shows and how it is run. */
 function listSurface(b: StoreSections) {
-  const { state, core, schema, registry } = b.f;
+  const { state, schema, registry } = b.f;
   const { loading } = b.list;
   const { paneShown } = b.sel.panes;
   const { chrome } = b.menu;
   const { context, now } = b.cmd;
   return {
     state: readonly(state),
-    core,
     schema: computed(() => schema.value),
     listRows: loading.listRows,
     listPending: loading.listPending,
@@ -31,12 +30,10 @@ function listSurface(b: StoreSections) {
     sidebar: chrome.sidebar,
     header: chrome.header,
     run: b.cmd.run,
-    on: b.cmd.on,
     runKey: b.cmd.runKey,
     typingAhead: b.cmd.typingAhead,
     takesKey: (keys: string) => takesKeyOn(registry, shownScreen(state, paneShown), keys, () => context(now())),
     shown: computed(() => shownScreen(state, paneShown)),
-    idle: b.cmd.idle,
     /**
      * ADR 233: what a reload would lose: a job queued before or by the hide still waiting (the queue's marks), or anything open
      * over the list (`innermost`), whose form or draft may hold text only in memory.
@@ -47,8 +44,6 @@ function listSurface(b: StoreSections) {
       somethingOpen: () => innermost(state) !== undefined,
     },
     rowsInView: loading.rowsInView,
-    select: b.sel.selection.select,
-    openRow: b.sel.selection.openRow,
     /**
      * [CMD-33] ADR 242: a click on a row (select) or a double-click (open), at `inputAt`, its row picked at `pickedAt` (a
      * click narrowing a selection, after its wait) or now: ignored when aimed at rows that moved meanwhile.
@@ -185,9 +180,17 @@ function restSurface(o: AppOptions, b: StoreSections) {
   const { openViewEditor } = b.menu.editor;
   const { screens } = b.list;
   return {
-    // R-160: what only tests read, apart (signature store-testing-in-product): the open view, the click guard, the editor opened as a job,
-    // and the undo history's version (R-364: the sweep's, as a toast's Undo records it, ADR 060).
+    // What only tests read, apart (signature store-testing-in-product; every other member has a reader in the app,
+    // `store-surface.test.ts`): the core (the dev hook's reads take its device and clock), the queue's `idle` and a
+    // command's target (`on`), a row selected or opened by its unguarded path (the app's rows go through the click guard,
+    // [CMD-33]), the open view, the guard itself, the editor opened as a job, and the undo history's version (as a toast's
+    // Undo records it, ADR 060).
     testing: {
+      core: b.f.core,
+      idle: b.cmd.idle,
+      on: b.cmd.on,
+      select: b.sel.selection.select,
+      openRow: b.sel.selection.openRow,
       view,
       ignored: b.list.loading.ignored,
       navigable: b.list.loading.navigable,

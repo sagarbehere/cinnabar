@@ -13,8 +13,8 @@ const saved = (store: Store) => store.sidebar.value.groups.flatMap((g) => g.view
 async function pinnedTrip() {
   const t = await inboxWith(['Plan trip', 'Call mum']);
   const { ids } = t;
-  t.store.select(ids[0]!, 'replace');
-  await t.store.idle();
+  t.store.testing.select(ids[0]!, 'replace');
+  await t.store.testing.idle();
   await t.store.run('task.pinAsView', { groupId: null });
   return { ...t, ids, pinned: t.store.testing.view.value!.id };
 }
@@ -73,7 +73,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
   it("[VIEW-21] ADR 248: a view's *Count in sidebar*, saved in the editor: none, its tasks without Someday, or all it matches", async () => {
     const { store, core } = await pinnedTrip();
     await core.task({ title: 'Learn the cello', someday: true });
-    await store.idle();
+    await store.testing.idle();
     const all = builtinViewId(core.ctx, 'all');
     const allCount = () => store.sidebar.value.builtin.find((v) => v.id === all)?.count;
     expect([builtin(store, 'Someday')?.count, allCount()]).toEqual([undefined, undefined]); // off by default
@@ -81,7 +81,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
       await store.testing.openViewEditor(id);
       store.editorSession.value!.setCountChoice(c);
       await store.saveView();
-      await store.idle();
+      await store.testing.idle();
     };
     await choose(builtinViewId(core.ctx, 'someday'), 'including');
     expect(builtin(store, 'Someday')).toMatchObject({ count: 1 });
@@ -100,7 +100,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     const trip = ids[0]!;
     await core.task({ title: 'Book flights', parentId: trip, status: 'done' });
     await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([trip]);
     const chip = () => store.rowData.value.get(trip)?.chips.find((c) => c.kind === 'open' || c.kind === 'progress');
     expect(chip()).toMatchObject({ kind: 'open', text: '1' }); // every view's default
@@ -108,7 +108,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
       await store.testing.openViewEditor(builtinViewId(core.ctx, 'inbox'));
       store.editorSession.value!.setBelowChoice(c);
       await store.saveView();
-      await store.idle();
+      await store.testing.idle();
     };
     await choose('progress');
     expect(chip()).toMatchObject({ kind: 'progress', text: '1/2', label: '1 of 2 done, at all levels' });
@@ -132,13 +132,13 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     ]);
     expect(store.header.value).toMatchObject({ title: 'Plan trip', tone: undefined });
 
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     expect(saved(store)[0]).toMatchObject({ finished: { state: 'done', text: expect.stringContaining('Plan trip') } });
 
-    store.select(ids[1]!, 'replace');
+    store.testing.select(ids[1]!, 'replace');
     await store.run('view.jump.1');
-    store.select(ids[1]!, 'replace');
-    await store.idle();
+    store.testing.select(ids[1]!, 'replace');
+    await store.testing.idle();
     await store.run('group.create', { name: 'Errands' });
     await store.run('task.pinAsView', { groupId: store.state.groups.find((g) => g.name === 'Errands')!.id });
     const group = store.sidebar.value.groups.find((g) => g.name === 'Errands')!;
@@ -150,7 +150,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     const { store, ids } = await pinnedTrip();
     expect(store.viewNotice.value).toBeNull();
 
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     expect(store.viewNotice.value).toEqual({
       message: expect.stringMatching(/Plan trip.*\.$/),
       icon: 'check',
@@ -160,7 +160,7 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     expect(store.viewNotice.value?.actions).toEqual(['view.delete']);
     await store.run('view.pin');
 
-    await store.run('task.delete', undefined, store.on([ids[0]!]));
+    await store.run('task.delete', undefined, store.testing.on([ids[0]!]));
     expect(store.viewNotice.value).toMatchObject({
       icon: 'trash',
       actions: ['view.restoreTask', 'view.unpin', 'view.delete'],
@@ -184,9 +184,9 @@ describe('the sidebar, the header and the notice (ADR 112)', () => {
     await store.run('view.groupBy', { group_by: { by: 'field', field: asPropKey('size') } });
     await store.run('property.delete', { id: await propertyIdOf(core, 'size') });
     expect(store.viewNotice.value?.actions).toEqual(['view.groupBy']);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     expect(store.viewNotice.value).toMatchObject({ icon: 'check', actions: ['view.unpin', 'view.delete'] });
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     expect(store.viewNotice.value?.message).toBe('Grouped by size, which was deleted: shown ungrouped.');
   });
 

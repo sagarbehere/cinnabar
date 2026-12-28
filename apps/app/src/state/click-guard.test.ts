@@ -18,16 +18,16 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     const [a, , c] = ids as [string, string, string];
     await store.rowsInView(ids);
-    await store.run('task.toggleComplete', undefined, store.on([a]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([a]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // its row left: the rows below moved up
+    await store.testing.idle(); // its row left: the rows below moved up
     store.rowClicked(c, 'replace', inputNow());
     store.rowOpened(c, inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.selection, store.state.detailOpen]).toEqual([[], false]);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
     store.rowClicked(c, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([c]);
     expect(faults).toEqual([]);
   });
@@ -37,14 +37,14 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     vi.advanceTimersByTime(CLICK_GUARD_MS); // past the start's own loads
     await writtenElsewhere(core, 'task', ids[0]!, { title: 'Plan the trip' }); // a rename: the list loaded again, the same rows
-    await store.idle();
+    await store.testing.idle();
     store.rowClicked(ids[1]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[1]]);
     await core.task({ title: 'Arrived', inbox: true });
-    await store.idle(); // the refresh draws it: the rows below it moved down
+    await store.testing.idle(); // the refresh draws it: the rows below it moved down
     store.rowClicked(ids[0]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[1]]); // ignored
     expect(faults).toEqual([]);
   });
@@ -53,9 +53,9 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
-    await store.run('task.delete', undefined, store.on([ids[0]!])); // its row goes at once: the rows below move up
+    await store.run('task.delete', undefined, store.testing.on([ids[0]!])); // its row goes at once: the rows below move up
     store.rowClicked(ids[2]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[2]]);
     expect(faults).toEqual([]);
   });
@@ -63,12 +63,12 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] a click that happened before the move but is handled after it (a busy page) is ignored: it was hit-tested on the moved rows', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     const pressed = inputNow(); // before the row's time ends
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // the rows moved, then the page got to the click
+    await store.testing.idle(); // the rows moved, then the page got to the click
     store.rowClicked(ids[1]!, 'replace', pressed);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([]); // the row it landed on slid there after the click was made
     expect(faults).toEqual([]);
   });
@@ -76,24 +76,24 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] ADR 242’s amendment: a click narrowing a selection, handled before the move and done after its wait, acts', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     const handled = inputNow(); // its row picked here, before the row's time ends
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // the rows moved while it waited for a second click
+    await store.testing.idle(); // the rows moved while it waited for a second click
     store.rowClicked(ids[1]!, 'replace', handled, handled);
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.selection, faults]).toEqual([[ids[1]], []]);
   });
 
   it('[CMD-33] the person’s own command after a move closes its window: they had seen the rows as they are', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // its row left: a window opens
+    await store.testing.idle(); // its row left: a window opens
     await store.run('edit.undo'); // the person's Undo brings it back: their own move
     store.rowClicked(ids[2]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[2]]);
     expect(faults).toEqual([]);
   });
@@ -101,13 +101,13 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
   it('[CMD-33] opening another view closes a window: its list isn’t the rows that moved', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip', 'Pack']);
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // a window opens
+    await store.testing.idle(); // a window opens
     await store.run('view.jump.4'); // Anytime
     await store.run('view.jump.1'); // and back: the Inbox's rows read afresh
     store.rowClicked(ids[1]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([ids[1]]);
     expect(faults).toEqual([]);
   });
@@ -120,7 +120,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     paints.length = 0;
     await core.task({ title: 'Arrived', inbox: true }); // from elsewhere: its job draws it
-    await store.idle(); // done, its rows not yet painted
+    await store.testing.idle(); // done, its rows not yet painted
     expect(paints).toHaveLength(1);
     vi.advanceTimersByTime(CLICK_GUARD_MS);
     expect(store.testing.ignored('select', inputNow())).toBe(true); // not painted yet: still open
@@ -130,7 +130,7 @@ describe('a click right after the list’s rows change (ADR 242)', () => {
     vi.advanceTimersByTime(1);
     expect(store.testing.ignored('select', inputNow())).toBe(false); // half a second after the paint
     store.rowClicked(ids[0]!, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.selection, faults]).toEqual([[ids[0]], []]);
   });
 
@@ -205,12 +205,12 @@ describe('the guard watching, for a week (ADR 242’s amendment, decision 4)', (
     fakeClocks(['setTimeout', 'clearTimeout', 'Date', 'performance']);
     const [a, , c] = ids as [string, string, string];
     await store.rowsInView(ids);
-    await store.run('task.toggleComplete', undefined, store.on([a]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([a]));
     vi.advanceTimersByTime(COMPLETE_LINGER_MS);
-    await store.idle(); // its row left: the rows below moved up
+    await store.testing.idle(); // its row left: the rows below moved up
     vi.advanceTimersByTime(300);
     store.rowClicked(c, 'replace', inputNow());
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual([c]); // went through
     const lines = readWakeLog(await log.read()).filter((e) => e.step === 'guarded');
     expect(lines.map((e) => e.detail)).toEqual([

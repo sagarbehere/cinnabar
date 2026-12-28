@@ -38,10 +38,10 @@ async function belowPack() {
   const { store, core } = await inboxStore();
   const trip = await core.task({ title: 'Plan trip', inbox: true });
   const pack = await core.task({ title: 'Pack', parentId: trip });
-  await store.idle();
+  await store.testing.idle();
   await store.rowsInView([trip, pack]); // as the list does for the rows it draws
-  store.select(pack, 'replace');
-  await store.idle();
+  store.testing.select(pack, 'replace');
+  await store.testing.idle();
   await store.run('task.newBelow');
   return { store, core, trip, pack };
 }
@@ -53,31 +53,31 @@ describe('the entry row (ADR 112)', () => {
     const trip = await core.task({ title: 'Plan trip', inbox: true, due_date: soon });
     const house = await core.task({ title: 'Move house', inbox: true, due_date: later });
     const pack = await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([trip, house, pack]);
     const values = { tags: [], props: {}, repeat: { phrase: 'every day', time: null } };
     const planned = async (field: 'due_date' | 'do_date' = 'due_date') => {
       const answer = await store.quickEntry.value.repeatPreview?.({ title: 'Book train', values, clear: undefined });
       return answer?.ok ? answer.value.dates[field]?.date : answer;
     };
-    store.select(pack, 'replace');
-    await store.idle();
+    store.testing.select(pack, 'replace');
+    await store.testing.idle();
     await store.run('task.newBelow'); // below Pack: under Plan trip, whose due date it inherits and repeats from
     expect(await planned()).toBe(soon);
     const asked = store.quickEntry.value.repeatPreview;
     await writtenElsewhere(core, 'task', pack, { parent_id: house }); // another device moves Pack before the refresh comes
     expect(await planned()).toBe(later); // as the write will read it
-    await store.idle(); // the refresh: a new previewer, so the line drawn is asked again (review F2 of fb8a2e2)
+    await store.testing.idle(); // the refresh: a new previewer, so the line drawn is asked again (review F2 of fb8a2e2)
     expect(store.quickEntry.value.repeatPreview).not.toBe(asked);
     await store.entry.end('Book train', values);
     expect(await childTitles(core, house)).toContain('Book train');
-    store.select(trip, 'replace');
-    await store.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle();
     await store.run('task.newSubtask'); // a subtask of Plan trip
     expect(await planned()).toBe(soon);
     await store.entry.end(); // nothing typed: nothing made
-    store.select(trip, 'toggle');
-    await store.idle();
+    store.testing.select(trip, 'toggle');
+    await store.testing.idle();
     await store.run('task.new'); // nothing selected: a top-level task in the Inbox, with no date to inherit: its do date, today
     expect(store.state.entry?.parent).toBeNull();
     expect(await planned('do_date')).toBe(store.state.today);
@@ -88,9 +88,9 @@ describe('the entry row (ADR 112)', () => {
     const { store, core, localState, faults } = await inboxStore();
     const trip = await core.task({ title: 'Plan trip', inbox: true });
     await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
-    store.select(trip, 'replace');
-    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    await store.testing.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('tree.collapse');
     const kept = async () =>
       ((await localState.get('viewFolds')) as Record<string, { except: string[] }>)[store.state.viewId]?.except; // [DATA-13] the Inbox's fold
@@ -117,7 +117,7 @@ describe('the entry row (ADR 112)', () => {
     store.cancelDrag();
     release();
     await ended;
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.entry, store.state.drag]).toEqual([null, null]);
     expect((await childTitles(core, null)).sort()).toEqual(['Book train', 'Pack']);
   });
@@ -126,19 +126,19 @@ describe('the entry row (ADR 112)', () => {
     let post: Runner['post'] = () => undefined;
     const { store, ids } = await inboxWith(['Pack', 'Book train'], { exposeQueue: (p) => (post = p) });
     const [pack, train] = ids as [string, string];
-    await store.select(pack, 'replace');
-    await store.idle();
+    await store.testing.select(pack, 'replace');
+    await store.testing.idle();
     let release = (): void => undefined;
     const held = new Promise<void>((r) => (release = r));
     post(() => held, 'Hold the queue');
-    store.select(train, 'toggle'); // ⌘-click
+    store.testing.select(train, 'toggle'); // ⌘-click
     store.startDrag(train, 0, 0); // then a drag from it
     release();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.drag?.ids.slice().sort()).toEqual([pack, train].sort());
     expect(store.state.selection.slice().sort()).toEqual([pack, train].sort());
     store.cancelDrag();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.drag).toBeNull();
   });
 
@@ -193,12 +193,12 @@ describe('the entry row (ADR 112)', () => {
       },
     });
     await store.openFromSidebar(store.state.views.find((v) => v.name === 'Fruit')!.id);
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([apples, pears]);
     for (const on of [apples, pears]) {
       // twice (pattern J); the first fails without the fix (Pears is drawn above the row)
-      store.select(on, 'replace');
-      await store.idle();
+      store.testing.select(on, 'replace');
+      await store.testing.idle();
       await store.run('task.newBelow'); // N: the row at the end, where the sort puts a new task
       await store.entry.indent(); // Tab
       expect(store.state.entry?.parent).toBe(on);
@@ -210,7 +210,7 @@ describe('the entry row (ADR 112)', () => {
   it('[CMD-29] [CMD-27] the task the row follows undone while it is open: the row goes where a new task on its level goes, drawn there and created there; ⇧Tab and Tab act from there, no error (R-274)', async () => {
     const { store, core, trip } = await belowPack();
     await core.task({ title: 'Tickets', parentId: trip }); // a sibling after the task that will go (review F1 of bc3b71d)
-    await store.idle();
+    await store.testing.idle();
     await store.entry.submit('Book train'); // ⇧Enter: the row now follows it
     expect(await childTitles(core, trip)).toEqual(['Pack', 'Book train', 'Tickets']);
     await store.run('edit.undo'); // the toast's Undo, in the phone's sheet
@@ -233,12 +233,12 @@ describe('the entry row (ADR 112)', () => {
     const { store, core } = await inboxStore();
     const trip = await core.task({ title: 'Plan trip', inbox: true });
     const pack = await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
-    store.select(trip, 'replace');
-    await store.idle();
+    await store.testing.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle();
     await store.run('task.pinAsView', { groupId: null }); // the owner's "Cinnabar" view: open & under:"Plan trip"
-    store.select(pack, 'replace'); // the selection doesn't choose the level of ⌘N
-    await store.idle();
+    store.testing.select(pack, 'replace'); // the selection doesn't choose the level of ⌘N
+    await store.testing.idle();
     await shownTitles(store);
     await store.run('task.new');
     const keyOf = (id: string) => store.listRows.value.find((r) => r.kind === 'task' && r.id === id)?.key;
@@ -252,9 +252,9 @@ describe('the entry row (ADR 112)', () => {
   it('[CMD-29] [VIEW-05] an empty pinned view draws its task above the row; the last subtask leaving keeps it; N on that task does as ⌘N (review F1, F2 of 182e34d)', async () => {
     const { store, core } = await inboxStore();
     const trip = await core.task({ title: 'Plan trip', inbox: true });
-    await store.idle();
-    store.select(trip, 'replace');
-    await store.idle();
+    await store.testing.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle();
     await store.run('task.pinAsView', { groupId: null }); // nothing under Plan trip yet: the view draws nothing
     expect(await shownTitles(store)).toEqual([]);
     await store.run('task.new');
@@ -266,16 +266,16 @@ describe('the entry row (ADR 112)', () => {
     const pack = (await taskByTitle(core, 'Pack')).id;
     expect(await shownTitles(store)).toEqual(['Plan trip', '  Pack']); // nothing moved
     await writtenElsewhere(core, 'task', pack, { status: 'done' }); // another device completes the last subtask
-    await store.idle();
+    await store.testing.idle();
     expect(await shownTitles(store)).toEqual(['Plan trip']);
     expect([store.state.entry?.parent, store.entryRow.value?.depth]).toEqual([trip, 1]); // still under it
     await store.entry.end('');
-    store.select(trip, 'replace'); // as a tap on its dimmed row does
-    await store.idle();
+    store.testing.select(trip, 'replace'); // as a tap on its dimmed row does
+    await store.testing.idle();
     await store.run('task.newBelow'); // N on the dimmed task: below it is outside the view
     expect(store.state.entry?.parent).toBe(trip);
     await store.entry.end('');
-    await store.idle();
+    await store.testing.idle();
     expect(await shownTitles(store)).toEqual([]); // drawn only for the row: gone with it
   });
 
@@ -284,33 +284,33 @@ describe('the entry row (ADR 112)', () => {
     await store.entry.indent(); // Tab: under Pack
     expect(store.state.entry?.parent).toBe(pack);
     await writtenElsewhere(core, 'task', pack, { status: 'done' }); // another device completes it
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.entry?.parent).toBe(trip); // out to the level still drawn, not kept under a done task
     await store.entry.end('');
     const pinned = await inboxStore();
     const errand = await pinned.core.task({ title: 'Errands', inbox: true });
-    await pinned.store.idle();
-    pinned.store.select(errand, 'replace');
-    await pinned.store.idle();
+    await pinned.store.testing.idle();
+    pinned.store.testing.select(errand, 'replace');
+    await pinned.store.testing.idle();
     await pinned.store.run('task.pinAsView', { groupId: null });
     await pinned.store.run('task.new');
     expect(await shownTitles(pinned.store)).toEqual(['Errands']);
     await pinned.store.run('detail.close'); // Esc, as the keys run it
-    await pinned.store.idle();
+    await pinned.store.testing.idle();
     expect([pinned.store.state.entry, await shownTitles(pinned.store)]).toEqual([null, []]);
   });
 
   it('[CMD-29] another view opened under the open row (a key, a reminder’s click) draws nothing of the pinned view’s parent: the row leaves it as the list empties for the new view (review F1 of 040068f)', async () => {
     const { store, core } = await inboxStore();
     const errand = await core.task({ title: 'Errands', inbox: true });
-    await store.idle();
-    store.select(errand, 'replace');
-    await store.idle();
+    await store.testing.idle();
+    store.testing.select(errand, 'replace');
+    await store.testing.idle();
     await store.run('task.pinAsView', { groupId: null });
     await store.run('task.new');
     expect(await shownTitles(store)).toEqual(['Errands']);
     await store.run('view.jump.2'); // Today, the row's text kept (B-144)
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.entry?.parent).toBeNull(); // the list emptied while Today is read: the row's parent left, the row went out first
     expect(await shownTitles(store)).toEqual([]); // so Today draws nothing of the pinned view's parent
   });
@@ -344,7 +344,7 @@ describe('the entry row (ADR 112)', () => {
   it('the entry row gives quick entry the account’s properties and its tags, loaded when the row opens', async () => {
     const { store, core } = await inboxStore();
     await core.task({ title: 'Plan trip', inbox: true, tags: ['travel'] });
-    await store.idle();
+    await store.testing.idle();
     await store.run('task.new');
     expect(store.quickEntry.value.tags).toEqual(['travel']);
     expect(store.quickEntry.value.properties).toEqual((await core.schema()).properties);
@@ -354,9 +354,9 @@ describe('the entry row (ADR 112)', () => {
     const { store, core, writes } = await inboxStore();
     const trip = await core.task({ title: 'Plan trip', inbox: true });
     await core.task({ title: 'Pack', parentId: trip });
-    await store.idle();
-    store.select(trip, 'replace');
-    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    await store.testing.idle();
+    store.testing.select(trip, 'replace');
+    await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('tree.expand');
     expect(writes.collapsed).toBe(0);
     await store.run('tree.collapse');
@@ -374,7 +374,7 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
       arrangement: { phone: () => phone, follow: () => undefined },
       history: memory.host,
     });
-    t.store.select(t.ids[0]!, 'replace');
+    t.store.testing.select(t.ids[0]!, 'replace');
     await t.store.run('task.new');
     expect(t.store.state.entry).not.toBeNull();
     return { ...t, memory };
@@ -386,7 +386,7 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
     const { store } = await sheetOpen();
     await store.entry.submit('Call mum'); // Add another
     await store.entry.end('Book train'); // Add
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection.map((id) => titleOf(store, id))).toEqual(['Book train']);
     expect(titleOf(store, store.state.made ?? undefined)).toBe('Book train');
     expect(store.state.activeId).toBe(store.state.made); // the list scrolls to its active row
@@ -396,13 +396,13 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
     const { store } = await sheetOpen();
     await store.entry.submit('Call mum');
     await store.entry.end(); // Esc
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection.map((id) => titleOf(store, id))).toEqual(['Call mum']);
     const back = await sheetOpen();
     await back.store.entry.submit('Pay rent');
     back.memory.back(); // Back closes the sheet as an overlay
-    await back.store.idle();
-    await back.store.idle(); // the job the close posted, after Back's own
+    await back.store.testing.idle();
+    await back.store.testing.idle(); // the job the close posted, after Back's own
     expect(back.store.state.entry).toBeNull();
     expect(back.store.state.selection.map((id) => titleOf(back.store, id))).toEqual(['Pay rent']);
   });
@@ -410,17 +410,17 @@ describe('[UI-25] ADR 187 point 4: the task the phone’s sheet made, shown once
   it('[UI-25] nothing made, the task made undone, or the desktop’s entry row: the selection is left as it was, nothing ringed', async () => {
     const none = await sheetOpen();
     await none.store.entry.end();
-    await none.store.idle();
+    await none.store.testing.idle();
     expect([none.store.state.selection, none.store.state.made]).toEqual([[none.ids[0]], null]);
     const undone = await sheetOpen();
     await undone.store.entry.submit('Call mum');
     await undone.store.run('edit.undo'); // the toast's Undo, in the sheet
     await undone.store.entry.end();
-    await undone.store.idle();
+    await undone.store.testing.idle();
     expect(undone.store.state.made).toBeNull();
     const desktop = await sheetOpen(false); // the row is where the task appears: nothing to bring into view
     await desktop.store.entry.end('Call mum');
-    await desktop.store.idle();
+    await desktop.store.testing.idle();
     expect([desktop.store.state.selection, desktop.store.state.made]).toEqual([[desktop.ids[0]], null]);
   });
 });
@@ -440,7 +440,7 @@ describe('the entry row and the "At a set time" section ([VIEW-20], ADR 203; rev
       });
       ids.set(k.title, id);
     }
-    await t.store.idle();
+    await t.store.testing.idle();
     await t.store.rowsInView([...ids.values()]);
     return {
       ...t,
@@ -449,8 +449,8 @@ describe('the entry row and the "At a set time" section ([VIEW-20], ADR 203; rev
     };
   }
   const pick = async (t: Awaited<ReturnType<typeof today>>, title: string) => {
-    t.store.select(t.id(title), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.id(title), 'replace');
+    await t.store.testing.idle();
   };
 
   it('[VIEW-20] [CMD-22] N after a section task with no row in the tree: right below its section row, at the top level; the new task is its next sibling', async () => {
@@ -526,7 +526,7 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
         }),
       );
     }
-    await t.store.idle();
+    await t.store.testing.idle();
     await t.store.rowsInView([...ids.values()]);
     const id = (title: string) => ids.get(title) as string;
     const priorityOf = async (title: string) =>
@@ -544,8 +544,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
     ).toEqual([`~${t.id('Standup')}`]); // D117: no copy below
     for (const run of ['task.newBelow', 'task.newSubtask'] as const) {
       // N, then ⇧N
-      t.store.select(t.id('Standup'), 'replace');
-      await t.store.idle();
+      t.store.testing.select(t.id('Standup'), 'replace');
+      await t.store.testing.idle();
       await t.store.run(run);
       expect(t.store.state.entry?.group).toBe(t.p('P2'));
       await t.store.entry.end(`Notes ${run}`);
@@ -563,8 +563,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
       ['Plan', 'P2'],
       ['Ship', 'P1'],
     ] as const) {
-      t.store.select(t.id(below), 'replace');
-      await t.store.idle();
+      t.store.testing.select(t.id(below), 'replace');
+      await t.store.testing.idle();
       await t.store.run('task.newBelow');
       expect(await shown()).toBe(t.p(option));
       await t.store.entry.end(`After ${below}`);
@@ -594,11 +594,11 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
       { title: 'Plan', priority: 'P2' },
       { title: 'Ship', priority: 'P3' },
     ]);
-    t.store.select(t.id('Plan'), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.id('Plan'), 'replace');
+    await t.store.testing.idle();
     await t.store.run('task.newBelow');
-    await t.store.run('task.delete', undefined, t.store.on([t.id('Plan')])); // as from another window
-    await t.store.idle();
+    await t.store.run('task.delete', undefined, t.store.testing.on([t.id('Plan')])); // as from another window
+    await t.store.testing.idle();
     expect(t.store.state.entry).toMatchObject({ parent: null, place: 'last', group: t.p('P2') });
     expect(t.store.entryRow.value?.anchorKey).toBe(`h:${t.p('P2')}`); // under P2's heading, drawn with it, not at the end under P3
     await t.store.entry.end('Notes');
@@ -614,8 +614,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
       `~${t.id('Plan')}`,
       `${t.id('Plan')}@${t.p('P2')}`,
     ]);
-    t.store.select(t.id('Plan'), 'replace');
-    await t.store.idle();
+    t.store.testing.select(t.id('Plan'), 'replace');
+    await t.store.testing.idle();
     await t.store.run('task.newBelow'); // drawn after Plan's subtree in P2, where its task goes
     expect(t.store.state.entry?.group).toBe(t.p('P2'));
   });
@@ -627,8 +627,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
       { title: 'Pack', priority: 'P1', parent: 'Trip' },
       { title: 'Book', priority: 'P2', parent: 'Trip' },
     ]);
-    t.store.select(`${t.id('Trip')}@${t.p('P2')}`, 'replace');
-    await t.store.idle();
+    t.store.testing.select(`${t.id('Trip')}@${t.p('P2')}`, 'replace');
+    await t.store.testing.idle();
     await t.store.run('task.newSubtask');
     expect(t.store.state.entry?.group).toBe(t.p('P2'));
     return t;
@@ -644,8 +644,8 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
 
   it('[CMD-29] B-167: its parent leaving moves the row out a level and keeps its group', async () => {
     const t = await underTripInP2();
-    await t.store.run('task.delete', undefined, t.store.on([t.id('Trip')])); // as from another window: the row's parent goes
-    await t.store.idle();
+    await t.store.run('task.delete', undefined, t.store.testing.on([t.id('Trip')])); // as from another window: the row's parent goes
+    await t.store.testing.idle();
     expect(t.store.state.entry).toMatchObject({ parent: null, group: t.p('P2') });
     await t.store.entry.end('Tickets');
     expect(await t.priorityOf('Tickets')).toBe(t.p('P2'));

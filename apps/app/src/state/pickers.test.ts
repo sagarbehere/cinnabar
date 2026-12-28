@@ -2,20 +2,13 @@ import { childTitles, EDITOR_PHRASES, propertyIdOf, readTask, writtenElsewhere }
 import { VIEW_ICONS, type PickerItem, type PickValue } from '@cinnabar/ui/logic';
 import { describe, expect, it } from 'vitest';
 import { isProxy } from 'vue';
-import { createTestStore, inboxWith, jumpCommand, jumpTo, type TestStore } from './testing';
+import { createTestStore, inboxWith, jumpCommand, jumpTo, selectTasks, type TestStore } from './testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
 
 type Store = TestStore['store'];
 
 /** The Inbox with these tasks, each tagged travel. */
 const travelInbox = (titles: string[]) => inboxWith(titles, { task: { tags: ['travel'] } });
-
-/** Selects these tasks as a click and ⌘-clicks do, with their rows loaded as the list loads them. */
-async function selectTasks(store: Store, ids: string[]) {
-  await store.rowsInView(ids);
-  ids.forEach((id, i) => store.select(id, i === 0 ? 'replace' : 'toggle'));
-  await store.idle(); // a command's target is pinned when queued (ADR 055)
-}
 
 const labels = (store: Store) => store.pickerProps()?.items.map((i) => i.label);
 /** What an item picks (R-161), or null for a note. */
@@ -73,7 +66,7 @@ describe('the pickers (ADR 112)', () => {
     expect(store.state.screen).toBe('settings');
     await store.run('palette.open');
     await store.onPick({ kind: 'task', id: ids[0]! });
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.picker, store.state.screen, store.state.selection, store.state.detailOpen]).toEqual([
       null,
       'list',
@@ -135,7 +128,7 @@ describe('the pickers (ADR 112)', () => {
     await store.onPick({ kind: 'date', date: '2026-09-28' });
     expect(store.state.picker).toBeNull();
     expect((await readTask(core, ids[0]!)).do_date).toBe('2026-09-28');
-    await store.run('task.setDoDate', undefined, store.on(ids)); // again: the calendar opens on its date
+    await store.run('task.setDoDate', undefined, store.testing.on(ids)); // again: the calendar opens on its date
     expect(calendarDate(store)).toBe('2026-09-28');
   });
 
@@ -183,7 +176,7 @@ describe('the pickers (ADR 112)', () => {
       due_zone: 'Asia/Kolkata',
       due_at: '2026-10-01T20:30:00.000Z',
     });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([ids[0]!]);
     await store.run('task.setDueDate');
     expect(timeBoxOf(store)).toEqual({ opened: '02:00', zone: 'Asia/Kolkata' }); // the viewer is in UTC
@@ -202,7 +195,7 @@ describe('the pickers (ADR 112)', () => {
       due_zone: 'UTC',
       due_at: '2026-10-02T18:00:00.000Z',
     });
-    await store.idle(); // the refresh reads the task again while the picker is open (R-11)
+    await store.testing.idle(); // the refresh reads the task again while the picker is open (R-11)
     expect((await readTask(core, ids[0]!)).due_time).toBe('18:00');
     expect(timeBoxOf(store)).toEqual({ opened: '17:00' }); // what the box showed, and compares with: a day picked sends no time
   });
@@ -212,7 +205,7 @@ describe('the pickers (ADR 112)', () => {
     await selectTasks(store, [ids[0]!]);
     await store.run('task.setDueDate', { date: '2026-10-02', time: '17:00' });
     const sub = await core.task({ title: 'Book train', parentId: ids[0]! });
-    await store.idle();
+    await store.testing.idle();
     await selectTasks(store, [sub]);
     await store.run('task.setDueDate');
     expect([timeBoxOf(store), calendarDate(store)]).toEqual([{ opened: '' }, '2026-10-02']); // the calendar marks the date it shows
@@ -244,7 +237,7 @@ describe('the pickers (ADR 112)', () => {
     };
     expect(travel()).toMatchObject({ checked: true });
     await store.onPick({ kind: 'tag', tag: 'travel' });
-    await store.idle();
+    await store.testing.idle();
     expect(travel()).toMatchObject({ checked: false });
   });
 
@@ -263,7 +256,7 @@ describe('the pickers (ADR 112)', () => {
       await core.task({ title: 'Book train', tags: ['travel'], props: { priority: p1 } }),
     ];
     await core.task({ title: 'Pay rent' }); // untagged, no priority, never loaded
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView(ids); // the two in view
     await store.run('selection.all');
     expect(store.state.selection.length).toBe(3);
@@ -282,13 +275,13 @@ describe('the pickers (ADR 112)', () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book train'], {
       onStorage: (event) => void (event === 'query' && queries++),
     });
-    await store.run('task.setTags', { add: ['travel'] }, store.on([ids[0]!]));
+    await store.run('task.setTags', { add: ['travel'] }, store.testing.on([ids[0]!]));
     await selectTasks(store, [ids[0]!]);
     queries = 0;
     await store.run('task.setTags');
     expect([queries, [...(store.state.pickerEvery?.tags ?? [])]]).toEqual([1, ['travel']]); // the tag list alone ([CMD-34]); the checks are the summary's
     store.closePicker();
-    await store.run('task.setTags', undefined, store.on([ids[1]!])); // a row's menu on the other task
+    await store.run('task.setTags', undefined, store.testing.on([ids[1]!])); // a row's menu on the other task
     expect([...(store.state.pickerEvery?.tags ?? [])]).toEqual([]);
   });
 
@@ -345,7 +338,7 @@ describe('the pickers (ADR 112)', () => {
 
   it('[DATA-42] Set home time zone… lists this device’s zone first, the account’s ticked; a pick is one undo step', async () => {
     const t = await createTestStore(); // a new account: it started with this device's zone
-    const device = t.store.core.clock.timeZone;
+    const device = t.store.testing.core.clock.timeZone;
     const checked = () =>
       t.store
         .pickerProps()
@@ -409,7 +402,7 @@ describe('the pickers (ADR 112)', () => {
     expect(props.items.filter((i) => 'checked' in i && i.checked).map((i) => i.label)).toEqual(['Star']);
     await t.store.onPick(pickOf(props.items.find((i) => i.label === 'Home'))!);
     expect(t.store.state.picker).toBeNull();
-    await t.store.idle();
+    await t.store.testing.idle();
     expect(t.store.state.views.find((v) => v.name === 'Today')?.icon).toBe('home');
     expect(t.store.state.toast?.message).toBe('Changed the icon of “Today”');
     await t.store.run('view.setIcon', { icon: 'a-newer-builds-icon' });
@@ -424,10 +417,10 @@ describe('the pickers (ADR 112)', () => {
     const zone = await propertyIdOf(core, 'zone');
     await store.run('task.setProperty', { id: zone }); // a pane's field opens its values
     await writtenElsewhere(core, 'property_def', zone, { key: 'region' }); // synced in while it is open
-    await store.idle();
+    await store.testing.idle();
     expect(store.pickerProps()).not.toBeNull(); // still the same property's values
     await store.onPick({ kind: 'set', text: 'north' });
-    await store.idle();
+    await store.testing.idle();
     expect(await readTask(core, ids[0]!)).toMatchObject({ region: 'north' });
   });
 
@@ -441,7 +434,7 @@ describe('the pickers (ADR 112)', () => {
       id: leave,
       value: { date: '2026-10-02', time: '02:00', zone: 'Asia/Kolkata', at: '2026-10-01T20:30:00.000Z' },
     });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([ids[0]!]);
     await store.run('task.setProperty', { id: leave }); // a pane's field: the property named, its values at once
     expect(timeBoxOf(store)).toEqual({ opened: '02:00', zone: 'Asia/Kolkata' });
@@ -522,7 +515,7 @@ describe('the pickers (ADR 112)', () => {
     await selectTasks(store, [ids[0]!]);
     await store.run('task.pinAsView');
     await store.onPick({ kind: 'new-group', name: 'Home' });
-    await store.idle();
+    await store.testing.idle();
     const home = store.sidebar.value.groups.find((g) => g.name === 'Home');
     expect(home?.views.map((v) => v.name)).toEqual(['Plan trip']);
     await store.run('edit.undo');
@@ -536,7 +529,7 @@ describe('the pickers (ADR 112)', () => {
     await store.run('group.create', { name: 'Home' });
     await selectTasks(store, [ids[0]!]);
     await store.run('task.pinAsView', { groupId: store.state.groups[0]!.id });
-    await store.idle();
+    await store.testing.idle();
     await store.run(jumpCommand(store.sidebar.value.builtin.length + 1)); // the first view after the built-in ones
     await store.run('view.moveToGroup');
     const props = store.pickerProps()!;
@@ -546,7 +539,7 @@ describe('the pickers (ADR 112)', () => {
       ['No group (Saved views)', false],
     ]);
     await store.onPick({ kind: 'new-group', name: 'Areas' });
-    await store.idle();
+    await store.testing.idle();
     expect(store.sidebar.value.groups.find((g) => g.name === 'Areas')?.views.map((v) => v.name)).toEqual(['Plan trip']);
     await store.run('edit.undo');
     expect(store.sidebar.value.groups.find((g) => g.name === 'Home')?.views.map((v) => v.name)).toEqual(['Plan trip']);

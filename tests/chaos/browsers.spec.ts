@@ -65,7 +65,7 @@ async function agree(pages: Page[]): Promise<void> {
   const deadline = Date.now() + AGREE_MS;
   let last = '';
   for (;;) {
-    await Promise.all(pages.map((p) => withHooks(p, (h) => h.__cinnabar.idle())));
+    await Promise.all(pages.map((p) => withHooks(p, (h) => h.__cinnabar.testing.idle())));
     const all = await Promise.all(pages.map(synced));
     const text = JSON.stringify(all[0]);
     if (all.every((t) => JSON.stringify(t) === text) && text === last) return;

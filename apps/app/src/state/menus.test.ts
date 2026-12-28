@@ -14,7 +14,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
     await store.rowsInView(ids); // drawn: Skip this one and Remove repeat are known not to apply
     store.onRowContext(ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.selection).toEqual(ids);
     expect(shown(store.contextMenu.value)).toEqual([
       ['New subtask', '⇧N', false],
@@ -37,10 +37,10 @@ describe('the right-click menus (R-26, ADR 112)', () => {
   it('[UI-50] [CMD-18] inside a selection of several: the selection stays, and the menu offers Move to…, Mark processed and Delete N tasks', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel']);
     await store.rowsInView(ids);
-    store.select(ids[0]!, 'replace');
-    store.select(ids[1]!, 'toggle');
+    store.testing.select(ids[0]!, 'replace');
+    store.testing.select(ids[1]!, 'toggle');
     store.onRowContext(ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     expect([...store.state.selection].sort()).toEqual([...ids].sort());
     expect(shown(store.contextMenu.value)).toEqual([
       ['Move to…', 'M', false],
@@ -58,7 +58,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.rowsInView([filed, captured]); // the list draws them: their rows are loaded
     const labels = async (id: string) => {
       store.onRowContext(id);
-      await store.idle();
+      await store.testing.idle();
       return store.contextMenu.value.map((i) => i.label);
     };
     expect(await labels(filed)).toEqual([
@@ -92,11 +92,11 @@ describe('the right-click menus (R-26, ADR 112)', () => {
 
   it('[UI-57] your own view, opened by its right-click: no Reset', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
-    await store.run('task.pinAsView', { groupId: null }, store.on(ids)); // as a pick of "No group" runs it
+    await store.run('task.pinAsView', { groupId: null }, store.testing.on(ids)); // as a pick of "No group" runs it
     const own = store.state.views.find((v) => v.name === 'Plan trip');
     expect(own).toBeDefined();
     await store.onViewContext(own!.id);
-    await store.idle();
+    await store.testing.idle();
     expect(store.testing.view.value?.id).toBe(own!.id);
     expect(offered(store.viewMenu.value)).toEqual([
       ['Edit view…', false],
@@ -133,7 +133,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     ]);
     expect(offered(store.viewMenu.value).filter(([, off]) => off)).toEqual([['Move sidebar group up', true]]);
     await store.runViewMenu('group.moveDown');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.groups.map((g) => g.id)).toEqual([work, home]);
     store.menuShown('view', false); // closed: the next menu is for what is pressed then
     expect(store.state.menuGroup).toBeNull();
@@ -165,9 +165,9 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     });
     await jumpTo(store, 'All tasks');
     const [a] = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
-    await store.idle();
+    await store.testing.idle();
     await store.onRowContext(a!);
-    await store.idle();
+    await store.testing.idle();
     expect(shown(store.contextMenu.value).map(([label]) => label)).toEqual(
       expect.arrayContaining(['Indent', 'Outdent']),
     );
@@ -175,11 +175,11 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.run('detail.open'); // the pane beside the list, not over it as on the phone (review F3 of da621b1)
     expect(store.viewScreenMenu.value.map((i) => i.label)).toContain('Select');
     await store.run('selection.start');
-    store.select(a!, 'toggle');
-    await store.idle();
+    store.testing.select(a!, 'toggle');
+    await store.testing.idle();
     expect([store.state.selecting, store.state.selection]).toEqual([true, [a]]);
     follow(false); // a trackpad attached: neither the phone's arrangement nor a finger
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.finger, store.state.selecting, store.state.selection]).toEqual([false, false, []]);
     expect(store.viewScreenMenu.value.map((i) => i.label)).not.toContain('Select');
   });
@@ -188,9 +188,9 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store, core } = await createTestStore();
     await jumpTo(store, 'All tasks');
     const a = await core.task({ title: 'Plan trip' });
-    await store.idle();
+    await store.testing.idle();
     await store.onRowContext(a);
-    await store.idle();
+    await store.testing.idle();
     expect(shown(store.contextMenu.value).map(([label]) => label)).not.toContain('Indent');
   });
 
@@ -199,7 +199,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     await store.run('view.jump.1'); // the Inbox open, under the views screen
     const today = store.state.views.find((v) => v.name === 'Today')!;
     await store.onViewContext(today.id);
-    await store.idle();
+    await store.testing.idle();
     expect(store.testing.view.value?.name).toBe('Inbox'); // not opened
     expect(shown(store.viewMenu.value).map(([label]) => label)).toEqual([
       'Edit view…',
@@ -211,7 +211,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       'Delete view',
     ]);
     await store.runViewMenu('view.unpin');
-    await store.idle();
+    await store.testing.idle();
     expect([
       store.state.views.find((v) => v.id === today.id)?.pinned,
       store.state.views.find((v) => v.name === 'Inbox')?.pinned,
@@ -227,10 +227,10 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const today = store.state.views.find((v) => v.name === 'Today')!;
     await store.onViewContext(today.id);
     await store.runViewMenu('view.delete'); // it goes, as a sync deleting it would make it go
-    await store.idle();
+    await store.testing.idle();
     expect(store.viewMenu.value).toEqual([]);
     await store.runViewMenu('view.unpin');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.name === 'Inbox')?.pinned).toBe(true); // not the open one instead
   });
 
@@ -238,7 +238,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book hotel'], phone);
     await store.rowsInView(ids);
     store.onRowContext(ids[1]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.contextMenu.value.map((i) => i.label)).toEqual([
       'New subtask',
       'Move to…',
@@ -252,7 +252,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
     ]);
     await store.run('view.jump.4'); // Anytime, sorted by hand
     store.onRowContext(ids[1]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move up among siblings');
     expect(store.contextMenu.value.map((i) => i.label)).toContain('Move down among siblings');
   });
@@ -278,7 +278,7 @@ describe('the right-click menus (R-26, ADR 112)', () => {
       ['Delete view', true],
     ];
     expect(items().map(([label, , separator]) => [label, separator])).toEqual([...listItems, ...viewItems]);
-    await store.run('task.toggleComplete', undefined, store.on(ids));
+    await store.run('task.toggleComplete', undefined, store.testing.on(ids));
     expect(items().map(([label, , separator]) => [label, separator])).toEqual([
       ...listItems,
       ['Undo', true],
@@ -308,7 +308,7 @@ describe('[UI-86] key glyphs after a touch (ADR 173 decision 7, D78)', () => {
     const { store, ids } = await inboxWith(['Plan trip'], { keyGlyphs: () => glyphs.value });
     await store.rowsInView(ids);
     store.onRowContext(ids[0]!);
-    await store.idle();
+    await store.testing.idle();
     expect(store.contextMenu.value.map((i) => i.keys)).toEqual([
       undefined,
       undefined,

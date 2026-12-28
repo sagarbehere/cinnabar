@@ -750,7 +750,7 @@ Ranked by severity, ★ first within each. Each finding's **Merger** line says w
 - **Spec or ADR:** none.
 - **Guard:** a test built from the surface itself: every top-level key of `storeSurface`'s result but `testing` is read by a non-test file under `apps/app/src`. It starts at zero after the move.
 - **Lesson 7 (a second path around the rule):** its guards are operations by id and the queue's entry points; neither sees the store's surface. R-160's signature (`store-testing-in-product`, `scripts/arch/signatures.ts:780`) checks one direction only, product code reading `testing`, not members product code stopped reading.
-- **Status:** open
+- **Status:** done (2026-12-28: the five members under `testing`, the signature reads every form, `store-surface.test.ts`)
 
 #### R-678 The diagnostic log is still named after the wakes it began with, in four layers, and `state/wakes.ts` owns it on a Mac that has no wakes
 - **Reviewers:** AU-2
@@ -1407,7 +1407,7 @@ Each with its options marked as the owner asks (Cheapest: the least work and ris
 - The service: R-665, R-666, R-667, R-668, with the minor R-685, R-688, R-689 (after Q163), R-690, R-691.
 - Core's agent and commands: R-669 (kind by kind behind its equality test), with the minor R-681, R-682's rest, R-683, R-684, R-686, R-687, R-705.
 - Tests and tooling: R-671 (the test folder's owner moves; depends on nothing), R-672, R-670 (the agent's core tests on Evolu), R-674, R-673 (after Q159), with the minor R-694, R-696, R-697, R-698, R-699.
-- The app: R-677 (the store's surface, before B-238 turns the click guard on), R-678 (the diagnostic log's names, one unit by the type checker), with the minor R-704, R-706, R-707, R-708, R-709, R-711.
+- The app: ~~R-677 (the store's surface, before B-238 turns the click guard on)~~ done, R-678 (the diagnostic log's names, one unit by the type checker), with the minor R-704, R-706, R-707, R-708, R-709, R-711.
 - ui: R-679 (the menu's close counter; closes B-69), R-680 (one component a unit, the time box first), with the minor R-712 to R-718; R-717's shared reader before any signature for it.
 - Docs and `infra/`: R-703 when `infra/relay` is next touched.
 

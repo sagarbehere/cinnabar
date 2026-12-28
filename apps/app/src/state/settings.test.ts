@@ -12,7 +12,7 @@ describe('Settings (ADR 112)', () => {
     await store.run('property.create', { key: 'area', name: 'Area', type: 'text' });
     await store.run('property.create', { key: 'zone', name: 'Zone', type: 'text' });
     await core.task({ title: 'Survey the north', props: { zone: 'north' } });
-    await store.idle();
+    await store.testing.idle();
 
     await store.openSettings('properties');
     expect(selectedKeyOf(store)).toBe('area'); // a tab opens on its first item
@@ -30,7 +30,7 @@ describe('Settings (ADR 112)', () => {
     await store.run('view.save', {
       view: { name: 'Errands', filter: { field: 'tags', op: 'contains', value: 'errands' } },
     });
-    await store.idle();
+    await store.testing.idle();
 
     await store.openSettings('tags');
     expect(store.state.settings.selectedTag).toBe('calls');
@@ -67,7 +67,7 @@ describe('Settings (ADR 112)', () => {
     const next = order()[order().indexOf(errands) + 1];
     await store.settings.selectViewsItem(errands);
     await store.runControl('view.delete', { view: errands });
-    await store.idle();
+    await store.testing.idle();
     expect(order()).not.toContain(errands);
     expect(store.state.settings.selectedViewsItem).toBe(next);
   });
@@ -133,7 +133,7 @@ describe('Settings (ADR 112)', () => {
     await store.openSettings('views');
     await store.settings.selectViewsItem(home);
     await store.runControl('group.delete', { group: home });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.groups).toEqual([]);
     expect(store.state.settings.selectedViewsItem).toBe(errands);
     await store.run('edit.undo');
@@ -144,21 +144,21 @@ describe('Settings (ADR 112)', () => {
     const { store } = await createTestStore();
     await store.openSettings('views');
     await store.settings.actions.createGroup('  ');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.groupError).toBe('A group needs a name.');
     await store.settings.actions.createGroup('Areas');
-    await store.idle();
+    await store.testing.idle();
     const areas = store.state.groups.find((g) => g.name === 'Areas')!.id;
     expect([store.state.settings.selectedViewsItem, store.state.settings.groupError]).toEqual([areas, null]);
     await store.settings.actions.renameGroup(areas, 'Home');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.groups.map((g) => g.name)).toEqual(['Home']);
     await store.run('view.save', { view: { name: 'Errands', filter: { all: [] } } });
     const errands = store.state.views.find((v) => v.name === 'Errands')!.id;
     await store.runControl('view.moveToGroup', { view: errands, args: { group: areas } });
     await store.run(jumpCommand(store.sidebar.value.builtin.length + 1)); // Errands open, the first after the built-in views
     await store.run('group.rename'); // the palette's: on the open view's group
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.screen, store.state.settings.section, store.state.settings.selectedViewsItem]).toEqual([
       'settings',
       'views',
@@ -166,7 +166,7 @@ describe('Settings (ADR 112)', () => {
     ]);
     expect(store.state.settings.groupFocus).toMatchObject({ id: areas });
     await store.run('group.create');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.groupFocus).toMatchObject({ id: null });
   });
 
@@ -178,29 +178,29 @@ describe('Settings (ADR 112)', () => {
     await store.settings.selectViewsItem(errands);
     await store.runControl('view.moveToGroup', { view: errands }); // its group button: the picker
     await store.onPick({ kind: 'new-group', name: 'Home' });
-    await store.idle();
+    await store.testing.idle();
     const home = store.state.groups.find((g) => g.name === 'Home')!.id;
     expect(store.state.views.find((v) => v.id === errands)?.sidebar_group_id).toBe(home);
     expect(store.state.settings.selectedViewsItem).toBe(errands); // the moved item stays selected (ADR 218 decision 4)
 
     await store.settings.actions.renameGroup(home, ' ');
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.groupError).toBe('A group needs a name.');
     await store.settings.selectViewsItem(errands);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.groupError).toBeNull();
     await store.settings.actions.createGroup('');
-    await store.idle();
+    await store.testing.idle();
     await store.openSettings('views');
     expect(store.state.settings.groupError).toBeNull();
 
     await store.run('group.create'); // the palette's: the new group's field, asked for
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.settings.groupFocus).toMatchObject({ id: null, n: 1 });
     store.settings.actions.groupFocusTaken();
     expect(store.state.settings.groupFocus.n).toBe(0);
     await store.run('group.create');
-    await store.idle();
+    await store.testing.idle();
     await store.openSettings('views'); // opened again, not asked for
     expect(store.state.settings.groupFocus.n).toBe(0);
   });
@@ -221,14 +221,14 @@ describe('Settings (ADR 112)', () => {
 
     await store.settings.selectViewsItem(work);
     await store.settings.actions.moveItem('up');
-    await store.idle();
+    await store.testing.idle();
     expect(yours()).toEqual([
       ['Work', []],
       ['Home', ['Errands', 'Garden']],
     ]);
     expect(store.state.settings.selectedViewsItem).toBe(work);
     await store.settings.actions.moveItem('up'); // the first: nothing, so no step
-    await store.idle();
+    await store.testing.idle();
     await store.run('edit.undo'); // the one step there was
     expect(yours()).toEqual([
       ['Home', ['Errands', 'Garden']],
@@ -238,21 +238,21 @@ describe('Settings (ADR 112)', () => {
     // A click and the key at once: the click's selection is queued, and the key's job reads the item at its turn.
     store.settings.selectViewsItem(garden);
     store.settings.actions.moveItem('up');
-    await store.idle();
+    await store.testing.idle();
     expect(yours()).toEqual([
       ['Home', ['Garden', 'Errands']],
       ['Work', []],
     ]);
     expect(store.state.settings.selectedViewsItem).toBe(garden);
     store.settings.actions.moveItem('down');
-    await store.idle();
+    await store.testing.idle();
     expect(yours()).toEqual([
       ['Home', ['Errands', 'Garden']],
       ['Work', []],
     ]);
     store.settings.selectViewsItem(home);
     store.settings.actions.moveItem('down');
-    await store.idle();
+    await store.testing.idle();
     expect(yours()).toEqual([
       ['Work', []],
       ['Home', ['Errands', 'Garden']],
@@ -268,7 +268,7 @@ describe('Settings (ADR 112)', () => {
       ...Object.fromEntries(Object.entries(today!).filter(([c]) => c in SCHEMA.view && c !== 'id')),
       name: 'Waiting',
     });
-    await store.idle();
+    await store.testing.idle();
     await store.openSettings('views');
     const rows = store.settings.views.value.flatMap((g) => g.views);
     expect(rows.find((v) => v.name === 'Today')).toMatchObject({ builtin: true, known: true });

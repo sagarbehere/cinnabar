@@ -308,14 +308,19 @@ describe('ownership signatures (ADR 046)', () => {
     expect(scanFile('apps/app/src/drag.ts', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3]);
   });
 
-  it('the store’s test-only members, read in product code in either form (R-160)', () => {
+  it('the store’s test-only members, read in product code in every form the app reaches its store by', () => {
     const sig = SIGNATURES.filter((s) => s.id === 'store-testing-in-product');
     const text = [
       'const v = store.testing.view.value;',
       ':id="store!.testing.view.value?.id"',
+      'exposeTestReads(opened.adapter, store.value.testing.core);',
+      'store.value?.testing.idle();',
+      'const s = store()?.testing.view;',
+      'followPage(s.testing);',
       'const t = store.state.testing;',
+      'const u = stores.testing;',
     ].join('\n');
-    expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2]);
+    expect(scanFile('apps/app/src/App.vue', text, sig).hits.map((h) => h.line)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('a store action or an App handler that only runs a command: every form, not a menu handing over its chosen id (ADR 164)', () => {

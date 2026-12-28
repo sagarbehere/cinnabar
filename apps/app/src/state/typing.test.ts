@@ -16,7 +16,7 @@ async function hiddenThenAgain(
   const first = await inboxWith(titles, { localState });
   const stop = await type(first);
   first.store.pageHidden();
-  await first.store.idle();
+  await first.store.testing.idle();
   stop(); // the page went
   await meanwhile?.(first); // what changed before the next start (another device, as storage sees it)
   const again = await createTestStore({
@@ -26,7 +26,7 @@ async function hiddenThenAgain(
     device: first.core.ctx.device,
     clock: first.core.ctx.clock,
   });
-  await again.store.idle();
+  await again.store.testing.idle();
   return { first, again, localState };
 }
 
@@ -46,8 +46,8 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
     let task = '';
     const { again } = await hiddenThenAgain(async ({ store, ids }) => {
       task = ids[0]!;
-      store.select(task, 'replace');
-      await store.idle();
+      store.testing.select(task, 'replace');
+      await store.testing.idle();
       await store.run('task.rename');
       return shareTyped('rename', () => 'Plan the trip');
     });
@@ -61,10 +61,10 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
     await store.run('task.new');
     const stop = shareTyped('entry', () => 'Buy milk');
     store.pageHidden();
-    await store.idle();
+    await store.testing.idle();
     expect(await localState.get('typing')).toMatchObject([{ kind: 'entry', text: 'Buy milk' }]);
     store.pageShown();
-    await store.idle();
+    await store.testing.idle();
     expect(await localState.get('typing')).toBeNull();
     stop();
   });
@@ -90,7 +90,7 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
     await first.store.run('task.new');
     const stop = shareTyped('entry', () => 'Buy milk');
     first.store.pageHidden(); // switched to another tab
-    await first.store.idle();
+    await first.store.testing.idle();
     stop();
     const both = async () => new Set(['test-first', 'test-second']);
     const second = await createTestStore({
@@ -101,7 +101,7 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       clock: first.core.ctx.clock,
       windows: { id: 'test-second', open: both },
     });
-    await second.store.idle();
+    await second.store.testing.idle();
     expect(second.store.state.entry).toBeNull(); // the first window, still open, holds its own
     expect(await localState.get('typing')).toHaveLength(1);
   });
@@ -111,19 +111,19 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
     /** Anytime, sorted by hand, so a new task's place is where its row was opened. */
     const inAnytime = async ({ store }: T) => {
       await store.openFromSidebar(store.state.views.find((v) => v.name === 'Anytime')!.id);
-      await store.idle();
+      await store.testing.idle();
     };
     /** A do date takes a task out of Anytime, as another device's change would. */
     const outOfAnytime =
       (i: number) =>
       async ({ store, ids }: T) => {
-        await store.run('task.setDoDate', { date: FIXTURE_TODAY }, store.on([ids[i]!]));
-        await store.idle();
+        await store.run('task.setDoDate', { date: FIXTURE_TODAY }, store.testing.on([ids[i]!]));
+        await store.testing.idle();
       };
     const typedBelow = (i: number) => async (t: T) => {
       await inAnytime(t);
-      t.store.select(t.ids[i]!, 'replace');
-      await t.store.idle();
+      t.store.testing.select(t.ids[i]!, 'replace');
+      await t.store.testing.idle();
       await t.store.run('task.newBelow');
       expect(t.store.state.entry?.place).toEqual({ after: t.ids[i] });
       return shareTyped('entry', () => 'Buy milk');
@@ -150,9 +150,9 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
             },
           });
           await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'Fruit')!.id);
-          await t.store.idle();
-          t.store.select(t.ids[0]!, 'replace'); // Apples, drawn above Pears: the row goes at the end, below Pears
-          await t.store.idle();
+          await t.store.testing.idle();
+          t.store.testing.select(t.ids[0]!, 'replace'); // Apples, drawn above Pears: the row goes at the end, below Pears
+          await t.store.testing.idle();
           await t.store.run('task.newBelow');
           expect(t.store.state.entry?.place).toBe('last'); // a sorted level keeps no task to follow
           return shareTyped('entry', () => 'Wash');
@@ -187,10 +187,10 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
             await t.core.task({ title: 'Pack', parentId: trip, props: { priority: p1! } }),
             await t.core.task({ title: 'Book', parentId: trip, props: { priority: p2 } }),
           ];
-          await t.store.idle();
+          await t.store.testing.idle();
           await t.store.rowsInView([trip, pack, book]);
-          t.store.select(`${trip}@${p2}`, 'replace');
-          await t.store.idle();
+          t.store.testing.select(`${trip}@${p2}`, 'replace');
+          await t.store.testing.idle();
           await t.store.run('task.newSubtask');
           expect(t.store.state.entry?.group).toBe(p2);
           return shareTyped('entry', () => 'Tickets');
@@ -198,7 +198,7 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
         async (first) => {
           // [CMD-55] review F1 of bbcbcad: its group folded while the app was away (another window, say)
           await first.store.run('view.foldGroup', { group: p2 });
-          await first.store.idle();
+          await first.store.testing.idle();
         },
         ['Trip'],
       );
@@ -219,8 +219,8 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
           const child = await t.core.task({ title: 'Pack bags', parentId: parent, inbox: true });
           await inAnytime(t);
           await t.store.rowsInView([parent, child]); // as the list does for the rows it draws
-          t.store.select(child, 'replace');
-          await t.store.idle();
+          t.store.testing.select(child, 'replace');
+          await t.store.testing.idle();
           await t.store.run('task.newBelow');
           expect(t.store.state.entry).toMatchObject({ parent, place: { after: child } });
           t.ids.push(child);
@@ -236,8 +236,8 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       const { again } = await hiddenThenAgain(
         async (t) => {
           await inAnytime(t);
-          t.store.select(t.ids[0]!, 'replace');
-          await t.store.idle();
+          t.store.testing.select(t.ids[0]!, 'replace');
+          await t.store.testing.idle();
           await t.store.run('task.newSubtask');
           expect(t.store.state.entry?.parent).toBe(t.ids[0]);
           return shareTyped('entry', () => 'Pack bags');
@@ -252,8 +252,8 @@ describe('what is typed survives the app being ended while hidden (ADR 175)', ()
       const { again } = await hiddenThenAgain(
         async (t) => {
           await inAnytime(t);
-          t.store.select(t.ids[0]!, 'replace');
-          await t.store.idle();
+          t.store.testing.select(t.ids[0]!, 'replace');
+          await t.store.testing.idle();
           await t.store.run('task.rename');
           return shareTyped('rename', () => 'Plan the trip');
         },

@@ -7,8 +7,8 @@ import { createTestStore, inboxWith, northView } from './testing';
 describe('the view editor (ADR 112)', () => {
   it('[UI-20] [UI-21] [DROP-08] Edit view… opens the open view’s draft in place of the pane; the preview and the rule check follow it', async () => {
     const { store, faults } = await inboxWith(['Plan trip', 'Book train']);
-    store.select(store.state.outline[0]!.id, 'replace');
-    await store.idle(); // a command's target is pinned when queued (ADR 055)
+    store.testing.select(store.state.outline[0]!.id, 'replace');
+    await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
     await store.run('detail.open');
     expect(store.state.detailOpen).toBe(true);
     await store.run('view.edit');
@@ -38,7 +38,7 @@ describe('the view editor (ADR 112)', () => {
       const option = options.find((o) => o.label === label)?.id;
       await core.task({ title, inbox: true, ...(option ? { props: { priority: option } } : {}) });
     }
-    await store.idle();
+    await store.testing.idle();
     await store.run('view.edit');
     const lines = () => store.state.editor?.preview?.rows.map((r) => (r.kind === 'heading' ? `# ${r.title}` : r.title));
     await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 3, someday: 0 });
@@ -53,7 +53,7 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.edit');
     await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 1, someday: 0 });
     await core.task({ title: 'Book train', inbox: true });
-    await store.idle(); // the refresh the write posted
+    await store.testing.idle(); // the refresh the write posted
     await expect.poll(() => store.state.editor?.preview?.count).toEqual({ rest: 2, someday: 0 });
   });
 
@@ -92,7 +92,7 @@ describe('the view editor (ADR 112)', () => {
     const jump = store.runKey('Mod+1'); // asks "Discard your changes…?" at its turn
     const esc = store.closeScreen(); // the editor's Esc, pressed before the question had opened
     await Promise.all([jump, esc]);
-    await store.idle();
+    await store.testing.idle();
     expect([
       store.state.screen,
       store.state.editor?.leaving ?? null,
@@ -105,7 +105,7 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.edit');
     store.editorSession.value!.setName('Capture');
     await Promise.all([store.runKey('Mod+1'), store.saveView()]);
-    await store.idle();
+    await store.testing.idle();
     expect([
       store.state.screen,
       store.state.editor?.leaving ? 'asking' : null,
@@ -118,13 +118,13 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
-    await store.idle();
+    await store.testing.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setName('Capture');
     const repaired = { kind: 'fields', fields: [{ field: 'title', dir: 'asc' }] };
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(repaired) }); // another device's repair, its refresh queued
     await store.saveView(); // pressed before that refresh ran
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.id === id)).toMatchObject({ name: 'Capture', sort: repaired });
     expect(faults).toEqual([]);
   });
@@ -204,11 +204,11 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { group_by: JSON.stringify({ by: 'field', field: 'energy' }) }); // a newer version's grouping
-    await store.idle();
+    await store.testing.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setHierarchy('flat'); // any edit, so Save saves
     await store.saveView();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.id === id)?.group_by).toBeNull();
     expect(faults).toEqual([]);
   });
@@ -218,12 +218,12 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify({ kind: 'smart' }) }); // a newer version's sort
-    await store.idle();
+    await store.testing.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     expect(store.state.editor!.session.state.draft.sort).toEqual({ kind: 'manual' });
     store.state.editor!.session.setHierarchy('flat');
     await store.saveView();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.id === id)?.sort).toEqual({ kind: 'manual' });
     expect(faults).toEqual([]);
   });
@@ -235,14 +235,14 @@ describe('the view editor (ADR 112)', () => {
     await writtenElsewhere(core, 'view', id, {
       sort: JSON.stringify({ kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }], subtasks: true }),
     });
-    await store.idle();
+    await store.testing.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     const elsewhere = { kind: 'fields', fields: [{ field: 'due_date', dir: 'desc' }] };
     await writtenElsewhere(core, 'view', id, { sort: JSON.stringify(elsewhere) }); // arrives while the editor is open
-    await store.idle();
+    await store.testing.idle();
     store.state.editor!.session.setHierarchy('flat');
     await store.saveView();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.id === id)?.sort).toEqual(elsewhere);
     expect(faults).toEqual([]);
   });
@@ -252,11 +252,11 @@ describe('the view editor (ADR 112)', () => {
     await store.run('view.jump.1');
     const id = store.testing.view.value!.id;
     await writtenElsewhere(core, 'view', id, { filter: '{', sort: 'by hand' });
-    await store.idle();
+    await store.testing.idle();
     await store.testing.openViewEditor(id, { tab: 'text' });
     store.state.editor!.session.setText('open');
     await store.saveView();
-    await store.idle();
+    await store.testing.idle();
     const saved = store.state.views.find((v) => v.id === id)!;
     expect(saved.unreadable).toBeUndefined(); // both columns written again, as read or as typed
     expect(saved.sort).toEqual({ kind: 'manual' });
@@ -270,10 +270,10 @@ describe('the view editor (ADR 112)', () => {
     const id = store.testing.view.value!.id;
     await store.testing.openViewEditor(id);
     await writtenElsewhere(core, 'view', id, { name: 'Renamed elsewhere' }); // arrives while the editor is open
-    await store.idle();
+    await store.testing.idle();
     store.state.editor!.session.setHierarchy('flat');
     await store.saveView();
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.views.find((v) => v.id === id)).toMatchObject({
       name: 'Renamed elsewhere',
       hierarchy_mode: 'flat',
@@ -294,11 +294,11 @@ describe('the view editor (ADR 112)', () => {
     await store.closeScreen();
     await store.openSettings('general');
     await store.onViewContext(second!.id);
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.screen, store.state.viewId]).toEqual(['list', second!.id]);
     await store.openHelp();
     await store.onViewContext(second!.id); // the open view, right-clicked over Help: Help closes
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.screen, store.state.viewId]).toEqual(['list', second!.id]);
     expect(faults).toEqual([]);
   });

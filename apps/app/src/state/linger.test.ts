@@ -175,17 +175,17 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
   /** The rows drawn 1 ms before `ms` from now, and those drawn at `ms`. */
   async function shownAround(store: TestStore['store'], ms: number) {
     vi.advanceTimersByTime(ms - 1);
-    await store.idle();
+    await store.testing.idle();
     const before = shown(store);
     vi.advanceTimersByTime(1);
-    await store.idle();
+    await store.testing.idle();
     return [before, shown(store)];
   }
 
   it('[UI-46] [UI-17] a task edited out of the view stays, marked with where it went, until its countdown ends', async () => {
     const { store, ids, faults } = await inboxWith(['Plan trip']);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await store.run('task.markProcessed', undefined, store.on(ids)); // filed out of the Inbox
+    await store.run('task.markProcessed', undefined, store.testing.on(ids)); // filed out of the Inbox
     expect(store.state.lingering.get(ids[0]!)).toMatchObject({
       destination: 'Anytime',
       announced: true,
@@ -195,7 +195,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await vi.waitFor(() => expect(store.state.lingering.get(ids[0]!)?.startedAt).not.toBeNull()); // the countdown runs
 
     vi.advanceTimersByTime(LINGER_MS);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.lingering.size).toBe(0);
     expect(shown(store)).toEqual([]);
     expect(faults).toEqual([]);
@@ -203,9 +203,9 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
 
   it('[UI-17] the countdown pauses while the task is selected with a picker open, and starts again from full', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
-    await store.run('task.markProcessed', undefined, store.on(ids));
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    await store.run('task.markProcessed', undefined, store.testing.on(ids));
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     await store.run('task.setDoDate'); // the date picker, for the selected task
     await vi.waitFor(() => expect(store.state.lingering.get(ids[0]!)?.startedAt).toBeNull());
     store.closePicker();
@@ -214,9 +214,9 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
 
   it('[UI-17] [UI-102] the countdown pauses while the repeat builder is open in the picker’s place (review F4 of 11bf749)', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
-    await store.run('task.markProcessed', undefined, store.on(ids));
-    store.select(ids[0]!, 'replace');
-    await store.idle();
+    await store.run('task.markProcessed', undefined, store.testing.on(ids));
+    store.testing.select(ids[0]!, 'replace');
+    await store.testing.idle();
     await store.run('task.setRepeat');
     await store.onPick({ kind: 'custom-repeat', phrase: '' }); // the picker closes, the builder opens
     expect(store.state.picker).toBeNull();
@@ -228,9 +228,9 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
 
   it("[CMD-33] [UI-17] a lingering task completed gives its countdown up for a completion's; matching again after an undo, it stops lingering", async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book train']);
-    await store.run('task.markProcessed', undefined, store.on(ids));
+    await store.run('task.markProcessed', undefined, store.testing.on(ids));
     expect([...store.state.lingering.keys()]).toEqual(ids);
-    await store.run('task.toggleComplete', undefined, store.on([ids[0]!]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([ids[0]!]));
     expect(store.state.lingering.get(ids[0]!)).toMatchObject({ kind: 'completion', status: 'done' });
     expect(store.state.lingering.get(ids[1]!)).toMatchObject({ kind: 'countdown', status: 'open' }); // untouched
     expect(shown(store)).toEqual(ids);
@@ -246,7 +246,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const [a, b, c] = ids as [string, string, string];
     await store.rowsInView(ids); // the list draws them
-    await store.run('task.toggleComplete', undefined, store.on([a, b]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([a, b]));
     expect(store.state.toast?.message).toBe('Completed 2 tasks'); // at once
     for (const id of [a, b])
       expect(store.state.lingering.get(id)).toEqual({
@@ -257,7 +257,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
       });
     expect(shown(store)).toEqual(ids);
     expect(store.state.count).toBe(1); // only Pack counts
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.rows.get(a)?.status).toBe('done'); // drawn ticked
 
     expect(await shownAround(store, COMPLETE_LINGER_MS)).toEqual([ids, [c]]);
@@ -270,11 +270,11 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const [a, b, c] = ids as [string, string, string];
     await store.rowsInView(ids);
-    await store.run('task.toggleComplete', undefined, store.on([a]));
-    await store.idle();
+    await store.run('task.toggleComplete', undefined, store.testing.on([a]));
+    await store.testing.idle();
     vi.advanceTimersByTime(COMPLETE_LINGER_MS / 2);
-    await store.run('task.toggleComplete', undefined, store.on([b])); // a tick a second later
-    await store.idle();
+    await store.run('task.toggleComplete', undefined, store.testing.on([b])); // a tick a second later
+    await store.testing.idle();
     // "Plan trip" 3 s in and still drawn: nothing has moved; then both at once
     expect(await shownAround(store, COMPLETE_LINGER_MS)).toEqual([ids, [c]]);
     expect(faults).toEqual([]);
@@ -286,13 +286,13 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const [a, b] = ids as [string, string];
       await store.rowsInView(ids);
-      await store.run('task.toggleComplete', undefined, store.on([a]));
-      await store.idle();
+      await store.run('task.toggleComplete', undefined, store.testing.on([a]));
+      await store.testing.idle();
       vi.advanceTimersByTime(lingerMs - 1);
-      await store.idle();
+      await store.testing.idle();
       expect(shown(store)).toEqual(ids); // still there, past COMPLETE_LINGER_MS when the test's stay is longer
       vi.advanceTimersByTime(1);
-      await store.idle();
+      await store.testing.idle();
       expect(shown(store)).toEqual([b]);
       expect(faults).toEqual([]);
       vi.useRealTimers();
@@ -304,11 +304,11 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await store.run('view.jump.1');
     const parent = await core.task({ title: 'Plan trip', inbox: true });
     const child = await core.task({ title: 'Book train', parentId: parent });
-    await store.idle();
-    await store.run('task.toggleComplete', undefined, store.on([parent]));
+    await store.testing.idle();
+    await store.run('task.toggleComplete', undefined, store.testing.on([parent]));
     expect(store.state.lingering.size).toBe(0); // [TREE-11] it asks first
     await store.answerAsk('all');
-    await store.idle();
+    await store.testing.idle();
     expect([...store.state.lingering].map(([id, l]) => [id, l.kind]).sort()).toEqual(
       [
         [parent, 'completion'],
@@ -326,7 +326,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
       [parent, false],
       [child, true],
     ]);
-    await store.run('task.toggleComplete', { subtasks: 'all' }, store.on([parent]));
+    await store.run('task.toggleComplete', { subtasks: 'all' }, store.testing.on([parent]));
     expect([...store.state.lingering].map(([id, l]) => [id, l.kind, l.status]).sort()).toEqual(
       [
         [parent, 'completion', 'done'],
@@ -339,23 +339,23 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
   it('[CMD-33] a task reopened in the Logbook stays, open, then leaves; a click on its checkbox again keeps it', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
     const [id] = ids as [string];
-    await store.run('task.toggleComplete', undefined, store.on([id]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([id]));
     await store.run('view.jump.6'); // the Logbook: leaving the Inbox ended its linger
     expect([store.state.lingering.size, shown(store)]).toEqual([0, [id]]);
-    await store.run('task.toggleComplete', undefined, store.on([id]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([id]));
     expect(store.state.lingering.get(id)).toMatchObject({ kind: 'completion', status: 'open' });
-    await store.run('task.toggleComplete', undefined, store.on([id])); // completed again: it matches, and stays
+    await store.run('task.toggleComplete', undefined, store.testing.on([id])); // completed again: it matches, and stays
     expect(store.state.lingering.size).toBe(0);
     expect(shown(store)).toEqual([id]);
   });
 
   it('[CMD-33] a task reopened in the Logbook stays where it was drawn, though it has no completion time now', async () => {
     const { store, ids } = await inboxWith(['Plan trip', 'Book train', 'Pack']);
-    for (const id of ids) await store.run('task.toggleComplete', undefined, store.on([id]));
+    for (const id of ids) await store.run('task.toggleComplete', undefined, store.testing.on([id]));
     await store.run('view.jump.6'); // the Logbook, sorted by completion, newest first
     const before = shown(store);
     const first = before[0]!;
-    await store.run('task.toggleComplete', undefined, store.on([first]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([first]));
     expect(store.state.lingering.get(first)).toMatchObject({ kind: 'completion', status: 'open' });
     expect(shown(store)).toEqual(before); // not sorted last, where an empty completion time goes
   });
@@ -364,26 +364,26 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     const { store, core, ids } = await inboxWith(['Plan trip']);
     const [trip] = ids as [string];
     const [own, later] = [2, 3].map((n) => addDays(store.state.today, n)) as [string, string];
-    await store.run('task.setDoDate', { date: own }, store.on([trip]));
+    await store.run('task.setDoDate', { date: own }, store.testing.on([trip]));
     await core.task({ title: 'Book hotel', parentId: trip, do_date: later }); // its group draws the trip dimmed, after its own
     await store.run('view.jump.3'); // Upcoming: grouped by do date
-    await store.idle();
-    await store.run('task.setDoDate', { date: store.state.today }, store.on([trip])); // out of Upcoming
+    await store.testing.idle();
+    await store.run('task.setDoDate', { date: store.state.today }, store.testing.on([trip])); // out of Upcoming
     expect(store.state.lingering.get(trip)).toMatchObject({ place: { group: own } });
   });
 
   it('[CMD-33] [UI-46] a completion by another device never lingers', async () => {
     const { store, core, ids } = await inboxWith(['Plan trip']);
     await writtenElsewhere(core, 'task', ids[0]!, { status: 'done', completed_at: `${FIXTURE_TODAY}T09:00:00.000Z` });
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.lingering.size).toBe(0);
     expect(shown(store)).toEqual([]);
   });
 
   it('[UI-17] [UI-42] a lingering task deleted stops lingering; a new task the view shows never starts', async () => {
     const { store, ids } = await inboxWith(['Plan trip']);
-    await store.run('task.markProcessed', undefined, store.on(ids));
-    await store.run('task.delete', undefined, store.on(ids));
+    await store.run('task.markProcessed', undefined, store.testing.on(ids));
+    await store.run('task.delete', undefined, store.testing.on(ids));
     expect(store.state.lingering.size).toBe(0);
 
     await store.run('task.new', { title: 'Book train' }); // an Inbox task, shown in the Inbox
@@ -404,7 +404,7 @@ describe('tasks that stop matching the open view (ADR 112)', () => {
     await vi.waitFor(() => expect(store.state.lingering.get(id)?.startedAt).not.toBeNull());
 
     vi.advanceTimersByTime(LINGER_MS);
-    await store.idle();
+    await store.testing.idle();
     expect(store.state.toast?.message).toBe('Added to hidden by the quick filter');
     expect(shown(store)).not.toContain(id);
   });

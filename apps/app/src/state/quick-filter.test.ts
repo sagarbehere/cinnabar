@@ -9,7 +9,7 @@ async function allTasks(options: { answersLater?: boolean } = {}) {
   await jumpTo(t.store, 'All tasks');
   const ids = new Map<string, string>();
   for (const task of TASKS) ids.set(await t.core.task(task), task.title);
-  await t.store.idle();
+  await t.store.testing.idle();
   const titles = () => t.store.state.outline.map((i) => ids.get(i.id)).sort();
   return { ...t, titles, idOf: (title: string) => [...ids].find(([, x]) => x === title)![0] };
 }
@@ -75,8 +75,8 @@ describe('the quick filter (ADR 112)', () => {
   it('[CMD-28] a key pressed before F’s turn was typed for its field: it is dropped, not run on the list', async () => {
     const { store, core, idOf } = await allTasks();
     const id = idOf('Call mum');
-    store.select(id, 'replace');
-    await store.idle();
+    store.testing.select(id, 'replace');
+    await store.testing.idle();
     await Promise.all([store.runKey('F'), store.runKey('X')]);
     expect(store.state.quick).not.toBeNull();
     expect((await readTask(core, id)).status).toBe('open');
@@ -110,10 +110,10 @@ describe('the quick filter (ADR 112)', () => {
   it('[UI-66] a tag’s tasks from the list: All tasks, quick-filtered to the tag, done tasks included; the pane closes and the keys stay with the list', async () => {
     const { store, core, titles, idOf } = await allTasks();
     const done = await core.task({ title: 'Pack bags', tags: ['travel'] });
-    await store.run('task.toggleComplete', undefined, store.on([done]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([done]));
     await jumpTo(store, 'Inbox'); // another view, its task's details open there
-    store.select(idOf('Call mum'), 'replace');
-    await store.idle();
+    store.testing.select(idOf('Call mum'), 'replace');
+    await store.testing.idle();
     await store.run('detail.open');
     expect(store.state.detailOpen).toBe(true);
     await store.run('tag.show', { tag: 'travel' });
@@ -141,12 +141,12 @@ describe('the quick filter (ADR 112)', () => {
 
   it('[UI-66] [UI-63] a Trash row clicked while an Esc was queued is selected after the Trash closed: a tag’s tasks clear it', async () => {
     const { store, core } = await allTasks();
-    await store.run('task.delete', undefined, store.on([await core.task({ title: 'Old note' })]));
+    await store.run('task.delete', undefined, store.testing.on([await core.task({ title: 'Old note' })]));
     await store.run('trash.open');
     const esc = store.runKey('Escape');
     store.trashActions.select(store.state.trash.items[0]!.id); // queued behind the Esc
     await esc;
-    await store.idle();
+    await store.testing.idle();
     expect([store.state.screen, store.state.trash.selected]).toEqual(['list', expect.any(String)]);
     await store.run('tag.show', { tag: 'travel' });
     expect(store.state.trash.selected).toBeNull();
@@ -158,7 +158,7 @@ describe('the quick filter (ADR 112)', () => {
     await jumpTo(store, 'Anytime');
     const anytime = store.testing.view.value?.id;
     await core.task({ title: 'Read book', tags: ['travel'] });
-    await store.idle();
+    await store.testing.idle();
     await store.run('view.quickFilter');
     await store.run('tag.show', { tag: 'travel' });
     expect(store.testing.view.value?.id).toBe(anytime);

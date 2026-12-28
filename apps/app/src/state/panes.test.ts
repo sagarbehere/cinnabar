@@ -36,15 +36,15 @@ async function tripTasks() {
     tags: ['travel', 'call'],
     props: { priority: p2 },
   });
-  await t.store.idle();
+  await t.store.testing.idle();
   await t.store.rowsInView([trip, train, hotel]);
   return { ...t, trip, train, hotel };
 }
 
 async function selectOnly(store: Store, ...ids: string[]) {
-  store.select(ids[0]!, 'replace');
-  for (const id of ids.slice(1)) store.select(id, 'toggle');
-  await store.idle();
+  store.testing.select(ids[0]!, 'replace');
+  for (const id of ids.slice(1)) store.testing.select(id, 'toggle');
+  await store.testing.idle();
 }
 
 /** Selects these tasks and opens the side pane for them, as it is drawn. */
@@ -64,7 +64,7 @@ async function paletteOffers(store: Store, id: string) {
 describe('the side pane (ADR 112)', () => {
   it('[UI-103] [UI-51] R-425: the Repeat row opens the picker exactly when the palette offers Repeat…: a task, a done one, several with a done one', async () => {
     const { store, core, trip, train, hotel } = await tripTasks();
-    await store.run('task.toggleComplete', undefined, store.on([train])); // done
+    await store.run('task.toggleComplete', undefined, store.testing.on([train])); // done
     const picks = () => detailShown(store)?.task.repeat?.picks ?? bulkShown(store)?.repeat?.picks;
     for (const ids of [[hotel], [train], [trip, hotel], [hotel, train]]) {
       await paneFor(store, ...ids);
@@ -73,7 +73,7 @@ describe('the side pane (ADR 112)', () => {
     await paneFor(store, train);
     expect(picks()).toBe(false); // a done task: Repeat… isn't offered ([CMD-58])
     const unloaded = await core.task({ title: 'Filed', status: 'done' }); // the list hasn't loaded its row: unknown, offered (D137), where the old rule said no
-    await store.idle();
+    await store.testing.idle();
     await paneFor(store, hotel, unloaded); // several: the pane reads them from storage, the commands from the rows loaded
     expect(picks()).toBe(await paletteOffers(store, 'task.setRepeat'));
     expect(picks()).toBe(true); // core refuses the done one by name, as the palette's would
@@ -100,7 +100,7 @@ describe('the side pane (ADR 112)', () => {
     expect(d.task.flags.inbox).toMatchObject({ own: null, effective: false }); // [DATA-63] Trip was made with a tag and Someday, so processed
     expect(d.breadcrumb).toEqual(['Trip']);
     const seat = await core.task({ title: 'Pick a seat', parentId: train });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([seat]);
     await paneFor(store, seat);
     expect(detailShown(store)!.breadcrumb).toEqual(['Trip', 'Book train']); // from the top
@@ -125,7 +125,7 @@ describe('the side pane (ADR 112)', () => {
     const { store, train } = await tripTasks(); // Trip holds Someday: yes; Book train follows it
     await paneFor(store, train);
     expect(detailShown(store)!.task.flags.someday.follow).toBe('As parent (yes)');
-    await store.run('task.setFlag', { field: 'someday', value: false }, store.on([train]));
+    await store.run('task.setFlag', { field: 'someday', value: false }, store.testing.on([train]));
     await store.rowsInView([train]);
     await paneFor(store, train);
     // It holds No now; following its parent would still give yes (it read "Not set (no)").
@@ -134,7 +134,7 @@ describe('the side pane (ADR 112)', () => {
       effective: false,
       follow: 'As parent (yes)',
     });
-    await store.run('task.setFlag', { field: 'someday', value: null }, store.on([train]));
+    await store.run('task.setFlag', { field: 'someday', value: null }, store.testing.on([train]));
     await store.rowsInView([train]);
     await paneFor(store, train);
     expect(detailShown(store)!.task.flags.someday).toMatchObject({
@@ -149,7 +149,7 @@ describe('the side pane (ADR 112)', () => {
     const { store, core } = await createTestStore({ clock: zonedClock('Pacific/Honolulu', () => now) });
     await jumpTo(store, 'All tasks');
     const ids = [await core.task({ title: 'Plan trip' }), await core.task({ title: 'Call mum' })];
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView(ids);
     now = '2026-09-27T11:00:00.000Z';
     await paneFor(store, ids[0]!);
@@ -160,10 +160,10 @@ describe('the side pane (ADR 112)', () => {
     const { store, core } = await createTestStore({ clock: fixedClock(FIXTURE_TODAY, 'America/Los_Angeles') });
     await jumpTo(store, 'All tasks');
     const id = await core.task({ title: 'Standup' });
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([id]);
     await store.run('settings.setTimeFormat', { format: '12h' });
-    await store.run('task.setDoDate', { date: '2026-10-01', time: '09:30' }, store.on([id]));
+    await store.run('task.setDoDate', { date: '2026-10-01', time: '09:30' }, store.testing.on([id]));
     // set at 17:00 on a device in Kolkata: its whole group, as that device's write arrives
     await writtenElsewhere(core, 'task', id, {
       due_date: '2026-10-02',
@@ -171,7 +171,7 @@ describe('the side pane (ADR 112)', () => {
       due_zone: 'Asia/Kolkata',
       due_at: '2026-10-02T11:30:00.000Z',
     });
-    await store.idle();
+    await store.testing.idle();
     await paneFor(store, id);
     expect(detailShown(store)!.task.dates).toEqual({
       do_date: { day: '2026-10-01', text: 'Thu 1 Oct 9:30 am' },
@@ -205,11 +205,11 @@ describe('the side pane (ADR 112)', () => {
       { field: 'inbox', own: null, mixed: false, follow: 'As parent' },
       { field: 'someday', own: null, mixed: true, follow: 'As parent' }, // [DATA-64] Book hotel, made with a do date in Someday, holds its own No
     ]);
-    await store.run('task.setFlag', { field: 'someday', value: false }, store.on([hotel]));
+    await store.run('task.setFlag', { field: 'someday', value: false }, store.testing.on([hotel]));
     await store.rowsInView([hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toMatchObject({ mixed: true });
-    await store.run('task.setFlag', { field: 'someday', value: true }, store.on([train, hotel])); // the menu's choice, for both
+    await store.run('task.setFlag', { field: 'someday', value: true }, store.testing.on([train, hotel])); // the menu's choice, for both
     await store.rowsInView([train, hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.flags.find((f) => f.field === 'someday')).toEqual({
@@ -227,11 +227,11 @@ describe('the side pane (ADR 112)', () => {
       value: null,
     });
 
-    await store.run('task.toggleComplete', undefined, store.on([train]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([train]));
     await store.rowsInView([train]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.allDone).toBe(false); // one of them
-    await store.run('task.toggleComplete', undefined, store.on([hotel]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([hotel]));
     await store.rowsInView([hotel]);
     await paneFor(store, train, hotel);
     expect(bulkShown(store)!.allDone).toBe(true);
@@ -244,7 +244,7 @@ describe('the side pane (ADR 112)', () => {
       await core.task({ title: 'Plan trip', tags: ['travel', 'call'] }),
       await core.task({ title: 'Call hotel', tags: ['call', 'travel'] }),
     ];
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView(ids);
     await paneFor(store, ...ids);
     expect(bulkShown(store)!.tags).toEqual({ mixed: false, text: '#call #travel' });
@@ -258,19 +258,19 @@ describe('the side pane (ADR 112)', () => {
       await core.task({ title: 'Call mum', tags: ['work'] }),
       await core.task({ title: 'Pay rent' }),
     ];
-    await store.idle();
+    await store.testing.idle();
     await store.rowsInView([a, b]); // the list's first screen; Pay rent is out of view, never loaded
     await store.run('selection.all');
     await store.run('detail.open');
     expect([bulkShown(store)!.count, bulkShown(store)!.tags]).toEqual([3, { mixed: true, text: '#work' }]); // the probe read 3, #work shared
-    await store.run('task.toggleComplete', undefined, store.on([a, b]));
+    await store.run('task.toggleComplete', undefined, store.testing.on([a, b]));
     await store.run('selection.all');
     expect([
       bulkShown(store)!.allDone,
       store.selectionBar.value.find((i) => i.id === 'task.toggleComplete')?.label,
     ]).toEqual([false, 'Complete']); // Pay rent is open
     await writtenElsewhere(core, 'task', c, { isDeleted: 1, deleted_at: '2026-09-27T10:00:00.000Z' }); // deleted on another device
-    await store.idle();
+    await store.testing.idle();
     await store.run('detail.open'); // [UI-48] a selected row that left closed it
     expect([store.state.selection.length, bulkShown(store)?.count, bulkShown(store)?.allDone]).toEqual([2, 2, true]);
   });
