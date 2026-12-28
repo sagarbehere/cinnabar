@@ -788,11 +788,11 @@ export const SIGNATURES: Signature[] = [
     owner: 'a store action or a command',
   },
   {
-    // R-160: the store's members only tests read sit under `testing` (the open view, the click guard, the editor opened as a job);
-    // product code reads the rest of the surface. Forms: `store.testing`, `store!.testing`. Not seen: a destructured `testing`, or the
-    // store reached under another name (the end-to-end helpers' `__cinnabar`, which read none of these).
+    // The store's members only tests read sit under `testing` (store-surface.ts names them); product code reads the rest of
+    // the surface (`store-surface.test.ts`). Every form the app reaches its store by: `store`, `store!`, `store.value`,
+    // `store.value?`, `store()?`, and `s` where a file binds it to the store. Not seen: a destructured `testing`, or the store
+    // reached under another name (the end-to-end helpers' `__cinnabar`, test code outside this scope).
     id: 'store-testing-in-product',
-    // Every form the app reaches its store by: `store`, `store!`, `store.value`, `store.value?`, `store()?`, `s` (App.vue's).
     pattern: /\b(?:store|s)(?:\(\))?[!?]?(?:\.value)?[!?]?\.testing\b/,
     scope: ['apps/*/src/**/*.{ts,vue}'],
     allowed: [],
