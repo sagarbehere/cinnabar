@@ -23,13 +23,11 @@ _Last updated: 2026-12-27, the relay's two fixes._
 3. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
 4. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
-**Later:** OQ-36's (b), after the r/selfhosted post (rendered options, a critique, an ADR); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 when the owner decides; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
+**Later:** OQ-36's (b), after the r/selfhosted post (rendered options, a critique, an ADR); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 is parked until the owner revives it; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
 
 ## Waiting on the owner
 
-- [DATA-23]'s refusal words for a done copy: kept unless he changes them.
 - Whether to cap `arch:check`'s ESLint threads by free memory: 25 GB at 10 threads (50 s), 12.5 GB at 4 (115 s), measured 2026-12-07.
-- ADR 247 (proposed): whether and when.
 - The WebKit report and the Evolu issue (`~/cinnabar-webkit-report/`): one sleep with `repro.html`, then posting both.
 - At the Mac or on a device, when they happen: a page whose process WebKit ends coming back by itself (ADR 243); a slow job's line, a click guard line, a slow return after a short hide (ADR 242's amendment decision 5, ADR 243 decision 5); the cleared-storage screen's buttons on the Simulator.
 

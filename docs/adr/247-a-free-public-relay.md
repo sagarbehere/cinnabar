@@ -1,6 +1,6 @@
 # 247. One relay for everyone: a free public relay on the second VPS, until paid sync
 
-- Status: **proposed** (the owner, 2026-12-04: "I don't yet know if I want to implement this right now", written down so the thinking is kept; built only after the owner settles the open points and accepts it)
+- Status: **proposed, parked** (the owner, 2026-12-04: "I don't yet know if I want to implement this right now", written down so the thinking is kept; 2026-12-28: parked indefinitely, until real traction and he revives it. Built only after the owner settles the open points and accepts it. When revived, weigh again decision 2, moving his family's accounts onto a public relay: their sync would share strangers' fate)
 - Date: 2026-12-04; a one-click option written down 2026-12-06 (not decided)
 - Relates to: ADR 135 (the relay on the VPS), ADR 137 (sync on a device), ADR 152 (deleting an account's data from the relay, deferred), ADR 153 (one Evolu protocol across the running copies), [SYNC-19], [SYNC-20]
 
