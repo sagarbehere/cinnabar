@@ -63,7 +63,7 @@ export interface LoadingDeps {
   timed: JobMeasure['timed'];
   /** [CMD-33] ADR 242's amendment: calls back once what the page shows now has been painted (`afterPaint`); nothing waits for it. */
   afterPaint: (then: () => void) => void;
-  /** [CMD-33] ADR 242's amendment, decision 4: whether the click guard only watches, and where it notes what it saw. */
+  /** [CMD-33] ADR 242's amendment, decision 4: where the click guard notes what it ignored, and the page's life. */
   guard: Omit<Parameters<typeof clickGuard>[0], 'afterPaint'>;
 }
 

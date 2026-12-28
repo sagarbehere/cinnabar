@@ -28,7 +28,6 @@ export function listSection(o: AppOptions, f: StoreFoundation) {
     timed: queue.timed,
     afterPaint: o.afterPaint,
     guard: {
-      watches: o.clickGuardWatches,
       noted: guardNoter(o.log),
       life: o.life,
     }, // [CMD-33] ADR 242's amendment, decision 4

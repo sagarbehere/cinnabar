@@ -78,7 +78,7 @@ export const logLines = {
   startTimes: on('startTimes', startTimesDetail),
   /** ADR 243 decision 13: the account's size. */
   account: on('account', accountDetail),
-  /** ADR 242's amendment, decision 4: a click the watching guard would have ignored. */
+  /** ADR 242's amendment, decision 4: a click the guard ignored. */
   guarded: on('guarded', guardedDetail),
   /** ADR 242's amendment, decision 4: a move painted after the guard's cap. */
   latePaint: on('guarded', latePaintDetail),

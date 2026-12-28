@@ -307,14 +307,14 @@ export function slowJobLogger(shell: DiagnosticLog | null, trace?: EvoluTrace): 
 }
 
 /**
- * [UI-113] [CMD-33] ADR 242's amendment, decision 4: where the diagnostic log is kept, each click the watching guard would
- * have ignored, and each move painted after its cap, written to it; nowhere else.
+ * [UI-113] [CMD-33] ADR 242's amendment, decision 4: where the diagnostic log is kept, each click the guard ignored, and
+ * each move painted after its cap, written to it; nowhere else.
  */
 export function guardNoter(shell: DiagnosticLog | null): (note: GuardNote) => void {
   if (!shell) return () => undefined;
   return (n) =>
     shell.note(
-      n.kind === 'caught'
+      n.kind === 'ignored'
         ? logLines.guarded(n)
         : logLines.latePaint({ afterMs: n.afterMs, capMs: CLICK_GUARD_CAP_MS, cause: n.cause }),
     );

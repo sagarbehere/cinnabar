@@ -4,15 +4,9 @@ import type { GuardCause, GuardInput } from '@cinnabar/core';
 import type { PageLife } from '../page-life';
 import { CLICK_GUARD_CAP_MS, CLICK_GUARD_KEEP_MS, CLICK_GUARD_MS, inputNow } from '@cinnabar/ui/logic';
 
-/**
- * [CMD-33] ADR 242's amendment, decision 4: the guard only watches, for a week from the build that carries it: a click
- * it would ignore goes through and is noted in the diagnostic log; then the owner decides on, or off and removed.
- */
-export const CLICK_GUARD_WATCHES = true;
-
-/** What the watching guard notes: a click it would have ignored, or a move whose rows were painted after its cap. */
+/** What the guard notes for the diagnostic log: a click it ignored, or a move whose rows were painted after its cap. */
 export type GuardNote =
-  | { kind: 'caught'; input: GuardInput; afterMs: number; cause: GuardCause }
+  | { kind: 'ignored'; input: GuardInput; afterMs: number; cause: GuardCause }
   | { kind: 'late'; afterMs: number; cause: GuardCause };
 
 /** A move's window: when the rows moved and why, and when they were first painted after it (`Infinity` until then). */
@@ -32,12 +26,11 @@ const endOf = (w: Window) => Math.min(w.paintedAt + CLICK_GUARD_MS, w.movedAt + 
  * at `CLICK_GUARD_CAP_MS` after the move. An input whose target was picked after a move (a click when it is handled, a
  * swipe at its touch-down) and that happened before that move's window ended was aimed at the rows as they were. The
  * person's own command moves rows at their own click, so it opens none, and it closes those open: acting, they had seen
- * the rows as they are. On the input clock (`inputNow`), as an event's `timeStamp` is. `watches`: such an input goes
- * through, `noted` hears of it (decision 4), and of a move painted after the cap.
+ * the rows as they are. On the input clock (`inputNow`), as an event's `timeStamp` is. `noted` hears of each input
+ * ignored, and of each move painted after the cap (ADR 242's amendment, decision 4).
  */
 export function clickGuard(d: {
   afterPaint: (then: () => void) => void;
-  watches: boolean;
   noted: (note: GuardNote) => void;
   /** The page's life (`page-life.ts`): a move painted after a hide, or in a page loaded hidden, was late for the sleep, not slow. */
   life: Pick<PageLife, 'mark' | 'shownThroughout'>;
@@ -71,7 +64,7 @@ export function clickGuard(d: {
         w.paintedAt = inputNow();
         const afterMs = w.paintedAt - w.movedAt;
         const shownThroughout = d.life.shownThroughout(mark); // a hidden page paints nothing until it is shown again
-        if (d.watches && shownThroughout && afterMs > CLICK_GUARD_CAP_MS) d.noted({ kind: 'late', afterMs, cause });
+        if (shownThroughout && afterMs > CLICK_GUARD_CAP_MS) d.noted({ kind: 'late', afterMs, cause });
       });
     },
     /**
@@ -79,14 +72,13 @@ export function clickGuard(d: {
      * when it is handled, now; a swipe: when its touch-down was): it was aimed at the rows as they were before a move,
      * picked after the move and made before its window's end. One made before the move but handled after it (a busy
      * page) was hit-tested on the moved rows, so it counts too; one picked before the move acts on the row it was aimed
-     * at. Watching, it is noted and goes through.
+     * at. Each one ignored is noted.
      */
     ignored(input: GuardInput, at: number, pickedAt: number = inputNow()): boolean {
       const w = windows.findLast((o) => o.movedAt <= pickedAt && at < endOf(o));
       if (!w) return false;
-      if (!d.watches) return true;
-      d.noted({ kind: 'caught', input, afterMs: Math.max(0, at - w.movedAt), cause: w.cause });
-      return false;
+      d.noted({ kind: 'ignored', input, afterMs: Math.max(0, at - w.movedAt), cause: w.cause });
+      return true;
     },
   };
 }

@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { guardedDetail, latePaintDetail } from './guard-lines';
 
 describe('the click guard’s diagnostic lines', () => {
-  it('[UI-113] a click it would have ignored: which input, how long after the move, what moved the rows; no title', () => {
+  it('[UI-113] a click it ignored: which input, how long after the move, what moved the rows; no title', () => {
     expect(guardedDetail({ input: 'checkbox', afterMs: 300, cause: 'run' })).toBe(
-      'Click guard (watching): a checkbox 0.3 s after the rows moved (the ticked tasks leaving); it went through',
+      'Click guard: ignored a checkbox 0.3 s after the rows moved (the ticked tasks leaving)',
     );
     expect(guardedDetail({ input: 'open', afterMs: 1200, cause: 'elsewhere' })).toBe(
-      'Click guard (watching): a double-click or tap opening a task 1.2 s after the rows moved (another device’s change); it went through',
+      'Click guard: ignored a double-click or tap opening a task 1.2 s after the rows moved (another device’s change)',
     );
     expect(guardedDetail({ input: 'swipe', afterMs: 0, cause: 'countdown' })).toContain('a swipe 0.0 s');
     expect(guardedDetail({ input: 'select', afterMs: 0, cause: 'clock' })).toContain(

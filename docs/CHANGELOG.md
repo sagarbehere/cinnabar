@@ -4,6 +4,9 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+- A click on a task right after the list's rows move by themselves is ignored: when a completed task leaves, a countdown ends, another device's change arrives, or the day turns, a click (or tap, double-click or swipe) in the next half second was aimed at the rows as they were, so it no longer completes or opens the task that slid under the pointer. Click again a moment later and it works as usual. Help → Diagnostics on the Mac, iPhone and iPad notes each click ignored.
+
 ## [0.12.0] - 2026-12-20
 
 ### Added

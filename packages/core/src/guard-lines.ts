@@ -1,5 +1,5 @@
-// [UI-113] [CMD-33] ADR 242's amendment, decision 4: the click guard's lines in the diagnostic log while it only watches:
-// each click it would have ignored, and each move whose rows were painted after its cap. Worded here, kept as written.
+// [UI-113] [CMD-33] ADR 242's amendment, decision 4: the click guard's lines in the diagnostic log: each click it
+// ignored, and each move whose rows were painted after its cap. Worded here, kept as written.
 import { logDetail, type LogDetail } from './log-detail';
 import { seconds } from './wake-log';
 
@@ -26,10 +26,10 @@ const CAUSE_WORDS: Record<GuardCause, string> = {
   clock: 'the minute’s or the day’s turn',
 };
 
-/** [UI-113] A click the watching guard would have ignored, `afterMs` after the move, as it goes through. */
+/** [UI-113] A click the guard ignored, `afterMs` after the move. */
 export const guardedDetail = (c: { input: GuardInput; afterMs: number; cause: GuardCause }): LogDetail =>
   logDetail(
-    `Click guard (watching): ${INPUT_WORDS[c.input]} ${seconds(c.afterMs)} after the rows moved (${CAUSE_WORDS[c.cause]}); it went through`,
+    `Click guard: ignored ${INPUT_WORDS[c.input]} ${seconds(c.afterMs)} after the rows moved (${CAUSE_WORDS[c.cause]})`,
   );
 
 /** [UI-113] A move whose rows were first painted `afterMs` after it, past the guard's cap (`capMs`). */

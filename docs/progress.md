@@ -20,8 +20,7 @@ _Last updated: 2026-12-27, the relay's two fixes._
 **In order:**
 1. **The launch** (option B of 2026-12-27; Show HN after r/selfhosted): the README, the tested relay page and the social cut (`~/cinnabar-launch/video/social/social-r22.mp4`, approved) are done; the r/selfhosted draft and the subreddit plan are in `~/cinnabar-launch/posts/r-selfhosted-draft-1.md`. Before posting, the owner: the live rules (Cinnabar's first commit 2026-09-27: a three-month rule may mean the megathread), the success threshold (hosted-sync sign-ups), a fresh-browser pre-flight.
 2. **B-237:** the owner decides on the teardown fault.
-3. **The owner:** *Count in sidebar* for his Cinnabar view (ADR 248); the click guard's lines (B-238).
-4. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
+3. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
 **Later:** OQ-36's (b), after the r/selfhosted post (rendered options, a critique, an ADR); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 is parked until the owner revives it; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
 

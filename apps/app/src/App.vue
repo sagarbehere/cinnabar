@@ -76,7 +76,6 @@ import { deviceNotifier } from './tauri-notifier';
 import { deviceLinker } from './tauri-linker';
 import type { DiagnosticLog, WakeShell } from './tauri-wakes';
 import type { HeldLog } from './held-log';
-import { CLICK_GUARD_WATCHES } from './state/click-guard';
 import { followShowings } from './follow-showings';
 import { afterFailedStart, afterWrites, pageSession, reloadPage } from './reload';
 import { BUILD, LINKS } from './build-info';
@@ -338,7 +337,6 @@ function windowHosts() {
     linker: deviceLinker(props.host, pageSession), // [UI-124] the OS's addresses, in a native app
     painted: windowPainted(window, props.life.shown, windowTimers), // [UI-83] P2
     afterPaint: afterPaint(window), // [CMD-33] ADR 242's amendment: the click guard's paint
-    clickGuardWatches: CLICK_GUARD_WATCHES, // [CMD-33] decision 4: watching, for a week
   };
 }
 /** What the app follows of the page and the window once its store is up (the window's listeners go in `onBeforeUnmount`). */

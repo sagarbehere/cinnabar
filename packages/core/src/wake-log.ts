@@ -107,7 +107,7 @@ const STEPS: Record<WakeStep, (detail: string) => string> = {
   },
   unanswered: (d) => `Shown again: the database hadn’t answered after ${secondsText(d)} when the page was hidden again`, // ADR 232 decision 4
   stuck: (d) => d, // ADR 233 decision 3: worded as written (`stuckDetail`)
-  guarded: (d) => d, // ADR 242's amendment, decision 4: worded as written (`guardedDetail`, `latePaintDetail`)
+  guarded: (d) => d, // ADR 242's amendment, decision 4: worded as written (`guardedDetail`, `latePaintDetail`; the watch's lines too)
   error: (d) => `Error: ${d}`, // ADR 243 decision 3 (`errorLine`)
   repaired: (d) => d, // ADR 243 decision 12: worded as written (`repairLines`)
   connection: (d) => d, // ADR 243 decisions 4 and 6: worded as written (`connectionStep`, `startSyncLine`)
