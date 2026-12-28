@@ -1,6 +1,6 @@
 # 242. A click right after the list's rows change is ignored
 
-- Status: **accepted (by owner, 2026-12-01, in conversation)**, amended 2026-12-01 (a run leaves together; the window outside the queue; the swipe; watch-only, the log on the Mac too): "Yes, do so", on the guard, ADR 241's hold removed, and the rows another device's changes move included; then "2" (only moves the person didn't cause) and "Proceed" (input and paint times, so a busy machine judges a click right); decision 1 widened after review (a click made before a move but handled after it), the swipe guarded, decision 5 on what is not guarded
+- Status: **accepted (by owner, 2026-12-01, in conversation)**, amended 2026-12-01 (a run leaves together; the window outside the queue; the swipe; watch-only, the log on the Mac too; the guard turned on by the owner, 2026-12-28, decision 4's note): "Yes, do so", on the guard, ADR 241's hold removed, and the rows another device's changes move included; then "2" (only moves the person didn't cause) and "Proceed" (input and paint times, so a busy machine judges a click right); decision 1 widened after review (a click made before a move but handled after it), the swipe guarded, decision 5 on what is not guarded
 - Date: 2026-12-01
 - Supersedes: ADR 241
 - Amends: ADR 192 ([CMD-33]'s guard), ADR 036
