@@ -237,16 +237,25 @@ export async function passedDownFrom(
   const inherited = into.kind === 'property' ? into.property.inherited : into.inherited;
   const sourceOf = (r: DecodedTask | undefined): unknown =>
     (r as unknown as Record<string, unknown> | undefined)?.[fromColumn(groupDropField(into))]; // `tasks_v`'s source, [TREE-08]'s cut with it
-  for (const r of await queryTasks(ctx, into.schema, { ids })) {
-    const ownHeld = ownGroupValue(into, r) !== null;
-    if (ownHeld && (!inherited || r.parent_id === null)) continue;
-    const [parent] = ownHeld ? await queryTasks(ctx, into.schema, { ids: [r.parent_id as string] }) : [];
-    const from = ownHeld ? sourceOf(parent) : sourceOf(r);
-    if (typeof from !== 'string' || from === r.id) continue;
-    const [holder] = await queryTasks(ctx, into.schema, { ids: [from] });
-    if (holder) return holder.title;
-  }
-  return null;
+  const rows = await queryTasks(ctx, into.schema, { ids });
+  const ownHeld = new Set(rows.filter((r) => ownGroupValue(into, r) !== null).map((r) => r.id));
+  // One read for the parents a held value would still inherit from, one for the holders (ADR 186: never a read per task)
+  const parentIds = inherited
+    ? [...new Set(rows.flatMap((r) => (ownHeld.has(r.id) && r.parent_id ? [r.parent_id] : [])))]
+    : [];
+  const parents = new Map(
+    (parentIds.length ? await queryTasks(ctx, into.schema, { ids: parentIds }) : []).map((p) => [p.id, p]),
+  );
+  const sources = rows.flatMap((r) => {
+    if (ownHeld.has(r.id) && !inherited) return [];
+    const from = ownHeld.has(r.id) ? sourceOf(r.parent_id ? parents.get(r.parent_id) : undefined) : sourceOf(r);
+    return typeof from === 'string' && from !== r.id ? [from] : [];
+  });
+  if (!sources.length) return null;
+  const titles = new Map(
+    (await queryTasks(ctx, into.schema, { ids: [...new Set(sources)] })).map((h) => [h.id, h.title]),
+  );
+  return sources.map((id) => titles.get(id)).find((t) => t !== undefined) ?? null;
 }
 
 /**
