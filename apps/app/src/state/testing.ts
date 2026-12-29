@@ -304,6 +304,20 @@ export async function selectTasks(store: TestStore['store'], ids: string[]): Pro
   await store.testing.idle(); // a command's target is pinned when queued (ADR 055)
 }
 
+/** [VIEW-18] ADR 266: saves a view grouped and sorted by do date, as Upcoming is, and opens it. */
+export async function openByDoDate(t: TestStore): Promise<void> {
+  await t.store.run('view.save', {
+    view: {
+      name: 'By do date',
+      filter: { all: [] },
+      group_by: { by: 'field', field: 'do_date' },
+      sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] },
+    },
+  });
+  await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By do date')!.id);
+  await t.store.testing.idle();
+}
+
 /** A select property Priority with the options P1, P2 and P3, created as Settings does; returns it as the schema holds it. */
 export async function priorityProperty(t: TestStore) {
   await t.store.run('property.create', {

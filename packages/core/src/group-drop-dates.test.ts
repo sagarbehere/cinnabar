@@ -20,7 +20,7 @@ import { getView, type View } from './views';
 import { getTask, type Schema } from './query';
 import { inTx } from './tx';
 import { groupDropOf, intoGroup, withGroupDay, writeGroupValue } from './group-drop';
-import { newTaskInputAt, previewNewTaskGroup } from './typed-tasks';
+import { newTaskInputAt, previewNewTaskGroup, previewNewTaskRepeat } from './typed-tasks';
 import type { QuickValues } from './quick-entry';
 
 const registry = createDefaultRegistry();
@@ -231,6 +231,25 @@ describe('a new task made in a date group (ADR 266 decision 7)', () => {
     expect(withGroupDay({}, { kind: 'date', field: 'due_date', day: day(1) }, inStockholm)).toEqual({
       due_date: day(1),
     });
+  });
+
+  it('[CMD-29] [UI-68] [CMD-60] the summary line’s repeat dates start from the group’s day, as the write does', async () => {
+    const upcoming = await groupedBy('do_date');
+    const later = day(10);
+    const b = await t.task({ title: 'B', do_date: later, inbox: false });
+    const values = typed({ repeat: { phrase: 'every mon', time: null } });
+    const at = { kind: 'below', after: b } as const;
+    const preview = async (group: string | undefined) =>
+      previewNewTaskRepeat(t.ctx, s, {
+        ...(await newTaskInputAt(t.ctx, s, at, { title: 'Weekly', values, ...(group === undefined ? {} : { group }) })),
+        viewId: upcoming.id,
+      });
+    const id = await make(upcoming, { title: 'Weekly', group: later, values }, [b]);
+    const written = (await read(id)).do_date;
+    const shown = await preview(later);
+    expect(shown?.ok && shown.value.dates.do_date?.date).toBe(written); // the line's date is the write's
+    const ungrouped = await preview(undefined);
+    expect(ungrouped?.ok && ungrouped.value.dates.do_date?.date).not.toBe(written); // without the group: today's next Monday
   });
 
   it('[CMD-29] [UI-68] the summary line’s day is the one the command writes, worked out where the row is', async () => {

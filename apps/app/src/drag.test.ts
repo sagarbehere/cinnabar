@@ -3,7 +3,7 @@ import { addDays } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
 import { quotedTitle } from '@cinnabar/core';
-import { inboxWith, priorityProperty, type TestStore } from './state/testing';
+import { inboxWith, openByDoDate, priorityProperty, type TestStore } from './state/testing';
 import type { Runner } from './runner';
 
 type Store = TestStore['store'];
@@ -325,16 +325,7 @@ describe('dragging in a view grouped by a date (ADR 266)', () => {
     const [thu, fri] = [addDays(today, 3), addDays(today, 4)];
     const call = await t.core.task({ title: 'Go for a meal', do_date: thu, inbox: false });
     const invoice = await t.core.task({ title: 'Send invoice', do_date: fri, inbox: false });
-    await t.store.run('view.save', {
-      view: {
-        name: 'By do date',
-        filter: { all: [] },
-        group_by: { by: 'field', field: 'do_date' },
-        sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] },
-      },
-    });
-    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By do date')!.id);
-    await t.store.testing.idle();
+    await openByDoDate(t);
     await t.store.rowsInView([call, invoice]);
     t.store.testing.select(invoice, 'replace');
     await t.store.testing.idle();

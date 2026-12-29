@@ -4,7 +4,7 @@ import { addDays } from '@cinnabar/filter';
 import type { LocalState } from '@cinnabar/storage/adapter';
 import { createMemoryLocalState } from '@cinnabar/storage/local-state';
 import { describe, expect, it } from 'vitest';
-import { createTestStore, inboxWith, memoryHistory, priorityProperty, type TestStore } from './testing';
+import { createTestStore, inboxWith, memoryHistory, openByDoDate, priorityProperty, type TestStore } from './testing';
 import type { Runner } from '../runner';
 
 /** A memory `LocalState` that counts its writes of `collapsed`. */
@@ -47,6 +47,20 @@ async function belowPack() {
 }
 
 describe('the entry row (ADR 112)', () => {
+  it('[CMD-60] [CMD-29] ADR 266 decision 7: in a date group the summary line plans a typed repeat from the group’s day, as Enter writes it', async () => {
+    const t = await createTestStore();
+    const later = addDays(t.store.state.today, 10);
+    const b = await t.core.task({ title: 'B', do_date: later, inbox: false });
+    await openByDoDate(t);
+    await t.store.rowsInView([b]);
+    t.store.testing.select(b, 'replace');
+    await t.store.testing.idle();
+    await t.store.run('task.newBelow'); // the entry row in B's day's group
+    const values = { tags: [], props: {}, repeat: { phrase: 'every day', time: null } };
+    const answer = await t.store.quickEntry.value.repeatPreview?.({ title: 'Daily', values, clear: undefined });
+    expect(answer?.ok && answer.value.dates.do_date?.date).toBe(later); // from the group's day, not today
+  });
+
   it('[CMD-60] [CMD-22] [CMD-19] [CMD-29] B-138: the summary line plans a typed repeat for the place Enter makes the task: below a task under its parent as stored, moved elsewhere too; a subtask; the top level', async () => {
     const { store, core } = await inboxStore();
     const [soon, later] = [addDays(store.state.today, 2), addDays(store.state.today, 5)];
