@@ -179,7 +179,7 @@ export async function previewNewTaskRepeat(
 
 /**
  * [UI-68] [CMD-29] ADR 212's amendment, point 7, ADR 266 decision 7: the option or day the new task takes from its entry row's group, as `createTask`
- * would plan it (R-501: the plan's, so the line can't say another), for the summary line; none where it takes none.
+ * would plan it (the plan's own answer, so the line can't say another), for the summary line; none where it takes none.
  */
 export async function previewNewTaskGroup(
   ctx: CoreContext,

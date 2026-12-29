@@ -353,7 +353,7 @@ function addDragCommands(add: Add): void {
     title: 'Move by dragging',
     palette: false,
     run: async (ctx, { taskIds, targetId, placement, group }) => {
-      // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
+      // [VIEW-18] ADR 212 decision 4, ADR 266: dropped into a group (a choice's option, a date's day), the tasks take its value; the toast says so
       const into =
         group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group, ctx.core.clock.timeZone);
       // ADR 229: the value, then the place ("Priority → P2 · moved under “Todo app”"), "Moved" for a reorder alone

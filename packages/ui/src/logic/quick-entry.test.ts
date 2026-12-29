@@ -347,6 +347,7 @@ describe('the entry row’s group in the summary (ADR 212’s amendment, point 7
 
   it('[CMD-29] a value of the property typed shows (core’s plan then gives no option: review F2 of 157cb34); a part with no title left still needs one', () => {
     expect(summary('Buy milk priority P1', null)?.parts.map((p) => p.value)).toEqual(['P1']);
+    expect(summary('Buy milk priority P1')?.parts.map((p) => p.value)).toEqual(['P1']); // the group's answer from before it was typed
     expect(summary('#home')).toEqual({
       title: '',
       parts: [

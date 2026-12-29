@@ -122,10 +122,14 @@ export type RepeatPreviewer = (typed: {
   id?: string | undefined;
 }) => Promise<TypedRepeatPreview | null>;
 
-/** [CMD-29] ADR 266 decision 7: the typed values with what the entry row's group gives: a choice's option, or a date group's day. */
+/**
+ * [CMD-29] ADR 266 decision 7: the typed values with what the entry row's group gives: a choice's option, or a date group's
+ * day. A value of that field typed wins, as in core's plan: the group's answer may come from before the text changed.
+ */
 function withGroupValue(values: QuickValues, g: EntryGroupValue | undefined): QuickValues {
   if (!g) return values;
-  if (g.kind === 'property') return { ...values, props: { ...values.props, [g.key]: g.option } };
+  if (g.kind === 'property')
+    return values.props?.[g.key] === undefined ? { ...values, props: { ...values.props, [g.key]: g.option } } : values;
   return values[g.field] === undefined ? { ...values, [g.field]: g.day } : values;
 }
 

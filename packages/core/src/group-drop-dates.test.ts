@@ -130,6 +130,19 @@ describe('a drop into a date group (ADR 266)', () => {
     });
   });
 
+  it('[TREE-06] [PROP-17] under “No value”, a task with its own due date whose parent passes one down is left alone, and it says where the date would come from', async () => {
+    const byDue = await groupedBy('due_date');
+    const parent = await t.task({ title: 'Plan trip', due_date: day(2), inbox: false });
+    const kid = await t.task({ title: 'Book train', parentId: parent, due_date: day(4) });
+    const r = await run('task.dropOnGroup', { taskIds: [kid], group: '' }, { view: byDue });
+    expect(r.step).toBeUndefined();
+    expect((await read(kid)).due_date__own).toBe(day(4));
+    expect(r.events).toContainEqual({
+      type: 'unchanged',
+      message: 'Due date comes from “Plan trip”: nothing changed.',
+    });
+  });
+
   it('[TREE-06] [DROP-11] several dropped together each move to the day; one inheriting from a dropped parent follows it', async () => {
     const byDue = await groupedBy('due_date');
     const parent = await t.task({ title: 'P', due_date: day(1), inbox: false });
@@ -165,7 +178,8 @@ describe('a drop into a date group (ADR 266)', () => {
 });
 
 describe('a “No value” drop whose value a parent passes down says so, for a choice too (ADR 266 decision 6)', () => {
-  it('[TREE-06] [PROP-17] “Priority comes from …: nothing changed.”, in place of “Already in No value”', async () => {
+  /** Priority inherited, a view grouped by it, and a parent at P1; drops `kid` (its own priority `own`, or none) on “No value”. */
+  const dropUnderP1 = async (own: string | null) => {
     await addMockProperties(t);
     s = await t.schema();
     const priority = s.properties.find((x) => x.key === 'priority')!;
@@ -173,9 +187,20 @@ describe('a “No value” drop whose value a parent passes down says so, for a 
     s = await t.schema();
     const byPriority = await byPriorityView(t, s);
     const parent = await t.task({ title: 'Todo app', props: { priority: optionId(s, 'priority', 'P1') } });
-    const kid = await t.task({ title: 'Kid', parentId: parent });
-    const r = await run('task.dropOnGroup', { taskIds: [kid], group: '' }, { view: byPriority });
-    expect(r.events).toContainEqual({ type: 'unchanged', message: 'Priority comes from “Todo app”: nothing changed.' });
+    const props = own === null ? {} : { priority: optionId(s, 'priority', own) };
+    const kid = await t.task({ title: 'Kid', parentId: parent, props });
+    return run('task.dropOnGroup', { taskIds: [kid], group: '' }, { view: byPriority });
+  };
+  const fromParent = { type: 'unchanged', message: 'Priority comes from “Todo app”: nothing changed.' };
+
+  it('[TREE-06] [PROP-17] “Priority comes from …: nothing changed.”, in place of “Already in No value”', async () => {
+    expect((await dropUnderP1(null)).events).toContainEqual(fromParent);
+  });
+
+  it('[TREE-06] [PROP-17] a task with its own priority whose parent passes one down: left alone, and it says where it would come from', async () => {
+    const r = await dropUnderP1('P2');
+    expect(r.step).toBeUndefined();
+    expect(r.events).toContainEqual(fromParent);
   });
 });
 
