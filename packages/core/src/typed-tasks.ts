@@ -161,9 +161,13 @@ export async function previewNewTaskRepeat(
 ): Promise<TypedRepeatPreview | null> {
   if (!input.repeat) return null;
   const planned = await plannedTask(ctx, schema, input);
-  const { repeat } = await planNewTask(ctx, schema, planned); // its anchor's first date from the group's day too (ADR 266)
+  const { repeat, values } = await planNewTask(ctx, schema, planned);
   if (!repeat?.ok) return repeat ?? null;
-  const typed = newTaskGroups(planned.input, ctx.clock);
+  // ADR 266 decision 7: a date group's day is one of the task's dates where the write gives it (not where it inherits it),
+  // so the repeat's move shifts it as the write does, whichever date the repeat is anchored on
+  const g =
+    planned.group?.kind === 'date' && values[planned.group.field] === planned.group.day ? planned.group : undefined;
+  const typed = newTaskGroups(g ? { [g.field]: g.day, ...planned.input } : planned.input, ctx.clock);
   return {
     ok: true,
     value: {

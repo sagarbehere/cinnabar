@@ -252,6 +252,23 @@ describe('a new task made in a date group (ADR 266 decision 7)', () => {
     expect(ungrouped?.ok && ungrouped.value.dates.do_date?.date).not.toBe(written); // without the group: today's next Monday
   });
 
+  it('[CMD-29] [UI-68] [CMD-60] in a due date’s group, a repeat anchored on a typed do date moves the group’s day too, on the line as in the write', async () => {
+    const byDue = await groupedBy('due_date');
+    const later = day(20);
+    const b = await t.task({ title: 'B', due_date: later, inbox: false });
+    const values = typed({ do_date: day(1), repeat: { phrase: 'every fri', time: null } });
+    const at = { kind: 'below', after: b } as const;
+    const input = await newTaskInputAt(t.ctx, s, at, { title: 'Report', values, group: later });
+    const shown = await previewNewTaskRepeat(t.ctx, s, { ...input, viewId: byDue.id });
+    const id = await make(byDue, { title: 'Report', group: later, values }, [b]);
+    const written = await read(id);
+    expect(written.due_date).not.toBe(later); // the repeat's move shifted it from the group's day
+    expect(shown?.ok && [shown.value.dates.do_date?.date, shown.value.dates.due_date?.date]).toEqual([
+      written.do_date,
+      written.due_date,
+    ]);
+  });
+
   it('[CMD-29] [UI-68] the summary line’s day is the one the command writes, worked out where the row is', async () => {
     const upcoming = await groupedBy('do_date');
     const b = await t.task({ title: 'B', do_date: day(2), inbox: false });
