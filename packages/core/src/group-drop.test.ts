@@ -28,6 +28,7 @@ import { newTaskInputAt, previewNewTaskGroup, type NewTaskAt } from './typed-tas
 // dropped tasks' own value to that group's ("No value": cleared), in the move's one step.
 
 const registry = createDefaultRegistry();
+const TZ = 'UTC';
 let t: TestCore;
 let s: Schema;
 let byPriority: View;
@@ -272,13 +273,11 @@ describe('a drop into a choice property’s group', () => {
     );
   });
 
-  it('[VIEW-18] reads the group against the view: none in a date-grouped or ungrouped view, or for an option the property no longer has', async () => {
-    const upcoming = { group_by: { by: 'field', field: 'do_date' } };
-    expect(groupDropOf(s, upcoming, '2026-09-28')).toBeUndefined();
-    expect(groupDropOf(s, { group_by: null }, p('P1'))).toBeUndefined();
-    expect(groupDropOf(s, undefined, p('P1'))).toBeUndefined();
-    expect(groupDropOf(s, byPriority, 'o-gone')).toBeUndefined();
-    expect(groupDropOf(s, byPriority, '')?.value).toBeNull();
+  it('[VIEW-18] reads the group against the view: a choice’s option, none in an ungrouped view or for an option the property no longer has', async () => {
+    expect(groupDropOf(s, { group_by: null }, p('P1'), TZ)).toBeUndefined();
+    expect(groupDropOf(s, undefined, p('P1'), TZ)).toBeUndefined();
+    expect(groupDropOf(s, byPriority, 'o-gone', TZ)).toBeUndefined();
+    expect(groupDropOf(s, byPriority, '', TZ)).toMatchObject({ kind: 'property', value: null });
   });
 });
 
@@ -348,10 +347,18 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
         ...(await newTaskInputAt(t.ctx, s2, at, { title: '', group })),
         viewId: view?.id,
       }); // as the entry row asks; null: outside a view
-    expect(await shown(p('P2'), { kind: 'below', after: loose })).toEqual({ key: priority.key, option: p('P2') });
-    expect(await shown(p('P2'), { kind: 'top' })).toEqual({ key: priority.key, option: p('P2') });
+    expect(await shown(p('P2'), { kind: 'below', after: loose })).toEqual({
+      kind: 'property',
+      key: priority.key,
+      option: p('P2'),
+    });
+    expect(await shown(p('P2'), { kind: 'top' })).toEqual({ kind: 'property', key: priority.key, option: p('P2') });
     expect(await shown(p('P2'), { kind: 'subtask', parent })).toBeUndefined(); // it inherits P2 anyway
-    expect(await shown(p('P1'), { kind: 'subtask', parent })).toEqual({ key: priority.key, option: p('P1') });
+    expect(await shown(p('P1'), { kind: 'subtask', parent })).toEqual({
+      kind: 'property',
+      key: priority.key,
+      option: p('P1'),
+    });
     const child = await t.task({ title: 'Child', parentId: parent });
     expect(await shown(p('P2'), { kind: 'below', after: child })).toBeUndefined(); // review F2 of 4db2ef0: below a subtask, its parent's P2 passes down
     expect(await shown('', { kind: 'top' })).toBeUndefined(); // "No value"
@@ -378,6 +385,7 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const x = await t.task({ title: 'X', props: { priority: p('P3') } });
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'below', after: x }, { title: '', group: p('P3') });
     expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: ruled.id })).toEqual({
+      kind: 'property',
       key: 'priority',
       option: p('P3'),
     });
@@ -407,6 +415,7 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const held = await getView(t.ctx, id);
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'top' }, { title: '', group: p('P1') });
     expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: held.id })).toEqual({
+      kind: 'property',
       key: 'priority',
       option: p('P1'),
     });
@@ -425,6 +434,7 @@ describe('a new task made in a choice property’s group (ADR 212 decision 5)', 
     const s2 = await t.schema();
     const input = await newTaskInputAt(t.ctx, s2, { kind: 'subtask', parent: a }, { title: '', group: p('P2') });
     expect(await previewNewTaskGroup(t.ctx, s2, { ...input, viewId: byPriority.id })).toEqual({
+      kind: 'property',
       key: 'priority',
       option: p('P2'),
     });
@@ -456,7 +466,7 @@ describe('groupValueAfter: what the drag’s hint says a drop will leave (ADR 22
     const p1 = await t.task({ title: 'P1', props: { priority: p('P1') } });
     const kid = await t.task({ title: 'Kid', parentId: p1 });
     const [task, parent] = await Promise.all([getTask(t.ctx, s2, kid), getTask(t.ctx, s2, p1)]);
-    const into = (value: string | null) => groupDropOf(s2, byPriority, value ?? '')!;
+    const into = (value: string | null) => groupDropOf(s2, byPriority, value ?? '', TZ)!;
     expect(groupValueAfter(into(p('P2')), task!, parent!)).toBe(p('P2')); // takes the group's
     expect(groupValueAfter(into(null), task!, parent!)).toBe(p('P1')); // "No value" can't hold it under P1
     expect(groupValueAfter(into(null), task!, null)).toBeNull(); // at the top level it can

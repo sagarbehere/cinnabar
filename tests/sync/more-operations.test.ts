@@ -150,7 +150,7 @@ describe('tasks', () => {
     const c = await mac.task({ title: 'C', props: { priority: p('P3') } });
     await sync.settled();
     const byPriority = { group_by: { by: 'field', field: 'priority' } };
-    const into = async (t: TestCore, label: string) => groupDropOf(await t.schema(), byPriority, p(label));
+    const into = async (t: TestCore, label: string) => groupDropOf(await t.schema(), byPriority, p(label), 'UTC');
     const [toP1, toP3] = [await into(mac, 'P1'), await into(phone, 'P3')];
     await sync.concurrently(async () => {
       await inTx(

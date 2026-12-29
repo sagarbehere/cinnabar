@@ -1,6 +1,6 @@
 # 266. A drop into a date group sets that day
 
-- Status: **proposed** (the owner, 2026-12-29: "Do it now", asking that a task dragged from Upcoming's Fri 1 Jan group to its Thu 31 Dec group take that day; reviewed independently the same day, `docs/reviews/2026-12-29-adr-266-design-review.md`; to be accepted before it is built)
+- Status: **accepted (by owner, 2026-12-29, in conversation)**: "Yes", to the design as written after its review, with its two marked choices (a typed repeat wins over the group's day; a "No value" drop on a repeat's anchor allowed). Asked by the owner ("Do it now", asking that a task dragged from Upcoming's Fri 1 Jan group to its Thu 31 Dec group take that day; reviewed independently the same day, `docs/reviews/2026-12-29-adr-266-design-review.md`)
 - Date: 2026-12-29
 - Amends: ADR 212 (decision 4's last sentence, "Date groups are unchanged by this ADR"; decision 5; the amendment's point (c)), ADR 074 (decision 1: a view grouped by a built-in date now takes a drop that sets the day)
 - Relates to: [VIEW-18], [TREE-06], [CMD-29], [DATA-31], [DATA-46], [DATA-47], [DATA-53], [DATA-54], [DATA-63], [PROP-17], [DROP-09], [DROP-10], [DROP-11], [UI-26], [UI-68], ADR 173, ADR 229

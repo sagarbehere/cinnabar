@@ -127,7 +127,7 @@ export function listDropAt(
     byHand: boolean;
     dragged: ReadonlySet<string>;
     ids: ReadonlySet<string>;
-    /** a view grouped by a choice property */ headingDrops?: boolean;
+    /** a view grouped by a choice property or a date (ADR 266) */ headingDrops?: boolean;
   },
 ): ListDrop | null {
   // [TREE-06] ADR 212: sorted by fields, a group's heading takes a drop that only sets the value (the sort places the task);
@@ -182,8 +182,9 @@ function emptyGroupDrop(
 }
 
 /**
- * [TREE-06] ADR 212 point 13: the group of the task row at `index`, with its heading's title, when the dragged tasks (`ids`)
- * aren't drawn in that group; none for a row of their own group, the "At a set time" section's, or no group.
+ * [TREE-06] ADR 212 point 13, ADR 266 decision 2: the group of the task row at `index`, with its heading's title, when not
+ * every dragged task (`ids`) is drawn in that group; none for a row of a group they are all in, the "At a set time"
+ * section's, or no group.
  */
 function otherGroupAt(
   rows: readonly ListRow[],
@@ -194,8 +195,9 @@ function otherGroupAt(
   if (r?.kind !== 'task') return undefined;
   const group = groupOfKey(r.key);
   if (group === undefined) return undefined;
-  const theirs = rows.some((x) => x.kind === 'task' && ids.has(x.id) && groupOfKey(x.key) === group);
-  if (theirs) return undefined;
+  // ADR 266 decision 2: the group is theirs only when every dragged task is drawn in it; else the drop moves them into it
+  const inGroup = new Set(rows.flatMap((x) => (x.kind === 'task' && groupOfKey(x.key) === group ? [x.id] : [])));
+  if ([...ids].every((id) => inGroup.has(id))) return undefined;
   const above = headingAbove(rows, index);
   return above && { group: above.row.group, title: above.row.title, index: above.index };
 }

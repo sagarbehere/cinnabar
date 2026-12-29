@@ -1,9 +1,25 @@
-// [VIEW-18] ADR 212 decision 4: in a view grouped by a choice property, a drop into a group sets the dropped tasks' own
-// value of that property to the group's ("No value": cleared), one step with the move, so a task lands where it was put.
-import { groupPropertyOf } from './grouping';
+// [VIEW-18] ADR 212 decision 4, ADR 266: in a view grouped by a choice property or a date, a drop into a group sets the
+// dropped tasks' own value of it to the group's (a date group's: its day; "No value": cleared), one step with the move, so a
+// task lands where it was put.
+import { choiceGroupName, choiceProperty, groupingOf, groupPropertyOf } from './grouping';
 import { propertyById, queryTasks, type DecodedTask, type PropertyDef, type Schema } from './query';
 import type { View } from './views';
-import type { PropKey } from '@cinnabar/filter';
+import {
+  addDays,
+  builtinName,
+  daysBetween,
+  formatDayDate,
+  followerOf,
+  isDateField,
+  isIsoDate,
+  ownColumn,
+  type DateField,
+  type IsoDate,
+  type PropKey,
+} from '@cinnabar/filter';
+import { shownDate } from './shown-date';
+import { updateTasksTx } from './tasks';
+import { groupBy } from './group-by';
 import { inheritChain } from './inherited-under';
 import { ownValueOf } from './own-values';
 import { chainUp } from './tree';
@@ -13,29 +29,92 @@ import { isKnownOption } from './values';
 import type { Tx } from './tx';
 import type { CoreContext } from './context';
 
-/** A drop into a property's group: the property, and the group's option (null: "No value"). */
-export interface GroupDrop {
+/** A drop into a choice property's group: the property, and the group's option (null: "No value"). */
+interface PropertyDrop {
+  kind: 'property';
   schema: Schema;
   property: PropertyDef;
   value: string | null;
 }
 
 /**
- * The group a drop lands in, read against the view: its choice property and the group's option ('' is "No value"); none
- * when the view isn't grouped by one, or the group is an option the property no longer has (changed meanwhile).
+ * ADR 266: a drop into a date group: the date field the view is grouped by, the group's day (null: "No value"), whether the
+ * field is inherited ([DATA-31]), and the zone a day is shown in ([DATA-48]: a fixed time shows on its instant's day here).
+ */
+interface DateDrop {
+  kind: 'date';
+  schema: Schema;
+  field: DateField;
+  day: IsoDate | null;
+  inherited: boolean;
+  timeZone: string;
+}
+
+/** A drop into a group of a grouped view: a choice property's, or a date's (ADR 266). */
+export type GroupDrop = PropertyDrop | DateDrop;
+
+/** The field a group drop sets: the property's key, or the date field. */
+export const groupDropField = (into: GroupDrop): string => (into.kind === 'property' ? into.property.key : into.field);
+
+/**
+ * [VIEW-18] ADR 212, ADR 266: what a view's groups are when a drop into one sets its value: a date's days or a choice
+ * property's options; none when its groups take no such drop (ungrouped, by top-level task, or needing repair).
+ */
+export function groupDropKind(view: { group_by: unknown }, schema: Schema['filter']): 'date' | 'property' | undefined {
+  const g = groupingOf(view, schema);
+  if (g?.by !== 'field') return undefined;
+  return isDateField(g.field) ? 'date' : choiceProperty(schema, g.field) ? 'property' : undefined;
+}
+
+/**
+ * The group a drop lands in, read against the view: its choice property and the group's option, or its date field and the
+ * group's day ('' is "No value"); none when the view isn't grouped by either, or the group is an option the property no
+ * longer has (changed meanwhile), or a key that is no day.
  */
 export function groupDropOf(
   schema: Schema,
   view: { group_by: unknown } | undefined,
   group: string | undefined,
+  timeZone: string,
 ): GroupDrop | undefined {
   if (!view || group === undefined) return undefined;
+  const g = groupingOf(view, schema.filter);
+  if (g?.by === 'field' && isDateField(g.field)) {
+    const base = {
+      kind: 'date' as const,
+      schema,
+      field: g.field,
+      inherited: schema.inherited.includes(g.field),
+      timeZone,
+    };
+    if (group === '') return { ...base, day: null };
+    return isIsoDate(group) ? { ...base, day: group } : undefined;
+  }
   const grouped = groupPropertyOf(view, schema.filter);
   if (!grouped) return undefined;
   const property = propertyById(schema, grouped.id);
-  if (group === '') return { schema, property, value: null };
-  return isKnownOption(property, group) ? { schema, property, value: group } : undefined;
+  if (group === '') return { kind: 'property', schema, property, value: null };
+  return isKnownOption(property, group) ? { kind: 'property', schema, property, value: group } : undefined;
 }
+
+/**
+ * A task's own value as a group drop compares it: a property's own value; a date's own date as the day it is shown on
+ * ([DATA-48], `shownDate`: a fixed time on its instant's day in `timeZone`), so a drop judges and moves it by that day.
+ */
+function ownGroupValue(into: GroupDrop, r: DecodedTask): unknown {
+  if (into.kind === 'property') return ownValueOf(r, into.property.key);
+  const row = r as unknown as Record<string, unknown>;
+  const date = row[ownColumn(into.field)];
+  if (typeof date !== 'string') return null;
+  const follower = followerOf(into.field);
+  // arch-exception(date-group-write): the task's own date group rebuilt for `shownDate` to read, never written
+  return (
+    shownDate({ [into.field]: date, [follower]: row[ownColumn(follower)] }, into.field, into.timeZone)?.day ?? null
+  );
+}
+
+/** The value the drop writes: a property's option, a date group's day (each task moved to it by `writeGroupValue`). */
+const targetOf = (into: GroupDrop): string | null => (into.kind === 'property' ? into.value : into.day);
 
 /**
  * Which of `ids` the drop writes, decided from the value each will have after the move (its own value, else what the
@@ -52,7 +131,7 @@ export async function intoGroup(
   ids: readonly string[],
   move: { block: readonly string[]; parent: string | null },
 ): Promise<string[]> {
-  const { key, inherited } = into.property;
+  const inherited = into.kind === 'property' ? into.property.inherited : into.inherited;
   const rows = await queryTasks(ctx, into.schema, { ids });
   const moved = new Set(move.block);
   const parentOf = (r: DecodedTask) => (moved.has(r.id) ? move.parent : (r.parent_id ?? null));
@@ -67,7 +146,7 @@ export async function intoGroup(
     parentAfter(id) === null || (!moved.has(id) && stored.get(id)?.ancestor_ids?.length === 0);
   const ownAfter = new Map<string, unknown>(); // the own values the drop leaves, decided ancestors first (review F3 of fe2f84b)
   const ownOf = (id: string): unknown => (ownAfter.has(id) ? ownAfter.get(id) : ownOfStored(stored.get(id)));
-  const ownOfStored = (r: DecodedTask | undefined) => (r === undefined ? null : ownValueOf(r, key));
+  const ownOfStored = (r: DecodedTask | undefined) => (r === undefined ? null : ownGroupValue(into, r));
   const passedTo = (parent: string | null): unknown => {
     if (!inherited || parent === null) return null;
     const holder = inheritChain(parent, chainUp(parent, parentAfter, isTop)).find((id) => ownOf(id) !== null);
@@ -76,9 +155,9 @@ export async function intoGroup(
   const written = new Set<string>();
   for (const r of [...rows].sort((a, b) => (a.ancestor_ids?.length ?? 0) - (b.ancestor_ids?.length ?? 0))) {
     const own = ownOfStored(r);
-    const write = decide(into.value, own, passedTo(parentOf(r)));
+    const write = decide(targetOf(into), own, passedTo(parentOf(r)));
     if (write) written.add(r.id);
-    ownAfter.set(r.id, write ? into.value : own);
+    ownAfter.set(r.id, write ? targetOf(into) : own);
   }
   return ids.filter((id) => written.has(id)); // in the order given; a Set (ADR 186: review F4 of 81a97fa)
 }
@@ -113,42 +192,114 @@ function decide(target: string | null, own: unknown, passed: unknown): boolean {
  * [TREE-06] ADR 229 decision 3: the value `task` will have after a drop into `into` under `parent` (null: top level), by the
  * rule `intoGroup` writes by (`decide`): what the drag's hint says beforehand. The parent's value is what it holds now.
  */
-export function groupValueAfter(
-  into: Pick<GroupDrop, 'property' | 'value'>,
-  task: DecodedTask,
-  parent: DecodedTask | null,
-): unknown {
-  const { key, inherited } = into.property;
-  const own = ownValueOf(task, key);
-  const passed = inherited && parent ? (parent[key] ?? null) : null;
-  return decide(into.value, own, passed) ? (into.value ?? passed) : (own ?? passed);
+export function groupValueAfter(into: GroupDrop, task: DecodedTask, parent: DecodedTask | null): unknown {
+  const inherited = into.kind === 'property' ? into.property.inherited : into.inherited;
+  const own = ownGroupValue(into, task);
+  const passed = inherited && parent ? groupValueNow(into, parent) : null;
+  const target = targetOf(into);
+  return decide(target, own, passed) ? (target ?? passed) : (own ?? passed);
 }
 
-/** Writes the group's value on `ids`: their own value set, or cleared for "No value". */
-export const writeGroupValue = (tx: Tx, ctx: CoreContext, into: GroupDrop, ids: readonly string[]): Promise<void> =>
-  setPropertyValuesTx(tx, ctx, { property: into.property, ids, value: into.value });
-
-/** [VIEW-18] [CMD-29] ADR 212 decision 5: the option a new task takes from its entry row's group, by the property's key. */
-export interface EntryGroupValue {
-  key: PropKey;
-  option: string;
+/** A task's value as it shows it, its own or inherited: a property's value; a date's day as shown ([DATA-48]). */
+export function groupValueNow(into: GroupDrop, r: DecodedTask): unknown {
+  if (into.kind === 'property') return r[into.property.key] ?? null;
+  return shownDate(r as unknown as Record<string, unknown>, into.field, into.timeZone)?.day ?? null;
 }
 
 /**
- * [VIEW-18] [CMD-29] ADR 212 decision 5: the option a task made from an entry row drawn in `group` takes, when no value of
- * the property is typed (`typed`, by key): none under "No value", or in a view not grouped by a choice property. Read by the
- * new task's plan (`plannedTask`), which applies it after the view's rules (`withGroupOption`); the summary line asks the
- * same plan (`previewNewTaskGroup`, R-501).
+ * [TREE-06] ADR 266 decision 6: a group's name as its heading and "Already in …" say it: a choice's option, or "No value";
+ * a date group's day in a toast's words ("Thu 31 Dec").
+ */
+export function groupDropName(into: GroupDrop, today: IsoDate): string {
+  if (into.kind === 'property') return choiceGroupName(into.property.options ?? [], into.value);
+  return into.day === null ? choiceGroupName([], null) : formatDayDate(into.day, today);
+}
+
+/** The field a group drop sets, named as a toast names it: "Priority", "Do date". */
+export const groupDropFieldName = (into: GroupDrop): string =>
+  into.kind === 'property' ? into.property.name : builtinName(into.field);
+
+/**
+ * [TREE-06] ADR 266 decision 6: dropped under "No value", the title of the task a dropped task's value still comes from
+ * (its nearest ancestor holding one of its own), when one of them holds none of its own but shows one; else null.
+ */
+export async function passedDownFrom(
+  ctx: CoreContext,
+  into: GroupDrop,
+  ids: readonly string[],
+): Promise<string | null> {
+  if (targetOf(into) !== null) return null;
+  for (const r of await queryTasks(ctx, into.schema, { ids })) {
+    if (ownGroupValue(into, r) !== null || groupValueNow(into, r) === null) continue;
+    const seen = new Set<string>([r.id]);
+    for (let at = r.parent_id ?? null; at !== null && !seen.has(at);) {
+      seen.add(at);
+      const [up] = await queryTasks(ctx, into.schema, { ids: [at] });
+      if (!up) break;
+      if (ownGroupValue(into, up) !== null) return up.title;
+      at = up.parent_id ?? null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Writes the group's value on `ids`: a property's own value set, or cleared for "No value"; a date group's day as the `D`
+ * picker writes a date (`updateTasksTx`, ADR 266 decision 3): a task with its own date has it moved by the days between the
+ * day it is shown on and the group's, its time and zone kept ([DATA-46]); one with none gets the day as its date.
+ */
+export async function writeGroupValue(
+  tx: Tx,
+  ctx: CoreContext,
+  into: GroupDrop,
+  ids: readonly string[],
+): Promise<void> {
+  if (into.kind === 'property')
+    return setPropertyValuesTx(tx, ctx, { property: into.property, ids, value: into.value });
+  const { field, day } = into;
+  if (day === null) return updateTasksTx(tx, ctx, ids, { [field]: null }, []);
+  const movedTo = (r: DecodedTask): IsoDate => {
+    const own = (r as unknown as Record<string, unknown>)[ownColumn(field)];
+    const shown = ownGroupValue(into, r);
+    return typeof own === 'string' && isIsoDate(own) && typeof shown === 'string' && isIsoDate(shown)
+      ? addDays(own, daysBetween(shown, day))
+      : day;
+  };
+  const byDate = groupBy(await queryTasks(ctx, into.schema, { ids }), movedTo, (r) => r.id);
+  for (const [date, those] of byDate) await updateTasksTx(tx, ctx, those, { [field]: date }, []);
+}
+
+/**
+ * [VIEW-18] [CMD-29] ADR 212 decision 5, ADR 266 decision 7: what a new task takes from its entry row's group: a choice
+ * property's option, by its key, or a date group's day, for the date field the view is grouped by.
+ */
+export type EntryGroupValue =
+  { kind: 'property'; key: PropKey; option: string } | { kind: 'date'; field: DateField; day: IsoDate };
+
+/**
+ * [VIEW-18] [CMD-29] ADR 212 decision 5, ADR 266 decision 7: what a task made from an entry row drawn in `group` takes, when
+ * nothing of that field is typed (`typed`: a property's value by key, or a date of the field): none under "No value", or in
+ * a view grouped by neither. Read by the new task's plan (`plannedTask`), which applies it after the view's rules
+ * (`withGroupOption`, `withGroupDay`); the summary line asks the same plan (`previewNewTaskGroup`, R-501).
  */
 export function entryGroupOption(
   schema: Schema,
   view: View | undefined,
-  group: string | undefined,
-  typed: QuickValues['props'] | undefined,
+  o: {
+    group: string | undefined;
+    typed: { props?: QuickValues['props'] | undefined; dates?: Partial<Record<DateField, unknown>> };
+    timeZone: string;
+  },
 ): EntryGroupValue | undefined {
-  const into = groupDropOf(schema, view, group);
-  if (!into || into.value === null || typed?.[into.property.key] !== undefined) return undefined;
-  return { key: into.property.key, option: into.value };
+  const { group, typed, timeZone } = o;
+  const into = groupDropOf(schema, view, group, timeZone);
+  if (!into) return undefined;
+  if (into.kind === 'date')
+    return into.day === null || typed.dates?.[into.field] !== undefined
+      ? undefined
+      : { kind: 'date', field: into.field, day: into.day };
+  if (into.value === null || typed.props?.[into.property.key] !== undefined) return undefined;
+  return { kind: 'property', key: into.property.key, option: into.value };
 }
 
 /**
@@ -161,7 +312,22 @@ export function withGroupOption(
   gv: EntryGroupValue | undefined,
   passed: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
-  if (!gv) return props;
+  if (gv?.kind !== 'property') return props;
   const { [gv.key]: _rule, ...rest } = props;
   return passed[gv.key] === gv.option ? rest : { ...rest, [gv.key]: gv.option };
+}
+
+/**
+ * [CMD-29] ADR 266 decision 7: a new task's own dates with its date group's day for the grouped field, over a view's rule
+ * for it (a time typed alone then has the group's day as its date, not today, [DATA-47]); none of its own where it would
+ * inherit that day anyway (`passed`).
+ */
+export function withGroupDay<D extends Partial<Record<DateField, unknown>>>(
+  dates: D,
+  gv: EntryGroupValue | undefined,
+  passed: Readonly<Record<string, unknown>>,
+): D {
+  if (gv?.kind !== 'date') return dates;
+  const { [gv.field]: _rule, ...rest } = dates;
+  return (passed[gv.field] === gv.day ? rest : { ...rest, [gv.field]: gv.day }) as D;
 }

@@ -3,8 +3,9 @@
 import {
   groupDropOf,
   groupDropText,
+  groupDropKind,
   groupValueAfter,
-  groupPropertyOf,
+  groupValueNow,
   DRAG_KEYS,
   toastWordsFor,
   dropPreview,
@@ -123,11 +124,14 @@ function startDrag(d: DragDeps, id: string, x: number, y: number): void {
 
 export type { DragPoint } from './state/app-state';
 
-/** [VIEW-18] ADR 212: whether the open view is grouped by a choice property, whose headings take a drop that sets the value. */
+/**
+ * [VIEW-18] ADR 212, ADR 266: whether the open view is grouped by a choice property or a date, whose headings (and, sorted by
+ * fields, another group's rows) take a drop that sets the value.
+ */
 const headingDrops = (d: DragDeps): boolean => {
   const v = d.view();
   const s = d.schema();
-  return !!v && !!s && groupPropertyOf(v, s.filter) !== undefined;
+  return !!v && !!s && groupDropKind(v, s.filter) !== undefined;
 };
 
 /** Where a drag at `x` over `target` would drop, for the tasks it drags as far as they are decided. */
@@ -194,8 +198,12 @@ function cancelDrag(d: DragDeps): void {
 }
 
 /** [TREE-06] ADR 212: what a drop on a group's heading changes: sorted by fields, the sort places it; by hand (an empty group with no task above it, (a)), it stays where it is. */
-const headingDropWords = (d: DragDeps): string =>
-  ordersByHand(d.view()) ? 'only its value changes' : 'only its value changes; the sort places it';
+const headingDropWords = (d: DragDeps): string => {
+  const v = d.view();
+  const s = d.schema();
+  const changes = v && s && groupDropKind(v, s.filter) === 'date' ? 'only its date changes' : 'only its value changes'; // ADR 266 decision 6
+  return ordersByHand(v) ? changes : `${changes}; the sort places it`;
+};
 
 /**
  * [UI-19] [UI-115] A drag's hint's last part, any drag's (R-520): its cancel key, declared once, through the one formatter
@@ -212,14 +220,12 @@ export const cancelHint = (d: Pick<DragDeps, 'keyOf' | 'keyGlyphs'>): { text: st
 function valueHint(d: DragDeps, drop: ListDrop): { text: string }[] {
   const s = d.schema();
   const task = d.state.rows.get(d.state.drag?.ids[0] ?? '');
-  const into = s && drop.group !== undefined ? groupDropOf(s, d.view(), drop.group) : undefined;
+  const into = s && drop.group !== undefined ? groupDropOf(s, d.view(), drop.group, d.core.clock.timeZone) : undefined;
   if (!s || !task || !into) return [];
   const parent = drop.parentId === null ? null : (d.state.rows.get(drop.parentId) ?? null);
   const after = groupValueAfter(into, task, parent) ?? null;
-  if (after === (task[into.property.key] ?? null)) return [];
-  return [
-    { text: groupDropText({ property: into.property, value: after as string | null }, toastWordsFor(d.core.clock, s)) },
-  ]; // an option id, or none
+  if (after === (groupValueNow(into, task) ?? null)) return [];
+  return [{ text: groupDropText(into, after as string | null, toastWordsFor(d.core.clock, s)) }]; // an option id or a day, or none
 }
 
 function dragHint(d: DragDeps, over: DragState['over']) {

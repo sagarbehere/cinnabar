@@ -9,7 +9,7 @@ import type { GroupValuer, OwnTint, RepeatPreviewer, RowOwn } from './quick-entr
 
 const properties = [prop('priority', 'Priority', 'select', ['P1', 'P2'], 'a')];
 const repeats: TypedRepeatPreview = { ok: true, value: { phrase: 'every Mon', dates: {} } };
-const p1: EntryGroupValue = { key: asPropKey('priority'), option: fixtureOptionId('P1') };
+const p1: EntryGroupValue = { kind: 'property', key: asPropKey('priority'), option: fixtureOptionId('P1') };
 
 /** Lets the watchers run and the answers they asked for arrive. */
 async function settle() {

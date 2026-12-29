@@ -15,7 +15,7 @@ _Last updated: 2026-12-27, the relay's two fixes._
 
 ## Next
 
-**Deployed:** 0.12.0 at ca269a0 (the App Store's build 2987, live 2026-12-27; the Mac app on GitHub); the web app at 85fb253 (2026-12-27); the relay on Evolu 8.27.2; the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-288, R-743, Q164, OQ-40, ADR 266, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.12.0 at ca269a0 (the App Store's build 2987, live 2026-12-27; the Mac app on GitHub); the web app at 85fb253 (2026-12-27); the relay on Evolu 8.27.2; the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D221, AGENT-50, DATA-70, B-288, R-743, Q164, OQ-40, ADR 267, UI-125, CMD-65, FILT-32.
 
 **In order:**
 1. **The launch** (option B of 2026-12-27; Show HN after r/selfhosted): the README, the tested relay page and the social cut (`~/cinnabar-launch/video/social/social-r22.mp4`, approved) are done; the r/selfhosted draft and the subreddit plan are in `~/cinnabar-launch/posts/r-selfhosted-draft-1.md`. Before posting, the owner: the live rules (Cinnabar's first commit 2026-09-27: a three-month rule may mean the megathread), the success threshold (hosted-sync sign-ups), a fresh-browser pre-flight.

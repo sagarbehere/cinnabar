@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { mod } from './support/keys';
-import { row } from './support/rows';
+import { headingOf, row } from './support/rows';
 import { entryRow, palette, pickerOpen } from './support/entry';
 import { screenTitle, toast, viewEditor, editViewByMenu, propertySettings } from './support/landmarks';
 import { openSettings, openViewByKey } from './support/screens';
@@ -21,17 +21,6 @@ async function byPriority(page: Page, o: { key?: string; title?: string; byTitle
   await expect(editor).toBeHidden();
 }
 const todayByPriority = (page: Page) => byPriority(page);
-
-/** The heading a task's row is drawn under: the nearest heading above it in the list. */
-const headingOf = (page: Page, title: string) =>
-  page.locator('.heading .group-title, [role=treeitem] .title').evaluateAll((els, t) => {
-    let heading: string | null = null;
-    for (const el of els) {
-      if (el.classList.contains('group-title')) heading = el.textContent?.trim() ?? null;
-      else if (el.textContent?.trim() === t) return heading;
-    }
-    return 'not drawn';
-  }, title);
 
 /** The label of the group heading drawn last above the active row (`aria-activedescendant`). */
 const activeGroup = (page: Page) =>

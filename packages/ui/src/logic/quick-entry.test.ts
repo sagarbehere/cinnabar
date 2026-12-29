@@ -1,7 +1,7 @@
-import { parseQuickEntry, previewRowEdit, DEFAULT_WORKDAYS } from '@cinnabar/core';
+import { parseQuickEntry, previewRowEdit, DEFAULT_WORKDAYS, type EntryGroupValue } from '@cinnabar/core';
 import { propertyDef as prop } from '@cinnabar/core/testing';
 import { FIXTURE_TODAY } from '@cinnabar/filter/testing';
-import { asPropKey } from '@cinnabar/filter';
+import { addDays, asPropKey } from '@cinnabar/filter';
 import { describe, expect, it } from 'vitest';
 import {
   clearOf,
@@ -326,8 +326,8 @@ describe('the row editor’s line for a time set elsewhere (R-391)', () => {
 });
 
 describe('the entry row’s group in the summary (ADR 212’s amendment, point 7)', () => {
-  const group = { key: asPropKey('priority'), option: 'o-p2' };
-  const summary = (text: string, g: typeof group | null = group) =>
+  const group: EntryGroupValue = { kind: 'property', key: asPropKey('priority'), option: 'o-p2' };
+  const summary = (text: string, g: EntryGroupValue | null = group) =>
     quickSummary(
       parseQuickEntry(text, { properties, today, weekStart: 1 }),
       properties,
@@ -354,5 +354,12 @@ describe('the entry row’s group in the summary (ADR 212’s amendment, point 7
         { label: 'Priority', value: 'P2', kind: 'field' },
       ],
     });
+  });
+  it('[CMD-29] [UI-68] ADR 266 decision 7: a date group’s day shows as a typed do date would; a do date typed wins', () => {
+    const tomorrow: EntryGroupValue = { kind: 'date', field: 'do_date', day: addDays(today, 1) };
+    expect(summary('Call Bob', tomorrow)?.parts.map((p) => p.label)).toEqual(['Do']);
+    expect(summary('Call Bob', tomorrow)?.parts[0]?.value).toBe('Thu 1 Oct');
+    const typedDay = summary('Call Bob do mon', tomorrow)?.parts[0]?.value;
+    expect(typedDay).toBe(summary('Call Bob do mon', null)?.parts[0]?.value);
   });
 });

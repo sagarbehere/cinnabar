@@ -36,9 +36,16 @@ import {
 import { liveTaskStates } from '../live-tasks';
 import type { ChangeSet } from '../tx';
 import { undoable, undoableSeries } from './undoable';
-import { groupDropOf, intoGroup, writeGroupValue } from '../group-drop';
+import {
+  groupDropField,
+  groupDropFieldName,
+  groupDropName,
+  groupDropOf,
+  intoGroup,
+  passedDownFrom,
+  writeGroupValue,
+} from '../group-drop';
 import { sayingStep, stepLabel } from './step-words';
-import { choiceGroupName } from '../grouping';
 
 /** "Move to…" targets: any task (reparent) or a view that can take drops ([CMD-11], [DROP-07]). */
 export async function moveToTargets(
@@ -327,18 +334,17 @@ function addDragCommands(add: Add): void {
     palette: false,
     // [TREE-06] ADR 212 (the owner, 2026-11-20): on a group's heading in a view sorted by fields, the value changes, not the place
     run: async (ctx, { taskIds, group }) => {
-      const into = groupDropOf(await ctx.schema(), ctx.view, group);
+      const into = groupDropOf(await ctx.schema(), ctx.view, group, ctx.core.clock.timeZone);
       if (!into) return;
-      const heading = choiceGroupName(into.property.options ?? [], into.value); // [VIEW-18] as the list's heading names it
-      await sayingStep(
-        ctx,
-        taskIds,
-        { fallback: 'Moved', unchanged: `Already in ${heading}: nothing changed.`, held: into.property.key },
-        async (tx) => {
-          const set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
-          if (set.length) await writeGroupValue(tx, ctx.core, into, set);
-        },
-      ); // ADR 229 decisions 1 and 4
+      const heading = groupDropName(into, ctx.core.clock.today()); // [VIEW-18] as the list's heading names it
+      const from = await passedDownFrom(ctx.core, into, taskIds); // ADR 266 decision 6: under "No value", a value passed down
+      const unchanged = from
+        ? `${groupDropFieldName(into)} comes from “${from}”: nothing changed.`
+        : `Already in ${heading}: nothing changed.`;
+      await sayingStep(ctx, taskIds, { fallback: 'Moved', unchanged, held: groupDropField(into) }, async (tx) => {
+        const set = await intoGroup(ctx.core, into, taskIds, { block: [], parent: null });
+        if (set.length) await writeGroupValue(tx, ctx.core, into, set);
+      }); // ADR 229 decisions 1 and 4
     },
   });
   add({
@@ -348,12 +354,13 @@ function addDragCommands(add: Add): void {
     palette: false,
     run: async (ctx, { taskIds, targetId, placement, group }) => {
       // [VIEW-18] ADR 212 decision 4: dropped into a choice property's group, the tasks take its value; the toast says so
-      const into = group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group);
+      const into =
+        group === undefined ? undefined : groupDropOf(await ctx.schema(), ctx.view, group, ctx.core.clock.timeZone);
       // ADR 229: the value, then the place ("Priority → P2 · moved under “Todo app”"), "Moved" for a reorder alone
       await sayingStep(
         ctx,
         taskIds,
-        { fallback: 'Moved', unchanged: ALREADY_THERE, held: into?.property.key },
+        { fallback: 'Moved', unchanged: ALREADY_THERE, held: into && groupDropField(into) },
         async (tx) => {
           await dropTasks(tx, ctx.core, {
             ids: taskIds,

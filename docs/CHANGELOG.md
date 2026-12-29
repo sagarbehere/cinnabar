@@ -4,7 +4,11 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- In Upcoming, or any view grouped by a date, drag a task onto another day's heading, or onto a task under it, and it moves to that day: "Do date → Thu 31 Dec", with Undo. Its time of day is kept, and several tasks dragged together all move. A new task made inside a day's group (N on a task there) gets that day; typing "call Bob 5pm" there makes it that day at 5pm, not today. On the iPhone, the same by a long press. Only days already showing a task take a drop: D picks any other.
+
 ### Changed
+- In a view grouped by priority or another choice, tasks dragged together from two groups onto a task of one of them now move into that group, rather than being nested under the task. A drop under "No value" that changes nothing because the value comes from a parent now says so: "Priority comes from “Plan trip”: nothing changed."
 - A click on a task right after the list's rows move by themselves is ignored: when a completed task leaves, a countdown ends, another device's change arrives, or the day turns, a click (or tap, double-click or swipe) in the next half second was aimed at the rows as they were, so it no longer completes or opens the task that slid under the pointer. Click again a moment later and it works as usual. Help → Diagnostics on the Mac, iPhone and iPad notes each click ignored.
 
 ## [0.12.0] - 2026-12-20

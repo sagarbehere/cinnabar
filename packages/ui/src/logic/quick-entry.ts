@@ -122,6 +122,13 @@ export type RepeatPreviewer = (typed: {
   id?: string | undefined;
 }) => Promise<TypedRepeatPreview | null>;
 
+/** [CMD-29] ADR 266 decision 7: the typed values with what the entry row's group gives: a choice's option, or a date group's day. */
+function withGroupValue(values: QuickValues, g: EntryGroupValue | undefined): QuickValues {
+  if (!g) return values;
+  if (g.kind === 'property') return { ...values, props: { ...values.props, [g.key]: g.option } };
+  return values[g.field] === undefined ? { ...values, [g.field]: g.day } : values;
+}
+
 /**
  * [UI-68] What Enter will create: null when nothing is recognised or kept as text; `title` ''
  * means "Needs a title". Order: dates, tags, Inbox and Someday, then properties in Settings order.
@@ -134,7 +141,7 @@ export function quickSummary(
   changed = false,
 ): QuickSummary | null {
   const typed = q.spans.some((s) => s.counts) || kept.length > 0;
-  const v = when.group ? { ...q.values, props: { ...q.values.props, [when.group.key]: when.group.option } } : q.values; // [CMD-29] said as a typed value is
+  const v = withGroupValue(q.values, when.group); // [CMD-29] said as a typed value is
   if (!changed && !typed && v === q.values) return null;
   const parts: SummaryPart[] = [];
   parts.push(...builtinParts(v, when));

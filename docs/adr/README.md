@@ -75,7 +75,7 @@
 | [071](071-values-written-and-read-the-same-way.md) | Values are written and read the same way everywhere: yes/no, durations, one codec | accepted |
 | [072](072-next-week-follows-the-week-start.md) | "Next week" follows the week start: the pickers, the completion list, typed text and the filter | accepted |
 | [073](073-one-clock-for-today.md) | One clock for now, today and the start of a day; today advances on its own | accepted, amended by 128 |
-| [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted; amended by 124; amended by 212; amended by 266 (proposed) |
+| [074](074-views-group-by-top-level-task-or-a-built-in-date.md) | Views group by top-level task or a built-in date; core enforces it | accepted; amended by 124; amended by 212; amended by 266 |
 | [075](075-what-may-live-in-ui-logic.md) | What may live in ui/logic: a test for core vs presentation, and the moves R-16 needs | accepted |
 | [076](076-core-checks-a-views-rules.md) | Core checks a view's rules; one way to change a view | accepted |
 | [077](077-domain-operations-by-id.md) | Domain operations by id | accepted; amended by 125, amended by 129 |
@@ -213,7 +213,7 @@
 | [209](209-a-reinstalled-native-app-starts-as-a-fresh-install.md) | A reinstalled native app starts as a fresh install: a phrase left in the keychain is forgotten | accepted; amended by 211 |
 | [210](210-yearly-weekdays-workdays-and-the-workdays-setting.md) | A year's numbered weekday, a month's numbered workday, and the Workdays setting | accepted |
 | [211](211-no-storage-pressure-test-two-safeguards-instead.md) | No storage-pressure test on iOS; two safeguards instead | accepted |
-| [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted; amended 2026-11-23 (15–17, not built); amended by 266 (proposed) |
+| [212](212-views-group-by-a-choice-property.md) | Views group by a choice property, such as priority | accepted; amended 2026-11-23 (15–17, not built); amended by 266 |
 | [213](213-the-relay-wakes-the-ios-app-with-a-content-free-push.md) | The relay wakes the iOS app with a content-free push when the account changes | proposed |
 | [214](214-sealed-reminders-the-relay-sends-web-reminders-it-cannot-read.md) | Sealed reminders: the relay sends the web app's reminders at their time, unable to read them | proposed |
 | [215](215-a-formatter-and-comments-that-explain-the-code.md) | A formatter, and comments that explain the code rather than its history | accepted |
@@ -267,7 +267,7 @@
 | [263](263-reminders-retired.md) | Reminders retired: a task is the one kind of thing | accepted |
 | [264](264-every-phone-screen-has-a-views-bar.md) | Every phone screen has a view's bar: "‹" beside its title | accepted |
 | [265](265-the-export-format-documented-and-promised.md) | The export format, documented and promised | accepted |
-| [266](266-a-drop-into-a-date-group-sets-that-day.md) | A drop into a date group sets that day | proposed |
+| [266](266-a-drop-into-a-date-group-sets-that-day.md) | A drop into a date group sets that day | accepted |
 
 ## Rules
 

@@ -51,7 +51,12 @@ export async function plannedTask(
   const { viewId, keepParent, group, ...task } = input;
   const view = viewId === undefined ? undefined : await getView(ctx, viewId);
   // [CMD-29] applied after the rules (`planNewTask`); in a view that can't hold tasks too, as a typed value is (review F1 of 157cb34)
-  const option = entryGroupOption(schema, view, group, task.props);
+  const typedDates = { do_date: task.do_date, due_date: task.due_date, deadline: task.deadline }; // [CMD-29] a date typed wins
+  const option = entryGroupOption(schema, view, {
+    group,
+    typed: { props: task.props, dates: typedDates },
+    timeZone: ctx.clock.timeZone,
+  });
   const given = option ? { group: option } : {};
   if (view && isDropTarget(ctx, schema, view))
     return {
@@ -169,7 +174,7 @@ export async function previewNewTaskRepeat(
 }
 
 /**
- * [UI-68] [CMD-29] ADR 212's amendment, point 7: the option the new task takes from its entry row's group, as `createTask`
+ * [UI-68] [CMD-29] ADR 212's amendment, point 7, ADR 266 decision 7: the option or day the new task takes from its entry row's group, as `createTask`
  * would plan it (R-501: the plan's, so the line can't say another), for the summary line; none where it takes none.
  */
 export async function previewNewTaskGroup(
@@ -178,9 +183,11 @@ export async function previewNewTaskGroup(
   input: CreateTask,
 ): Promise<EntryGroupValue | undefined> {
   const planned = await plannedTask(ctx, schema, input);
-  if (!planned.group) return undefined;
+  const g = planned.group;
+  if (!g) return undefined;
   const { values } = await planNewTask(ctx, schema, planned);
-  return values.props?.[planned.group.key] === planned.group.option ? planned.group : undefined;
+  if (g.kind === 'date') return values[g.field] === g.day ? g : undefined; // ADR 266 decision 7
+  return values.props?.[g.key] === g.option ? g : undefined;
 }
 
 /** [CMD-44] What a row edit writes, worked out once for the write and the preview: the task, its own values after, and the patch. */

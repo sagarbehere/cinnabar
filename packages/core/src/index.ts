@@ -373,7 +373,7 @@ export {
 } from './views';
 export { isDropTarget, matchingIds } from './into-view';
 export { newTaskPlace, type NewTaskPlace } from './new-task-in-view';
-export { groupDropOf, groupValueAfter, type EntryGroupValue } from './group-drop';
+export { groupDropKind, groupDropOf, groupValueAfter, groupValueNow, type EntryGroupValue } from './group-drop';
 export { dropRuleSamples, viewRuleCheck, type ViewRuleCheck } from './rule-check';
 export { viewShapeProblem } from './operations/views';
 export { type CountChoice, savesRules, viewAsStored, viewToOpen } from './views';

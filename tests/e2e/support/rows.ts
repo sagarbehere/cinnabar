@@ -51,3 +51,14 @@ export const taskTitleAt = (page: Page, view: string, fraction: number): Promise
     },
     [view, fraction] as const,
   );
+
+/** [VIEW-18] The heading a task's row is drawn under: the nearest group heading above it in the list ('not drawn' without the row). */
+export const headingOf = (page: Page, title: string): Promise<string | null> =>
+  page.locator('.heading .group-title, [role=treeitem] .title').evaluateAll((els, t) => {
+    let heading: string | null = null;
+    for (const el of els) {
+      if (el.classList.contains('group-title')) heading = el.textContent?.trim() ?? null;
+      else if (el.textContent?.trim() === t) return heading;
+    }
+    return 'not drawn';
+  }, title);

@@ -3,7 +3,7 @@
 // titles and option labels the caller shows.
 import type { RulePlan } from '../drop-rules';
 import type { ViewApplyResult } from '../into-view';
-import type { GroupDrop } from '../group-drop';
+import { groupDropField, type GroupDrop } from '../group-drop';
 import { importToastText } from '../export';
 import { plural, sentence } from '../plural';
 import type { CommandEvent } from './registry';
@@ -18,12 +18,9 @@ export type { CommandToast, ToastWords } from './toast-words';
  * [TREE-06] ADR 229 decision 3: the value a drop into a group gives, in [UI-72]'s words, "Priority → P2", "Priority cleared":
  * the drag's hint, as the step's toast will say it (`stepLabel`).
  */
-export function groupDropText(into: Pick<GroupDrop, 'property' | 'value'>, words: ToastWords): string {
-  const field = into.property.key;
-  return dropChangesText(
-    [into.value === null ? { field, action: 'clear' } : { field, action: 'set', value: into.value }],
-    words,
-  );
+export function groupDropText(into: GroupDrop, value: string | null, words: ToastWords): string {
+  const field = groupDropField(into);
+  return dropChangesText([value === null ? { field, action: 'clear' } : { field, action: 'set', value }], words);
 }
 
 /**

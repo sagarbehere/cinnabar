@@ -199,7 +199,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
       });
     expect(onHeading(3, true)).toMatchObject({ group: 'o-p2', heading: { title: 'P2' } });
     expect(onHeading(5, true)).toMatchObject({ group: '', heading: { title: 'No value' } });
-    expect(onHeading(3, false)).toBeNull(); // a date heading (no property): nothing to drop on, as before
+    expect(onHeading(3, false)).toBeNull(); // a view whose groups take no drop (ungrouped by a choice or a date): nothing to drop on
     expect(
       listDropAt(grouped, {
         gap: 3,
@@ -228,7 +228,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
     expect(onRow(6)).toMatchObject({ group: '', heading: { title: 'No value' } }); // D, under "No value"
     expect(onRow(2)).toMatchObject({ targetId: 'b', placement: 'inside', group: 'o-p1' }); // B, in A's own group: nests
     expect(onRow(2)).not.toHaveProperty('heading');
-    expect(onRow(4, false)).toMatchObject({ targetId: 'c', placement: 'inside' }); // a date's group (no property): nests, as before
+    expect(onRow(4, false)).toMatchObject({ targetId: 'c', placement: 'inside' }); // groups that take no drop: nests, as before
     expect(
       listDropAt(grouped, {
         gap: 4,
@@ -240,6 +240,21 @@ describe('a drop in a grouped list (ADR 212)', () => {
         headingDrops: true,
       }),
     ).not.toHaveProperty('heading'); // by hand: placed where dropped
+  });
+
+  it('[TREE-06] ADR 266 decision 2: tasks dragged from two groups and dropped on a row of one move into it; dragged from one alone, it nests', () => {
+    const onB = (ids: string[]) =>
+      listDropAt(grouped, {
+        gap: 2,
+        hovered: 2,
+        depth: 0,
+        byHand: false,
+        dragged: draggedSubtree(grouped, ids),
+        ids: new Set(ids),
+        headingDrops: true,
+      });
+    expect(onB(['a', 'c'])).toMatchObject({ group: 'o-p1', heading: { title: 'P1' } }); // C isn't in P1: they move into it
+    expect(onB(['a'])).toMatchObject({ targetId: 'b', placement: 'inside' }); // all in P1 already: nests under B
   });
 
   it('[TREE-06] [VIEW-18] ADR 212 (a): an empty group’s heading takes a drop: by hand, to the top level after the top-level task above it; with none above, or sorted, the value alone', () => {

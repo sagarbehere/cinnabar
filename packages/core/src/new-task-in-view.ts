@@ -15,7 +15,7 @@ import type { CoreContext } from './context';
 import { dateValueGroup } from './date-group';
 import { BLANK_READ, blankTaskRow, newTaskPlan } from './drop-rules';
 import { decisionChanges, typedAsks, viewDecisions, type Held } from './decisions';
-import { withGroupOption, type EntryGroupValue } from './group-drop';
+import { withGroupDay, withGroupOption, type EntryGroupValue } from './group-drop';
 import { listGroupingOf } from './grouping';
 import { isDropTarget } from './into-view';
 import type { OwnValues } from './own-values';
@@ -203,7 +203,7 @@ async function newTaskValues(
   const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
   const values: NewTask = {
     ...input,
-    ...dates,
+    ...withGroupDay(dates, group, passed), // [CMD-29] ADR 266 decision 7: a date group's day, after the rules
     ...flags,
     ...next.fields,
     ...(next.parent !== undefined ? { parentId: next.parent } : {}),

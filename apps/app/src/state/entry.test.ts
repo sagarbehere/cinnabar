@@ -558,7 +558,10 @@ describe('the entry row in a view grouped by priority (ADR 212 decision 5)', () 
       { title: 'Plan', priority: 'P2' },
       { title: 'Ship', priority: 'P1' },
     ]);
-    const shown = async () => (await t.store.quickEntry.value.groupValue?.ask({}))?.option;
+    const shown = async () => {
+      const g = await t.store.quickEntry.value.groupValue?.ask({});
+      return g?.kind === 'property' ? g.option : undefined;
+    };
     for (const [below, option] of [
       ['Plan', 'P2'],
       ['Ship', 'P1'],
