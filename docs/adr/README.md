@@ -253,7 +253,7 @@
 | [249](249-the-header-is-laid-out-by-the-list-s-width-alone.md) | The header is laid out by the list's width alone, never by its text | accepted |
 | [250](250-the-agent-phase-8-design.md) | The agent (Phase 8): a device with guard rails, its tools, and the service | accepted; decision 11 by 251; decisions 11 and 20 by 253; decisions 20 and 23 by 256; decision 20 by 258 and 259 |
 | [251](251-repairs-never-rewrite-what-they-cannot-read.md) | Repairs never rewrite a value this version can't read | accepted |
-| [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted |
+| [252](252-the-full-run-watches-free-memory.md) | The full run starts only with enough free memory, records it, and stops its own steps before the machine runs out | accepted; amended by 267 |
 | [253](253-the-agent-released-on-its-own.md) | The agent is released on its own, and tells you when a newer one is out | accepted; amended 2026-12-09 (the check's switch); decision 3 by 254 |
 | [254](254-releases-in-order-one-mark-of-what-every-app-reads.md) | Releases go out in order, and one mark says what every app can read | accepted |
 | [255](255-a-device-only-setting-says-so-in-its-label.md) | A device-only setting says so in its label: a "This device" pill, and one sentence for the rest | accepted |
@@ -268,6 +268,7 @@
 | [264](264-every-phone-screen-has-a-views-bar.md) | Every phone screen has a view's bar: "‹" beside its title | accepted |
 | [265](265-the-export-format-documented-and-promised.md) | The export format, documented and promised | accepted |
 | [266](266-a-drop-into-a-date-group-sets-that-day.md) | A drop into a date group sets that day | accepted |
+| [267](267-arch-check-eslint-threads-by-free-memory.md) | arch:check's ESLint threads by free memory | accepted |
 
 ## Rules
 

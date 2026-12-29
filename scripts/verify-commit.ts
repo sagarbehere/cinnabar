@@ -50,8 +50,7 @@ import {
   stopRunningSteps,
 } from './test-impact/full-run';
 import {
-  freeFromMeminfo,
-  freeFromMemoryPressure,
+  freePercentNow,
   largestProcesses,
   MEMORY_SAMPLE_MS,
   memoryLine,
@@ -91,14 +90,10 @@ if (plan === 'unit')
   );
 
 // ADR 252: the machine's free memory and its largest processes, now.
-const memoryNow = () => {
-  const free =
-    process.platform === 'darwin'
-      ? freeFromMemoryPressure(execFileSync('memory_pressure', ['-Q'], { encoding: 'utf8' }))
-      : freeFromMeminfo(readFileSync('/proc/meminfo', 'utf8'));
-  if (free === null) throw new Error('verify:commit: the free memory could not be read (ADR 252)');
-  return { free, largest: largestProcesses(execFileSync('ps', ['-axo', 'rss=,pid=,comm='], { encoding: 'utf8' })) };
-};
+const memoryNow = () => ({
+  free: freePercentNow(),
+  largest: largestProcesses(execFileSync('ps', ['-axo', 'rss=,pid=,comm='], { encoding: 'utf8' })),
+});
 // ADR 065: one full run at a time, and `verify:fast` waits while one runs.
 await acquireFullRunLock(sha);
 // ADR 252 decision 1: never started on a machine already short of memory, read once the lock is held (its wait can be long).

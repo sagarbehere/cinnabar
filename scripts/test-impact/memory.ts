@@ -1,6 +1,9 @@
 // ADR 252: the full run's watch on free memory. It refuses to start on a machine short of memory, records free memory
 // and the largest processes while it runs, and stops its own steps before the machine runs out. The rules are here,
-// tested; `verify-commit.ts` wires them.
+// tested; `verify-commit.ts` wires them. `arch:check` reads free memory here too, to size ESLint's threads (ADR 267).
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 /** ADR 252 decision 1: below this free percentage the full run doesn't start. */
 export const START_MIN_FREE_PERCENT = 35;
@@ -25,6 +28,16 @@ export function freeFromMeminfo(text: string): number | null {
   };
   const [total, available] = [kb('MemTotal'), kb('MemAvailable')];
   return total && available !== null ? Math.round((available / total) * 100) : null;
+}
+
+/** The machine's free memory now, as a percentage, read as decision 1 reads it; throws if it can't be read. */
+export function freePercentNow(): number {
+  const free =
+    process.platform === 'darwin'
+      ? freeFromMemoryPressure(execFileSync('memory_pressure', ['-Q'], { encoding: 'utf8' }))
+      : freeFromMeminfo(readFileSync('/proc/meminfo', 'utf8'));
+  if (free === null) throw new Error('the free memory could not be read (ADR 252)');
+  return free;
 }
 
 /** A process as a memory record names it. */

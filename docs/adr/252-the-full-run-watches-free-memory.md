@@ -1,6 +1,6 @@
 # 252. The full run watches free memory
 
-- Status: **accepted (by owner, 2026-12-07, in conversation: "Yes, do 1 and add 2")**, to the proposal after the Mac ran out of memory: (1) the full run records free memory and the largest processes while it runs and stops its own tests when free memory runs low; (2) free memory, not only the load, is checked before a full run starts. The thresholds are the author's, under the owner's delegation (D200).
+- Status: **accepted (by owner, 2026-12-07, in conversation: "Yes, do 1 and add 2")**, to the proposal after the Mac ran out of memory: (1) the full run records free memory and the largest processes while it runs and stops its own tests when free memory runs low; (2) free memory, not only the load, is checked before a full run starts. The thresholds are the author's, under the owner's delegation (D200). Amended by ADR 267 (`arch:check`'s ESLint threads sized by free memory).
 - Date: 2026-12-07
 - Amends: ADR 065 (the full run's start), ADR 217 (the load is not the only measure of a busy machine)
 

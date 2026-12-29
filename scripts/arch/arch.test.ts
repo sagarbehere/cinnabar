@@ -39,7 +39,15 @@ const sig: Signature = {
 
 describe('the ratchet (ADR 046)', () => {
   it('ESLint lints on the cores but four, at least one (206 s on one thread, 66 s on ten, the same report)', () => {
-    expect([1, 4, 5, 8, 14].map(eslintThreads)).toEqual([1, 1, 1, 4, 10]);
+    expect([1, 4, 5, 8, 14].map((cores) => eslintThreads(cores, 48, 48))).toEqual([1, 1, 1, 4, 10]);
+  });
+
+  it('ADR 267: ESLint takes no more threads than free memory holds above the stop line, at least one', () => {
+    // 48 GB: the stop line keeps 4.8 GB, the base 5; each thread 2.5.
+    expect([38.4, 16.8, 12.3, 12.29, 9.8, 2].map((free) => eslintThreads(14, free, 48))).toEqual([10, 2, 1, 1, 1, 1]);
+    expect(eslintThreads(14, 22.3, 48)).toBe(5);
+    // The cores still cap it on a machine with memory to spare.
+    expect(eslintThreads(8, 100, 128)).toBe(4);
   });
 
   it('ESLint also reads the code files at the root: every form of config, not docs or data', () => {

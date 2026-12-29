@@ -5,7 +5,7 @@
  * signatures. A tool that fails to run is an error, never an empty result.
  */
 import { spawnSync } from 'node:child_process';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, totalmem } from 'node:os';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { add, overBy, type Counts } from './baseline';
@@ -17,6 +17,7 @@ import { scanFile, suppressions, type Hit } from './scan';
 import { SIGNATURES } from './signatures';
 import { TYPE_AWARE_ONLY } from '../../eslint.arch.config.js';
 import { tempDir } from '../lib/temp-dir';
+import { freePercentNow, STOP_MIN_FREE_PERCENT } from '../test-impact/memory';
 
 /**
  * Rules only the full run checks (ADR 122): verify:fast sets `ARCH_FAST=1`, and eslint.arch.config.js
@@ -51,10 +52,27 @@ const rel = (repo: string, path: string) => relative(repo, path).replaceAll('\\'
 const json = <T>(text: string): T => JSON.parse(text.slice(text.search(/[[{]/))) as T;
 
 /**
- * ESLint's threads in `arch:check`: its type-aware pass took 206 s on one thread and 66 s on ten (14 cores, the same
- * report, 2026-11-01); four cores are left for the checks the full run runs beside it.
+ * ESLint's memory in `arch:check`'s type-aware pass, rounded up from 25 GB at ten threads and 12.5 GB at four
+ * (2026-12-07): a base and a share for each thread (ADR 267).
  */
-export const eslintThreads = (cores: number): number => Math.max(1, cores - 4);
+const ESLINT_BASE_GB = 5;
+const ESLINT_GB_PER_THREAD = 2.5;
+
+/**
+ * ESLint's threads in `arch:check`: the cores but four, which leaves cores for the checks the full run runs beside it
+ * (206 s on one thread, 66 s on ten, 14 cores, 2026-11-01), and no more than the free memory holds above ADR 252's
+ * stop line (ADR 267); at least one.
+ */
+export function eslintThreads(cores: number, freeGb: number, totalGb: number): number {
+  const spare = freeGb - (totalGb * STOP_MIN_FREE_PERCENT) / 100 - ESLINT_BASE_GB;
+  return Math.max(1, Math.min(cores - 4, Math.floor(spare / ESLINT_GB_PER_THREAD)));
+}
+
+/** The threads for this machine now: its cores and its free memory, read once as the pass starts (ADR 267). */
+function eslintThreadsNow(): number {
+  const totalGb = totalmem() / 1024 ** 3;
+  return eslintThreads(availableParallelism(), (totalGb * freePercentNow()) / 100, totalGb);
+}
 
 /** The code files at the repository's root (its tool configs), which ESLint reads beside the four directories. */
 export const rootCodeFiles = (names: readonly string[]): string[] =>
@@ -75,7 +93,7 @@ function eslint(repo: string, counts: Counts): void {
       '-f',
       'json',
       '--concurrency',
-      String(eslintThreads(availableParallelism())),
+      String(eslintThreadsNow()),
       ...CODE_DIRS,
       ...rootCodeFiles(readdirSync(repo)), // the configs: the comment rule (ADR 215) reads them; no other rule matches them
     ]),
