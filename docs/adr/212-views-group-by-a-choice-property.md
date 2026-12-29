@@ -1,6 +1,6 @@
 # 212. Views group by a choice property, such as priority
 
-- Status: **accepted (by owner, 2026-11-19, in conversation)**: OQ-30's four points by their recommendations (decisions 1, 2, 4, 5), then the rest as written ("Yes", with the headings, empty groups hidden, the sort inside each group, the keyboard path, what is left out, and the Mac app rebuilt in the same batch first); to be built during Phase 7's week of use; **amended 2026-11-20 (OQ-31): accepted (by owner, 2026-11-20, in conversation)**, its details A1–A7 answered and the whole accepted as written; amended 2026-11-23 by the owner (decisions 15–17: a task in several groups, a grouping gone)
+- Status: **accepted (by owner, 2026-11-19, in conversation)**: OQ-30's four points by their recommendations (decisions 1, 2, 4, 5), then the rest as written ("Yes", with the headings, empty groups hidden, the sort inside each group, the keyboard path, what is left out, and the Mac app rebuilt in the same batch first); to be built during Phase 7's week of use; **amended 2026-11-20 (OQ-31): accepted (by owner, 2026-11-20, in conversation)**, its details A1–A7 answered and the whole accepted as written; amended 2026-11-23 by the owner (decisions 15–17: a task in several groups, a grouping gone); amended by ADR 266 (proposed: date groups take a drop and a new task's day as choices do)
 - Date: 2026-11-19
 - Amends: ADR 074 (decision 1, a view's groupings; decision 5, "grouping by a property is not designed yet"), ADR 008 (the view model's grouping)
 
