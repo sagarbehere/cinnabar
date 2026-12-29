@@ -19,7 +19,7 @@ import { updateProperty } from './operations/properties';
 import { getView, type View } from './views';
 import { getTask, type Schema } from './query';
 import { inTx } from './tx';
-import { groupDropOf, intoGroup, writeGroupValue } from './group-drop';
+import { groupDropOf, intoGroup, withGroupDay, writeGroupValue } from './group-drop';
 import { newTaskInputAt, previewNewTaskGroup } from './typed-tasks';
 import type { QuickValues } from './quick-entry';
 
@@ -204,15 +204,33 @@ describe('a new task made in a date group (ADR 266 decision 7)', () => {
     expect((await read(await make(upcoming, { title: 'Undated', group: '' }, [b]))).do_date).toBeNull();
   });
 
-  it('[CMD-29] [DATA-53] a repeat typed with it puts the task on the repeat’s first occurrence, after the group’s day', async () => {
+  it('[CMD-29] [DATA-53] a repeat typed with it starts from the group’s day: “every mon” in a later day’s group lands on the Monday after it', async () => {
     const upcoming = await groupedBy('do_date');
-    const b = await t.task({ title: 'B', do_date: day(2), inbox: false });
+    const later = day(10); // past the next Monday from today
+    const b = await t.task({ title: 'B', do_date: later, inbox: false });
     const id = await make(
       upcoming,
-      { title: 'Weekly', group: day(2), values: typed({ repeat: { phrase: 'every day', time: null } }) },
+      { title: 'Weekly', group: later, values: typed({ repeat: { phrase: 'every mon', time: null } }) },
       [b],
     );
-    expect((await read(id)).do_date! >= day(2)).toBe(true);
+    const d = (await read(id)).do_date!;
+    expect(d >= later && d < addDays(later, 7)).toBe(true); // from the group's day, not today's next Monday
+    expect(new Date(`${d}T00:00:00Z`).getUTCDay()).toBe(1);
+  });
+
+  it('[CMD-29] [DATA-48] a subtask that would inherit the group’s day as shown here gets none of its own (a fixed time shown on the next day)', () => {
+    // 18:00 in New York on day(1) is 00:00 on day(2) in Stockholm: the parent is drawn in day(2)'s group there
+    const passed = {
+      due_date: day(1),
+      due_time: '18:00',
+      due_zone: 'America/New_York',
+      due_at: `${day(1)}T22:00:00.000Z`,
+    };
+    const inStockholm = { values: passed, timeZone: 'Europe/Stockholm' };
+    expect(withGroupDay({}, { kind: 'date', field: 'due_date', day: day(2) }, inStockholm)).toEqual({});
+    expect(withGroupDay({}, { kind: 'date', field: 'due_date', day: day(1) }, inStockholm)).toEqual({
+      due_date: day(1),
+    });
   });
 
   it('[CMD-29] [UI-68] the summary line’s day is the one the command writes, worked out where the row is', async () => {

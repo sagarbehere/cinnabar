@@ -16,12 +16,12 @@ import { entryAt, type EntryDeps } from './entry-place';
  * `_shown`, the list the last refresh drew, isn't read: a new one makes a new previewer, so the line is asked again from what
  * is stored now (another device's move of the task above, its parent's dates edited; review F2 of fb8a2e2).
  */
-function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, _shown: unknown): RepeatPreviewer {
+function entryRepeatPreview(d: EntryDeps, at: NewTaskAt, group: string | undefined, _shown: unknown): RepeatPreviewer {
   return async ({ title, values, clear, id }) => {
     const schema = d.schema.value;
     if (!schema) return null;
     if (id !== undefined) return previewRowEditRepeat(d.core, schema, { id, edit: { values, clear } });
-    const input = await newTaskInputAt(d.core, schema, at, { title, values }); // as its command sends it
+    const input = await newTaskInputAt(d.core, schema, at, { title, values, group }); // as its command sends it, its group too (ADR 266)
     return previewNewTaskRepeat(d.core, schema, { ...input, viewId: d.view.value?.id });
   };
 }
@@ -46,7 +46,12 @@ export function quickEntryOf(d: EntryDeps, entryRow: ComputedRef<{ anchorKey: st
   const { state } = d;
   /** [CMD-60] The previewer for where the entry row is: a new one when Tab or ⇧Tab moves it, or a refresh lands, so the line is worked out again. */
   const repeatPreview = computed(() =>
-    entryRepeatPreview(d, state.entry ? entryAt(state.entry) : { kind: 'top' }, state.outline),
+    entryRepeatPreview(
+      d,
+      state.entry ? entryAt(state.entry) : { kind: 'top' },
+      entryGroupOf(state.entry, entryRow.value, d.listRows.value),
+      state.outline,
+    ),
   );
 
   /** [CMD-29] The asker of the entry row's group's option: a new one when the row moves, its group changes or a refresh lands. */

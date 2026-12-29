@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { readTask } from '@cinnabar/core/testing';
 import { quotedTitle } from '@cinnabar/core';
@@ -314,5 +315,37 @@ describe('the drag’s hint names a task as text does ([CMD-30])', () => {
     expect(store.dragView.value!.hint.map((h) => h.text)).toContain(quotedTitle(long));
     expect(quotedTitle(long)).not.toBe(`“${long}”`); // cut
     store.cancelDrag();
+  });
+});
+
+describe('dragging in a view grouped by a date (ADR 266)', () => {
+  it('[TREE-06] [VIEW-18] a drop on another day’s row sets that day alone, the hint saying only its date changes', async () => {
+    const t = await inboxWith([]);
+    const today = t.core.ctx.clock.today();
+    const [thu, fri] = [addDays(today, 3), addDays(today, 4)];
+    const call = await t.core.task({ title: 'Go for a meal', do_date: thu, inbox: false });
+    const invoice = await t.core.task({ title: 'Send invoice', do_date: fri, inbox: false });
+    await t.store.run('view.save', {
+      view: {
+        name: 'By do date',
+        filter: { all: [] },
+        group_by: { by: 'field', field: 'do_date' },
+        sort: { kind: 'fields', fields: [{ field: 'do_date', dir: 'asc' }] },
+      },
+    });
+    await t.store.openFromSidebar(t.store.state.views.find((v) => v.name === 'By do date')!.id);
+    await t.store.testing.idle();
+    await t.store.rowsInView([call, invoice]);
+    t.store.testing.select(invoice, 'replace');
+    await t.store.testing.idle();
+    t.store.startDrag(invoice, 0, 0);
+    await t.store.testing.idle();
+    const at = t.store.listRows.value.findIndex((r) => r.kind === 'task' && r.id === call);
+    t.store.dragOver(0, 0, { gap: at, hovered: at, indent: 20 });
+    expect(t.store.dragView.value!.hint.map((h) => h.text).join(' ')).toContain('only its date changes');
+    await t.store.endDrag();
+    await t.store.testing.idle();
+    const after = await readTask(t.core, invoice);
+    expect([after.do_date, after.parent_id]).toEqual([thu, null]); // Thursday's, not nested under the meal
   });
 });

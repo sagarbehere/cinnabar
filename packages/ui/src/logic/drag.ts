@@ -195,9 +195,16 @@ function otherGroupAt(
   if (r?.kind !== 'task') return undefined;
   const group = groupOfKey(r.key);
   if (group === undefined) return undefined;
-  // ADR 266 decision 2: the group is theirs only when every dragged task is drawn in it; else the drop moves them into it
-  const inGroup = new Set(rows.flatMap((x) => (x.kind === 'task' && groupOfKey(x.key) === group ? [x.id] : [])));
-  if ([...ids].every((id) => inGroup.has(id))) return undefined;
+  // ADR 266 decision 2: the group is theirs only when every dragged task drawn in the list is drawn in it; else the drop
+  // moves them into it. One not drawn (a selected subtask under a collapsed parent) is in no group, so it decides nothing.
+  const drawn = new Set<string>();
+  const inGroup = new Set<string>();
+  for (const x of rows) {
+    if (x.kind !== 'task' || !ids.has(x.id)) continue;
+    drawn.add(x.id);
+    if (groupOfKey(x.key) === group) inGroup.add(x.id);
+  }
+  if ([...drawn].every((id) => inGroup.has(id))) return undefined;
   const above = headingAbove(rows, index);
   return above && { group: above.row.group, title: above.row.title, index: above.index };
 }

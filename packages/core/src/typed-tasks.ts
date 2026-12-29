@@ -163,7 +163,8 @@ export async function previewNewTaskRepeat(
   const planned = await plannedTask(ctx, schema, input);
   const { repeat } = await planNewTask(ctx, schema, planned);
   if (!repeat?.ok) return repeat ?? null;
-  const typed = newTaskGroups(planned.input, ctx.clock);
+  const g = planned.group; // ADR 266 decision 7: a date group's day is the date the repeat starts from, as the write's
+  const typed = newTaskGroups(g?.kind === 'date' ? { [g.field]: g.day, ...planned.input } : planned.input, ctx.clock);
   return {
     ok: true,
     value: {

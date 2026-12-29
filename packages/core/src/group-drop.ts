@@ -9,6 +9,7 @@ import {
   builtinName,
   daysBetween,
   formatDayDate,
+  fromColumn,
   followerOf,
   isDateField,
   isIsoDate,
@@ -229,16 +230,12 @@ export async function passedDownFrom(
   ids: readonly string[],
 ): Promise<string | null> {
   if (targetOf(into) !== null) return null;
+  const field = groupDropField(into);
   for (const r of await queryTasks(ctx, into.schema, { ids })) {
-    if (ownGroupValue(into, r) !== null || groupValueNow(into, r) === null) continue;
-    const seen = new Set<string>([r.id]);
-    for (let at = r.parent_id ?? null; at !== null && !seen.has(at);) {
-      seen.add(at);
-      const [up] = await queryTasks(ctx, into.schema, { ids: [at] });
-      if (!up) break;
-      if (ownGroupValue(into, up) !== null) return up.title;
-      at = up.parent_id ?? null;
-    }
+    const from = (r as unknown as Record<string, unknown>)[fromColumn(field)]; // `tasks_v`'s source, [TREE-08]'s cut with it
+    if (ownGroupValue(into, r) !== null || typeof from !== 'string' || from === r.id) continue;
+    const [holder] = await queryTasks(ctx, into.schema, { ids: [from] });
+    if (holder) return holder.title;
   }
   return null;
 }
@@ -325,9 +322,10 @@ export function withGroupOption(
 export function withGroupDay<D extends Partial<Record<DateField, unknown>>>(
   dates: D,
   gv: EntryGroupValue | undefined,
-  passed: Readonly<Record<string, unknown>>,
+  passed: { values: Readonly<Record<string, unknown>>; timeZone: string },
 ): D {
   if (gv?.kind !== 'date') return dates;
   const { [gv.field]: _rule, ...rest } = dates;
-  return (passed[gv.field] === gv.day ? rest : { ...rest, [gv.field]: gv.day }) as D;
+  const inherits = shownDate(passed.values, gv.field, passed.timeZone)?.day === gv.day; // the day it shows on ([DATA-48])
+  return (inherits ? rest : { ...rest, [gv.field]: gv.day }) as D;
 }

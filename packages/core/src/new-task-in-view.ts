@@ -203,7 +203,7 @@ async function newTaskValues(
   const dates = Object.fromEntries(DATE_FIELDS.flatMap((f) => (next.own[f] === undefined ? [] : [[f, next.own[f]]])));
   const values: NewTask = {
     ...input,
-    ...withGroupDay(dates, group, passed), // [CMD-29] ADR 266 decision 7: a date group's day, after the rules
+    ...withGroupDay(dates, group, { values: passed, timeZone: ctx.clock.timeZone }), // [CMD-29] ADR 266 decision 7: a date group's day, after the rules
     ...flags,
     ...next.fields,
     ...(next.parent !== undefined ? { parentId: next.parent } : {}),

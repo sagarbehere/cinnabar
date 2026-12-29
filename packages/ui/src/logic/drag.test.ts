@@ -255,6 +255,7 @@ describe('a drop in a grouped list (ADR 212)', () => {
       });
     expect(onB(['a', 'c'])).toMatchObject({ group: 'o-p1', heading: { title: 'P1' } }); // C isn't in P1: they move into it
     expect(onB(['a'])).toMatchObject({ targetId: 'b', placement: 'inside' }); // all in P1 already: nests under B
+    expect(onB(['a', 'not-drawn'])).toMatchObject({ targetId: 'b', placement: 'inside' }); // one not drawn decides nothing
   });
 
   it('[TREE-06] [VIEW-18] ADR 212 (a): an empty group’s heading takes a drop: by hand, to the top level after the top-level task above it; with none above, or sorted, the value alone', () => {

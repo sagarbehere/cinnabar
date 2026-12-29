@@ -39,6 +39,7 @@ export function copiesOf(sentences: readonly string[], files: Readonly<Record<st
 const LABELS: Record<string, string> = {
   'Show as a chip by default': 'the checkbox’s name in Settings → Properties, and the view editor naming that checkbox',
   'Deletes the view, not its tasks': 'the description of Settings → Views’ Delete box',
+  'Click to keep as text': 'the tooltip of a quick-entry tint ([UI-68]): what a click does, no state',
   'Drop between views to move it': 'the hint pill of a view’s drag in the sidebar ([UI-115]): what to do, no state',
   'Drop between groups to move it': 'the hint pill of a sidebar group’s drag ([UI-115]): what to do, no state',
   'Any filter (#calls, do <= today, priority >= P2, …) or words from a title': 'the quick filter’s placeholder',
