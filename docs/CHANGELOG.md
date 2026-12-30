@@ -4,6 +4,8 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-30
+
 ### Added
 - In Upcoming, or any view grouped by a date, drag a task onto another day's heading, or onto a task under it, and it moves to that day: "Do date → Thu 31 Dec", with Undo. Its time of day is kept, and several tasks dragged together all move. A new task made inside a day's group (N on a task there) gets that day; typing "call Bob 5pm" there makes it that day at 5pm, not today. On the iPhone, the same by a long press. Only days already showing a task take a drop: D picks any other.
 

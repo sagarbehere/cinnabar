@@ -4,7 +4,7 @@
 
 Source: `docs/spec/data-model.md`
 
-What an export from Cinnabar 0.12.0 holds, and how to read it without Cinnabar: for a person, a script, or an AI assistant turning it into another app's import.
+What an export from Cinnabar 0.13.0 holds, and how to read it without Cinnabar: for a person, a script, or an AI assistant turning it into another app's import.
 
 ## The file
 
