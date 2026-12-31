@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2026-12-29, the launch dropped; ADR 267 built; the scoped review of ab0d319..c62ddcb done and fixed._
+_Last updated: 2026-12-31, the dependencies updated and the relay with them._
 
 ## Where we are
 
@@ -15,12 +15,13 @@ _Last updated: 2026-12-29, the launch dropped; ADR 267 built; the scoped review 
 
 ## Next
 
-**Deployed:** 0.12.0 at ca269a0 on the App Store (build 2987, live 2026-12-27) and the Mac (GitHub); 0.13.0 at d4aeb48 (2026-12-30): the web app, TestFlight build 3050 (the owner's iPhone, not submitted; the App Store's 0.13.0 waits for more to ship with it), the Mac files built but not published (ADR 254 decision 1; the owner's data check, then his Mac alone); the relay on Evolu 8.27.2; the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D222, AGENT-50, DATA-70, B-289, R-746, Q164, OQ-40, ADR 268, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.12.0 at ca269a0 on the App Store (build 2987, live 2026-12-27) and the Mac (GitHub); 0.13.0 at d4aeb48 (2026-12-30): the web app, TestFlight build 3050 (the owner's iPhone, not submitted; the App Store's 0.13.0 waits for more to ship with it), the Mac files built but not published (ADR 254 decision 1; the owner's data check, then his Mac alone); the relay at 1ca294c (2026-12-31: Node 24.24.0, `ws` 8.23.4, Evolu 8.27.2); the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D222, AGENT-50, DATA-70, B-293, R-746, Q164, OQ-40, ADR 268, UI-125, CMD-65, FILT-32.
 
 **The launch is dropped** (the owner, 2026-12-29, after r/selfhosted removed the post): no planned posts; the owner and his wife use Cinnabar, and he may post on Reddit when a chance fits, or try again later. The drafts stay in `~/cinnabar-launch/posts/`.
 
 **In order:**
-1. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
+1. **A clean full run** on a quiet Mac: 1ca294c has none (every step passed in one run or the other; B-291). Then the agent 0.1.2, for the Node it carries: 0.1.1's 24.21.0 missed three security releases.
+2. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
 **Later:** OQ-36's (b) (rendered options, a critique, an ADR; it waited on the launch posts); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 is parked until the owner revives it; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
 
