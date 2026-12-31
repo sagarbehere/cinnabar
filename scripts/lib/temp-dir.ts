@@ -44,10 +44,10 @@ export function redirectTemp(dir: string): () => void {
 }
 
 /**
- * What tools keep in the temporary folder on purpose, reused between their runs: tsx's cache (`tsx-<uid>`) and Node's
+ * What tools keep in the temporary folder on purpose, reused between their runs: tsx's (`tsx-<uid>`, `tsx-cache-<uid>`) and Node's
  * compile cache, which tsx turns on. In a run's folder they are made again once per run, and removed with it unreported.
  */
-const TOOL_CACHES: readonly RegExp[] = [/^tsx-\d+$/, /^node-compile-cache$/];
+const TOOL_CACHES: readonly RegExp[] = [/^tsx-(?:cache-)?\d+$/, /^node-compile-cache$/];
 
 /** The process of a run folder, from its name (`cinnabar-run-<pid>-*`); null for any other folder. */
 export function runFolderPid(folder: string): number | null {

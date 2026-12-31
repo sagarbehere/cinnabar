@@ -76,5 +76,8 @@ describe('the sync relay (ADR 135)', () => {
     const { ws } = json('infra/relay/package.json').overrides;
     expect(json('infra/relay/package-lock.json').packages['node_modules/ws'].version).toBe(ws);
     expect(json('infra/relay/node_modules/ws/package.json').version, 'run npm ci in infra/relay').toBe(ws);
+    // The root installs @evolu/nodejs too (packages/storage's Node replica): its override leaves that one `ws` alone.
+    const root = Object.entries<{ version: string }>(json('package-lock.json').packages);
+    expect(root.filter(([path]) => path.endsWith('node_modules/ws')).map(([, p]) => p.version)).toEqual([ws]);
   });
 });

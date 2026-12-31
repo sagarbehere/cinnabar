@@ -8,8 +8,7 @@ defineProps<{ sentence?: boolean }>();
 
 <template>
   <p v-if="sentence" class="sentence">
-    Settings apply to all your devices, except those marked <span class="pill">{{ THIS_DEVICE }}</span
-    >.
+    Settings apply to all your devices, except those marked <span class="pill">{{ THIS_DEVICE }}</span>.
   </p>
   <span v-else class="pill">{{ THIS_DEVICE }}</span>
 </template>

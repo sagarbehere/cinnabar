@@ -126,8 +126,12 @@ function onType(e: Event) {
       <!-- [PROP-19] Yours first, then the built-in fields, as in Settings → Views. -->
       <div class="section section-label">Yours</div>
       <SettingsItem v-for="p in properties" :key="p.id" :active="p.id === selectedId" @click="emit('select', p.id)">
-        <span>{{ p.name }}</span
-        ><span v-if="p.problem" class="error" role="img" :aria-label="FLAGGED_KEY_TEXT" :title="FLAGGED_KEY_TEXT"
+        <span>{{ p.name }}</span><span
+          v-if="p.problem"
+          class="error"
+          role="img"
+          :aria-label="FLAGGED_KEY_TEXT"
+          :title="FLAGGED_KEY_TEXT"
           >●</span
         ><span class="type">{{ typeLabel(p.type, 'hint') }}</span>
       </SettingsItem>
@@ -142,8 +146,7 @@ function onType(e: Event) {
         :active="b.id === selectedBuiltin"
         @click="emit('select-builtin', b.id)"
       >
-        <span>{{ b.name }}</span
-        ><span class="type">{{ b.typeText }}</span>
+        <span>{{ b.name }}</span><span class="type">{{ b.typeText }}</span>
       </SettingsItem>
     </SettingsList>
 

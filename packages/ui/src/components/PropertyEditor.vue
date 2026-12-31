@@ -84,8 +84,9 @@ const text = computed(() => paneText(props.field));
         <span class="elsewhere">{{ field.elsewhere }}</span>
       </span>
       <span v-else :class="{ placeholder: field.unknown }">{{ field.display }}</span>
-      <span v-if="field.unknown" class="removed">{{ REMOVED_OPTION_TEXT }}</span
-      ><!-- [UI-86] the chip's tooltip, as text -->
+      <span v-if="field.unknown" class="removed">{{
+        REMOVED_OPTION_TEXT
+      }}</span><!-- [UI-86] the chip's tooltip, as text -->
     </template>
     <span v-else class="placeholder">{{ text.empty }}</span>
   </CommandButton>

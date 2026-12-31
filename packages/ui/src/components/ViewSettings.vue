@@ -102,8 +102,7 @@ watch(
           :data-id="g.id"
           @click="emit('select', g.id)"
         >
-          <span class="name">{{ g.name }}</span
-          ><span v-if="g.jumps" class="off">{{ g.jumps }}</span>
+          <span class="name">{{ g.name }}</span><span v-if="g.jumps" class="off">{{ g.jumps }}</span>
         </SettingsItem>
         <div v-else class="sub">{{ g.name }}</div>
         <p v-if="g.id !== null && !g.views.length" class="none">No views yet</p>
@@ -115,8 +114,7 @@ watch(
           :data-id="v.id"
           @click="emit('select', v.id)"
         >
-          <span class="name">{{ v.name }}</span
-          ><span v-if="!v.pinned" class="off">not in sidebar</span>
+          <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
         </SettingsItem>
       </template>
       <form class="new-group" @submit.prevent="create">
@@ -142,8 +140,7 @@ watch(
         :data-id="v.id"
         @click="emit('select', v.id)"
       >
-        <span class="name">{{ v.name }}</span
-        ><span v-if="!v.pinned" class="off">not in sidebar</span>
+        <span class="name">{{ v.name }}</span><span v-if="!v.pinned" class="off">not in sidebar</span>
       </SettingsItem>
       <!-- [VIEW-02] Built-in views can be deleted; this brings them back. -->
       <CommandButton v-slot="{ label }" command="view.restoreBuiltins" class="link text-button action-link"

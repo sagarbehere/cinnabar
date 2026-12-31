@@ -23,8 +23,7 @@ const spoken = computed(
     :aria-label="spoken"
   >
     <Icon :name="folded ? 'chevron-right' : 'chevron-down'" size="xs" :stroke="2.25" />
-    <span class="group-title">{{ title }}</span
-    ><span class="group-count">{{ `· ${count}` }}</span>
+    <span class="group-title">{{ title }}</span><span class="group-count">{{ `· ${count}` }}</span>
   </CommandButton>
 </template>
 

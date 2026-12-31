@@ -166,8 +166,9 @@ useToastHost(
         :aria-describedby="undefined"
         @open-auto-focus="openFocus"
       >
-        <DialogTitle class="visually-hidden">{{ title }}</DialogTitle
-        ><DialogDescription class="visually-hidden">{{ placeholder }}</DialogDescription>
+        <DialogTitle class="visually-hidden">{{ title }}</DialogTitle><DialogDescription class="visually-hidden">{{
+          placeholder
+        }}</DialogDescription>
         <Combobox
           ref="combobox"
           v-model:query="query"

@@ -12,8 +12,7 @@ defineProps<{
 </script>
 
 <template>
-  <span :class="{ 'line cut-line': lines }">{{ line.date }}</span
-  ><span :class="{ 'line cut-line': lines }"
+  <span :class="{ 'line cut-line': lines }">{{ line.date }}</span><span :class="{ 'line cut-line': lines }"
     ><template v-for="(part, i) in line.count" :key="part"
       ><template v-if="i > 0 || !lines">{{ HEADER_SEPARATOR }}</template
       >{{ part }}</template

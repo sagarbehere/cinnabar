@@ -39,7 +39,7 @@ const output = z.object({
 });
 
 /** [AGENT-28] An undo call's result as the tool answers it, with the ids its reverts wrote for the audit log. */
-export function undoAnswer(r: UndoResult): ToolAnswer {
+function undoAnswer(r: UndoResult): ToolAnswer {
   if (r.kind === 'refused') return refusalAnswer(r);
   const none = changedOutput({ tasks: [], views: [] });
   if (r.kind === 'preview')

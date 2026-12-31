@@ -128,8 +128,7 @@ const DismissedOnPressOutside = defineComponent(() => {
             :disabled="item.disabled === true"
             @select="emit('select', item.id)"
           >
-            <span>{{ item.label }}</span
-            ><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
+            <span>{{ item.label }}</span><span v-if="item.keys" class="cm-keys">{{ item.keys }}</span>
           </ContextMenuItem>
         </template>
       </ContextMenuContent>

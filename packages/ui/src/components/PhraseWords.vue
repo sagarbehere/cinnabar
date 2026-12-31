@@ -10,8 +10,7 @@ const words = computed(() => props.phrase.split(' '));
 <template>
   <ol class="phrase-words" aria-label="Recovery phrase">
     <li v-for="(w, i) in words" :key="i">
-      <span class="n no-select">{{ i + 1 }}</span
-      >{{ w }}
+      <span class="n no-select">{{ i + 1 }}</span>{{ w }}
     </li>
   </ol>
 </template>

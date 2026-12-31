@@ -19,7 +19,7 @@
     "@cinnabar/filter": "*",
     "@cinnabar/storage": "*",
     "@cinnabar/ui": "*",
-    "@tauri-apps/api": "2.12.0",
+    "@tauri-apps/api": "2.12.5",
     "@tauri-apps/plugin-deep-link": "2.6.3",
     "vue": "3.5.43"
   },

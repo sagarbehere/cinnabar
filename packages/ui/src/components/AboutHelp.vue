@@ -33,8 +33,7 @@ defineProps<{
         class="about-row list-item"
       >
         <!-- the space between label and value, written out: a screen reader reads "Source code github.com/…" -->
-        <span class="about-label">{{ label }}</span
-        >{{ ' '
+        <span class="about-label">{{ label }}</span>{{ ' '
         }}<span class="about-value"
           ><template v-for="(part, i) in row.value.split('/')" :key="i"
             ><template v-if="i > 0">/<wbr /></template>{{ part }}</template
