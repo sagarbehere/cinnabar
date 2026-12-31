@@ -71,4 +71,10 @@ describe('the sync relay (ADR 135)', () => {
       );
     }
   });
+
+  it('[SYNC-10] the relay runs the `ws` its override names, not the older one @evolu/nodejs pins, whose holes let a client crash it', () => {
+    const { ws } = json('infra/relay/package.json').overrides;
+    expect(json('infra/relay/package-lock.json').packages['node_modules/ws'].version).toBe(ws);
+    expect(json('infra/relay/node_modules/ws/package.json').version, 'run npm ci in infra/relay').toBe(ws);
+  });
 });

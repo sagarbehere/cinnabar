@@ -6,13 +6,13 @@
 /** A system and processor Node publishes a build for, as its download names it. */
 export type NodePlatform = 'darwin-arm64' | 'linux-x64' | 'linux-arm64';
 
-export const NODE_VERSION = '24.21.0';
+export const NODE_VERSION = '24.24.0';
 
 /** `node-v<version>-<platform>.tar.xz`'s SHA-256, by platform. */
 export const NODE_SHA256: Readonly<Record<NodePlatform, string>> = {
-  'darwin-arm64': '6239d4cf92d864487ec8cd3615038f7b67e7f58b77b21cd2f09ea9fbd68065fe',
-  'linux-x64': 'fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6',
-  'linux-arm64': '6ad1325edbdb5649c379b75a237147a666c95d4f9ae8d340fef2d1575d289ad2',
+  'darwin-arm64': 'b44dda7ea8b483f634fc68905757ce3f75f20a52467d748a12dfc364eb605960',
+  'linux-x64': 'e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17',
+  'linux-arm64': '1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31',
 };
 
 /** The download's file name, and where nodejs.org serves it. */

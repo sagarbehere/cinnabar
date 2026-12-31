@@ -6,11 +6,11 @@
 set -euo pipefail
 # install.sh refuses anything group- or world-writable, and Ubuntu's default umask is 002.
 umask 022
-NODE_VERSION=24.21.0
-# node-v24.21.0-linux-<arch>.tar.xz, from nodejs.org's SHASUMS256.txt; a Node upgrade changes the version and both hashes.
+NODE_VERSION=24.24.0
+# node-v24.24.0-linux-<arch>.tar.xz, from nodejs.org's SHASUMS256.txt; a Node upgrade changes the version and both hashes.
 declare -A NODE_SHA256=(
-  [x64]=fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6
-  [arm64]=6ad1325edbdb5649c379b75a237147a666c95d4f9ae8d340fef2d1575d289ad2
+  [x64]=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+  [arm64]=1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
 )
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ "$(id -u)" != 0 ] || { echo "stage.sh: run as an ordinary user; install.sh is the root step" >&2; exit 1; }
