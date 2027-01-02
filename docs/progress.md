@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2027-01-02, dates at the start of quick entry (ADR 268)._
+_Last updated: 2027-01-02, dates at the start of quick entry (ADR 268), the long text box, the website's guides._
 
 ## Where we are
 
@@ -21,7 +21,7 @@ _Last updated: 2027-01-02, dates at the start of quick entry (ADR 268)._
 
 **In order:**
 1. **A clean full run** on a quiet Mac: 1ca294c has none (every step passed in one run or the other; B-291). Then the agent 0.1.2, for the Node it carries: 0.1.1's 24.21.0 missed three security releases.
-2. **With the next web deploy:** the website's branch `dates-at-the-start` (local, in `~/experiments/cinnabar-website`), merged and pushed: its quick entry page says what ADR 268 does.
+2. **The website's local branches** (`~/experiments/cinnabar-website`, each push to `main` is live): `guides` (the Guides section, three guides; once the owner has read them); with the next web deploy, `dates-at-the-start` (the quick entry page, ADR 268) and `prompt-property` (on `guides`: the prompts guide with a *Long text* property).
 3. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
 **Later:** OQ-36's (b) (rendered options, a critique, an ADR; it waited on the launch posts); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 is parked until the owner revives it; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.

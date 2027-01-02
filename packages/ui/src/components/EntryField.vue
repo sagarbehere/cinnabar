@@ -408,7 +408,7 @@ defineExpose({
           v-for="(t, i) in ownLeft"
           :key="t.id"
           class="qe-tint qe-own-tint"
-          :class="{ on: i === ownAt, gone: superseded.has(t.id) }"
+          :class="{ on: i === ownAt, gone: superseded.has(t.id), property: t.property }"
           title="Click to change"
           @click="editOwn(i)"
           >{{ t.label }}</span
@@ -550,11 +550,14 @@ defineExpose({
   margin: var(--space-half) 0 var(--space-half) var(--space-2);
   padding: var(--space-half) var(--space-1);
   font-size: var(--text-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.qe-own-tint.property {
   max-width: var(--chip-max-w); /* [UI-75] a long value is cut short, as its chip */
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .qe-own-tint.on {

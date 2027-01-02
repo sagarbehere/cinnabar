@@ -63,7 +63,6 @@ test('[UI-51] [UI-05] a long text set on several tasks at once; the button under
   await page.mouse.down();
   await page.mouse.up();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect
-    .poll(async () => (await storedTask(page, 'Send invoice'))?.props)
-    .toMatchObject({ waiting_on: 'One\nTwo' });
+  for (const task of ['Send invoice', 'Call electrician about the inverter'])
+    await expect.poll(async () => (await storedTask(page, task))?.props).toMatchObject({ waiting_on: 'One\nTwo' });
 });

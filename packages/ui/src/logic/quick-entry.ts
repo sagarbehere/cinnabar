@@ -275,6 +275,8 @@ export interface OwnTint {
   name: string;
   /** The stored value (a tag, a date, an option id, …). */
   value: unknown;
+  /** [UI-75] A property's value, cut short when long, as its chip; the other fields are shown whole. */
+  property?: true;
 }
 
 /** How a task's own fields are written in its row: today, the time format, and (D110) where an own fixed time was set when not here. */
@@ -337,7 +339,15 @@ export function ownTints(own: OwnValues, properties: readonly PropertyDef[], at:
     const value = p && own.props[p.key];
     if (!p || value === undefined) continue;
     const text = formatValue(p, value); // [PROP-21]
-    if (text) out.push({ id: p.key, field: p.key, label: `${p.name.toLowerCase()} ${text}`, name: p.name, value });
+    if (text)
+      out.push({
+        id: p.key,
+        field: p.key,
+        label: `${p.name.toLowerCase()} ${text}`,
+        name: p.name,
+        value,
+        property: true,
+      });
   }
   // [UI-70] [CMD-60] its repeat last, as quick entry reads it ("every Mon")
   if (own.repeat)
