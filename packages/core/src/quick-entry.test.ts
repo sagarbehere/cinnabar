@@ -92,9 +92,9 @@ describe('quick entry: markers anywhere', () => {
 });
 
 describe('quick entry: words at the end', () => {
-  it('[CMD-38] a date phrase at the end is the do date; earlier it is title text', () => {
+  it('[CMD-38] a date phrase at the end is the do date; in the middle it is title text', () => {
     expect(parse('Call mum tomorrow').values.do_date).toBe('2026-10-01');
-    expect(parse('Tomorrow call mum')).toMatchObject({ title: 'Tomorrow call mum', values: { tags: [], props: {} } });
+    expect(parse('Call tomorrow mum')).toMatchObject({ title: 'Call tomorrow mum', values: { tags: [], props: {} } });
     expect(parse('Pay May rent').title).toBe('Pay May rent');
     expect(parse('Plan trip next fri').values.do_date).toBe('2026-10-09');
     expect(parse('Plan trip day after tomorrow').values.do_date).toBe('2026-10-02');
@@ -191,6 +191,85 @@ describe('quick entry: words at the end', () => {
   });
 });
 
+describe('quick entry: dates at the start (ADR 268)', () => {
+  it('[CMD-38] a date phrase at the start is the do date, with a comma after it or none', () => {
+    for (const [text, do_date] of [
+      ['tomorrow, buy milk', '2026-10-01'],
+      ['Tomorrow buy milk', '2026-10-01'],
+      ['friday buy milk', '2026-10-02'],
+      ['on friday buy milk', '2026-10-02'],
+      ['oct 5 buy milk', '2026-10-05'],
+      ['in 3 days buy milk', '2026-10-03'],
+      ['next week buy milk', '2026-10-05'],
+      ['day after tomorrow buy milk', '2026-10-02'],
+    ] as const)
+      expect(parse(text), text).toMatchObject({ title: 'buy milk', values: { do_date } });
+    expect(tinted('tomorrow, buy milk')).toEqual(['tomorrow']);
+  });
+  it('[CMD-38] due, deadline and times at the start, several pieces, markers passed over', () => {
+    expect(parse('due fri 5pm pay rent')).toMatchObject({
+      title: 'pay rent',
+      values: { due_date: '2026-10-02', due_time: '17:00' },
+    });
+    expect(parse('#home tomorrow due fri, deadline oct 5 pay rent')).toMatchObject({
+      title: 'pay rent',
+      values: { tags: ['home'], do_date: '2026-10-01', due_date: '2026-10-02', deadline: '2026-10-05' },
+    });
+    expect(parse('tomorrow pay rent due fri')).toMatchObject({
+      title: 'pay rent',
+      values: { do_date: '2026-10-01', due_date: '2026-10-02' },
+    });
+    // a bare hour is no time ([CMD-21]), and stays
+    expect(parse('tomorrow at 4 call mum')).toMatchObject({
+      title: 'at 4 call mum',
+      values: { do_date: '2026-10-01' },
+    });
+  });
+  it('[CMD-38] what names no day there is title text, a month alone or a length of time; so are the words only the end reads', () => {
+    for (const text of [
+      'May rent',
+      'March 2027 invoices',
+      'September plans',
+      '3 days of meals',
+      'A day at the zoo',
+      '2 weeks notice letter',
+      '5pm call mum',
+      'Inbox cleanup',
+      'Someday list',
+      'tag home things',
+      'priority P1 bugs',
+    ])
+      expect(parse(text), text).toEqual({ title: text, values: { tags: [], props: {} }, spans: [] });
+    expect(parse('may 5 pay rent')).toMatchObject({ title: 'pay rent', values: { do_date: '2027-05-05' } });
+    expect(parse('Pay rent for May').values).toEqual(parse('x May').values); // at the end as before
+    expect(parse('x May').values.do_date).toBe('2027-05-01');
+  });
+  it('[CMD-39] a date read forward leaves a small word after it to the title, at the start and after a marker', () => {
+    expect(parse('Friday at Bob’s')).toMatchObject({ title: 'at Bob’s', values: { do_date: '2026-10-02' } });
+    expect(parse('lunch /do fri at the gym')).toMatchObject({
+      title: 'lunch at the gym',
+      values: { do_date: '2026-10-02' },
+    });
+    expect(parse('/do fri due mon pay rent')).toMatchObject({
+      title: 'pay rent',
+      values: { do_date: '2026-10-02', due_date: '2026-10-05' },
+    });
+  });
+  it('[CMD-40] the rightmost date wins: one at the end, or a marker’s, leaves the start’s in the title', () => {
+    expect(parse('Sunday roast fri')).toMatchObject({ title: 'Sunday roast', values: { do_date: '2026-10-02' } });
+    expect(parse('tomorrow pay /do fri rent')).toMatchObject({
+      title: 'tomorrow pay rent',
+      values: { do_date: '2026-10-02' },
+    });
+  });
+  it('[CMD-41] kept as text, it stays in the title and stops the reading there', () => {
+    expect(parse('Friday due mon drinks', [{ start: 0, end: 6 }])).toMatchObject({
+      title: 'Friday due mon drinks',
+      values: { tags: [], props: {} },
+    });
+  });
+});
+
 describe('quick entry: values', () => {
   it('[CMD-39] options by label, several words too', () => {
     expect(parse('Borrow a ladder context next door').values.props).toEqual({ context: ['o-next door'] });
@@ -262,13 +341,14 @@ describe('the three stages (R-155)', () => {
       [2, 3, 'tags', 'family'],
       [3, 4, 'urgent', true],
     ]); // `/urgent tomorrow`: a yes/no takes yes or no
-    const { end, counted } = endPieces(s, marked);
+    const { start, end, counted } = endPieces(s, marked);
+    expect(start).toEqual([]);
     expect(end.map((p) => [p.i, p.j, p.field, p.value])).toEqual([
       [4, 5, 'do_date', { date: '2026-10-01', time: null, dated: true }],
     ]); // a built-in date's value is a typed date
     expect(counted.size).toBe(3);
-    expect(assemble(s, { marked, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
-    expect(assemble(s, { marked, end, counted }).title).toBe('call mum');
+    expect(assemble(s, { marked, start, end, counted })).toEqual(parse('call mum #family /urgent tomorrow'));
+    expect(assemble(s, { marked, start, end, counted }).title).toBe('call mum');
   });
 });
 

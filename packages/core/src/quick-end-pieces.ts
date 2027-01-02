@@ -1,7 +1,9 @@
-// [CMD-38] [CMD-40] [CMD-60] Quick entry's stage two: the words at the end of the text, read back piece by piece (a repeat,
-// a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; then which markers further left count.
+// [CMD-38] [CMD-40] [CMD-60] Quick entry's stage two, the plain words at either end of the text: at its end, read back piece
+// by piece (a repeat, a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; at its start, read
+// forward (a repeat, a date, `due …`, ADR 268); then which pieces left of the end's count.
 import { DATE_FIELD_OF_WORD, isDateWord, isFlagField, foldCase } from '@cinnabar/filter';
-import { repeatPiece, REPEAT_WORDS } from './quick-repeat';
+import { endsInFiller, parseOpeningDate } from './dates';
+import { readRepeatValue, repeatPiece, REPEAT_WORDS } from './quick-repeat';
 import {
   builtin,
   isLiteral,
@@ -9,7 +11,9 @@ import {
   namesItsDate,
   readDateValue,
   readValue,
+  REPEAT_FIELD,
   tokenAt,
+  tryLengths,
   words,
   type Piece,
   type Scan,
@@ -30,6 +34,9 @@ const pieceTo = (i: number, stop: number, field: string, value: unknown): Piece 
   counts: true,
 });
 
+/** [CMD-38] The date a word names (`due`, `deadline`). */
+const dateNamedBy = (w: string) => (namesItsDate(w) && isDateWord(w) ? DATE_FIELD_OF_WORD[w] : undefined);
+
 /** [CMD-38] The built-ins' words at token i that end exactly at `stop`: `inbox`, `someday`, `tag x`, `due …`, `deadline …`. */
 function wordPieces(s: Scan, i: number, stop: number): Piece[] {
   const w = tokenAt(s, i).word;
@@ -38,7 +45,7 @@ function wordPieces(s: Scan, i: number, stop: number): Piece[] {
   if (i === stop - 1 && isFlagField(w)) out.push(pieceTo(i, stop, w, true));
   const tag = w === 'tag' && i === stop - 2 ? read('tags') : undefined;
   if (tag) out.push(pieceTo(i, stop, 'tags', tag.value));
-  const field = namesItsDate(w) && isDateWord(w) ? DATE_FIELD_OF_WORD[w] : undefined;
+  const field = dateNamedBy(w);
   const date = field && i + 1 < stop ? read(field) : undefined;
   if (field && date) out.push(pieceTo(i, stop, field, date.value));
   return out;
@@ -91,11 +98,44 @@ function acceptor(s: Scan): (p: Piece) => boolean {
   };
 }
 
+/** [CMD-38] [CMD-60] The piece a word at token i starts, the longest that ends by `stop`: a repeat, `due …`, or a date that names a day. */
+function pieceStartingAt(s: Scan, i: number, stop: number): Piece | undefined {
+  const w = tokenAt(s, i).word;
+  const at = { i, stop, exact: false };
+  const repeat = w === 'every' && !s.ctx.noRepeat ? readRepeatValue(s, at) : undefined;
+  if (repeat) return pieceTo(i, repeat.next, REPEAT_FIELD, repeat.value);
+  const named = dateNamedBy(w);
+  const date = named
+    ? readValue(s, builtin(named), { ...at, i: i + 1 })
+    : tryLengths(at, MAX_DATE_WORDS, (n) => {
+        const phrase = words(s, i, i + n);
+        return endsInFiller(phrase) ? undefined : parseOpeningDate(phrase, s.ctx.today, s.ctx.weekStart);
+      });
+  return date && pieceTo(i, date.next, named ?? 'do_date', date.value);
+}
+
+/** [CMD-38] ADR 268: the pieces at the start of the text, working forward through the markers there, up to token `stop`. */
+function startPieces(s: Scan, marked: readonly Piece[], stop: number): Piece[] {
+  const out: Piece[] = [];
+  const byFirst = new Map(marked.map((m) => [m.i, m]));
+  for (let i = 0; i < stop;) {
+    const m = byFirst.get(i);
+    let limit = i;
+    while (limit < stop && plain(s, marked, limit, limit + 1)) limit++;
+    const p = m ? undefined : pieceStartingAt(s, i, limit);
+    if (p) out.push(p);
+    const read = p ?? m;
+    if (!read?.counts) break; // title text, or an unfinished marker
+    i = read.j;
+  }
+  return out;
+}
+
 /**
- * [CMD-38] [CMD-40] Stage two: the words at the end, working back, through the markers there; then the markers
- * further left, right to left. The pieces found at the end, and every piece that counts.
+ * [CMD-38] [CMD-40] Stage two: the words at the end, working back, through the markers there; then the words at the start
+ * and the markers left of the end's, right to left. The plain pieces at each end, and every piece that counts.
  */
-export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; counted: Set<Piece> } {
+export function endPieces(s: Scan, marked: readonly Piece[]): { start: Piece[]; end: Piece[]; counted: Set<Piece> } {
   const accept = acceptor(s);
   const byLast = new Map(marked.map((m) => [m.j - 1, m]));
   const end: Piece[] = [];
@@ -115,6 +155,8 @@ export function endPieces(s: Scan, marked: readonly Piece[]): { end: Piece[]; co
     end.push(p);
     stop = p.i;
   }
-  for (const m of [...marked].reverse()) if (m.j <= stop && accept(m)) counted.add(m);
-  return { end, counted };
+  const start = startPieces(s, marked, stop);
+  for (const p of [...marked.filter((m) => m.j <= stop), ...start].sort((a, b) => b.i - a.i))
+    if (accept(p)) counted.add(p);
+  return { start, end, counted };
 }

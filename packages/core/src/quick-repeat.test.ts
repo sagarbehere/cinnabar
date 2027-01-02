@@ -72,16 +72,38 @@ describe('a repeat at the end', () => {
 
   it('[CMD-60] words that aren’t a repeat stay title text, and stop the reading ([CMD-38])', () => {
     expect(read('Read every book')).toEqual({ title: 'Read every book', repeat: undefined, do: undefined });
-    expect(read('every mon is laundry day')).toEqual({
-      title: 'every mon is laundry day',
-      repeat: undefined,
-      do: undefined,
-    });
     expect(read('Call mum every fortnight')).toEqual({
       title: 'Call mum every fortnight',
       repeat: undefined,
       do: undefined,
     });
+  });
+});
+
+describe('a repeat at the start (ADR 268)', () => {
+  it('[CMD-60] [CMD-38] the longest from `every` that reads, with its time and its commas; the rest is the title', () => {
+    expect(read('every mon take out trash')).toEqual({
+      title: 'take out trash',
+      repeat: { phrase: 'every mon', time: null },
+      do: undefined,
+    });
+    expect(read('Every weekday at 9:30, standup')).toMatchObject({
+      title: 'standup',
+      repeat: { time: '09:30' },
+    });
+    expect(read('every mon, wed and fri gym').repeat?.phrase).toBe('every mon, wed and fri');
+    expect(tinted('every mon until 31 dec call mum')).toEqual(['every mon until 31 dec']);
+    expect(read('fri every week water plants')).toEqual({
+      title: 'water plants',
+      repeat: { phrase: 'every week', time: null },
+      do: '2026-10-02',
+    });
+  });
+
+  it('[CMD-60] words that aren’t a repeat stay title text; a later repeat wins; none is read in a done task’s row', () => {
+    expect(read('Every book on the shelf').title).toBe('Every book on the shelf');
+    expect(read('every mon gym every tue')).toMatchObject({ title: 'every mon gym', repeat: { phrase: 'every tue' } });
+    expect(parseQuickEntry('every mon gym', { ...ctx, noRepeat: true }).title).toBe('every mon gym');
   });
 });
 

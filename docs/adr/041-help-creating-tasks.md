@@ -1,6 +1,6 @@
 # 041. A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row
 
-- Status: accepted (by owner, 2026-10-01, after a rendered mockup; ways in reduced in conversation)
+- Status: accepted (by owner, 2026-10-01, after a rendered mockup; ways in reduced in conversation); amended by ADR 268 (dates at the start)
 - Date: 2026-10-01
 - Amends: [UI-60] (Help gets a third page)
 

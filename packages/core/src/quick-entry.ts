@@ -121,12 +121,12 @@ function setValue(s: Scan, values: QuickValues, p: Piece): void {
 /** [CMD-36] [UI-68] Stage three: the values, the spans (tinted; an unfinished `/field` too) and the title left. */
 export function assemble(
   s: Scan,
-  pieces: { marked: readonly Piece[]; end: readonly Piece[]; counted: ReadonlySet<Piece> },
+  pieces: { marked: readonly Piece[]; start: readonly Piece[]; end: readonly Piece[]; counted: ReadonlySet<Piece> },
 ): QuickEntry {
   const values: QuickValues = { tags: [], props: {} };
   const spans: QuickSpan[] = [];
   const used = new Set<number>();
-  for (const p of [...pieces.marked, ...pieces.end].sort((a, b) => a.i - b.i)) {
+  for (const p of [...pieces.marked, ...pieces.start, ...pieces.end].sort((a, b) => a.i - b.i)) {
     const isCounted = pieces.counted.has(p);
     if (!isCounted && p.counts) continue; // stays title text
     spans.push({ start: tokenAt(s, p.i).start, end: tokenAt(s, p.j - 1).wordEnd, field: p.field, counts: isCounted });
@@ -142,12 +142,12 @@ export function assemble(
   return { title: title.trim(), values, spans };
 }
 
-/** [CMD-36]–[CMD-40] [CMD-60] Quick entry: the markers, the words at the end, then the result. */
+/** [CMD-36]–[CMD-40] [CMD-60] Quick entry: the markers, the plain words at either end, then the result. */
 export function parseQuickEntry(text: string, ctx: QuickEntryContext): QuickEntry {
   const s = scan(text, ctx);
   const marked = markers(s);
-  const { end, counted } = endPieces(s, marked);
-  return assemble(s, { marked, end, counted });
+  const plain = endPieces(s, marked);
+  return assemble(s, { marked, ...plain });
 }
 
 /** [CMD-36] [CMD-60] What quick entry sets, as fields of a new task: its repeat too. */

@@ -40,9 +40,9 @@
 | [036](036-completing-is-instant.md) | Completing or reopening a task is instant; the countdown is only for edits | accepted; amended by 044; amended by 192; amended by 241 (superseded); amended by 242 |
 | [037](037-old-migrations-removed.md) | The one-time migrations from development builds are removed before Phase 4 | accepted |
 | [038](038-tags-typed-several-at-once-and-managed.md) | Tags: typed several at once, completed from existing ones, managed in Settings | accepted; amended by 077; amended by 090 |
-| [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040 |
+| [039](039-quick-entry.md) | Quick entry: tags, dates and properties typed or dictated with the title | accepted; amended by 040, 268 |
 | [040](040-edit-in-the-row.md) | Editing a task in its row: a second click, with quick entry and its fields as tints | accepted; amended by 072 |
-| [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted |
+| [041](041-help-creating-tasks.md) | A "Creating tasks" Help page: quick entry, the values each type accepts, editing in the row | accepted; amended by 268 |
 | [042](042-test-tiers-and-impact-analysis.md) | Tests in two tiers: affected tests before a commit, everything after; tests chosen by recorded coverage | accepted; amended by 045, 048, 051, 054, 058, 062, 065, 067, 070, 121, 122, 161; superseded by 134; amended by 205 |
 | [043](043-export-encryption-and-format.md) | Exports: optional encryption with age, a documented format, and a save dialog | proposed; implementation deferred; decision 4 replaced by 265 |
 | [044](044-completing-asks-about-subtasks-and-finished-branch-views.md) | Completing a parent asks about its subtasks; a view of a finished branch says so | accepted; amended by 077, amended by 131 |
@@ -205,7 +205,7 @@
 | [201](201-date-chips-you-choose.md) | Do date, Due date and Deadline as chips you choose | accepted; amended by ADR 206 (their chip boxes on the panel) |
 | [202](202-phase-6-delivered-unit-by-unit.md) | Phase 6 delivered to the owner's devices unit by unit; Phase 5's exit a rolling week | accepted; amended by 205 |
 | [203](203-times-first-in-a-view-sorted-by-hand.md) | Times first in a view sorted by hand | accepted |
-| [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | accepted |
+| [204](204-the-repeat-ui.md) | The repeat UI (Phase 6, unit 8) | accepted; amended by 268 |
 | [205](205-end-to-end-tests-in-the-full-run-and-the-deploy-needs-one.md) | End-to-end tests run in the full run only; a deploy needs a passing full run | accepted |
 | [206](206-built-in-fields-open-in-the-panel.md) | A built-in field opens in Settings → Properties' panel, its locked parts as text | accepted |
 | [207](207-phase-7-a-universal-ios-app-on-a-free-apple-id-first.md) | Phase 7: one universal iOS app from the same code, on a free Apple ID first; its units, spike and exit | accepted; decisions 4 and 9 amended by 208, decision 3 by 209; decision 9 and unit 2 by 211 |
@@ -269,6 +269,7 @@
 | [265](265-the-export-format-documented-and-promised.md) | The export format, documented and promised | accepted |
 | [266](266-a-drop-into-a-date-group-sets-that-day.md) | A drop into a date group sets that day | accepted |
 | [267](267-arch-check-eslint-threads-by-free-memory.md) | arch:check's ESLint threads by free memory | accepted |
+| [268](268-dates-at-the-start-of-quick-entry.md) | Dates at the start of quick entry | accepted |
 
 ## Rules
 

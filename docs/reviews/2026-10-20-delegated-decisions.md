@@ -1449,3 +1449,8 @@ Asked and answered in conversation before the delegation (not repeated below): A
 - **Question:** the owner chose to cap `arch:check`'s ESLint threads by free memory; the memory a thread needs, the base and the margin kept free were left.
 - **Picked:** 2.5 GB a thread over a 5 GB base, rounded up from the 2026-12-07 measurement (25 GB at ten threads, 12.5 GB at four: about 2.1 a thread over 4.2); ADR 252's stop line (10% of the total) kept free; never fewer than one thread, never more than the cores but four.
 - **Why:** rounding up predicts 30 GB at ten threads against 25 measured, a margin for a larger codebase; keeping the stop line free means ESLint alone can't make a full run stop itself; one thread is slow (206 s) but never fails, and a squeezed machine is rare.
+
+## D222 — ADR 268's two details: lengths of time, and a small word after a date (2027-01-02; ADR 268 decisions 3 and 4)
+- **Question:** the owner chose to read dates at the start of quick entry as at the end, a month alone excepted. Two readings weren't discussed: chrono reads a length of time as a date ("3 days", "a day", "2 weeks"), and the date reader lets a phrase end in a filler word ("friday at").
+- **Picked:** a length without "in" stays title text at the start; a date read forward never ends in a filler word, after a marker (`/do fri at the gym`) as well as at the start. At the end of the text both read as before.
+- **Why:** a length names no day, the reason the owner accepted for a month; "A day at the zoo" as a task called "the zoo" is the harm that exception prevents. A word dropped from the title is a loss nobody asked for, and the marker's case is the same mistake, so one rule closes both.

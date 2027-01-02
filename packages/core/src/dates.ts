@@ -118,6 +118,23 @@ export function parseDateTimePhrase(text: string, today: string, weekStart: numb
   return { date: r.date, time: r.time, dated: true };
 }
 
+/**
+ * [CMD-38] Quick entry's reading of a date phrase at the start of the text (ADR 268): as `parseDateTimePhrase`, but only one
+ * that names a day; a month alone ("May rent") or a length of time ("3 days of meals") doesn't.
+ */
+export function parseOpeningDate(text: string, today: string, weekStart: number): TypedDate | undefined {
+  const t = text.trim().toLowerCase();
+  if (isLength(t) || readDate(t, today, weekStart)?.monthOnly) return undefined;
+  return parseDateTimePhrase(t, today, weekStart);
+}
+
+/** [CMD-38] A length of time, which chrono reads as that long from today: `3 days`, `a week`; not `in 3 days`, `next week`. */
+const isLength = (t: string) =>
+  /\b(day|week|fortnight|month|quarter|year)s?$/.test(t) && !/\b(in|within|next|last|past|this)\b/.test(t);
+
+/** [CMD-39] Whether a phrase ends in a filler word, which the title keeps when words follow it ("Friday at Bob's"). */
+export const endsInFiller = (phrase: string): boolean => FILLER.has(phrase.split(' ').at(-1) ?? '');
+
 /** A date as read; `time` its time of day when one was read, `timeWritten` whether it was written with am/pm or a colon. */
 interface ReadDate {
   date: string;
@@ -125,11 +142,13 @@ interface ReadDate {
   timeWritten: boolean;
   /** Whether the phrase names a day, not only a time. */
   dated: boolean;
+  /** Whether it names a month (a year with it or none) and no day in it, so its day is chrono's own (`may`). */
+  monthOnly: boolean;
 }
 
 function readDate(t: string, today: string, weekStart: number): ReadDate | undefined {
   if (t === '') return undefined;
-  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false, dated: true }; // as unknown: so a failed check doesn't narrow `t` to never
+  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false, dated: true, monthOnly: false }; // as unknown: so a failed check doesn't narrow `t` to never
   const { y, m, day: d } = dateParts(today);
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
@@ -145,10 +164,15 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
     date: week ?? dayRead(r, today),
     ...timeOf(r),
     dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)),
+    monthOnly: namesMonthOnly(r),
   };
 }
 
 type Parsed = ReturnType<typeof casual.parse>[number];
+
+/** A month by its name, with no day; "next month" is counted from today, so its day is today's. */
+const namesMonthOnly = (r: Parsed): boolean =>
+  r.start.isCertain('month') && !r.start.isCertain('day') && !r.start.isCertain('weekday') && !/\bmonth\b/.test(r.text);
 
 /** [CMD-21] The date read; a time read alone (`9am`) is today's, where chrono would take the next 9 am. */
 const dayRead = (r: Parsed, today: string): string =>

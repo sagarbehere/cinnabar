@@ -47,6 +47,17 @@ test('[CMD-38] [CMD-39] words at the end, as dictated, set properties; the full 
   expect(t?.props).toHaveProperty('priority');
 });
 
+test('[CMD-38] [CMD-42] a date typed first stays tinted as the title follows, and wins over the day Today gives (ADR 268)', async ({
+  app: page,
+}) => {
+  await newTask(page);
+  await page.keyboard.type('tomorrow, buy oat milk');
+  await expect(tints(page)).toHaveText(['tomorrow']);
+  await expect(summary(page)).toHaveText('Creates “buy oat milk” · Do Mon 28 Sep');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => storedTask(page, 'buy oat milk')).toMatchObject({ do: '2026-09-28' });
+});
+
 test('[CMD-38] [UI-98] a time right after a date is its time: tinted with it, shown in the line, and kept', async ({
   app: page,
 }) => {

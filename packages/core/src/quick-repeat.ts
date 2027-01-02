@@ -1,4 +1,4 @@
-// [CMD-60] A repeat typed in quick entry (ADR 204 decision 19): a repeat phrase ([CMD-59]) at the end of the text or after
+// [CMD-60] A repeat typed in quick entry (ADR 204 decision 19): a repeat phrase ([CMD-59]) at the start or the end of the text or after
 // `/repeat`, with the time of the date it repeats at its end ("every mon 5pm"). Only recognised here: the rule is worked out
 // when the task is made, over the dates it will have (`repeatPlan`, decision 9).
 import { isTimeAlone, parseDateTimeInput } from './dates';
@@ -59,7 +59,7 @@ export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined
   return value && { i, j: stop, field: REPEAT_FIELD, value, counts: true };
 }
 
-/** [CMD-37] [CMD-60] `/repeat`'s value: the longest phrase from `at.i` that reads, `every` optional. */
+/** [CMD-37] [CMD-60] A repeat read forward, `/repeat`'s value or one at the start of the text: the longest phrase from `at.i` that reads, `every` optional. */
 export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined =>
   tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));
 

@@ -57,8 +57,12 @@ describe('Help → Creating tasks', () => {
           q.spans.every((s) => s.counts),
           code,
         ).toBe(true);
+        if (row.meaning.startsWith('At the start')) expect(read(`${code} task`).title, code).toBe('task'); // ADR 268
       }
     }
+    // the prose's own examples: one kept by a click, one never read
+    expect(read('Friday drinks').title).toBe('drinks');
+    expect(read('May rent').title).toBe('May rent');
   });
 
   it('[UI-71] every value that "works" is accepted, and every one that "doesn’t" is rejected', () => {

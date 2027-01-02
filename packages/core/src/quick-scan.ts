@@ -1,5 +1,5 @@
 // [CMD-36]–[CMD-40] Quick entry's reading of the text (ADR 039): its tokens, the fields it can set, and each field's value.
-// Every stage reads it: the markers and the result (`quick-entry.ts`), the words at the end (`quick-end-pieces.ts`), a
+// Every stage reads it: the markers and the result (`quick-entry.ts`), the plain words at either end (`quick-end-pieces.ts`), a
 // repeat (`quick-repeat.ts`).
 import {
   findOption,
@@ -11,7 +11,7 @@ import {
   type QuickBuiltin,
   foldCase,
 } from '@cinnabar/filter';
-import { parseDateTimePhrase, type TypedDate } from './dates';
+import { endsInFiller, parseDateTimePhrase, type TypedDate } from './dates';
 import { compareOrder } from './ordering';
 import type { PropertyDef } from './query';
 import { parseValue } from './values';
@@ -182,6 +182,7 @@ export function readValue(s: Scan, f: QuickField, at: ReadAt): Read | undefined 
     case 'date':
       return tryLengths(at, MAX_DATE_WORDS, (n) => {
         const phrase = words(s, i, i + n);
+        if (!at.exact && endsInFiller(phrase)) return undefined; // `/do fri at the gym`: "at" is the title's
         // "due" as filler would read `due due fri`.
         return namesItsDate(phrase.split(' ')[0] ?? '') ? undefined : readDateValue(s, phrase);
       });

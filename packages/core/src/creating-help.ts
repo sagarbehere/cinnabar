@@ -22,8 +22,11 @@ export const CREATING_HELP_ENTRY: HelpSection = {
       codes: ['/priority P1', '/due fri', '/someday'],
       meaning: 'Any field by name, anywhere. Type `/` for the list of fields, then their values.',
     },
-    { codes: ['tomorrow', 'next fri'], meaning: 'At the end: a date is the do date.' },
-    { codes: ['due oct 5', 'deadline in 3 days'], meaning: 'At the end: the due date and the deadline.' },
+    {
+      codes: ['tomorrow', 'next fri'],
+      meaning: 'At the start or the end: a date is the do date (“tomorrow buy milk”). In the middle it’s title text.',
+    },
+    { codes: ['due oct 5', 'deadline in 3 days'], meaning: 'At the start or the end: the due date and the deadline.' },
     {
       codes: ['priority P2', 'estimate 1 hour', 'waiting on Ravi'],
       meaning: 'At the end: a property, by its full name.',
@@ -36,7 +39,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     {
       codes: [],
       meaning:
-        'Click a blue part to keep it as plain text (“Pay rent for May”). {keys:Backspace} right after it does the same.',
+        'Click a blue part to keep it as plain text (“Friday drinks”). {keys:Backspace} right after it does the same. A month alone at the start (“May rent”) is already plain text.',
     },
     {
       codes: ['tomorrow 5pm', 'due fri 9:30am'],
@@ -45,7 +48,7 @@ export const CREATING_HELP_ENTRY: HelpSection = {
     {
       codes: ['every mon', 'every weekday 9:30am', 'every month on the 1st from due', '/repeat 2 weeks on tue'],
       meaning:
-        'At the end, or after `/repeat`: a repeat. A time after it is the time it repeats at; the date moves to its first day, and the line under the row says so.',
+        'At the start or the end, or after `/repeat`: a repeat. A time after it is the time it repeats at; the date moves to its first day, and the line under the row says so.',
     }, // [CMD-60]
   ],
 };
@@ -93,7 +96,7 @@ export const CREATING_HELP_VALUES: readonly ValueHelpRow[] = [
     works:
       '`today` · `tmrw` · `fri` · `next fri` · `oct 5` · `5 oct` · `in 3 days` · `day after tomorrow` · `last fri` · `2026-10-05`',
     doesnt:
-      'A time alone (`5pm`) or a bare hour (`at 4`); a repeat (`every monday`) is no date: it goes at the end, or after `/repeat`. A weekday means the next one.',
+      'A time alone (`5pm`) or a bare hour (`at 4`); a repeat (`every monday`) is no date: it goes at the start or the end, or after `/repeat`. A weekday means the next one.',
   },
   {
     kind: 'duration',
