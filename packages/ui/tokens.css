@@ -176,6 +176,7 @@
   --round-2: 8px;
   --round-3: 12px;
   --round-4: 16px;
+  --round-5: 24px;
   --round-pill: 999px;
   --space-half: 2px; /* inside a chip or a pill alone */
   --space-1: 4px;
@@ -239,7 +240,8 @@
   --radius-control: var(--round-2);
   --radius-row: var(--round-2);
   --radius-box: var(--round-3); /* a box in a Settings panel, an option list, a dialog, a card */
-  --radius-pill: var(--round-pill); /* chips, the filter pill, a toast, a switch's track, a badge */
+  --radius-pill: var(--round-pill); /* chips, the filter pill, a switch's track, a badge */
+  --radius-toast: var(--round-5); /* [UI-72] a one-line toast's ends round, a taller one a box */
   --radius-app-icon: var(--round-4); /* [UI-117] the app's icon in Help → About, rounded as a home screen rounds it */
 
   /* Shadows and rings by role (ADR 111). */

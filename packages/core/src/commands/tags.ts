@@ -5,6 +5,7 @@ import { deleteTag, renameTag, type RenamedTag } from '../operations/tags';
 import { normalizeTagOrThrow } from '../task-tags';
 import { ui, type Add } from './kit';
 import { plural } from '../plural';
+import { shortText } from '../title-text';
 import { undoable } from './undoable';
 import { deletedTagLabel, renamedTagLabel, tagStepCount } from './step-events';
 
@@ -26,7 +27,7 @@ export function addTagCommands(add: Add): void {
       await undoable(ctx, label, async (tx) => void (result = await renameTag(tx, ctx.core, { from, to, merge })));
       // ADR 077 R10: the tag appeared after the panel offered a plain rename (from sync); nothing was written.
       if ('needsConfirmation' in result)
-        throw new CoreError(`#${result.needsConfirmation.into} exists now. Press Merge to merge into it.`);
+        throw new CoreError(`#${shortText(result.needsConfirmation.into)} exists now. Press Merge to merge into it.`);
     },
   });
   add({

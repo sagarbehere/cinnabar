@@ -9,7 +9,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - A *Long text* property is now written in a box of several lines in a task's details, under its name and as wide as the notes: Enter starts a new line, and the box grows with the text. Until now it was one line, which ran a longer text together and lost its line breaks when edited. On a task's row, a property's chip is now at most 240px wide, a longer value cut short.
 
 ### Fixed
-- The message after setting a long value is about one line, the value cut short as a long title is ("Prompt → Compare the 2026 and…"), its *Undo* always in view. Until now it held the whole text and could cover the list.
+- The message after setting a long value is about one line, the value cut short as a long title is ("Prompt → Compare the 2026 and…"), its *Undo* always in view. Until now it held the whole text and could cover the list. A message of several lines has corners that no longer cut into its words.
 - A date after `/do`, `/due` or `/deadline`, or a repeat with a time after `/repeat`, no longer swallows a small word after it: "Lunch /do fri at the gym" is "Lunch at the gym", not "Lunch the gym".
 
 ## [0.13.0] - 2026-12-30

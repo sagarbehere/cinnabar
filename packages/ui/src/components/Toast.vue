@@ -87,7 +87,7 @@ watch(host, () => {
   gap: var(--space-4);
   max-width: var(--toast-max-w);
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-toast);
   background: var(--toast);
   color: var(--toast-ink);
   font-size: var(--text-ui);

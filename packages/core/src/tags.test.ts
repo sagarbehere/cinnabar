@@ -120,6 +120,21 @@ describe('Settings → Tags', () => {
     expect(await tagsOf(t.ctx, trashed)).toEqual(['wrk']);
   });
 
+  it('[UI-72] a long tag is cut short in what its steps say: a rename, a deletion, a tag that exists now', async () => {
+    const t = createTestCore();
+    const [from, to] = ['a'.repeat(60), 'b'.repeat(60)];
+    const [cutFrom, cutTo] = [`#${'a'.repeat(30)}…`, `#${'b'.repeat(30)}…`];
+    await t.task({ title: 'a', tags: [from] });
+    await t.task({ title: 'b', tags: [to] });
+    const c = commands(t);
+    await expect(c.run('tag.rename', { from, to, merge: false })).rejects.toThrow(
+      `${cutTo} exists now. Press Merge to merge into it.`,
+    );
+    await c.run('tag.rename', { from, to, merge: true });
+    await c.run('tag.delete', { tag: to });
+    expect(c.labels()).toEqual([`Renamed ${cutFrom} to ${cutTo} · 1 task`, `Deleted ${cutTo} from 2 tasks`]);
+  });
+
   it('[UI-65] the rename command merges only when asked; a tag that appeared meanwhile writes nothing and says so', async () => {
     const t = createTestCore();
     const a = await t.task({ title: 'a', tags: ['wrk'] });

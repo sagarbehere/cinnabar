@@ -2,7 +2,7 @@
 
 Where things stand and what to do next: a new session reads this to answer "where were we?". It holds only what is true now and what comes next, never what was done (ADR 134 decision 10): a session rewrites *Next*, dropping what it finished; history is in `git log`, findings in their ADRs, deploys and standing facts in `docs/runbooks.md`. Its cap (6 KB, `docs:check`) is the sign that history crept back in; when it trips, remove whole kinds (done, findings, standing facts) until it is under about 4.5 KB, never trim to just under the cap.
 
-_Last updated: 2027-01-02, the web app at 00a8ba1, the website's guides._
+_Last updated: 2027-01-02, the web app at 00a8ba1, the website's guides live._
 
 ## Where we are
 
@@ -21,7 +21,7 @@ _Last updated: 2027-01-02, the web app at 00a8ba1, the website's guides._
 
 **In order:**
 1. **`perf:browser` on a quiet Mac**: 0af5185's full run passed all else (2027-01-02). First check `fseventsd`'s memory (over about 4 GB, the owner runs `sudo killall fseventsd`). Then the scoped review that is due (13 product commits), with `perf:sweep`, and the agent 0.1.2, for the Node it carries: 0.1.1's 24.21.0 missed three security releases.
-2. **The website's local branches** (`~/experiments/cinnabar-website`; each push to `main` is live; held by the owner, 2027-01-02): `guides` (the Guides section; its goals guide waits for the owner's own two-week trial, to about 2027-01-16); with the native apps' next release, `dates-at-the-start` (the quick entry page, ADR 268) and `prompt-property` (on `guides`: the prompts guide with a *Long text* property).
+2. **The website is ahead of the native apps** (live 2027-01-02, the owner's choice: the quick entry page, long text, the three guides): ship the iPhone's and the Mac's next release soon. Its goals guide gets a look after the owner's two-week trial (about 2027-01-16).
 3. **The quickstart video's narration (B-235)**, the "Why" video (its phone-beside-Mac compositing also gives the social cut a sync beat).
 
 **Later:** OQ-36's (b) (rendered options, a critique, an ADR; it waited on the launch posts); background wakes (ADR 231); the stall's trigger (ADR 224); ADR 213; ADR 247 is parked until the owner revives it; native apps for Windows and Linux (B-226) and Android (B-225), only if enough people ask (the website's FAQ, by email); the rest in `docs/backlog.md`.
