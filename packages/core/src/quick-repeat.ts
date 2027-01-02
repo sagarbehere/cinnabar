@@ -1,11 +1,21 @@
 // [CMD-60] A repeat typed in quick entry (ADR 204 decision 19): a repeat phrase ([CMD-59]) at the start or the end of the text or after
 // `/repeat`, with the time of the date it repeats at its end ("every mon 5pm"). Only recognised here: the rule is worked out
 // when the task is made, over the dates it will have (`repeatPlan`, decision 9).
-import { isTimeAlone, parseDateTimeInput } from './dates';
+import { endsInFiller, isTimeAlone, parseDateTimeInput } from './dates';
 import type { NewRepeat } from './repeat-plan';
 import { parseRepeat } from './repeat-phrase';
 import { DEFAULT_WORKDAYS } from './repeat-rule';
-import { REPEAT_FIELD, scan, tokenAt, tryLengths, type Piece, type Read, type ReadAt, type Scan } from './quick-scan';
+import {
+  REPEAT_FIELD,
+  scan,
+  tokenAt,
+  tryLengths,
+  type Piece,
+  type Read,
+  type ReadAt,
+  type Scan,
+  words,
+} from './quick-scan';
 
 /** The most words a repeat piece takes, its time included ("every 2 weeks on mon, wed and fri after done until 31 dec 2026 from due at 5 p.m."). */
 export const REPEAT_WORDS = 30;
@@ -61,7 +71,11 @@ export function repeatPiece(s: Scan, i: number, stop: number): Piece | undefined
 
 /** [CMD-37] [CMD-60] A repeat read forward, `/repeat`'s value or one at the start of the text: the longest phrase from `at.i` that reads, `every` optional. */
 export const readRepeatValue = (s: Scan, at: ReadAt): Read | undefined =>
-  tryLengths(at, REPEAT_WORDS, (n) => repeatIn(s, at.i, at.i + n));
+  tryLengths(at, REPEAT_WORDS, (n) => {
+    const phrase = words(s, at.i, at.i + n);
+    if (endsInFiller(phrase) && !phrase.endsWith(' from due')) return undefined; // [CMD-39] "every mon 5pm at the gym": "at" is the title's
+    return repeatIn(s, at.i, at.i + n);
+  });
 
 /**
  * [CMD-60] [AGENT-10] A repeat phrase on its own ("every week", "mon 9am"), read whole as `/repeat`'s value is: the phrase,

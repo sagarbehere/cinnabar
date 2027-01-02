@@ -114,18 +114,23 @@ function pieceStartingAt(s: Scan, i: number, stop: number): Piece | undefined {
   return date && pieceTo(i, date.next, named ?? 'do_date', date.value);
 }
 
-/** [CMD-38] ADR 268: the pieces at the start of the text, working forward through the markers there, up to token `stop`. */
+/**
+ * [CMD-38] [CMD-40] ADR 268: the pieces at the start of the text, working forward through the markers there, up to token
+ * `stop`. A second value for a field already read there is title text and stops it ("/do fri sunday roast").
+ */
 function startPieces(s: Scan, marked: readonly Piece[], stop: number): Piece[] {
   const out: Piece[] = [];
   const byFirst = new Map(marked.map((m) => [m.i, m]));
+  const had = new Set<string>();
   for (let i = 0; i < stop;) {
     const m = byFirst.get(i);
     let limit = i;
     while (limit < stop && plain(s, marked, limit, limit + 1)) limit++;
     const p = m ? undefined : pieceStartingAt(s, i, limit);
-    if (p) out.push(p);
     const read = p ?? m;
-    if (!read?.counts) break; // title text, or an unfinished marker
+    if (!read?.counts || (p && had.has(p.field))) break; // title text, or an unfinished marker
+    if (p) out.push(p);
+    had.add(read.field);
     i = read.j;
   }
   return out;

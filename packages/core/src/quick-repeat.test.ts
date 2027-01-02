@@ -100,6 +100,23 @@ describe('a repeat at the start (ADR 268)', () => {
     });
   });
 
+  it('[CMD-60] [CMD-39] a small word after it is the title’s, after `/repeat` too; `from due` is its own', () => {
+    expect(read('every mon 5pm at the gym')).toMatchObject({
+      title: 'at the gym',
+      repeat: { phrase: 'every mon', time: '17:00' },
+    });
+    expect(read('every mon until 31 dec on Zoom').title).toBe('on Zoom');
+    expect(read('/repeat mon 5pm at the gym').title).toBe('at the gym');
+    expect(read('every month on the 1st from due pay rent')).toMatchObject({
+      title: 'pay rent',
+      repeat: { phrase: 'every month on the 1st from due' },
+    });
+    expect(read('/repeat mon every day counts')).toMatchObject({
+      title: 'every day counts',
+      repeat: { phrase: 'every mon' },
+    });
+  });
+
   it('[CMD-60] words that aren’t a repeat stay title text; a later repeat wins; none is read in a done task’s row', () => {
     expect(read('Every book on the shelf').title).toBe('Every book on the shelf');
     expect(read('every mon gym every tue')).toMatchObject({ title: 'every mon gym', repeat: { phrase: 'every tue' } });

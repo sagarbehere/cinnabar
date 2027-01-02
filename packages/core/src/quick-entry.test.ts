@@ -233,6 +233,15 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       '3 days of meals',
       'A day at the zoo',
       '2 weeks notice letter',
+      '3d printer filament',
+      '2 yr warranty',
+      '3 days before trip pack',
+      'last day of school gift',
+      'this month invoices',
+      'next year plans',
+      'next quarter plan',
+      'Morning run',
+      'Weekend bag',
       '5pm call mum',
       'Inbox cleanup',
       'Someday list',
@@ -240,6 +249,11 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       'priority P1 bugs',
     ])
       expect(parse(text), text).toEqual({ title: text, values: { tags: [], props: {} }, spans: [] });
+    for (const when of ['next month', 'this weekend', 'in 2 weeks', '2 weeks from now', 'friday next week', 'tonight'])
+      expect(parse(`${when} pay rent`), when).toMatchObject({
+        title: 'pay rent',
+        values: { do_date: parse(`x ${when}`).values.do_date },
+      });
     expect(parse('may 5 pay rent')).toMatchObject({ title: 'pay rent', values: { do_date: '2027-05-05' } });
     expect(parse('Pay rent for May').values).toEqual(parse('x May').values); // at the end as before
     expect(parse('x May').values.do_date).toBe('2027-05-01');
@@ -257,6 +271,9 @@ describe('quick entry: dates at the start (ADR 268)', () => {
   });
   it('[CMD-40] the rightmost date wins: one at the end, or a marker’s, leaves the start’s in the title', () => {
     expect(parse('Sunday roast fri')).toMatchObject({ title: 'Sunday roast', values: { do_date: '2026-10-02' } });
+    // at the start, a second date is the title's, after a marker too
+    expect(parse('/do fri sunday roast')).toMatchObject({ title: 'sunday roast', values: { do_date: '2026-10-02' } });
+    expect(parse('tomorrow sun cream')).toMatchObject({ title: 'sun cream', values: { do_date: '2026-10-01' } });
     expect(parse('tomorrow pay /do fri rent')).toMatchObject({
       title: 'tomorrow pay rent',
       values: { do_date: '2026-10-02' },

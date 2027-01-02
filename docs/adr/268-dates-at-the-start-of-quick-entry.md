@@ -1,6 +1,6 @@
 # 268. Dates at the start of quick entry
 
-- Status: **accepted (by owner, 2027-01-02, in conversation: "Yes. Do it.")**. Decisions 3 and 4 (lengths of time, a small word left to the title) are the author's, under the owner's delegation (D222).
+- Status: **accepted (by owner, 2027-01-02, in conversation: "Yes. Do it.")**. Decisions 3 and 4 (what else names no day, a small word left to the title) are the author's, under the owner's delegation (D222).
 - Date: 2027-01-02
 - Amends: ADR 039 (point 3: plain words count only at the end), ADR 204 (decision 19: a repeat at the end), ADR 041 (Help's *Creating tasks*); [CMD-36], [CMD-38], [CMD-39], [CMD-41], [CMD-60], [UI-71]
 
@@ -20,9 +20,9 @@ The owner chose (b) over (c): people can't be relied on to punctuate, so (c) wou
 
 1. **Dates and repeats are read at the start of the text too**, piece by piece while each is recognised: a date phrase (the do date), `due <date>`, `deadline <date>`, a repeat starting with `every`, each with its time. A comma after one goes with it and is never needed. Nothing else is read there: property names, `tag`, `inbox` and `someday` stay the end's ("Inbox cleanup" is a title). In the middle, plain words stay title text.
 2. **A month alone stays title text at the start** ("May rent", "March invoices"; with a year too): it names no day, so the app would invent one. A month with a day is read ("may 5 pay rent"). After `due` or `deadline`, and at the end, a month reads as before.
-3. **A length of time stays title text at the start** ("3 days of meals", "A day at the zoo"), for the same reason; "in 3 days" is read.
-4. **A date read forward doesn't take a small word after it:** in "Friday at Bob's", "at" is the title's. The same for a date after its marker, which took it until now ("/do fri at the gym" lost its "at").
-5. **A field written twice:** the rightmost counts, as [CMD-40] says, so a date at the end wins over one at the start, which stays title text.
+3. **Other words that name no day stay title text at the start**, for the same reason: a length of time ("3 days of meals", "3d printer filament"), a period ("this month invoices", "next year plans", "Weekend bag") and a part of the day ("Morning run"). "In 3 days", "next week", "next month" and "this weekend" say when to do something, and are read.
+4. **A date read forward doesn't take a small word after it:** in "Friday at Bob's", "at" is the title's. The same for a date after its marker, which took it until now ("/do fri at the gym" lost its "at"), and for a repeat ("every mon 5pm at the gym").
+5. **A field written twice:** the rightmost counts, as [CMD-40] says, so a date at the end wins over one at the start, which stays title text. Within the start, the first counts: a second is title text and stops the reading there ("/do fri sunday roast", "tomorrow sun cream").
 6. **One parser, everywhere it reads:** a new task, a row edit's typed text ([CMD-44]), the phone's sheet, the agent's `line` ([AGENT-10]).
 
 ## Where this lives
@@ -37,6 +37,7 @@ None: it changes which fields a typed line sets, not how they are written.
 
 - "tomorrow buy milk", "friday call Mom", "every mon take out trash" do what they say.
 - A title that starts with a day loses it unless kept as text: "Sunday roast", "sun cream", "Every day counts".
+- A fraction reads as a date, as it does at the end: "1/2 cup sugar" is "cup sugar" on a date.
 - "tomorrow at 4 call Mom" is tomorrow's, its title "at 4 call Mom": a bare hour still isn't a time ([CMD-21]).
 
 ## Revisit if

@@ -120,17 +120,21 @@ export function parseDateTimePhrase(text: string, today: string, weekStart: numb
 
 /**
  * [CMD-38] Quick entry's reading of a date phrase at the start of the text (ADR 268): as `parseDateTimePhrase`, but only one
- * that names a day; a month alone ("May rent") or a length of time ("3 days of meals") doesn't.
+ * that names a day, so no day is made up for words of a title: not a month alone ("May rent"), a part of the day ("Morning
+ * run"), a length of time ("3 days of meals") or a period ("this month invoices").
  */
 export function parseOpeningDate(text: string, today: string, weekStart: number): TypedDate | undefined {
   const t = text.trim().toLowerCase();
-  if (isLength(t) || readDate(t, today, weekStart)?.monthOnly) return undefined;
-  return parseDateTimePhrase(t, today, weekStart);
+  if (UNIT.test(t) && !COUNTED.test(t)) return undefined;
+  const r = readDate(t, today, weekStart);
+  return r?.dated && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
 }
 
-/** [CMD-38] A length of time, which chrono reads as that long from today: `3 days`, `a week`; not `in 3 days`, `next week`. */
-const isLength = (t: string) =>
-  /\b(day|week|fortnight|month|quarter|year)s?$/.test(t) && !/\b(in|within|next|last|past|this)\b/.test(t);
+/** [CMD-38] A unit of days or longer, short forms too (`3 days`, `3d`, `2 yr`, `this month`), or a bare `weekend`. */
+const UNIT =
+  /(?:^|[\s\d])(?:d|days?|w|wks?|weeks?|fortnights?|mos?|months?|qtrs?|quarters?|y|yrs?|years?)(?=\s|$)|^weekend\b/;
+/** [CMD-38] The phrases with a unit that do say when: `in 3 days`, `next week`, `next month`, `day after tomorrow`, `2 weeks from now`. */
+const COUNTED = /\b(?:in|within|next week|next month|day after tomorrow|from (?:now|today|tomorrow))\b/;
 
 /** [CMD-39] Whether a phrase ends in a filler word, which the title keeps when words follow it ("Friday at Bob's"). */
 export const endsInFiller = (phrase: string): boolean => FILLER.has(phrase.split(' ').at(-1) ?? '');

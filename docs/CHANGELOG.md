@@ -8,7 +8,7 @@ All notable user-visible changes are documented here. Format: [Keep a Changelog]
 - A date or a repeat typed at the start of a new task is read, as one at the end already was: "tomorrow, buy milk", "friday call Mom", "due fri pay rent" and "every mon take out trash" set what they say, with or without the comma. Until now the date turned blue and was then dropped into the title as you typed on. To keep a day in the title ("Friday drinks"), click the blue part; a month alone at the start ("May rent") is never read as a date.
 
 ### Fixed
-- A date after `/do`, `/due` or `/deadline` no longer swallows a small word after it: "Lunch /do fri at the gym" is "Lunch at the gym", not "Lunch the gym".
+- A date after `/do`, `/due` or `/deadline`, or a repeat with a time after `/repeat`, no longer swallows a small word after it: "Lunch /do fri at the gym" is "Lunch at the gym", not "Lunch the gym".
 
 ## [0.13.0] - 2026-12-30
 
