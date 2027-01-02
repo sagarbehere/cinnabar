@@ -248,6 +248,11 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       'Monday - Friday schedule',
       'Monday to friday schedule',
       'may 5 - 7 conference',
+      'Mon-Fri: office hours',
+      'Mon - Fri: office hours',
+      'Oct 5-8: trip',
+      'Monday — Friday schedule',
+      'every mon - fri gym',
       '5pm call mum',
       'Inbox cleanup',
       'Someday list',
@@ -294,6 +299,7 @@ describe('quick entry: dates at the start (ADR 268)', () => {
     expect(parse('tomorrow 5pm: call mum')).toMatchObject({ title: 'call mum', values: { do_time: '17:00' } });
     expect(parse('due fri: pay rent')).toMatchObject({ title: 'pay rent', values: { due_date: '2026-10-02' } });
     expect(parse('every mon 5pm: gym').values.repeat).toEqual({ phrase: 'every mon', time: '17:00' });
+    expect(parse('fri 10pm - 2am party')).toMatchObject({ title: 'party', values: { do_time: '22:00' } }); // one day's
     expect(parse('tomorrow:').title).toBe(''); // as it is typed
     // a mark later in the text is the title's
     expect(parse('friday team meeting: agenda').title).toBe('team meeting: agenda');
@@ -302,6 +308,17 @@ describe('quick entry: dates at the start (ADR 268)', () => {
   });
   it('[CMD-38] a fraction is read as a date with its year, after a word or marker naming the date, and at the end', () => {
     expect(parse('10/5/2026 pay rent')).toMatchObject({ title: 'pay rent', values: { do_date: '2026-10-05' } });
+    expect(parse('due mon - fri report').values).toEqual(parse('report due mon - fri').values); // named, as at the end
+    // the weekday it falls on says it is a date; another says it isn't
+    expect(parse('mon 10/12 dentist')).toMatchObject({ title: 'dentist', values: { do_date: '2026-10-12' } });
+    expect(parse('fri 10/16 5pm dinner')).toMatchObject({
+      title: 'dinner',
+      values: { do_date: '2026-10-16', do_time: '17:00' },
+    });
+    expect(parse('friday 1/2 price drinks')).toMatchObject({
+      title: '1/2 price drinks',
+      values: { do_date: '2026-10-02' },
+    });
     expect(parse('due 10/5 pay rent')).toMatchObject({ title: 'pay rent', values: { due_date: '2026-10-05' } });
     expect(parse('/do 10/5 pay rent').values.do_date).toBe('2026-10-05');
     expect(parse('pay rent 10/5').values.do_date).toBe('2026-10-05');

@@ -66,6 +66,9 @@ export const builtinPropertyRows = (): BuiltinPropertyRow[] =>
     ...(isChipField(f.name) ? { chip: f.name } : {}), // [PROP-13] ADR 190
   }));
 
+/** [UI-05] [UI-51] A property edited in a box of several lines, under its label: the panes' editor and its row ask here. */
+export const isMultiline = (type: PropertyDef['type']): boolean => type === 'long_text';
+
 /** What text typed in the property picker offers ([PROP-20], [PROP-21]): "Set to …" when it reads as a value of the type, else a disabled "Not a …" (it must never clear the value). */
 export function typedValueItems(
   p: Pick<PropertyDef, 'type' | 'options'>,

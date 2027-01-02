@@ -3,7 +3,7 @@
 // they differ, and actions for all of them. Choosing a value applies it to every one ([CMD-25]).
 import { type RepeatRow, completeTasksTitle, completeVerb, deleteTasksTitle, selectedTasksText } from '@cinnabar/core';
 import type { DateField, FlagField } from '@cinnabar/filter';
-import { paneText } from '../logic/fields';
+import { isMultiline, paneText } from '../logic/fields';
 import type { PaneDate } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import CommandButton from './CommandButton.vue';
@@ -89,7 +89,7 @@ const { run } = useCommand();
 
     <div v-if="properties.length" class="section section-label">Properties</div>
     <div class="fields">
-      <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
+      <FieldRow v-for="p in properties" :key="p.id" :label="p.name" :stacked="isMultiline(p.type)">
         <PropertyEditor
           :field="p.mixed ? { ...p, value: null, display: null, elsewhere: undefined } : p"
           :mixed="p.mixed"

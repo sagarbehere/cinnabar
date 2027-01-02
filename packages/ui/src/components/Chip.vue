@@ -118,6 +118,9 @@ const share = computed(() =>
 }
 
 .chip {
+  max-width: var(--chip-max-w); /* [UI-75] a long value is cut short; the pane has it all */
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--text-chip);
   padding: var(--space-half) var(--space-2);
   border-radius: var(--radius-pill);

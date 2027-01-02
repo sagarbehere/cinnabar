@@ -133,19 +133,29 @@ function beforeMark(s: Scan, i: number, stop: number): { s: Scan; stop: number }
 const isMark = (s: Scan, k: number, stop: number) =>
   k < stop && s.text.slice(tokenAt(s, k).start, tokenAt(s, k).end).replace(SEPARATOR, '') === '';
 
+/** Where the words from token k that span days end, 0 when none do: "mon - fri", "oct 5-8:", "monday — friday" (an em dash is no range to chrono). */
+function spanEnd(s: Scan, k: number, stop: number): number {
+  const { today, weekStart } = s.ctx;
+  const spans = (n: number) => {
+    const phrase = words(s, k, k + n)
+      .replace(SEPARATOR, '')
+      .replaceAll('—', '-');
+    return (!endsInFiller(phrase) && spansDays(phrase, today, weekStart)) || undefined;
+  };
+  return tryLengths({ i: k, stop, exact: false }, MAX_DATE_WORDS, spans)?.next ?? 0;
+}
+
 /**
  * [CMD-38] ADR 268: the piece a word at token i starts, with a colon or dash after it, joined to its last word or on its
- * own, which goes with it untinted. None where a span of days starts ("Monday - Friday schedule"): it names no one day.
+ * own, which goes with it untinted. None where a span of days runs past it ("Monday - Friday schedule"): it names no one day.
  */
 function separatedPiece(s: Scan, i: number, stop: number): Piece | undefined {
-  const { today, weekStart } = s.ctx;
-  const spans = (n: number) => spansDays(words(s, i, i + n), today, weekStart) || undefined;
-  if (tryLengths({ i, stop, exact: false }, MAX_DATE_WORDS, spans)) return undefined;
   const upTo = beforeMark(s, i, stop);
   const before = pieceStartingAt(upTo.s, i, upTo.stop);
   const whole = pieceStartingAt(s, i, stop); // a mark can be the piece's own: "tomorrow 2pm - 3pm"
   const p = before && (!whole || before.j > whole.j) ? before : whole;
   if (!p) return undefined;
+  for (let k = i; k < p.j; k++) if (spanEnd(s, k, stop) > p.j) return undefined; // after `every` too
   const tintEnd = tokenAt(p === before ? upTo.s : s, p.j - 1).wordEnd;
   return { ...p, tintEnd, j: isMark(s, p.j, stop) ? p.j + 1 : p.j };
 }

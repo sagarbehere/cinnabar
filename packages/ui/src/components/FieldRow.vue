@@ -1,9 +1,13 @@
 <script setup lang="ts">
-defineProps<{ label: string }>();
+defineProps<{
+  label: string;
+  /** [UI-05] The value under its label, the pane's whole width: a long text's box. */
+  stacked?: boolean | undefined;
+}>();
 </script>
 
 <template>
-  <div class="field">
+  <div class="field" :class="{ stacked }">
     <span class="label">{{ label }}</span>
     <div class="value"><slot /></div>
   </div>
@@ -31,5 +35,15 @@ defineProps<{ label: string }>();
   flex-wrap: wrap; /* [UI-44] a note that doesn't fit beside the value goes under it, whole, never a word wide */
   align-items: center;
   gap: var(--space-1) var(--space-3);
+}
+
+.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  padding-top: var(--space-3);
+}
+
+.stacked .label {
+  width: auto;
 }
 </style>

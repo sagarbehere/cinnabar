@@ -1,6 +1,16 @@
 // [CMD-14] [CMD-21] Natural-language dates ("tmrw", "next fri", "oct 5"), for the date pickers and
 // quick entry ([CMD-39]).
-import { addDays, dateParts, isIsoDate, isoDate, namedWeekday, startOfNextWeek, startOfWeek } from '@cinnabar/filter';
+import {
+  addDays,
+  dateParts,
+  isIsoDate,
+  isoDate,
+  namedWeekday,
+  startOfNextWeek,
+  startOfWeek,
+  weekday,
+  weekdayNamed,
+} from '@cinnabar/filter';
 import { casual } from 'chrono-node';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -125,17 +135,21 @@ export function parseDateTimePhrase(text: string, today: string, weekStart: numb
  */
 export function parseOpeningDate(text: string, today: string, weekStart: number): TypedDate | undefined {
   const t = text.trim().toLowerCase();
-  if (FRACTION.test(t) || (UNIT.test(t) && !COUNTED.test(t))) return undefined;
+  if (UNIT.test(t) && !COUNTED.test(t)) return undefined;
   const r = readDate(t, today, weekStart);
-  return r && (r.dated || PART_OF_TODAY.test(t)) && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
+  if (!r || r.spansDays || (FRACTION.test(t) && !onItsWeekday(t, r.date))) return undefined;
+  return (r.dated || PART_OF_TODAY.test(t)) && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
 }
 
 /** [CMD-38] Whether a phrase spans days ("monday - friday", "oct 5 to oct 9"): at the start of the text, all of it is the title's. */
 export const spansDays = (text: string, today: string, weekStart: number): boolean =>
   readDate(text.trim().toLowerCase(), today, weekStart)?.spansDays ?? false;
 
-/** [CMD-38] A day and month as `3/4`, which a title's fraction looks like; with its year it is a date. */
+/** [CMD-38] A day and month as `3/4`, which a title's fraction looks like; with its year, or the weekday it falls on (`mon 10/12`), it is a date. */
 const FRACTION = /(?:^|\s)\d{1,2}\/\d{1,2}(?=\s|$)/;
+
+/** Whether `t` names the weekday `date` falls on. */
+const onItsWeekday = (t: string, date: string) => t.split(/\s+/).some((w) => weekdayNamed(w) === weekday(date));
 
 /** [CMD-38] A part of today, which chrono reads as no day of its own; `morning` alone isn't one ("Morning run"). */
 const PART_OF_TODAY = /^this (?:morning|afternoon|evening)$/;
@@ -182,11 +196,18 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
     ...timeOf(r),
     dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)),
     monthOnly: namesMonthOnly(r),
-    spansDays: !!r.end && iso(r.end.date()) !== iso(r.start.date()),
+    spansDays: endsOnLaterDay(r),
   };
 }
 
 type Parsed = ReturnType<typeof casual.parse>[number];
+
+/** Whether it ends on a later day; a span of hours past midnight (`fri 10pm - 2am`) is its first day's. */
+function endsOnLaterDay({ start, end }: Parsed): boolean {
+  if (!end || iso(end.date()) === iso(start.date())) return false;
+  const hours = (end.date().getTime() - start.date().getTime()) / 3_600_000;
+  return !(start.isCertain('hour') && end.isCertain('hour') && hours < 24);
+}
 
 /** A month by its name, with no day; "next month" is counted from today, so its day is today's. */
 const namesMonthOnly = (r: Parsed): boolean =>

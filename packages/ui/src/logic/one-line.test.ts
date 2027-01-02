@@ -38,6 +38,7 @@ function flattens(tag: string, source: string): boolean {
 /** The textareas whose text isn't a name, by file and a word of their tag, with why. */
 const NOT_A_NAME: Record<string, readonly { tag: string; why: string }[]> = {
   'DetailPane.vue': [{ tag: 'aria-label="Notes"', why: 'a task’s notes hold lines' }],
+  'PropertyEditor.vue': [{ tag: 'isMultiline', why: 'a long text property’s value holds lines, as notes do' }],
   'ViewEditor.vue': [
     { tag: 'aria-label="Filter text"', why: 'a filter is text of the filter language, read by its parser' },
   ],
@@ -60,6 +61,7 @@ describe('[DATA-68] every name a textarea edits flattens as it is typed', () => 
       'DetailPane.vue flattens',
       'DetailPane.vue listed',
       'EntryField.vue flattens',
+      'PropertyEditor.vue listed',
       'SyncDialog.vue listed',
       'ViewEditor.vue listed',
     ]); // the corpus as it is: a new textarea is one more line here, judged

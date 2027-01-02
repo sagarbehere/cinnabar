@@ -6,7 +6,7 @@ import type { BareCommandId, RepeatRow } from '@cinnabar/core';
 import { DATE_FIELDS, FLAG_FIELDS, type DateField, type FlagField, type Status } from '@cinnabar/filter';
 import { ref } from 'vue';
 import { useDraft } from '../logic/draft';
-import { paneText } from '../logic/fields';
+import { isMultiline, paneText } from '../logic/fields';
 import { tagLinkTitle, type PaneDate } from '../logic/format';
 import { useCommand } from '../logic/key-hints';
 import { useEnterKey } from '../logic/keymap';
@@ -178,7 +178,7 @@ useEnterKey(
       <button type="button" class="text-button link" @click="emit('edit-fields')">Edit fields</button>
     </div>
     <div class="fields">
-      <FieldRow v-for="p in properties" :key="p.id" :label="p.name">
+      <FieldRow v-for="p in properties" :key="p.id" :label="p.name" :stacked="isMultiline(p.type)">
         <PropertyEditor
           :field="p"
           :subject="[task.id]"

@@ -5,7 +5,7 @@ import { formatValue, notAValueNote, parseValue } from '@cinnabar/core';
 import type { PropId, PropertyType } from '@cinnabar/filter';
 import { computed, ref, useId, watch } from 'vue';
 import { useDraft } from '../logic/draft';
-import { paneText } from '../logic/fields';
+import { isMultiline, paneText } from '../logic/fields';
 import { REMOVED_OPTION_TEXT } from '../logic/format';
 import { useEnterKey } from '../logic/keymap';
 import CommandButton from './CommandButton.vue';
@@ -99,6 +99,17 @@ const text = computed(() => paneText(props.field));
       @change="emit('set', takeCheckboxTap($event.target as HTMLInputElement, field.value === true, mixed), subject)"
     />
   </label>
+  <!-- [UI-05] Enter is a new line here, as in Notes; leaving the box saves -->
+  <textarea
+    v-else-if="isMultiline(field.type)"
+    v-model="draft.text.value"
+    class="text long"
+    rows="1"
+    :aria-label="field.name"
+    :placeholder="mixed ? text.mixed : text.empty"
+    @focus="draft.start()"
+    @blur="draft.end()"
+  />
   <input
     v-else
     ref="box"
@@ -160,6 +171,17 @@ const text = computed(() => paneText(props.field));
   font: inherit;
   font-size: var(--text-field-ui);
   padding: var(--space-1) 0;
+}
+
+/* As Notes: it grows with its text, and is three lines at least while typed in */
+.long {
+  resize: vertical;
+  line-height: var(--leading-reading);
+  field-sizing: content;
+}
+
+.long:focus {
+  min-height: 3lh;
 }
 
 .invalid {
