@@ -13,6 +13,7 @@ import {
 } from 'reka-ui';
 import { defineComponent, onBeforeUnmount, watchEffect } from 'vue';
 import { useShownPadding } from '../logic/keyboard-inset';
+import { useCommand } from '../logic/key-hints';
 import { useMenuKeys } from '../logic/keymap';
 import { longPressAsRightClick, rightClickWhenReady, type Press } from '../logic/long-press';
 import { useDismissOnPressOutside } from '../logic/layer-dismiss';
@@ -45,6 +46,7 @@ const emit = defineEmits<{
   toggled: [open: boolean];
 }>();
 const menuOpened = useMenuKeys();
+const { dangerOf } = useCommand(); // [UI-50] ADR 104: an item whose command deletes looks so, in every menu
 const shown = useShownPadding(); // [UI-88] B-81: placed below the top inset, above the keyboard
 
 /**
@@ -125,6 +127,7 @@ const DismissedOnPressOutside = defineComponent(() => {
           <ContextMenuSeparator v-if="item.separator" class="cm-separator" />
           <ContextMenuItem
             class="cm-item list-item"
+            :class="{ 'cm-danger': dangerOf(item.id) }"
             :disabled="item.disabled === true"
             @select="emit('select', item.id)"
           >
@@ -155,6 +158,10 @@ const DismissedOnPressOutside = defineComponent(() => {
   padding: 0 var(--space-2);
   cursor: default;
   outline: none;
+}
+
+.cm-danger {
+  color: var(--red);
 }
 
 .cm-item[data-disabled] {

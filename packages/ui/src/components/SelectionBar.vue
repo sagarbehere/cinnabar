@@ -3,6 +3,7 @@
 // bottom of the list's column in the desktop's arrangement (`inColumn`, an iPad under a finger): how many tasks are
 // selected, then the store's items (Complete, Move to…, Delete, More), each a finger's press, none with nothing selected.
 import type { BareCommandId } from '@cinnabar/core';
+import { useCommand } from '../logic/key-hints';
 import type { MenuItem } from '../logic/menu';
 
 defineProps<{
@@ -15,6 +16,7 @@ defineProps<{
   inColumn?: boolean | undefined;
 }>();
 const emit = defineEmits<{ command: [id: K] }>();
+const { dangerOf } = useCommand(); // ADR 104: an item whose command deletes looks so
 </script>
 
 <template>
@@ -26,6 +28,7 @@ const emit = defineEmits<{ command: [id: K] }>();
         :key="item.id"
         type="button"
         class="text-button action"
+        :class="{ danger: dangerOf(item.id) }"
         :disabled="none"
         @click="emit('command', item.id)"
       >
@@ -78,7 +81,12 @@ const emit = defineEmits<{ command: [id: K] }>();
   white-space: nowrap;
 }
 
-.action:disabled {
+.action.danger {
+  color: var(--red);
+}
+
+.action:disabled,
+.action.danger:disabled {
   color: var(--mute);
   cursor: default;
 }

@@ -80,3 +80,13 @@ export async function editViewByMenu(page: Page): Promise<void> {
     .getByRole('menuitem', { name: /^Edit view…/ })
     .click();
 }
+
+/** A colour token's value (`red`), as the browser computes a colour: to compare with an element's own. */
+export const tokenColour = (page: Page, token: string): Promise<string> =>
+  page.evaluate((name) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = `var(--${name})`;
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }, token);

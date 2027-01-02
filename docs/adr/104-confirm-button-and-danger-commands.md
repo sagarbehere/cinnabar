@@ -1,6 +1,6 @@
 # 104. One two-step button, and a destructive command's look declared on the command (R-26)
 
-- Status: **accepted (by owner, 2026-10-14, in conversation)**. Settled first: the two-step button becomes one `ConfirmButton`, and the Trash's "danger" look by command id goes with it (R-26; the review note F1 of `9efd39a`). Then, shown this ADR as proposed: decision 2 as recommended (A), decisions 3–5, and P1 (nothing else changes). Built (2026-10-14); amended by ADR 132
+- Status: **accepted (by owner, 2026-10-14, in conversation)**. Settled first: the two-step button becomes one `ConfirmButton`, and the Trash's "danger" look by command id goes with it (R-26; the review note F1 of `9efd39a`). Then, shown this ADR as proposed: decision 2 as recommended (A), decisions 3–5, and P1 (nothing else changes). Built (2026-10-14); amended by ADR 132; amended 2027-01-02 (*Amendment*: the menus, the selection bar)
 - Date: 2026-10-14
 - Amends: ADR 101 (a `CommandButton`'s look follows its command, decision 3; the runner learns a view target, decision 2).
 
@@ -55,3 +55,9 @@ A new destructive command is red wherever a control shows it, by declaring it on
 ## Revisit if
 
 A destructive command needs a different look in different places, or the menus should mark destructive items.
+
+## Amendment (2027-01-02): the menus mark them too
+
+Accepted (by owner, 2027-01-02, in conversation: "Yes", to red words in every menu).
+
+*Revisit if* named it. The one menu (`ContextMenu.vue`: a right-click's, a long-press's, a "⋯"'s) draws an item whose command is `danger` with its words in red, and nothing more: no fill, no question, as a task deleted goes to the Trash with an Undo. iOS's menus do so, and the same deletion was already red in the pane for several tasks and the Trash. *Remove repeat* and *Skip this one* change a task and aren't marked. The palette stays plain: it is searched by typing. The phone's selection bar ([UI-85]) marks its *Delete* the same way (the owner, the same day: "delete in phone select bar should be red to").

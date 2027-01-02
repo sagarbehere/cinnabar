@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { palette } from './support/entry';
-import { screenTitle, toast } from './support/landmarks';
+import { screenTitle, toast, tokenColour } from './support/landmarks';
 import { SELECTION_BAR_LABEL, selectionBar, smallTargets, startSelecting } from './support/phone';
 import { row, taskPane as details } from './support/rows';
 import { TEXT_SIZES } from '../../packages/core/src/commands/text-size';
@@ -73,6 +73,10 @@ test('@phone [UI-85] Done ends the mode; Move to… cancelled keeps it; Delete a
   await page.keyboard.press('Escape'); // the picker, cancelled: the mode and its selection stay (R-290)
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(count(page)).toHaveText('1 task selected');
+  // what deletes is in red, the rest isn't (ADR 104)
+  const red = await tokenColour(page, 'red');
+  await expect(selectionBar(page).getByRole('button', { name: 'Delete' })).toHaveCSS('color', red);
+  await expect(selectionBar(page).getByRole('button', { name: 'Move to…' })).not.toHaveCSS('color', red);
   await selectionBar(page).getByRole('button', { name: 'Delete' }).tap();
   await expect(toast(page)).toContainText('Deleted');
   await expect(row(page, 'Call electrician')).toHaveCount(0);

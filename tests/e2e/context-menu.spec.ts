@@ -6,7 +6,7 @@ import { row } from './support/rows';
 import { shownKeys } from './support/shown-keys';
 import { holdWhereNothingOpens, longPress, pressAndMove, pressThat } from './support/touch';
 import { DRAG_START_PX } from '../../packages/ui/src/logic/timing';
-import { screenTitle, screenTitleUnderMenu, sidebar, toast } from './support/landmarks';
+import { screenTitle, screenTitleUnderMenu, sidebar, toast, tokenColour } from './support/landmarks';
 import { openView } from './support/screens';
 
 // The menu shows each key the way this platform writes it (⇧N and ⌫ on macOS, Shift+N and Backspace elsewhere).
@@ -77,6 +77,17 @@ test.describe('right-click menu', () => {
       .click();
     await expect(toast(page)).toContainText('Deleted 2 tasks');
     await expect(row(page, 'Pay property tax')).toHaveCount(0);
+  });
+
+  test('[UI-50] what deletes is in red, the rest isn’t (ADR 104)', async ({ app: page }) => {
+    await row(page, 'Send invoice').click({ button: 'right' });
+    const colour = (name: RegExp) =>
+      menu(page)
+        .getByRole('menuitem', { name })
+        .evaluate((el) => getComputedStyle(el).color);
+    const red = await tokenColour(page, 'red');
+    expect(await colour(/Delete task/)).toBe(red);
+    expect(await colour(/Move to/)).not.toBe(red);
   });
 
   test('[UI-50] a long-press on a touch screen acts on the row pressed, with nothing selected or another row selected (R-206)', async ({
