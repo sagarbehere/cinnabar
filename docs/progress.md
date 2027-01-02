@@ -15,7 +15,7 @@ _Last updated: 2027-01-02, the web app at 00a8ba1, the website's guides live._
 
 ## Next
 
-**Deployed:** 0.12.0 at ca269a0 on the App Store (build 2987, live 2026-12-27) and the Mac (GitHub); the web app at 00a8ba1 (2027-01-02, ahead of the apps: ADR 268, the long text box, one-line toasts); 0.13.0 at d4aeb48 (2026-12-30): TestFlight build 3050 (the owner's iPhone, not submitted; the App Store's 0.13.0 waits for more to ship with it), the Mac files built but not published (ADR 254 decision 1; the owner's data check, then his Mac alone); the relay at 1ca294c (2026-12-31); the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D223, AGENT-50, DATA-70, B-294, R-746, Q164, OQ-40, ADR 269, UI-125, CMD-65, FILT-32.
+**Deployed:** 0.12.0 at ca269a0 on the App Store (build 2987, live 2026-12-27) and the Mac (GitHub); the web app at 00a8ba1 (2027-01-02, ahead of the apps: ADR 268, the long text box, one-line toasts); 0.13.0 at d4aeb48 (2026-12-30): TestFlight build 3050 (the owner's iPhone, not submitted; the App Store's 0.13.0 waits for more to ship with it), the Mac files built but not published (ADR 254 decision 1; the owner's data check, then his Mac alone); the relay at 1ca294c (2026-12-31); the agent 0.1.1 (`agent-v0.1.1`, built at 54f2387, 2026-12-27), its feed on the website. **Next numbers:** D223, AGENT-50, DATA-70, B-295, R-746, Q164, OQ-40, ADR 269, UI-125, CMD-65, FILT-32.
 
 **The launch is dropped** (the owner, 2026-12-29, after r/selfhosted removed the post): no planned posts; the owner and his wife use Cinnabar, and he may post on Reddit when a chance fits, or try again later. The drafts stay in `~/cinnabar-launch/posts/`.
 
