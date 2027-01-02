@@ -126,7 +126,15 @@ export interface Scan {
 }
 
 /** A recognised piece: tokens [i, j), the field and value it sets; `counts` false for an unfinished `/field`. */
-export type Piece = { i: number; j: number; field: string; value: unknown; counts: boolean };
+export type Piece = {
+  i: number;
+  j: number;
+  field: string;
+  value: unknown;
+  counts: boolean;
+  /** Where its tint ends, when punctuation in its tokens goes with it untinted (`tomorrow:`, `tomorrow -`). */
+  tintEnd?: number;
+};
 
 /** Where a value is read: from token `i`, ending before `stop`, or exactly there when `exact`. */
 export interface ReadAt {

@@ -121,14 +121,21 @@ export function parseDateTimePhrase(text: string, today: string, weekStart: numb
 /**
  * [CMD-38] Quick entry's reading of a date phrase at the start of the text (ADR 268): as `parseDateTimePhrase`, but only one
  * that names a day, so no day is made up for words of a title: not a month alone ("May rent"), a part of the day ("Morning
- * run"), a length of time ("3 days of meals") or a period ("this month invoices").
+ * run"), a length of time ("3 days of meals"), a period ("this month invoices") or a fraction ("1/2 cup sugar").
  */
 export function parseOpeningDate(text: string, today: string, weekStart: number): TypedDate | undefined {
   const t = text.trim().toLowerCase();
-  if (UNIT.test(t) && !COUNTED.test(t)) return undefined;
+  if (FRACTION.test(t) || (UNIT.test(t) && !COUNTED.test(t))) return undefined;
   const r = readDate(t, today, weekStart);
   return r && (r.dated || PART_OF_TODAY.test(t)) && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
 }
+
+/** [CMD-38] Whether a phrase spans days ("monday - friday", "oct 5 to oct 9"): at the start of the text, all of it is the title's. */
+export const spansDays = (text: string, today: string, weekStart: number): boolean =>
+  readDate(text.trim().toLowerCase(), today, weekStart)?.spansDays ?? false;
+
+/** [CMD-38] A day and month as `3/4`, which a title's fraction looks like; with its year it is a date. */
+const FRACTION = /(?:^|\s)\d{1,2}\/\d{1,2}(?=\s|$)/;
 
 /** [CMD-38] A part of today, which chrono reads as no day of its own; `morning` alone isn't one ("Morning run"). */
 const PART_OF_TODAY = /^this (?:morning|afternoon|evening)$/;
@@ -151,11 +158,14 @@ interface ReadDate {
   dated: boolean;
   /** Whether it names a month (a year with it or none) and no day in it, so its day is chrono's own (`may`). */
   monthOnly: boolean;
+  /** Whether it ends on a later day than it starts (`mon - fri`), only its first being read. */
+  spansDays: boolean;
 }
 
 function readDate(t: string, today: string, weekStart: number): ReadDate | undefined {
   if (t === '') return undefined;
-  if (isIsoDate(t as unknown)) return { date: t, time: null, timeWritten: false, dated: true, monthOnly: false }; // as unknown: so a failed check doesn't narrow `t` to never
+  if (isIsoDate(t as unknown))
+    return { date: t, time: null, timeWritten: false, dated: true, monthOnly: false, spansDays: false }; // as unknown: so a failed check doesn't narrow `t` to never
   const { y, m, day: d } = dateParts(today);
   // [CMD-21] chrono reads "day after tomorrow" as just "tomorrow" unless it starts with "the".
   const input = t.replace(/^day (after tomorrow|before yesterday)\b/, 'the day $1');
@@ -172,6 +182,7 @@ function readDate(t: string, today: string, weekStart: number): ReadDate | undef
     ...timeOf(r),
     dated: week !== undefined || DAY_PARTS.some((p) => r.start.isCertain(p)),
     monthOnly: namesMonthOnly(r),
+    spansDays: !!r.end && iso(r.end.date()) !== iso(r.start.date()),
   };
 }
 

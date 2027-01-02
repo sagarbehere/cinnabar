@@ -18,9 +18,9 @@ The owner chose (b) over (c): people can't be relied on to punctuate, so (c) wou
 
 ## Decision
 
-1. **Dates and repeats are read at the start of the text too**, piece by piece while each is recognised: a date phrase (the do date), `due <date>`, `deadline <date>`, a repeat starting with `every`, each with its time. A comma after one goes with it and is never needed. Nothing else is read there: property names, `tag`, `inbox` and `someday` stay the end's ("Inbox cleanup" is a title). In the middle, plain words stay title text.
+1. **Dates and repeats are read at the start of the text too**, piece by piece while each is recognised: a date phrase (the do date), `due <date>`, `deadline <date>`, a repeat starting with `every`, each with its time. A comma, colon or dash after one goes with it ("tomorrow: buy milk", "tomorrow - buy milk"; the owner, 2027-01-02) and is never needed. Nothing else is read there: property names, `tag`, `inbox` and `someday` stay the end's ("Inbox cleanup" is a title). In the middle, plain words stay title text.
 2. **A month alone stays title text at the start** ("May rent", "March invoices"; with a year too): it names no day, so the app would invent one. A month with a day is read ("may 5 pay rent"). After `due` or `deadline`, and at the end, a month reads as before.
-3. **Other words that name no day stay title text at the start**, for the same reason: a length of time ("3 days of meals", "3d printer filament"), a period ("this month invoices", "next year plans", "Weekend bag") and a part of the day alone ("Morning run"). "In 3 days", "next week", "next month", "this weekend" and "this evening" say when to do something, and are read.
+3. **Other words that name no day stay title text at the start**, for the same reason: a length of time ("3 days of meals", "3d printer filament"), a period ("this month invoices", "next year plans", "Weekend bag") and a part of the day alone ("Morning run"). "In 3 days", "next week", "next month", "this weekend" and "this evening" say when to do something, and are read. So is a fraction title text there ("1/2 cup sugar"; the owner, 2027-01-02): a day and month as `3/4` is read at the end, with its year, or after `due` or `/do`. So is a span of days ("Monday - Friday schedule"), which names more than one.
 4. **A date read forward doesn't take a small word after it:** in "Friday at Bob's", "at" is the title's. The same for a date after its marker, which took it until now ("/do fri at the gym" lost its "at"), and for a repeat ("every mon 5pm at the gym").
 5. **A field written twice:** the rightmost counts, as [CMD-40] says, so a date at the end wins over one at the start, which stays title text. Within the start, the first counts: a second is title text and stops the reading there ("/do fri sunday roast", "tomorrow sun cream").
 6. **One parser, everywhere it reads:** a new task, a row edit's typed text ([CMD-44]), the phone's sheet, the agent's `line` ([AGENT-10]).
@@ -37,7 +37,6 @@ None: it changes which fields a typed line sets, not how they are written.
 
 - "tomorrow buy milk", "friday call Mom", "every mon take out trash" do what they say.
 - A title that starts with a day loses it unless kept as text: "Sunday roast", "sun cream", "Every day counts".
-- A fraction reads as a date, as it does at the end: "1/2 cup sugar" is "cup sugar" on a date.
 - "tomorrow at 4 call Mom" is tomorrow's, its title "at 4 call Mom": a bare hour still isn't a time ([CMD-21]).
 
 ## Revisit if

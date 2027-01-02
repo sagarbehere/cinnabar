@@ -2,7 +2,7 @@
 // by piece (a repeat, a date, `due …`, a property, `tag …`, Inbox, Someday) through the markers there; at its start, read
 // forward (a repeat, a date, `due …`, ADR 268); then which pieces left of the end's count.
 import { DATE_FIELD_OF_WORD, isDateWord, isFlagField, foldCase } from '@cinnabar/filter';
-import { endsInFiller, parseOpeningDate } from './dates';
+import { endsInFiller, parseOpeningDate, spansDays } from './dates';
 import { readRepeatValue, repeatPiece, REPEAT_WORDS } from './quick-repeat';
 import {
   builtin,
@@ -105,13 +105,49 @@ function pieceStartingAt(s: Scan, i: number, stop: number): Piece | undefined {
   const repeat = w === 'every' && !s.ctx.noRepeat ? readRepeatValue(s, at) : undefined;
   if (repeat) return pieceTo(i, repeat.next, REPEAT_FIELD, repeat.value);
   const named = dateNamedBy(w);
+  const { today, weekStart } = s.ctx;
   const date = named
     ? readValue(s, builtin(named), { ...at, i: i + 1 })
     : tryLengths(at, MAX_DATE_WORDS, (n) => {
         const phrase = words(s, i, i + n);
-        return endsInFiller(phrase) ? undefined : parseOpeningDate(phrase, s.ctx.today, s.ctx.weekStart);
+        return endsInFiller(phrase) ? undefined : parseOpeningDate(phrase, today, weekStart);
       });
   return date && pieceTo(i, date.next, named ?? 'do_date', date.value);
+}
+
+/** Punctuation that sets what a piece at the start says apart from the title: `tomorrow: …`, `tomorrow - …`. */
+const SEPARATOR = /[,:–—-]+$/;
+
+/** The text up to the first such mark from token i, and without it: where a piece before the mark ends, and its last word. */
+function beforeMark(s: Scan, i: number, stop: number): { s: Scan; stop: number } {
+  let k = i;
+  while (k < stop && !SEPARATOR.test(tokenAt(s, k).word)) k++;
+  const word = k < stop ? tokenAt(s, k).word.replace(SEPARATOR, '') : '';
+  if (word === '') return { s, stop: k }; // no mark, or one on its own
+  const marked = tokenAt(s, k);
+  const bare = { ...marked, word, wordEnd: marked.wordEnd - (marked.word.length - word.length) };
+  return { s: { ...s, tokens: s.tokens.with(k, bare) }, stop: k + 1 };
+}
+
+/** Whether token k, before `stop`, is such a mark on its own. */
+const isMark = (s: Scan, k: number, stop: number) =>
+  k < stop && s.text.slice(tokenAt(s, k).start, tokenAt(s, k).end).replace(SEPARATOR, '') === '';
+
+/**
+ * [CMD-38] ADR 268: the piece a word at token i starts, with a colon or dash after it, joined to its last word or on its
+ * own, which goes with it untinted. None where a span of days starts ("Monday - Friday schedule"): it names no one day.
+ */
+function separatedPiece(s: Scan, i: number, stop: number): Piece | undefined {
+  const { today, weekStart } = s.ctx;
+  const spans = (n: number) => spansDays(words(s, i, i + n), today, weekStart) || undefined;
+  if (tryLengths({ i, stop, exact: false }, MAX_DATE_WORDS, spans)) return undefined;
+  const upTo = beforeMark(s, i, stop);
+  const before = pieceStartingAt(upTo.s, i, upTo.stop);
+  const whole = pieceStartingAt(s, i, stop); // a mark can be the piece's own: "tomorrow 2pm - 3pm"
+  const p = before && (!whole || before.j > whole.j) ? before : whole;
+  if (!p) return undefined;
+  const tintEnd = tokenAt(p === before ? upTo.s : s, p.j - 1).wordEnd;
+  return { ...p, tintEnd, j: isMark(s, p.j, stop) ? p.j + 1 : p.j };
 }
 
 /**
@@ -126,7 +162,7 @@ function startPieces(s: Scan, marked: readonly Piece[], stop: number): Piece[] {
     const m = byFirst.get(i);
     let limit = i;
     while (limit < stop && plain(s, marked, limit, limit + 1)) limit++;
-    const p = m ? undefined : pieceStartingAt(s, i, limit);
+    const p = m ? undefined : separatedPiece(s, i, limit);
     const read = p ?? m;
     if (!read?.counts || (p && had.has(p.field))) break; // title text, or an unfinished marker
     if (p) out.push(p);

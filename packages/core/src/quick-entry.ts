@@ -129,7 +129,12 @@ export function assemble(
   for (const p of [...pieces.marked, ...pieces.start, ...pieces.end].sort((a, b) => a.i - b.i)) {
     const isCounted = pieces.counted.has(p);
     if (!isCounted && p.counts) continue; // stays title text
-    spans.push({ start: tokenAt(s, p.i).start, end: tokenAt(s, p.j - 1).wordEnd, field: p.field, counts: isCounted });
+    spans.push({
+      start: tokenAt(s, p.i).start,
+      end: p.tintEnd ?? tokenAt(s, p.j - 1).wordEnd,
+      field: p.field,
+      counts: isCounted,
+    });
     if (!isCounted) continue;
     for (let k = p.i; k < p.j; k++) used.add(k);
     setValue(s, values, p);

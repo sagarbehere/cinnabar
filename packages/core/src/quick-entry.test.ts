@@ -242,6 +242,12 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       'next quarter plan',
       'Morning run',
       'Weekend bag',
+      '1/2 cup sugar',
+      '3/4 plywood',
+      '24/7 support',
+      'Monday - Friday schedule',
+      'Monday to friday schedule',
+      'may 5 - 7 conference',
       '5pm call mum',
       'Inbox cleanup',
       'Someday list',
@@ -279,6 +285,26 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       title: 'pay rent',
       values: { do_date: '2026-10-02', due_date: '2026-10-05' },
     });
+  });
+  it('[CMD-38] a colon or a dash after a piece at the start goes with it, untinted', () => {
+    for (const text of ['tomorrow: buy milk', 'tomorrow - buy milk', 'Tomorrow – buy milk', 'tomorrow- buy milk'])
+      expect(parse(text), text).toMatchObject({ title: 'buy milk', values: { do_date: '2026-10-01' } });
+    expect(tinted('tomorrow: buy milk')).toEqual(['tomorrow']);
+    expect(tinted('tomorrow - buy milk')).toEqual(['tomorrow']);
+    expect(parse('tomorrow 5pm: call mum')).toMatchObject({ title: 'call mum', values: { do_time: '17:00' } });
+    expect(parse('due fri: pay rent')).toMatchObject({ title: 'pay rent', values: { due_date: '2026-10-02' } });
+    expect(parse('every mon 5pm: gym').values.repeat).toEqual({ phrase: 'every mon', time: '17:00' });
+    expect(parse('tomorrow:').title).toBe(''); // as it is typed
+    // a mark later in the text is the title's
+    expect(parse('friday team meeting: agenda').title).toBe('team meeting: agenda');
+    expect(parse('tomorrow buy milk - oat').title).toBe('buy milk - oat');
+    expect(parse('tomorrow - buy milk fri').title).toBe('tomorrow - buy milk'); // the later date wins, so all of it stays
+  });
+  it('[CMD-38] a fraction is read as a date with its year, after a word or marker naming the date, and at the end', () => {
+    expect(parse('10/5/2026 pay rent')).toMatchObject({ title: 'pay rent', values: { do_date: '2026-10-05' } });
+    expect(parse('due 10/5 pay rent')).toMatchObject({ title: 'pay rent', values: { due_date: '2026-10-05' } });
+    expect(parse('/do 10/5 pay rent').values.do_date).toBe('2026-10-05');
+    expect(parse('pay rent 10/5').values.do_date).toBe('2026-10-05');
   });
   it('[CMD-40] the rightmost date wins: one at the end, or a marker’s, leaves the start’s in the title', () => {
     expect(parse('Sunday roast fri')).toMatchObject({ title: 'Sunday roast', values: { do_date: '2026-10-02' } });
