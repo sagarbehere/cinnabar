@@ -2,6 +2,7 @@
 import { expect, test } from './support/fixtures';
 import { storedTask, syncedChange } from './support/device';
 import { mod } from './support/keys';
+import { toast } from './support/landmarks';
 import { row, taskPane } from './support/rows';
 
 test('[UI-05] [UI-75] a long text property is written over several lines, keeps its line breaks, and is cut short on its row', async ({
@@ -65,4 +66,26 @@ test('[UI-51] [UI-05] a long text set on several tasks at once; the button under
   await expect(page.getByRole('dialog')).toBeVisible();
   for (const task of ['Send invoice', 'Call electrician about the inverter'])
     await expect.poll(async () => (await storedTask(page, task))?.props).toMatchObject({ waiting_on: 'One\nTwo' });
+});
+
+test('[UI-72] the toast of a very long text is one line, its Undo whole and working', async ({ app: page }) => {
+  await syncedChange(page, { property: 'waiting_on', values: { type: 'long_text' } });
+  await row(page, 'Send invoice').dblclick();
+  const box = taskPane(page).getByRole('textbox', { name: 'Waiting on' });
+  const before = await box.inputValue();
+  await box.fill('Compare the two years, list only what changes, and name your sources. '.repeat(20));
+  await taskPane(page).getByRole('textbox', { name: 'Notes' }).click();
+  await expect(toast(page)).toContainText('Waiting on → Compare the two years, list…');
+  const lines = await toast(page)
+    .locator('.words')
+    .evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
+  expect(Math.round(lines)).toBe(1);
+  const undo = toast(page).getByRole('button', { name: 'Undo' });
+  const fits = (el: HTMLElement) => {
+    const [button, toastBox] = [el, el.closest('.toast')!].map((e) => e.getBoundingClientRect());
+    return button!.right <= toastBox!.right;
+  };
+  expect(await undo.evaluate(fits)).toBe(true);
+  await undo.click();
+  await expect(box).toHaveValue(before);
 });

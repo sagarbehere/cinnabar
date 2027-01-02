@@ -2,6 +2,7 @@
 import type { Clock } from '../clock';
 import { findProperty, findPropertyByKey, type Schema } from '../query';
 import { builtinName } from '@cinnabar/filter';
+import { shortText } from '../title-text';
 import { fieldValueText } from '../values';
 
 /** What the words need from the caller: whose today their dates count from, and how titles and values are shown. */
@@ -9,7 +10,7 @@ export interface ToastWords {
   /** Whose today a date's words are relative to (filter's `formatDayDate`, R-477). */
   clock: Pick<Clock, 'today'>;
   titleOf: (id: string) => string | undefined;
-  /** A field's value as the value codec writes it (`fieldValueText`: an option's label, `1h 30m`, yes/no; [PROP-20]); none for a field it doesn't know. */
+  /** A field's value as the value codec writes it (`fieldValueText`: an option's label, `1h 30m`, yes/no; [PROP-20]), cut short as a title is (`shortText`, [UI-72]); none for a field it doesn't know. */
   valueText: (field: string, value: unknown) => string | undefined;
   /** ADR 229: a field by the name people see: a property's name, a built-in field's as Settings shows it ("Due date"). */
   nameOf: (field: string) => string;
@@ -24,7 +25,10 @@ export interface ToastWords {
 export const toastWordsFor = (clock: Pick<Clock, 'today'>, schema: Schema | null): ToastWords => ({
   clock,
   titleOf: (id) => schema?.filter.tasks?.titleOf(id),
-  valueText: (field, value) => fieldValueText(schema?.filter ?? { properties: [] }, field, value),
+  valueText: (field, value) => {
+    const text = fieldValueText(schema?.filter ?? { properties: [] }, field, value);
+    return text === undefined ? undefined : shortText(text);
+  },
   nameOf: (field) => {
     const p = schema && findPropertyByKey(schema, field, { flagged: true });
     return p ? p.name : builtinName(field);

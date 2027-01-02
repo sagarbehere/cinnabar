@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quotedTitle, TITLE_IN_TEXT } from './title-text';
+import { quotedTitle, shortText, TITLE_IN_TEXT } from './title-text';
 
 describe('a title named in text (B-109)', () => {
   it('[CMD-30] a short title is quoted whole, up to TITLE_IN_TEXT characters', () => {
@@ -21,5 +21,11 @@ describe('a title named in text (B-109)', () => {
     expect(quotedTitle(`Re ${'y'.repeat(40)}`)).toBe(`“Re ${'y'.repeat(TITLE_IN_TEXT - 3)}…”`);
     expect(quotedTitle('🎉'.repeat(40))).toBe(`“${'🎉'.repeat(TITLE_IN_TEXT)}…”`);
     expect(quotedTitle(`${'🎉'.repeat(16)} ${'y'.repeat(30)}`)).toBe(`“${'🎉'.repeat(16)}…”`); // the space counted in characters, not code units (review F3 of bab4cd5)
+  });
+
+  it('[UI-72] a value is cut the same way, unquoted, its line breaks as spaces', () => {
+    expect(shortText('Accountant')).toBe('Accountant');
+    expect(shortText('One\nTwo')).toBe('One Two');
+    expect(shortText('Compare the 2026 and 2027 rules.\n\nName your sources.')).toBe('Compare the 2026 and 2027…');
   });
 });

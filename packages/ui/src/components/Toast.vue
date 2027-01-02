@@ -37,7 +37,7 @@ watch(host, () => {
           @focusin="emit('hold', 'focus', true)"
           @focusout="emit('hold', 'focus', false)"
         >
-          <span>{{ message }}</span>
+          <span class="words">{{ message }}</span>
           <!-- a press leaves the focus where it was: in a hosting modal, its field, so the keyboard stays up and Esc still closes it -->
           <CommandButton
             v-if="undoVersion !== undefined"
@@ -99,6 +99,17 @@ watch(host, () => {
   pointer-events: none;
 }
 
+/* [UI-72] about a line, as core words it (`shortText`); four at most, whatever it holds */
+.words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 /* [UI-92] the ring in the toast's own ink */
 .ring {
   --ring-track: var(--toast-ring);
@@ -106,6 +117,8 @@ watch(host, () => {
 }
 
 .action {
+  flex-shrink: 0; /* beside the longest message, Undo whole */
+
   /* [UI-32] a finger's press under one (`--press-min`), reaching over the toast's padding so the toast keeps its height */
   min-width: var(--press-min);
   min-height: var(--press-min);
