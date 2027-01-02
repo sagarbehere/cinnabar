@@ -249,11 +249,22 @@ describe('quick entry: dates at the start (ADR 268)', () => {
       'priority P1 bugs',
     ])
       expect(parse(text), text).toEqual({ title: text, values: { tags: [], props: {} }, spans: [] });
-    for (const when of ['next month', 'this weekend', 'in 2 weeks', '2 weeks from now', 'friday next week', 'tonight'])
+    for (const when of [
+      'next month',
+      'this weekend',
+      'in 2 weeks',
+      '2 weeks from now',
+      'friday next week',
+      'tonight',
+      'this morning',
+      'this afternoon',
+      'this evening',
+    ])
       expect(parse(`${when} pay rent`), when).toMatchObject({
         title: 'pay rent',
         values: { do_date: parse(`x ${when}`).values.do_date },
       });
+    expect(parse('this evening pay rent').values.do_date).toBe(today);
     expect(parse('may 5 pay rent')).toMatchObject({ title: 'pay rent', values: { do_date: '2027-05-05' } });
     expect(parse('Pay rent for May').values).toEqual(parse('x May').values); // at the end as before
     expect(parse('x May').values.do_date).toBe('2027-05-01');

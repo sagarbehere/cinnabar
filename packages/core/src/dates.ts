@@ -127,14 +127,17 @@ export function parseOpeningDate(text: string, today: string, weekStart: number)
   const t = text.trim().toLowerCase();
   if (UNIT.test(t) && !COUNTED.test(t)) return undefined;
   const r = readDate(t, today, weekStart);
-  return r?.dated && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
+  return r && (r.dated || PART_OF_TODAY.test(t)) && !r.monthOnly ? parseDateTimePhrase(t, today, weekStart) : undefined;
 }
+
+/** [CMD-38] A part of today, which chrono reads as no day of its own; `morning` alone isn't one ("Morning run"). */
+const PART_OF_TODAY = /^this (?:morning|afternoon|evening)$/;
 
 /** [CMD-38] A unit of days or longer, short forms too (`3 days`, `3d`, `2 yr`, `this month`), or a bare `weekend`. */
 const UNIT =
   /(?:^|[\s\d])(?:d|days?|w|wks?|weeks?|fortnights?|mos?|months?|qtrs?|quarters?|y|yrs?|years?)(?=\s|$)|^weekend\b/;
 /** [CMD-38] The phrases with a unit that do say when: `in 3 days`, `next week`, `next month`, `day after tomorrow`, `2 weeks from now`. */
-const COUNTED = /\b(?:in|within|next week|next month|day after tomorrow|from (?:now|today|tomorrow))\b/;
+const COUNTED = /\b(?:in|within|next week|next month|day after tomorrow|from now)\b/;
 
 /** [CMD-39] Whether a phrase ends in a filler word, which the title keeps when words follow it ("Friday at Bob's"). */
 export const endsInFiller = (phrase: string): boolean => FILLER.has(phrase.split(' ').at(-1) ?? '');
