@@ -173,14 +173,11 @@ const text = computed(() => paneText(props.field));
   padding: var(--space-1) 0;
 }
 
-/* As Notes: it grows with its text, and is three lines at least while typed in */
+/* As Notes: it grows with its text, three lines at least, typed in or not: a box that shrank as it is left would move what is pressed below it */
 .long {
   resize: vertical;
   line-height: var(--leading-reading);
   field-sizing: content;
-}
-
-.long:focus {
   min-height: 3lh;
 }
 

@@ -550,6 +550,9 @@ defineExpose({
   margin: var(--space-half) 0 var(--space-half) var(--space-2);
   padding: var(--space-half) var(--space-1);
   font-size: var(--text-body);
+  max-width: var(--chip-max-w); /* [UI-75] a long value is cut short, as its chip */
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }

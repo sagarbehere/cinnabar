@@ -281,7 +281,7 @@
   --switch-w: 40px; /* a switch's track */
   --switch-h: 22px;
   --switch-knob: 16px;
-  --chip-max-w: min(240px, 100%); /* a property's chip on a row, at most */
+  --chip-max-w: 240px; /* a property's value on a row, its chip and its tint while the row is edited, at most */
   --chip-count-min: 16px; /* a chip's count, so counts line up */
   --progress-width: 14px; /* [UI-10] a parent's progress bar, before its "4/9" */
   --progress-height: 3px;
