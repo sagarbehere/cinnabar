@@ -28,5 +28,8 @@ describe('a toast’s words', () => {
     expect(dropChangesText([{ field: 'waiting_on', action: 'set', value }], words)).toBe(
       'Waiting on → Compare the two years, list…',
     );
+    expect(dropChangesText([{ field: 'tags', action: 'add', value: 'a'.repeat(200) }], words)).toBe(
+      `+#${'a'.repeat(30)}…`,
+    );
   });
 });

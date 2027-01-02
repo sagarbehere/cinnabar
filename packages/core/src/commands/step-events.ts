@@ -15,7 +15,7 @@ import { loadSidebarGroups, loadViews, type View } from '../views';
 import type { RepeatSet } from '../operations/repeats';
 import type { DeepReadonly } from '../commit-hook';
 import type { ChangeSet, Completion } from '../tx';
-import { quotedTitle } from '../title-text';
+import { quotedTitle, shortText } from '../title-text';
 import { repeatsText } from '../repeat-phrase';
 import { named } from './kit';
 import type { CommandEvent, SeriesStep } from './registry';
@@ -187,11 +187,11 @@ export const tagStepCount = async (core: CoreContext, tag: string): Promise<numb
 
 /** [UI-65] A tag renamed on every task that has it: "Renamed #wrk to #work · 3 tasks". */
 export const renamedTagLabel = (from: string, to: string, tasks: number): string =>
-  `Renamed #${from} to #${to} · ${plural(tasks, 'task', 'tasks')}`;
+  `Renamed #${shortText(from)} to #${shortText(to)} · ${plural(tasks, 'task', 'tasks')}`;
 
 /** [UI-65] A tag deleted from every task: "Deleted #wrk from 3 tasks". */
 export const deletedTagLabel = (tag: string, tasks: number): string =>
-  `Deleted #${tag} from ${plural(tasks, 'task', 'tasks')}`;
+  `Deleted #${shortText(tag)} from ${plural(tasks, 'task', 'tasks')}`;
 
 /** [VIEW-01] The view steps' words: a new view, the editor's save, a deletion. */
 export const NEW_VIEW_LABEL = 'New view';

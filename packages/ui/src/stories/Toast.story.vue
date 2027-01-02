@@ -14,10 +14,10 @@ import ThemePair from './ThemePair.vue';
     <Variant title="message only">
       <ThemePair width="560px" height="200px"><Toast message="Already in Today" /></ThemePair>
     </Variant>
-    <Variant title="a long message, cut at four lines">
-      <ThemePair width="560px" height="200px"
+    <Variant title="a long message, cut at eight lines">
+      <ThemePair width="560px" height="300px"
         ><Toast
-          :message="`Prompt → ${'Compare the 2026 and 2027 rules, list only what changes, and name your sources. '.repeat(9)}`"
+          :message="`Prompt → ${'Compare the 2026 and 2027 rules, list only what changes, and name your sources. '.repeat(20)}`"
           :undo-version="1"
       /></ThemePair>
     </Variant>

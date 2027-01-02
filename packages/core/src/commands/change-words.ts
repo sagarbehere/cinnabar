@@ -1,7 +1,7 @@
 // ADR 229 decision 1: one wording for a change of a task's value, whoever made the change (a step's toast, a drop's hint
 // and callout, a repeat's moved date): the field by the name people see, then the value, "Do date → Sun 27 Sep".
 import { BUILTIN_FIELDS, formatDayDate, isIsoDate, ordinal, type Change } from '@cinnabar/filter';
-import { quotedTitle } from '../title-text';
+import { quotedTitle, shortText } from '../title-text';
 import type { ToastWords } from './toast-words';
 
 /** ADR 229 decision 1: a field set to a value, as every message says it, before and after: "Do date → Sun 27 Sep". */
@@ -25,7 +25,7 @@ function describeChange(c: Change, words: ToastWords): string {
   if (c.field === 'someday' && c.action === 'set' && c.value === false) return 'out of Someday'; // [DATA-64] ADR 216's amendment
   if (c.action === 'clear') return c.field === 'parent_id' ? 'moved to the top level' : `${field} cleared`;
   const sign = c.action === 'add' ? '+' : '−';
-  if (c.field === 'tags') return `${sign}#${c.value}`;
+  if (c.field === 'tags') return `${sign}#${shortText(String(c.value))}`;
   if (c.action === 'set') return describeSet(c, field, words);
   return `${field} ${sign}${words.valueText(c.field, c.value) ?? c.value}`;
 }

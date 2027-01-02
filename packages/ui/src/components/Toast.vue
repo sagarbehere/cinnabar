@@ -99,12 +99,12 @@ watch(host, () => {
   pointer-events: none;
 }
 
-/* [UI-72] about a line, as core words it (`shortText`); four at most, whatever it holds */
+/* [UI-72] about a line, as core words it (`shortText`); an explanation the lines it needs (an import's refusal takes five on a phone), eight at most, whatever it holds */
 .words {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
